@@ -15,7 +15,7 @@ Hệ thống lập dự thảo báo cáo thẩm tra, dự thảo quyết định
 | `nodes/<WF>/<node>.txt` | Prompt Gemini của từng node |
 | `test/` | Bộ thử cục bộ: chạy code node với dữ liệu hồ sơ TEST, so với kết quả mẫu |
 | `docker/` | Image n8n có thêm thư viện JS cho Code node, file compose và hướng dẫn chuyển image trên máy ảo |
-| `scripts/` | Công cụ tách workflow thành file |
+| `scripts/` | `dong_bo.py` lấy workflow từ n8n về `workflows/` và tách; `tach_workflow.py` tách code, prompt ra `nodes/` |
 
 | Workflow | ID | Vai trò |
 | --- | --- | --- |
@@ -27,21 +27,32 @@ Hệ thống lập dự thảo báo cáo thẩm tra, dự thảo quyết định
 | WF-X_Don_Dep | qKd1ghqkFR5ufohC | Dọn dữ liệu một hồ sơ |
 | WF-L_Nap_Phap_Luat | Z0IdUlqh5fdnUrg8 | Nạp văn bản pháp luật vào Legal_Store |
 
+## Phụ thuộc image ttqt-n8n
+
+Các Code node sau dùng thư viện ngoài, chỉ chạy trên image `ghcr.io/lehuyntkh-arch/ttqt-n8n` (xem `docker/`):
+`SW-File/Doi_Xls` (xlsx: đọc .xls), `WF-C/Giai_Nen_Mau`, `WF-C/Nen_File` (pizzip). Quay về image n8n gốc thì các node này lỗi.
+Phiên bản thư viện trong `package.json` (bộ thử) phải khớp `docker/Dockerfile`.
+
 ## Kiểm thử
 
 ```bash
-node test/kiem_cu_phap.js   # cú pháp mọi code node, JSON workflow
-node test/chay.js           # chuỗi WF-0 → WF-B trên hồ sơ TEST, so với test/ket_qua_mau/
+npm ci                        # một lần: thư viện cho bộ thử
+npm run kiem                  # chạy cả bốn bước dưới
+node test/kiem_cu_phap.js     # cú pháp mọi code node, JSON workflow
+node test/kiem_cau_truc.js    # $('Tên node') đúng tên, nodes/ khớp workflows/, chỉ 4 credentials TTQT, không pinData
+node test/chay.js             # chuỗi WF-0 → WF-B trên hồ sơ TEST, so với test/ket_qua_mau/
+node test/thu_thu_vien.js     # Doi_Xls → Mau_Bang (.xls), Giai_Nen_Mau, Nen_File trên dữ liệu tự dựng
 node test/chay.js --cap-nhat  # ghi lại kết quả mẫu khi thay đổi đã được kiểm là đúng
 ```
 
-GitHub Actions (`.github/workflows/kiem_thu.yml`) tự chạy hai lệnh đầu mỗi lần đẩy code; lệch kết quả mẫu thì báo đỏ.
+GitHub Actions (`.github/workflows/kiem_thu.yml`) tự chạy các bước này mỗi lần đẩy code; lỗi thì báo đỏ.
 Thêm hồ sơ thử: đặt dữ liệu TTQT_BoNho của hồ sơ (các tab Exact_Store, Thong_Tin_Du_An, Raw_Chi_Phi_CDT, … lọc theo dossier_id)
 vào `test/du_lieu/<dossier_id>.json`.
 
 ## Quy trình sửa
 
-1. Sửa code node ở `nodes/…`, chạy `node test/chay.js`.
+1. Sửa code node ở `nodes/…`, chạy `npm run kiem`.
 2. Đưa lên n8n (update_workflow setNodeParameter), kèm versionName, versionDescription tiếng Việt. Không publish khi chưa được đồng ý.
-3. Lấy lại workflow từ n8n vào `workflows/`, chạy `python3 scripts/tach_workflow.py workflows/*.json`, kiểm `git diff` chỉ đổi đúng node đã sửa.
+   Node lớn (Soan_File, Dung_Phu_Luc, Tong_Hop_Thong_Tin): ưu tiên thêm node nhỏ trước/sau thay vì gửi lại cả node.
+3. Lấy lại workflow từ n8n (get_workflow_details), chạy `python3 scripts/dong_bo.py <file kết quả>`, kiểm `git diff` chỉ đổi đúng node đã sửa, chạy `npm run kiem`.
 4. Commit (ghi chú tiếng Việt), cập nhật tài liệu thiết kế (mục liên quan + một dòng Nhật ký).
