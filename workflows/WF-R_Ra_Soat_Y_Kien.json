@@ -619,7 +619,7 @@
      "interval": [
       {
        "field": "minutes",
-       "minutesInterval": 1
+       "minutesInterval": 5
       }
      ]
     }
@@ -1527,6 +1527,6 @@
   "availableInMCP": true,
   "saveDataSuccessExecution": "none"
  },
- "versionId": "f5cda9f0-9864-4104-a8b8-4951a43ba23f",
+ "versionId": "99eeedf3-d30d-4922-945c-73494b145356",
  "updatedAt": "2026-12-01T06:55:31.077Z"
 }
