@@ -1,89 +1,15 @@
-// ---- Giải nén ZIP thuần JS (inflate theo RFC1951) và đóng gói lại kiểu store ----
-function inflateRaw(src) {
-  var out = [], pos = 0, bitbuf = 0, bitcnt = 0;
-  function bits(n) { while (bitcnt < n) { if (pos >= src.length) throw new Error('inflate: het du lieu'); bitbuf |= src[pos++] << bitcnt; bitcnt += 8; } var v = bitbuf & ((1 << n) - 1); bitbuf >>>= n; bitcnt -= n; return v; }
-  function build(lengths, n) {
-    var count = new Array(16).fill(0), sym = new Array(n), offs = new Array(16), i;
-    for (i = 0; i < n; i++) count[lengths[i]]++;
-    count[0] = 0; offs[1] = 0;
-    for (i = 1; i < 15; i++) offs[i + 1] = offs[i] + count[i];
-    for (i = 0; i < n; i++) if (lengths[i]) sym[offs[lengths[i]]++] = i;
-    return { count: count, sym: sym };
-  }
-  function decode(h) {
-    var code = 0, first = 0, index = 0;
-    for (var len = 1; len < 16; len++) {
-      code |= bits(1); var c = h.count[len];
-      if (code - c < first) return h.sym[index + (code - first)];
-      index += c; first += c; first <<= 1; code <<= 1;
-    }
-    throw new Error('inflate: ma sai');
-  }
-  var LB = [3,4,5,6,7,8,9,10,11,13,15,17,19,23,27,31,35,43,51,59,67,83,99,115,131,163,195,227,258];
-  var LE = [0,0,0,0,0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,0];
-  var DB = [1,2,3,4,5,7,9,13,17,25,33,49,65,97,129,193,257,385,513,769,1025,1537,2049,3073,4097,6145,8193,12289,16385,24577];
-  var DE = [0,0,0,0,1,1,2,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,10,11,11,12,12,13,13];
-  var fixL = null, fixD = null;
-  function codes(lh, dh) {
-    for (;;) {
-      var s = decode(lh);
-      if (s < 256) out.push(s);
-      else if (s === 256) return;
-      else {
-        s -= 257; var len = LB[s] + bits(LE[s]);
-        var ds = decode(dh); var dist = DB[ds] + bits(DE[ds]);
-        var st = out.length - dist;
-        for (var k = 0; k < len; k++) out.push(out[st + k]);
-      }
-    }
-  }
-  var last;
-  do {
-    last = bits(1); var type = bits(2);
-    if (type === 0) {
-      bitbuf = 0; bitcnt = 0;
-      var len = src[pos] | (src[pos + 1] << 8); pos += 4;
-      for (var j = 0; j < len; j++) out.push(src[pos++]);
-    } else if (type === 1) {
-      if (!fixL) {
-        var l = new Array(288), i;
-        for (i = 0; i < 144; i++) l[i] = 8; for (; i < 256; i++) l[i] = 9; for (; i < 280; i++) l[i] = 7; for (; i < 288; i++) l[i] = 8;
-        fixL = build(l, 288); var d = new Array(30).fill(5); fixD = build(d, 30);
-      }
-      codes(fixL, fixD);
-    } else if (type === 2) {
-      var nlen = bits(5) + 257, ndist = bits(5) + 1, ncode = bits(4) + 4;
-      var ORD = [16,17,18,0,8,7,9,6,10,5,11,4,12,3,13,2,14,1,15];
-      var cl = new Array(19).fill(0);
-      for (var q = 0; q < ncode; q++) cl[ORD[q]] = bits(3);
-      var ch = build(cl, 19), lens = [], prev;
-      while (lens.length < nlen + ndist) {
-        var sy = decode(ch);
-        if (sy < 16) lens.push(sy);
-        else if (sy === 16) { prev = lens[lens.length - 1]; var r = 3 + bits(2); while (r--) lens.push(prev); }
-        else if (sy === 17) { var r2 = 3 + bits(3); while (r2--) lens.push(0); }
-        else { var r3 = 11 + bits(7); while (r3--) lens.push(0); }
-      }
-      codes(build(lens.slice(0, nlen), nlen), build(lens.slice(nlen), ndist));
-    } else throw new Error('inflate: block sai');
-  } while (!last);
-  return Buffer.from(out);
-}
-function unzip(buf) {
-  var eocd = -1;
-  for (var i = buf.length - 22; i >= 0; i--) { if (buf.readUInt32LE(i) === 0x06054b50) { eocd = i; break; } }
-  if (eocd < 0) throw new Error('Khong phai file zip');
-  var n = buf.readUInt16LE(eocd + 10), off = buf.readUInt32LE(eocd + 16), files = [];
-  for (var k = 0; k < n; k++) {
-    var method = buf.readUInt16LE(off + 10), csize = buf.readUInt32LE(off + 20);
-    var nl = buf.readUInt16LE(off + 28), el = buf.readUInt16LE(off + 30), cl = buf.readUInt16LE(off + 32), lho = buf.readUInt32LE(off + 42);
-    var name = buf.slice(off + 46, off + 46 + nl).toString('utf8');
-    var dataStart = lho + 30 + buf.readUInt16LE(lho + 26) + buf.readUInt16LE(lho + 28);
-    var raw = buf.slice(dataStart, dataStart + csize);
-    files.push({ name: name, data: method === 0 ? Buffer.from(raw) : inflateRaw(raw) });
-    off += 46 + nl + el + cl;
-  }
-  return files;
+// ---- Giải nén bằng pizzip (image ttqt-n8n); chỉ giải nén phần cần đọc, không bung ảnh và file khác ----
+const PizZip = require('pizzip');
+var MAX_SHEET_BYTE = 30000000, MAX_DONG = 5000;
+function moZip(buf) {
+  var z;
+  try { z = new PizZip(buf); } catch (e) { throw new Error('Khong phai file zip: ' + e.message); }
+  return function (ten) {
+    var f = z.file(ten); if (!f) return null;
+    // sheet khối lượng rất lớn (không phải mẫu biểu): bỏ qua trước khi giải nén để không tràn bộ nhớ
+    if (f._data && f._data.uncompressedSize > MAX_SHEET_BYTE) return false;
+    return f.asText();
+  };
 }
 var CT = [];
 // ---- Đọc toàn bộ workbook .xlsx bằng code (không dùng Extract From File vì node đó chỉ đọc sheet đầu) ----
@@ -91,8 +17,8 @@ function xmlDecode(s) { return String(s).replace(/&lt;/g, '<').replace(/&gt;/g, 
 function textOf(x) { var t = '', re = /<t(?:\s[^>]*)?>([\s\S]*?)<\/t>/g, m; while ((m = re.exec(x))) t += m[1]; return xmlDecode(t); }
 function colIdx(ref) { var m = ref.match(/^([A-Z]+)/), n = 0; for (var i = 0; i < m[1].length; i++) n = n * 26 + (m[1].charCodeAt(i) - 64); return n - 1; }
 function docWorkbook(buf) {
-  var files = unzip(buf), F = {};
-  files.forEach(function (f) { F[f.name] = f.data.toString('utf8'); });
+  var doc = moZip(buf), F = {};
+  ['xl/sharedStrings.xml', 'xl/_rels/workbook.xml.rels', 'xl/workbook.xml'].forEach(function (k) { var t = doc(k); if (t !== null) F[k] = t; });
   var ss = [];
   if (F['xl/sharedStrings.xml']) { var re = /<si>([\s\S]*?)<\/si>/g, m; while ((m = re.exec(F['xl/sharedStrings.xml']))) ss.push(textOf(m[1])); }
   var rels = {}, rr = /<Relationship\s[^>]*?Id="([^"]+)"[^>]*?Target="([^"]+)"/g, mm;
@@ -102,7 +28,9 @@ function docWorkbook(buf) {
   var sheets = [], sr = /<sheet\s[^>]*?name="([^"]+)"[^>]*?r:id="([^"]+)"/g, sm;
   while ((sm = sr.exec(F['xl/workbook.xml'] || ''))) {
     var tg = rels[sm[2]] || ''; var path = tg.charAt(0) === '/' ? tg.slice(1) : 'xl/' + tg.replace(/^\.\//, '');
-    var x = F[path]; if (!x) continue;
+    var x = doc(path);
+    if (x === false) { sheets.push({ ten: xmlDecode(sm[1]), ma_tran: [], bo_qua: 'sheet qua lon' }); continue; }
+    if (!x) continue;
     var mt = [], rowRe = /<row\s[^>]*?r="(\d+)"[^>]*?(?:\/>|>([\s\S]*?)<\/row>)/g, rm;
     while ((rm = rowRe.exec(x))) {
       var ri = +rm[1] - 1, row = [];
@@ -121,7 +49,9 @@ function docWorkbook(buf) {
         row[colIdx(ref)] = val;
       }
       mt[ri] = row;
+      if (ri >= MAX_DONG) break;
     }
+    x = null;
     for (var i = 0; i < mt.length; i++) if (!mt[i]) mt[i] = [];
     sheets.push({ ten: xmlDecode(sm[1]), ma_tran: mt });
   }
@@ -325,6 +255,7 @@ if (!chon) {
     if (n > tot) { tot = n; chon = sh; }
   });
 }
+if (chon && !chon.ma_tran.length && sheets.some(function (sh) { return sh.bo_qua; })) return [{ json: { ctx: ctx, loi: 'Sheet qua lon (bang khoi luong, khong phai mau bieu QTDA): bo qua, can xem tay', ma_tran: [], sample_text: '', so_dong: 0, mau_qtda: Object.keys(mq).length ? mq : null, danh_sach_mau: Object.keys(mau), ban_do_co_dinh: null } }];
 if (!chon) return [{ json: { ctx: ctx, loi: 'Excel rong hoac khong doc duoc', ma_tran: [], sample_text: '', so_dong: 0, mau_qtda: null, ban_do_co_dinh: null } }];
 const maTran = chon.ma_tran.map(function (r) { const o = []; for (let j = 0; j < r.length; j++) o.push(r[j] === undefined ? null : r[j]); return o; });
 const cat = function (v) { return String(v === null || v === undefined ? '' : v).slice(0, 60); };

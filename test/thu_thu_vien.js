@@ -36,6 +36,12 @@ const kiem = function (dk, ten) { console.log((dk ? 'OK   ' : 'LỖI  ') + ten);
   kiem(!m1[0].json.loi && JSON.stringify(m1[0].json.ma_tran) === JSON.stringify(m2[0].json.ma_tran) && JSON.stringify(m1[0].json.mau_qtda) === JSON.stringify(m2[0].json.mau_qtda), 'Mau_Bang đọc .xls (qua Doi_Xls) giống .xlsx');
   kiem((m1[0].json.danh_sach_mau || []).indexOf('03') >= 0, 'Mau_Bang nhận ra Mẫu 03 trong file .xls');
 
+  // 1b. Mau_Bang: sheet khối lượng > 30 MB chưa nén bị bỏ qua, không treo bộ chạy
+  const lon = []; for (let i = 0; i < 120000; i++) lon.push([i, 'Hạng mục khối lượng ' + i, i * 1234567, i * 89, 'ghi chú ' + i, i * 4567, i * 891011, i * 3, i * 5, i * 7, i * 11, i * 13]);
+  const wbL = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wbL, XLSX.utils.aoa_to_sheet(lon), 'KL');
+  const t0 = Date.now(), mL = await chay('nodes/SW-File/Mau_Bang.js', [bin(XLSX.write(wbL, { type: 'buffer', bookType: 'xlsx', compression: true }), 'KL.xlsx')], cfg);
+  kiem(/Sheet qua lon/.test(mL[0].json.loi || '') && Date.now() - t0 < 5000, 'Mau_Bang bỏ qua sheet khối lượng quá lớn');
+
   // 2. Giai_Nen_Mau → Soan_File đọc được; Nen_File giữ nội dung, nhỏ hơn, báo lỗi file hỏng
   const S = ham('nodes/WF-C/Soan_File.js', '\nfunction num(', '{unzip:unzip,zipStore:zipStore}');
   const z = new PizZip();
