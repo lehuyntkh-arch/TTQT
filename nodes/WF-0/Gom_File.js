@@ -35,8 +35,8 @@ ds.forEach(function (f) {
   let ly = '';
   if (f.mimeType === 'application/vnd.google-apps.shortcut') { ly = 'loi tat (shortcut): dua file goc vao Ho_So'; }
   else if (/^application\/vnd\.google-apps\./.test(String(f.mimeType || ''))) { ly = 'file Google Docs/Sheets: tai ve dang .docx/.xlsx roi dua vao Ho_So'; }
-  else if (duoi === 'xls' || duoi === 'doc') { ly = 'dinh dang cu .' + duoi + ': mo bang Excel/Word, luu lai thanh .' + duoi + 'x roi chay lai'; }
-  else if (['pdf', 'docx', 'xlsx'].indexOf(duoi) < 0) { ly = 'khong ho tro dinh dang (' + (duoi || f.mimeType) + ')'; }
+  else if (duoi === 'doc') { ly = 'dinh dang cu .doc: mo bang Word, luu lai thanh .docx roi chay lai'; }
+  else if (['pdf', 'docx', 'xlsx', 'xls'].indexOf(duoi) < 0) { ly = 'khong ho tro dinh dang (' + (duoi || f.mimeType) + ')'; }
   else if (t.indexOf('~$') === 0) { ly = 'file tam'; }
   else if (/nh[aá]p|copy|bản sao|ban sao/.test(t)) { ly = 'ban nhap / ban sao'; }
   else if (f.md5 && daMd5[f.md5]) { ly = 'trung noi dung voi ' + daMd5[f.md5]; }
@@ -58,7 +58,7 @@ ds.forEach(function (f) {
 });
 // Không còn file mới (mọi file đã bóc ở lần chạy trước): vẫn chạy phần tổng hợp với dữ liệu đã có, để áp dụng code tổng hợp mới
 if (nhan.length === 0 && (daLam.length || lon.length)) { nhan.push({ json: { dossier_id: did, _khong_co_file_moi: true } }); }
-if (nhan.length === 0) { throw new Error('Khong co file pdf/docx/xlsx <= 40 MB nao trong Ho_So. File lon: ' + lon.length + '. Bo qua: ' + bo.join('; ')); }
+if (nhan.length === 0) { throw new Error('Khong co file pdf/docx/xlsx/xls <= 40 MB nao trong Ho_So. File lon: ' + lon.length + '. Bo qua: ' + bo.join('; ')); }
 if (lietKe.length) { bo.push('CHI LIET KE, KHONG DOC: ' + lietKe.filter(function (f) { return f.nhom === 'chung_tu_thanh_toan'; }).length + ' file chung tu thanh toan, ' + lietKe.filter(function (f) { return f.nhom === 'dau_thau'; }).length + ' file dau thau noi bo (danh sach o Thong_Tin_Du_An.ho_so_liet_ke_json)'); }
 nhan[0].json._bo_qua = bo;
 nhan[0].json._liet_ke = lietKe;
