@@ -1255,7 +1255,7 @@
         400
       ],
       "parameters": {
-        "jsCode": "// File .xls (Excel 97-2003) chuyển thành .xlsx trong bộ nhớ bằng thư viện xlsx (image ttqt-n8n, 05/12/2026) để Mau_Bang đọc như cũ; .xlsx đi thẳng.\nconst XLSX = require('xlsx');\nconst ra = [];\nfor (let i = 0; i < $input.all().length; i++) {\n  const it = $input.all()[i];\n  const bin = it.binary && it.binary.data;\n  if (!bin) { ra.push(it); continue; }\n  const buf = await this.helpers.getBinaryDataBuffer(i, 'data');\n  if (buf.length > 3 && buf[0] === 0x50 && buf[1] === 0x4b) { ra.push(it); continue; }\n  try {\n    const wb = XLSX.read(buf, { type: 'buffer', cellDates: false, cellStyles: false });\n    const moi = XLSX.write(wb, { type: 'buffer', bookType: 'xlsx', bookSST: true, compression: true });\n    const ten = String(bin.fileName || 'file.xls').replace(/\\.xls$/i, '') + '.xlsx';\n    const b = await this.helpers.prepareBinaryData(moi, ten, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');\n    ra.push({ json: Object.assign({}, it.json, { _doi_tu_xls: true }), binary: { data: b }, pairedItem: { item: i } });\n  } catch (e) {\n    ra.push(it);\n  }\n}\nreturn ra;\n"
+        "jsCode": "// File .xls (Excel 97-2003) chuyển thành .xlsx trong bộ nhớ bằng thư viện xlsx (image ttqt-n8n, 05/12/2026) để Mau_Bang đọc như cũ; .xlsx đi thẳng.\n// File Excel > 12 MB (bảng khối lượng, không phải mẫu biểu QTDA) không nạp vào bộ chạy Code: đọc làm treo task runner trên máy 1 GB (05/12/2026). Bỏ binary, Mau_Bang báo lỗi để xem tay.\nconst XLSX = require('xlsx');\nconst MAX_EXCEL_BYTE = 12000000;\nconst ra = [];\nfor (let i = 0; i < $input.all().length; i++) {\n  const it = $input.all()[i];\n  const bin = it.binary && it.binary.data;\n  if (!bin) { ra.push(it); continue; }\n  if (Number(bin.bytes) > MAX_EXCEL_BYTE) { ra.push({ json: Object.assign({}, it.json, { _qua_lon_mb: Math.round(Number(bin.bytes) / 1e6) }), pairedItem: { item: i } }); continue; }\n  const buf = await this.helpers.getBinaryDataBuffer(i, 'data');\n  if (buf.length > 3 && buf[0] === 0x50 && buf[1] === 0x4b) { ra.push(it); continue; }\n  try {\n    const wb = XLSX.read(buf, { type: 'buffer', cellDates: false, cellStyles: false });\n    const moi = XLSX.write(wb, { type: 'buffer', bookType: 'xlsx', bookSST: true, compression: true });\n    const ten = String(bin.fileName || 'file.xls').replace(/\\.xls$/i, '') + '.xlsx';\n    const b = await this.helpers.prepareBinaryData(moi, ten, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');\n    ra.push({ json: Object.assign({}, it.json, { _doi_tu_xls: true }), binary: { data: b }, pairedItem: { item: i } });\n  } catch (e) {\n    ra.push(it);\n  }\n}\nreturn ra;\n"
       }
     }
   ],
@@ -1687,6 +1687,6 @@
     "availableInMCP": true,
     "saveDataSuccessExecution": "none"
   },
-  "versionId": "ee79848c-2cdb-41c4-ab94-d7ecc2a9549e",
-  "updatedAt": "2026-12-05T14:31:20.037Z"
+  "versionId": "2bc5dcbd-be1b-41cd-99b9-2c353fa1a8fa",
+  "updatedAt": "2026-12-05T14:53:41.080Z"
 }
