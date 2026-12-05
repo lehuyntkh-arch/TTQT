@@ -1,0 +1,118 @@
+# Hướng dẫn tự chạy hệ thống TTQT
+
+24/11/2026 · Huy Le · Bản gốc soạn trên Claude Docs: https://claude.ai/artifact/USGM6PnfC15PmBhVzUGxMV
+
+Mỗi hồ sơ chạy qua bốn workflow theo thứ tự WF-0 → WF-B → WF-C → WF-X, cùng một mã hồ sơ. Chuyên viên không nhập tay thông tin dự án; chỉ rà soát và sửa chỗ hệ thống báo.
+
+## Chuẩn bị
+
+- **Một hồ sơ mỗi lần.** Thư mục Ho_So chỉ chứa bộ hồ sơ đang làm. Bộ cũ phải dọn bằng WF-X trước. Thư mục Ket_Qua giữ nguyên.
+- **Chép hồ sơ vào Ho_So.** Có thể chia thư mục con (theo gói thầu hoặc theo nhóm); hệ thống quét mọi cấp.
+- **Định dạng file.** Đọc được .pdf, .docx, .xlsx. File .doc, .xls phải lưu lại thành .docx, .xlsx. File trên 40 MB chỉ được xem trang đầu và báo ở Review_Flags.
+- **Mã hồ sơ.** Đặt một mã ngắn, không dấu, dùng chung cho cả bốn bước, ví dụ `DS-2026-01`. Mã bắt đầu bằng `TEST-` chỉ dùng khi chạy thử.
+- **Mở form.** Mở workflow trong n8n, bấm **Execute workflow**, nhập mã vào form hiện ra. Các workflow chưa publish nên chưa có đường link form cố định.
+
+| Bước | Workflow | Việc | Thời gian |
+| --- | --- | --- | --- |
+| 1 | WF-0_Chay_Tron_Goi | Bóc tách hồ sơ, tổng hợp thông tin dự án | 10–20 phút cho khoảng 50 file |
+| 2 | WF-B_Quy_Tac_Doi_Chieu | Đối chiếu, tính phí thẩm tra, khóa số | Khoảng 10 giây |
+| 3 | WF-C_Soan_Bao_Cao | Xuất báo cáo, dự thảo quyết định, phụ lục | Khoảng 15 giây |
+| 5 | WF-X_Don_Dep | Dọn hồ sơ sau khi xong | Khoảng 1–2 phút |
+
+## Bước 1 – Bóc tách hồ sơ (WF-0)
+
+WF-0 đọc từng file trong Ho_So, ghi số liệu vào TTQT_BoNho rồi tự tổng hợp thông tin dự án.
+
+1. Mở **WF-0_Chay_Tron_Goi**, bấm Execute workflow, nhập mã hồ sơ.
+2. Chờ đến khi workflow báo xong. Mỗi file nghỉ khoảng 5 giây. File nào Gemini quá tải thì hết vòng workflow đợi 3 phút rồi đọc lại, tối đa 3 vòng.
+3. Mở TTQT_BoNho và kiểm ba tab:
+   - **Run_Log**, dòng *Tong_Hop*: mỗi vòng gửi bao nhiêu file, lỗi bao nhiêu. Gặp "CHUA BOC TACH DUOC" thì chạy lại WF-0 cùng mã; hệ thống chỉ đọc lại file còn thiếu.
+   - **Review_Flags**: file cần xem tay. FILE_LON mức Cao là file trên 40 MB cần đọc; mức Thấp là file không cần cho quyết toán.
+   - **Thong_Tin_Du_An**: tên dự án, chủ đầu tư, nhóm, địa điểm, QĐ phê duyệt, tờ trình, ngày hoàn thành… Ô trống hoặc sai thì sửa tay.
+4. Ô đã sửa tay được giữ ở lần chạy sau. Muốn hệ thống tự điền lại ô nào thì xóa giá trị ô đó.
+
+Nên kiểm kỹ `nhom_du_an` và `cap_quan_ly` (tinh/xa): WF-C dùng hai ô này để chọn mẫu Sở Tài chính hay UBND tỉnh phê duyệt.
+
+## Bước 2 – Đối chiếu (WF-B)
+
+WF-B chạy các quy tắc đối chiếu bằng code, tính lại chi phí thẩm tra, phê duyệt quyết toán theo Điều 20 Nghị định 193/2026/NĐ-CP và khóa các số tổng.
+
+1. Mở **WF-B_Quy_Tac_Doi_Chieu**, nhập cùng mã hồ sơ.
+2. Mở tab **Findings**, đọc mức Cao trước. Đặt cột `status` là *Chấp nhận* hoặc *Bỏ qua*, ghi lý do vào `reviewer_note`. Lần chạy sau WF-B giữ nguyên status và ghi chú. Phát hiện không còn đúng sẽ tự chuyển *Hết hiệu lực*.
+3. Khoản nào số thẩm tra khác số chủ đầu tư thì nhập vào cột `verified_settlement_vnd` của tab **Raw_Chi_Phi_CDT** (số nguyên, đơn vị đồng). Ô trống nghĩa là chấp nhận số chủ đầu tư. Dòng chi phí thẩm tra, phê duyệt quyết toán để trống thì hệ thống lấy số tính lại.
+4. Sửa xong thì chạy lại WF-B để cập nhật Locked_Numbers.
+
+| Mã | Kiểm tra gì |
+| --- | --- |
+| R_CHK | Tổng các dòng chi tiết bằng dòng tổng |
+| R01 | Số thẩm tra khác số chủ đầu tư |
+| R02, R03 | Vượt giá trị được duyệt (khoản mục, nhóm, tổng) |
+| R04 | Chi phí thẩm tra, phê duyệt quyết toán (Điều 20) |
+| R05 | Thanh toán thừa, nguồn vốn, vốn theo năm |
+| R06 | Quyết toán cao hơn giá trúng thầu/giá hợp đồng |
+| R09 | Thiếu dữ liệu, văn bản khác dự án, cảnh báo Mẫu 07 |
+| R11 | Thời hạn lập hồ sơ quyết toán (Điều 21) |
+
+## Bước 3 – Soạn báo cáo (WF-C)
+
+WF-C chọn bộ mẫu theo thẩm quyền (QĐ 2475/QĐ-UBND), điền vào mẫu Word của Sở và xuất 3 file mới vào **Ho_So/Ket_Qua**; file mẫu không bị sửa.
+
+1. Mở **WF-C_Soan_Bao_Cao**, nhập cùng mã hồ sơ. WF-C dừng nếu chưa chạy WF-B.
+2. Mở 3 file trong Ket_Qua. Tên file kèm giờ chạy nên mỗi lần chạy không ghi đè lần trước:
+   - BaoCao_Phong_&lt;mã&gt;_&lt;giờ&gt;.docx (nhóm C cấp tỉnh) hoặc báo cáo Tổ thẩm tra (dự án UBND tỉnh phê duyệt);
+   - DuThao_QD_&lt;STC hoặc UBND&gt;_&lt;mã&gt;_&lt;giờ&gt;.docx;
+   - PhuLuc_&lt;mã&gt;_&lt;giờ&gt;.xlsx: PL01 văn bản pháp lý, PL02 thẩm tra chi tiết (có công thức), PL03 phân bổ tài sản, sheet Phát hiện (nội bộ).
+3. Xử lý các nhãn trong file trước khi trình:
+
+| Nhãn | Nghĩa | Việc cần làm |
+| --- | --- | --- |
+| [CẦN BỔ SUNG: …] | Thiếu dữ kiện | Điền vào Thong_Tin_Du_An rồi chạy lại WF-C, hoặc điền thẳng vào file |
+| [CẦN KIỂM TRA] | Nhận xét hệ thống viết sẵn | Đối chiếu hồ sơ, sửa nếu cần, xóa nhãn khi đồng ý |
+| [ĐIỀN TAY] | Phần hệ thống chưa tự làm | Chuyên viên viết (ví dụ chi tiết Phụ lục 03) |
+
+Sheet *Phát hiện (nội bộ)* chỉ để chuyên viên dùng, xóa trước khi gửi phụ lục kèm hồ sơ trình.
+
+## Bước 4 – Sửa và chạy lại
+
+| Đã thay đổi gì | Chạy lại |
+| --- | --- |
+| Sửa Thong_Tin_Du_An (tên, địa điểm, ngày…) | WF-B → WF-C |
+| Nhập số thẩm tra vào Raw_Chi_Phi_CDT | WF-B → WF-C |
+| Đặt status phát hiện trong Findings | WF-C |
+| Chủ đầu tư nộp bổ sung file (chép vào Ho_So) | WF-0 → WF-B → WF-C |
+| WF-0 báo còn file chưa bóc tách được | WF-0 → WF-B → WF-C |
+
+WF-0 chạy lại cùng mã chỉ đọc file mới hoặc file còn lỗi, không tốn lại lượt đọc các file đã xong.
+
+## Bước 5 – Dọn hồ sơ (WF-X)
+
+Chạy WF-X khi hồ sơ đã trình xong và trước khi làm hồ sơ mới. Xóa là vĩnh viễn, không hoàn tác được, nên trước khi chạy hãy tải về các file trong Ket_Qua cần giữ.
+
+1. Mở **WF-X_Don_Dep**, bấm Execute workflow.
+2. Form hỏi ba ô:
+   - `dossier_id`: mã hồ sơ cần dọn;
+   - `nhap_lai_dossier_id`: gõ lại đúng mã. Gõ khác thì workflow dừng, không xóa gì;
+   - `xoa_file_ho_so`: *Không* chỉ xóa dữ liệu trong TTQT_BoNho; *Có* xóa thêm mọi file và thư mục con trong Ho_So.
+3. Chờ 1–2 phút (workflow nghỉ 5 giây giữa các tab để không vượt hạn mức Google Sheets). Dọn nhiều mã thì chạy lần lượt, cách nhau khoảng 1 phút; bị lỗi giữa chừng thì chạy lại cùng mã. Xem kết quả ở dòng *WF-X_Don_Dep* trong Run_Log: số dòng đã xóa từng tab, tên file đã xóa.
+
+| Bị xóa (chỉ dòng của mã hồ sơ đó) | Giữ lại |
+| --- | --- |
+| Index_Manifest, Exact_Store, File_Queue, Raw_Phap_Ly, Raw_Hop_Dong, Raw_Chi_Phi_CDT, Raw_KBNN_Cong_No_Tai_San, Review_Flags, Findings, Locked_Numbers, Thong_Tin_Du_An, Nguon_Von, Von_Theo_Nam | Legal_Store, Run_Log, Config_He_Thong, Config_Tham_Quyen, Config_Dinh_Muc |
+| File và thư mục con trong Ho_So (khi chọn *Có*) | Thư mục Ho_So/Ket_Qua và các file báo cáo đã xuất |
+
+Dòng của mã hồ sơ khác không bị đụng tới. Tab Thong_Tin_Du_An và Locked_Numbers khớp dòng theo khóa, nên dọn trước khi làm hồ sơ mới để không lẫn số liệu.
+
+## Xử lý sự cố thường gặp
+
+| Hiện tượng | Cách xử lý |
+| --- | --- |
+| Run_Log báo "CHUA BOC TACH DUOC … sau 3 vong" | Gemini quá tải. Chờ 10–15 phút, chạy lại WF-0 cùng mã |
+| WF-0 báo "Khong co file pdf/docx/xlsx" | Ho_So trống hoặc toàn file .doc/.xls hoặc trên 40 MB. Lưu lại định dạng mới hoặc tách file |
+| Review_Flags có FILE_LON mức Cao | Đọc tay file đó, điền số liệu vào Thong_Tin_Du_An hoặc tách thành file nhỏ rồi chạy lại WF-0 |
+| Findings có "VAN BAN KHAC DU AN" (mức Cao) | Hồ sơ nộp nhầm văn bản dự án khác; hệ thống không dùng văn bản đó. Đề nghị chủ đầu tư nộp lại |
+| WF-C dừng với "Chua co Locked_Numbers" | Chạy WF-B trước |
+| WF-C dừng với "Khong co dong nao trong Raw_Chi_Phi_CDT" | WF-0 chưa đọc được bảng chi phí (Mẫu 04/QTDA). Kiểm file Excel của chủ đầu tư đã là .xlsx chưa |
+| Báo cáo chọn sai mẫu (Sở Tài chính / UBND tỉnh) | Sửa `nhom_du_an`, `cap_quan_ly` trong Thong_Tin_Du_An, chạy lại WF-C |
+| WF-X dừng với "Ma ho so nhap lai … khong trung" | Gõ lại đúng mã ở ô thứ hai; chưa có gì bị xóa |
+
+Lỗi khác: ghi lại mã hồ sơ, tên workflow và dòng Run_Log cuối cùng để kiểm tra.

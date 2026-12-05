@@ -3,7 +3,9 @@
 Hệ thống lập dự thảo báo cáo thẩm tra, dự thảo quyết định và phụ lục cho một hồ sơ quyết toán dự án hoàn thành
 (Sở Tài chính Khánh Hòa; NĐ 193/2026/NĐ-CP, TT 73/2026/TT-BTC). Chạy trên n8n tự cài (`n8n.lehuyntkh.asia`).
 
-- Tài liệu thiết kế (nguồn sự thật): https://claude.ai/artifact/BTs57tuyahaE5yKZ48DR7z
+- Tài liệu thiết kế (nguồn sự thật): [docs/thiet_ke_quy_trinh.md](docs/thiet_ke_quy_trinh.md)
+- Hướng dẫn chạy một hồ sơ: [docs/huong_dan_van_hanh.md](docs/huong_dan_van_hanh.md)
+- Hướng dẫn cho trợ lý AI (Claude, Antigravity, Codex…): [AGENTS.md](AGENTS.md), chi tiết hệ thống ở [docs/ai_skill_ttqt.md](docs/ai_skill_ttqt.md)
 - Kho này là **bản sao** của các workflow đang có trên n8n. Sửa trên n8n xong thì cập nhật lại kho (xem dưới).
 
 ## Cấu trúc
@@ -55,4 +57,4 @@ vào `test/du_lieu/<dossier_id>.json`.
 2. Đưa lên n8n (update_workflow setNodeParameter), kèm versionName, versionDescription tiếng Việt. Không publish khi chưa được đồng ý.
    Node lớn (Soan_File, Dung_Phu_Luc, Tong_Hop_Thong_Tin): ưu tiên thêm node nhỏ trước/sau thay vì gửi lại cả node.
 3. Lấy lại workflow từ n8n (get_workflow_details), chạy `python3 scripts/dong_bo.py <file kết quả>`, kiểm `git diff` chỉ đổi đúng node đã sửa, chạy `npm run kiem`.
-4. Commit (ghi chú tiếng Việt), cập nhật tài liệu thiết kế (mục liên quan + một dòng Nhật ký).
+4. Commit (ghi chú tiếng Việt), cập nhật `docs/thiet_ke_quy_trinh.md` (mục liên quan + một dòng Nhật ký).
