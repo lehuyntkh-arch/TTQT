@@ -1,0 +1,16 @@
+name: Kiem thu TTQT
+on:
+  push:
+  pull_request:
+jobs:
+  kiem-thu:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Kiem cu phap code node va workflow JSON
+        run: node test/kiem_cu_phap.js
+      - name: Chay chuoi WF-0 -> WF-B tren ho so TEST, so voi ket qua mau
+        run: node test/chay.js

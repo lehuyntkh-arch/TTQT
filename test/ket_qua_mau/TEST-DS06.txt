@@ -1,0 +1,21 @@
+FINDING TEST-DS06|R04|4-Phí thẩm tra, phê duyệt quyết  | Trung bình | Chi phí thẩm tra, phê duyệt quyết toán: chủ đầu tư đề nghị 16.136.000 đồng; tính lại: Giá trị đề nghị quyết toán 5.522.360.701 đồng (5.52 tỷ) × tỷ lệ 0.5512% (nội suy bảng điểm c khoản 1 Điều 20 NĐ 193/2026/NĐ-CP), tính được 30.438.977 đồng; làm tròn xuống đến nghìn đồng = 30.438.000 đồng (tối thiểu 500.000 đồng; là chi phí tối đa). Giá trị thẩm tra lấy theo số tính lại; phần chưa thanh toán là nợ phải trả Sở Tài chính.
+FINDING TEST-DS06|R06|II-Xây dựng và thiết bị | Trung bình | Khoản mục "Xây dựng và thiết bị": giá trị đề nghị quyết toán 4.858.717.000 khác giá trúng thầu (giá hợp đồng đầu tiên) 4.963.956.000, thấp hơn 105.239.000; hồ sơ không có bản gốc phụ lục hợp đồng điều chỉnh giá. Chuyên viên rà soát và chốt giá trị thẩm tra.
+FINDING TEST-DS06|R09|danh-muc-2 | Trung bình | Danh mục văn bản: DAN CHIEU MAU THUAN: 51/NQ-HĐND (Mau 02/QTDA) va 56/NQ-HĐND (dan chieu trong 1961/QĐ-UBND) cung loai, cung ngay 11/10/2023 nhung khac so; kiem tra so dung va sua van ban ghi sai
+FINDING TEST-DS06|R09|goi-ngoai-khlcnt-tu-van-khao-sat-dia-hinh-dia-chat | Trung bình | Danh mục văn bản: GOI KHONG CO TRONG KHLCNT: Tư vấn khảo sát địa hình, địa chất (theo Mẫu số 02/QTDA); ho so con thieu file KHLCNT 1844/QĐ-CAT(PH10), 2469/QĐ-UBND
+FINDING TEST-DS06|R09|goi-ngoai-khlcnt-tu-van-lap-bao-cao-kinh-te-ky-thuat | Trung bình | Danh mục văn bản: GOI KHONG CO TRONG KHLCNT: Tư vấn lập báo cáo kinh tế kỹ thuật (theo Mẫu số 02/QTDA); ho so con thieu file KHLCNT 1844/QĐ-CAT(PH10), 2469/QĐ-UBND
+FINDING TEST-DS06|R09|goi-ngoai-khlcnt-tu-van-tham-tra-bao-cao-kinh-te-ky-thuat | Trung bình | Danh mục văn bản: GOI KHONG CO TRONG KHLCNT: Tư vấn thẩm tra báo cáo kinh tế kỹ thuật (theo Mẫu số 02/QTDA); ho so con thieu file KHLCNT 1844/QĐ-CAT(PH10), 2469/QĐ-UBND
+FINDING TEST-DS06|R09|goi-ngoai-khlcnt-tu-van-lap-ho-so-yeu-cau-danh-gia-ho-so-de-xuat | Trung bình | Danh mục văn bản: GOI KHONG CO TRONG KHLCNT: Tư vấn lập hồ sơ yêu cầu, đánh giá hồ sơ đề xuất (theo Mẫu số 02/QTDA); ho so con thieu file KHLCNT 1844/QĐ-CAT(PH10), 2469/QĐ-UBND
+FINDING TEST-DS06|R09|thieu-ho-so-nhom-2 | Trung bình | Hồ sơ đầu vào: THIEU HO SO NHOM 2: QD/NQ phe duyet (dieu chinh) chu truong dau tu hoac bao cao nghien cuu tien kha thi (chi co dan chieu: 51/NQ-HĐND ngày 11/10/2023; 56/NQ-HĐND ngày 11/10/2023)
+FINDING TEST-DS06|R09|thieu-nguon-von | Trung bình | Chưa có dữ liệu nguồn vốn (tab Nguon_Von).
+FINDING TEST-DS06|R09|thieu-von-theo-nam | Trung bình | Chưa có dữ liệu vốn bố trí/thanh toán theo năm (tab Von_Theo_Nam).
+FINDING TEST-DS06|R11|lap-ho-so | Trung bình | Thời hạn lập hồ sơ quyết toán 6.6 tháng, quá hạn 4 tháng theo Điều 21 Nghị định 193/2026/NĐ-CP (cần đối chiếu văn bản chính thức).
+FINDING TEST-DS06|R09|phan-bo-5 | Thấp | Phân bổ giá trúng thầu/thanh toán: Mau 07: dong 10 ghi ten don vi (Trung tâm Quy hoạch và Kiểm định xây dựng Khánh Hòa) vao cot noi dung cong viec; tam ghep voi dong chi phi con lai duy nhat chua co so thanh toan: Kiểm tra công tác nghiệm thu (da giai ngan 28572390); CDT can ghi lai noi dung
+LOCK tmdt_total = 6066429518
+LOCK cdt_total = 5522360701
+LOCK verified_total = 5536662701
+LOCK giam_tru_total = -14302000
+LOCK paid_total = 5493858701
+LOCK nguon_von_total = 0
+LOCK no_phai_tra_total = 42804000
+LOCK no_phai_thu_total = 0
+LOCK phi_tham_tra_vnd = 30438000

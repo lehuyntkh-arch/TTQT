@@ -1,0 +1,1 @@
+return $input.all().filter(function (i) { return i.json._dich === 'doc'; }).map(function (i) { const j = i.json; return { json: { dossier_id: j.dossier_id, package_id: j.package_id, file_id: j.file_id, ten_file: j.ten_file, duong_dan: j.duong_dan, trang_dau: j.trang_dau ? String(j.trang_dau) : '' } }; });

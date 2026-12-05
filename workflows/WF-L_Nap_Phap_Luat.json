@@ -1,0 +1,319 @@
+{
+ "id": "Z0IdUlqh5fdnUrg8",
+ "name": "WF-L_Nap_Phap_Luat",
+ "description": "TTQT: nạp văn bản trong thư mục Phap_Luat (docx/txt), tách theo Điều và Mẫu biểu, ghi tab Legal_Store. Chạy tay khi có văn bản mới.",
+ "nodes": [
+  {
+   "parameters": {},
+   "type": "n8n-nodes-base.manualTrigger",
+   "typeVersion": 1,
+   "position": [
+    -304,
+    -48
+   ],
+   "id": "ddf84df1-f8d4-4964-b6bd-d8eb2b0087a5",
+   "name": "Chay_Tay"
+  },
+  {
+   "parameters": {
+    "resource": "fileFolder",
+    "filter": {
+     "folderId": {
+      "__rl": true,
+      "value": "15t8TFSvsJens_SnkeF7pCwOyOB2hwFBy",
+      "mode": "list"
+     },
+     "whatToSearch": "all"
+    },
+    "options": {}
+   },
+   "type": "n8n-nodes-base.googleDrive",
+   "typeVersion": 3,
+   "position": [
+    -160,
+    -48
+   ],
+   "id": "1da81416-4c52-4058-8e16-545f725b2227",
+   "name": "Liet_Ke_Thu_Muc_Con",
+   "credentials": {
+    "googleDriveOAuth2Api": {
+     "id": "D0E9YITOxgcG8ySR",
+     "name": "GDrive_TTQT"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "resource": "fileFolder",
+    "filter": {
+     "folderId": {
+      "__rl": true,
+      "value": "={{ $json.id }}",
+      "mode": "id"
+     },
+     "whatToSearch": "files"
+    },
+    "options": {}
+   },
+   "type": "n8n-nodes-base.googleDrive",
+   "typeVersion": 3,
+   "position": [
+    -16,
+    -48
+   ],
+   "id": "9c02ad16-abfc-4b62-a18c-4d2acc6dc857",
+   "name": "Liet_Ke_File",
+   "credentials": {
+    "googleDriveOAuth2Api": {
+     "id": "D0E9YITOxgcG8ySR",
+     "name": "GDrive_TTQT"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "operation": "download",
+    "fileId": {
+     "__rl": true,
+     "value": "={{ $json.id }}",
+     "mode": "id"
+    },
+    "options": {}
+   },
+   "type": "n8n-nodes-base.googleDrive",
+   "typeVersion": 3,
+   "position": [
+    304,
+    -144
+   ],
+   "id": "c9133e01-d973-4cb1-b699-e3be25dcde8a",
+   "name": "Tai_File",
+   "credentials": {
+    "googleDriveOAuth2Api": {
+     "id": "D0E9YITOxgcG8ySR",
+     "name": "GDrive_TTQT"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "jsCode": "const out = [];\nconst files = $('Tai_File').all();\n$input.all().forEach((it, i) => {\n  const raw = it.json.data || it.json.content?.parts?.[0]?.text || '';\n  if (!raw) return;\n  const name = files[i]?.binary?.data?.fileName || 'khong_ro';\n  const so_hieu = name.replace(/\\.[^.]+$/, '');\n  const text = String(raw).normalize('NFC').replace(/\\r/g, '');\n\n  // 1) Tách phần thân (đến 'Nơi nhận') và phần đuôi (mẫu biểu, phụ lục)\n  const cut = text.search(/\\n\\s*\\|?\\s*Nơi nhận\\s*:/);\n  const body = cut > 0 ? text.slice(0, cut) : text;\n  const tail = cut > 0 ? text.slice(cut) : '';\n\n  // 2) Thân: tách theo Điều, bỏ tiêu đề Chương dính ở cuối\n  body.split(/\\n(?=\\s*Điều\\s+\\d+[a-z]?\\.)/).forEach(p => {\n    const t = p.trim();\n    const m = t.match(/^Điều\\s+(\\d+[a-z]?)\\.\\s*([^\\n]*)/);\n    if (!m) return;\n    const noi_dung = t.replace(/\\n\\s*Chương\\s+[IVXL]+[\\s\\S]*$/, '').trim();\n    out.push({ json: { so_hieu, dieu: m[1], tieu_de_dieu: m[2],\n      noi_dung: noi_dung.slice(0, 45000), trang_thai: 'hien_hanh', source_file: name } });\n  });\n\n  // 3) Đuôi: mỗi mẫu biểu 'Mẫu số NN/QTDA' một dòng\n  const seen = {};\n  tail.split(/\\n(?=Mẫu số\\s+\\d+(?:\\.\\w)?\\/\\w+\\s*\\n)/).forEach(p => {\n    const t = p.trim();\n    const m = t.match(/^Mẫu số\\s+(\\d+(?:\\.\\w)?\\/\\w+)/);\n    if (!m) return;\n    seen[m[1]] = (seen[m[1]] || 0) + 1;\n    const suffix = seen[m[1]] > 1 ? '-' + seen[m[1]] : '';\n    out.push({ json: { so_hieu, dieu: 'Mau-' + m[1] + suffix,\n      tieu_de_dieu: 'Mẫu số ' + m[1], noi_dung: t.slice(0, 45000),\n      trang_thai: 'hien_hanh', source_file: name } });\n  });\n});\nreturn out;"
+   },
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    656,
+    -144
+   ],
+   "id": "cf9912cd-9012-4b26-8d4c-5e38c2f5a8b1",
+   "name": "Tach_Theo_Dieu",
+   "alwaysOutputData": true
+  },
+  {
+   "parameters": {
+    "operation": "append",
+    "documentId": {
+     "__rl": true,
+     "value": "1Htk_KZfZyaXvKmpX4T9lSmkW3WW-eih47nNRcv_KA6Q",
+     "mode": "list",
+     "cachedResultName": "TTQT_BoNho",
+     "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Htk_KZfZyaXvKmpX4T9lSmkW3WW-eih47nNRcv_KA6Q/edit?usp=drivesdk"
+    },
+    "sheetName": {
+     "__rl": true,
+     "value": 1570680684,
+     "mode": "list",
+     "cachedResultName": "Legal_Store",
+     "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Htk_KZfZyaXvKmpX4T9lSmkW3WW-eih47nNRcv_KA6Q/edit#gid=1570680684"
+    },
+    "columns": {
+     "mappingMode": "autoMapInputData",
+     "value": {},
+     "matchingColumns": [],
+     "schema": [
+      {
+       "id": "so_hieu",
+       "displayName": "so_hieu",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "removed": false
+      },
+      {
+       "id": "dieu",
+       "displayName": "dieu",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "removed": false
+      },
+      {
+       "id": "tieu_de_dieu",
+       "displayName": "tieu_de_dieu",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "removed": false
+      },
+      {
+       "id": "noi_dung",
+       "displayName": "noi_dung",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "removed": false
+      },
+      {
+       "id": "trang_thai",
+       "displayName": "trang_thai",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "removed": false
+      },
+      {
+       "id": "source_file",
+       "displayName": "source_file",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "removed": false
+      }
+     ],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": false
+    },
+    "options": {}
+   },
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.7,
+   "position": [
+    832,
+    -144
+   ],
+   "id": "79d4d76d-3cf4-4cf8-bc17-46ac30607f5d",
+   "name": "Ghi_Legal_Store",
+   "credentials": {
+    "googleSheetsOAuth2Api": {
+     "id": "sr7OwZdBJDmop91t",
+     "name": "GSheets_TTQT"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "resource": "document",
+    "modelId": {
+     "__rl": true,
+     "value": "models/gemini-3.5-flash-lite",
+     "mode": "list",
+     "cachedResultName": "Gemini 3.5 Flash Lite"
+    },
+    "text": "Hãy chép lại TOÀN BỘ văn bản trong file PDF này, nguyên văn, đúng thứ tự từ trang đầu đến trang cuối. Không tóm tắt, không bỏ sót, không thêm bình luận. Giữ đúng dấu tiếng Việt. Mỗi tiêu đề điều phải nằm ở đầu một dòng riêng, đúng dạng: Điều 1. Tên điều. Giữa các khoản, điểm xuống dòng như bản gốc. Bỏ qua số trang, tiêu đề đầu trang, chân trang lặp lại. Nếu chỗ nào không đọc rõ, ghi [KHÔNG RÕ].",
+    "inputType": "binary",
+    "options": {}
+   },
+   "type": "@n8n/n8n-nodes-langchain.googleGemini",
+   "typeVersion": 1.2,
+   "position": [
+    480,
+    -144
+   ],
+   "id": "2c88ea4a-638f-4021-8a0d-04ab0f7f45e9",
+   "name": "Doc_TXT",
+   "credentials": {
+    "googlePalmApi": {
+     "id": "Bc8dqTf6LD73S423",
+     "name": "Gemini_TTQT"
+    }
+   }
+  }
+ ],
+ "connections": {
+  "Chay_Tay": {
+   "main": [
+    [
+     {
+      "node": "Liet_Ke_Thu_Muc_Con",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Liet_Ke_Thu_Muc_Con": {
+   "main": [
+    [
+     {
+      "node": "Liet_Ke_File",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Liet_Ke_File": {
+   "main": [
+    [
+     {
+      "node": "Tai_File",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Tai_File": {
+   "main": [
+    [
+     {
+      "node": "Doc_TXT",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Tach_Theo_Dieu": {
+   "main": [
+    [
+     {
+      "node": "Ghi_Legal_Store",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Doc_TXT": {
+   "main": [
+    [
+     {
+      "node": "Tach_Theo_Dieu",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "settings": {
+  "executionOrder": "v1",
+  "binaryMode": "separate",
+  "availableInMCP": true
+ },
+ "versionId": "4c3865f9-dc13-4bec-8dd9-f16486f2d52f",
+ "updatedAt": "2026-11-23T02:17:27.725Z"
+}

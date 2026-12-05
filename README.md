@@ -1,2 +1,47 @@
-# TTQT
-Bot Thẩm tra Quyết toán trên n8n
+# TTQT – Bot thẩm tra quyết toán vốn đầu tư trên n8n (Gemini + Google Sheets)
+
+Hệ thống lập dự thảo báo cáo thẩm tra, dự thảo quyết định và phụ lục cho một hồ sơ quyết toán dự án hoàn thành
+(Sở Tài chính Khánh Hòa; NĐ 193/2026/NĐ-CP, TT 73/2026/TT-BTC). Chạy trên n8n tự cài (`n8n.lehuyntkh.asia`).
+
+- Tài liệu thiết kế (nguồn sự thật): https://claude.ai/artifact/BTs57tuyahaE5yKZ48DR7z
+- Kho này là **bản sao** của các workflow đang có trên n8n. Sửa trên n8n xong thì cập nhật lại kho (xem dưới).
+
+## Cấu trúc
+
+| Thư mục | Nội dung |
+| --- | --- |
+| `workflows/` | JSON từng workflow lấy từ n8n (chỉ chứa tên và ID credentials, không chứa khóa) |
+| `nodes/<WF>/<node>.js` | Code của từng Code node, tách từ `workflows/` |
+| `nodes/<WF>/<node>.txt` | Prompt Gemini của từng node |
+| `test/` | Bộ thử cục bộ: chạy code node với dữ liệu hồ sơ TEST, so với kết quả mẫu |
+| `docker/` | Image n8n có thêm thư viện JS cho Code node, file compose và hướng dẫn chuyển image trên máy ảo |
+| `scripts/` | Công cụ tách workflow thành file |
+
+| Workflow | ID | Vai trò |
+| --- | --- | --- |
+| WF-0_Chay_Tron_Goi | czqPrXmPS1j2QtWM | Quét Ho_So, gọi SW-File từng file, tổng hợp Thong_Tin_Du_An, phân nhóm hồ sơ |
+| SW-File_Boc_Tach | viain8livEBq0Q6N | Bóc tách một file (Excel bằng code, PDF/DOCX bằng Gemini) |
+| WF-B_Quy_Tac_Doi_Chieu | XzhYzZdTaZnYRyQ9 | Quy tắc đối chiếu → Findings, Locked_Numbers |
+| WF-R_Ra_Soat_Y_Kien | jTKQftoUX2oBAd50 | AI rà ý kiến chuyên viên trên Findings |
+| WF-C_Soan_Bao_Cao | d8yfSNKryWlEPoIw | Soạn báo cáo, quyết định (Word) và phụ lục (Excel) |
+| WF-X_Don_Dep | qKd1ghqkFR5ufohC | Dọn dữ liệu một hồ sơ |
+| WF-L_Nap_Phap_Luat | Z0IdUlqh5fdnUrg8 | Nạp văn bản pháp luật vào Legal_Store |
+
+## Kiểm thử
+
+```bash
+node test/kiem_cu_phap.js   # cú pháp mọi code node, JSON workflow
+node test/chay.js           # chuỗi WF-0 → WF-B trên hồ sơ TEST, so với test/ket_qua_mau/
+node test/chay.js --cap-nhat  # ghi lại kết quả mẫu khi thay đổi đã được kiểm là đúng
+```
+
+GitHub Actions (`.github/workflows/kiem_thu.yml`) tự chạy hai lệnh đầu mỗi lần đẩy code; lệch kết quả mẫu thì báo đỏ.
+Thêm hồ sơ thử: đặt dữ liệu TTQT_BoNho của hồ sơ (các tab Exact_Store, Thong_Tin_Du_An, Raw_Chi_Phi_CDT, … lọc theo dossier_id)
+vào `test/du_lieu/<dossier_id>.json`.
+
+## Quy trình sửa
+
+1. Sửa code node ở `nodes/…`, chạy `node test/chay.js`.
+2. Đưa lên n8n (update_workflow setNodeParameter), kèm versionName, versionDescription tiếng Việt. Không publish khi chưa được đồng ý.
+3. Lấy lại workflow từ n8n vào `workflows/`, chạy `python3 scripts/tach_workflow.py workflows/*.json`, kiểm `git diff` chỉ đổi đúng node đã sửa.
+4. Commit (ghi chú tiếng Việt), cập nhật tài liệu thiết kế (mục liên quan + một dòng Nhật ký).

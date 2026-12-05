@@ -1,0 +1,20 @@
+# Chạy n8n TTQT trên máy ảo. Đặt file này và n8n.env trong ~/n8n/ rồi: docker compose up -d
+services:
+  n8n:
+    image: ghcr.io/lehuyntkh-arch/ttqt-n8n:2.46.6
+    container_name: n8n
+    restart: always
+    ports:
+      - "5678:5678"
+    env_file:
+      - n8n.env
+    environment:
+      # Cho phép Code node dùng các thư viện đã cài trong image và module zlib
+      - NODE_FUNCTION_ALLOW_EXTERNAL=xlsx,docxtemplater,pizzip,exceljs
+      - NODE_FUNCTION_ALLOW_BUILTIN=zlib
+    volumes:
+      - lehuyntkh_n8n_data:/home/node/.n8n
+
+volumes:
+  lehuyntkh_n8n_data:
+    external: true

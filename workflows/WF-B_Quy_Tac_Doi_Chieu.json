@@ -1,0 +1,1132 @@
+{
+ "id": "XzhYzZdTaZnYRyQ9",
+ "name": "WF-B_Quy_Tac_Doi_Chieu",
+ "description": "TTQT: chạy quy tắc đối chiếu bằng code; ghi Findings chỉ dòng cần chuyên viên quyết (▼ status, ✎ số thay thế), áp số thay thế vào Raw_Chi_Phi_CDT, ghi chú kỹ thuật vào Run_Log, ghi Locked_Numbers.",
+ "nodes": [
+  {
+   "id": "34892b1b-2b07-4eab-8b0a-3f10866a7807",
+   "name": "Form_Nhap_Ma",
+   "type": "n8n-nodes-base.formTrigger",
+   "typeVersion": 2.6,
+   "position": [
+    -440,
+    200
+   ],
+   "parameters": {
+    "formTitle": "Chạy quy tắc đối chiếu thẩm tra",
+    "formDescription": "Nhập dossier_id của hồ sơ đã bóc tách (ví dụ TEST-01).",
+    "formFields": {
+     "values": [
+      {
+       "fieldLabel": "dossier_id",
+       "requiredField": true
+      }
+     ]
+    },
+    "options": {}
+   },
+   "webhookId": "ff9e0732-36dd-4b48-b248-d7903ab2724b"
+  },
+  {
+   "id": "db6d7cf2-d543-48ec-bbdb-6fe7cd290705",
+   "name": "Doc_Raw_Chi_Phi_CDT",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.7,
+   "position": [
+    224,
+    300
+   ],
+   "parameters": {
+    "resource": "sheet",
+    "operation": "read",
+    "authentication": "oAuth2",
+    "documentId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "1Htk_KZfZyaXvKmpX4T9lSmkW3WW-eih47nNRcv_KA6Q"
+    },
+    "sheetName": {
+     "__rl": true,
+     "mode": "name",
+     "value": "Raw_Chi_Phi_CDT"
+    }
+   },
+   "executeOnce": true,
+   "alwaysOutputData": true,
+   "onError": "continueRegularOutput",
+   "credentials": {
+    "googleSheetsOAuth2Api": {
+     "id": "sr7OwZdBJDmop91t",
+     "name": "GSheets_TTQT"
+    }
+   }
+  },
+  {
+   "id": "16ed96dd-69a1-41e2-aabb-69cbfea1e594",
+   "name": "Doc_TTDA_Tho",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.7,
+   "position": [
+    448,
+    300
+   ],
+   "parameters": {
+    "resource": "sheet",
+    "operation": "read",
+    "authentication": "oAuth2",
+    "documentId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "1Htk_KZfZyaXvKmpX4T9lSmkW3WW-eih47nNRcv_KA6Q"
+    },
+    "sheetName": {
+     "__rl": true,
+     "mode": "name",
+     "value": "Thong_Tin_Du_An"
+    }
+   },
+   "executeOnce": true,
+   "alwaysOutputData": true,
+   "onError": "continueRegularOutput",
+   "credentials": {
+    "googleSheetsOAuth2Api": {
+     "id": "sr7OwZdBJDmop91t",
+     "name": "GSheets_TTQT"
+    }
+   }
+  },
+  {
+   "id": "88776c98-37e5-47d8-af2d-70d3dfab771b",
+   "name": "Doc_Nguon_Von",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.7,
+   "position": [
+    672,
+    300
+   ],
+   "parameters": {
+    "resource": "sheet",
+    "operation": "read",
+    "authentication": "oAuth2",
+    "documentId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "1Htk_KZfZyaXvKmpX4T9lSmkW3WW-eih47nNRcv_KA6Q"
+    },
+    "sheetName": {
+     "__rl": true,
+     "mode": "name",
+     "value": "Nguon_Von"
+    }
+   },
+   "executeOnce": true,
+   "alwaysOutputData": true,
+   "onError": "continueRegularOutput",
+   "credentials": {
+    "googleSheetsOAuth2Api": {
+     "id": "sr7OwZdBJDmop91t",
+     "name": "GSheets_TTQT"
+    }
+   }
+  },
+  {
+   "id": "eacaaaae-b418-47a0-bd42-79e7195f3bb4",
+   "name": "Doc_Von_Theo_Nam",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.7,
+   "position": [
+    896,
+    300
+   ],
+   "parameters": {
+    "resource": "sheet",
+    "operation": "read",
+    "authentication": "oAuth2",
+    "documentId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "1Htk_KZfZyaXvKmpX4T9lSmkW3WW-eih47nNRcv_KA6Q"
+    },
+    "sheetName": {
+     "__rl": true,
+     "mode": "name",
+     "value": "Von_Theo_Nam"
+    }
+   },
+   "executeOnce": true,
+   "alwaysOutputData": true,
+   "onError": "continueRegularOutput",
+   "credentials": {
+    "googleSheetsOAuth2Api": {
+     "id": "sr7OwZdBJDmop91t",
+     "name": "GSheets_TTQT"
+    }
+   }
+  },
+  {
+   "id": "ab53a2ca-9882-46ca-9708-f04b22226f0c",
+   "name": "Chay_Quy_Tac",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1120,
+    300
+   ],
+   "parameters": {
+    "mode": "runOnceForAllItems",
+    "language": "javaScript",
+    "jsCode": "const did = String($('Form_Ma_Ho_So').first().json.dossier_id || '').trim();\nconst rows = function (n) {\n  try { return $(n).all().map(function (i) { return i.json; }).filter(function (r) { return r && r.dossier_id !== undefined && String(r.dossier_id) === did; }); }\n  catch (e) { return []; }\n};\nconst num = function (v) { if (v === null || v === undefined || v === '') { return null; } const n = Number(String(v).split(',').join('')); return isNaN(n) ? null : Math.round(n); };\nconst z = function (v) { const n = num(v); return n === null ? 0 : n; };\nconst sumK0 = function (rs, k) { return rs.reduce(function (a, r) { const n = Number(String(r[k] === null || r[k] === undefined || r[k] === '' ? 0 : r[k]).split(',').join('')); return a + (isNaN(n) ? 0 : Math.round(n)); }, 0); };\nconst fmt = function (v) { let s = String(Math.abs(Math.round(v))); let o = ''; while (s.length > 3) { o = '.' + s.slice(-3) + o; s = s.slice(0, -3); } return (v < 0 ? '-' : '') + s + o; };\nconst da = {};\nrows('Doc_Thong_Tin_Du_An').forEach(function (r) { if (r.key) { da[String(r.key)] = r.value; } });\nconst nv = rows('Doc_Nguon_Von');\nconst vn = rows('Doc_Von_Theo_Nam');\nconst cp = rows('Doc_Raw_Chi_Phi_CDT');\nconst isTong = function (r) { const t = String(r.name || '').toLowerCase(); return r.code === 'TONG' || t.indexOf('tổng') === 0 || t.indexOf('tong') === 0; };\nconst isSum = function (r) { return String(r.is_summary_group).toLowerCase() === 'true'; };\nconst detail = cp.filter(function (r) { return !isSum(r) && !isTong(r); });\n// Giá trúng thầu, đã thanh toán từng dòng do WF-0 phân bổ (Thong_Tin_Du_An.phan_bo_json); số chuyên viên đã nhập vào Raw được ưu tiên\nlet pb = { rows: {}, canh_bao: [] };\ntry { if (da.phan_bo_json) { pb = JSON.parse(da.phan_bo_json); pb.rows = pb.rows || {}; pb.canh_bao = pb.canh_bao || []; } } catch (e) { }\nconst khoaDong = function (r) { return String(r.parent_code || '') + '|' + String(r.code || '') + '|' + String(r.name || '').slice(0, 40); };\nconst coTTDong = Object.keys(pb.rows).some(function (k) { return pb.rows[k].tt !== undefined; });\ndetail.forEach(function (r) {\n  const p = pb.rows[khoaDong(r)];\n  if (p && num(r.winning_bid_or_contract_vnd) === null && p.gt !== undefined) { r.winning_bid_or_contract_vnd = p.gt; }\n  if (coTTDong && num(r.paid_amount_vnd) === null) { r.paid_amount_vnd = p && p.tt !== undefined ? p.tt : 0; }\n});\n// Từ 30/11/2026 bỏ cột gia_tri_thay_the: số liệu chuyên viên đưa ra ghi ở cột y_kien_cv, WF-R (AI) ghi thẳng vào Raw_Chi_Phi_CDT.\n// Ở đây chỉ còn áp số đề xuất của R12 khi chuyên viên chọn Chấp nhận.\nconst cuFl = {};\nrows('Doc_Findings_Cu').forEach(function (r) { if (r.finding_id) { cuFl[String(r.finding_id)] = r; } });\nconst khoaKM = function (r) { return String(r.code || '') + '-' + String(r.name || '').slice(0, 30); };\nconst capNhatRaw = [];\n// R12: gói thi công gộp xây dựng và thiết bị (hai khoản mục riêng của TMĐT). WF-0 ghi pb.cc khi hợp đồng ghi tách cơ cấu giá.\n// Số đề xuất: tổng giá trị CĐT đề nghị của các dòng thuộc gói chia lại theo tỷ lệ phần xây dựng/phần thiết bị của hợp đồng (tổng không đổi).\nconst deXuatR12 = {}, nhomR12 = [];\nconst chiaTL = function (rs, tong) { let w = rs.map(function (r) { return z(r.cdt_settlement_vnd); }); let s = w.reduce(function (a, b) { return a + b; }, 0); if (s === 0) { w = rs.map(function (r) { return z(r.approved_budget_vnd); }); s = w.reduce(function (a, b) { return a + b; }, 0); } if (s === 0) { w = rs.map(function () { return 1; }); s = rs.length; } let con = tong; return rs.map(function (r, i) { const v = i === rs.length - 1 ? con : Math.round(tong * w[i] / s); con -= v; return v; }); };\n(pb.cc || []).forEach(function (g) {\n  const rx = detail.filter(function (r) { return (g.dong_xd || []).indexOf(khoaDong(r)) >= 0; }), rt = detail.filter(function (r) { return (g.dong_tb || []).indexOf(khoaDong(r)) >= 0; });\n  if (!rx.length || !rt.length || !(Number(g.xd) + Number(g.tb) > 0)) { return; }\n  const T = rx.concat(rt).reduce(function (a, r) { return a + z(r.cdt_settlement_vnd); }, 0);\n  const tTB = Math.round(T * Number(g.tb) / (Number(g.xd) + Number(g.tb)));\n  const vx = chiaTL(rx, T - tTB), vt = chiaTL(rt, tTB);\n  rx.forEach(function (r, i) { deXuatR12[khoaKM(r)] = vx[i]; }); rt.forEach(function (r, i) { deXuatR12[khoaKM(r)] = vt[i]; });\n  nhomR12.push({ g: g, rows: rx.concat(rt), T: T });\n});\nconst daApR12 = {};\nObject.keys(cuFl).forEach(function (id) {\n  const o = cuFl[id]; let v = null;\n  const p = id.split('|'), rule = p[1], kk = p.slice(2).join('|');\n  // R12 Chấp nhận mà không điền số: dùng số đề xuất\n  if (v === null && rule === 'R12' && o.status === 'Chấp nhận' && deXuatR12[kk] !== undefined) { v = deXuatR12[kk]; }\n  if (v === null) { return; }\n  daApR12[kk] = true;\n  const truong = 'verified_settlement_vnd';\n  if (!truong) { return; }\n  const r = detail.filter(function (x) { return khoaKM(x) === kk; })[0];\n  if (!r) { return; }\n  if (num(r[truong]) !== v || truong === 'paid_amount_vnd') { const u = { row_number: r.row_number }; u[truong] = v; if (r.row_number) { capNhatRaw.push(u); } }\n  r[truong] = v;\n});\n// Gói R12 đã được chấp nhận phân bổ lại: số đã thanh toán (Mẫu 07 ghi một dòng cho cả hợp đồng) chia theo giá trị thẩm tra của các dòng\nnhomR12.forEach(function (n) {\n  if (!n.rows.some(function (r) { return daApR12[khoaKM(r)]; })) { return; }\n  const P = n.rows.reduce(function (a, r) { return a + z(r.paid_amount_vnd); }, 0);\n  const w = n.rows.map(function (r) { const v = num(r.verified_settlement_vnd); return v !== null ? v : z(r.cdt_settlement_vnd); });\n  const s = w.reduce(function (a, b) { return a + b; }, 0); if (s <= 0) { return; }\n  let con = P;\n  n.rows.forEach(function (r, i) { const v = i === n.rows.length - 1 ? con : Math.round(P * w[i] / s); con -= v; if (num(r.paid_amount_vnd) !== v && r.row_number) { capNhatRaw.push({ row_number: r.row_number, paid_amount_vnd: v }); } r.paid_amount_vnd = v; });\n});\n// R04: chi phí thẩm tra, phê duyệt quyết toán tối đa theo Điều 20 NĐ 193/2026 (bảng tỷ lệ, nội suy, tối thiểu 500.000 đồng)\nconst BANG_PHI = [[5, 0.57], [10, 0.39], [50, 0.285], [100, 0.225], [500, 0.135], [1000, 0.09], [10000, 0.048]];\nconst tyLePhi = function (x) {\n  const g = x / 1e9;\n  if (g <= BANG_PHI[0][0]) { return BANG_PHI[0][1]; }\n  if (g >= BANG_PHI[BANG_PHI.length - 1][0]) { return BANG_PHI[BANG_PHI.length - 1][1]; }\n  for (let i = 1; i < BANG_PHI.length; i++) { if (g <= BANG_PHI[i][0]) { const gb = BANG_PHI[i - 1][0], nb = BANG_PHI[i - 1][1], ga = BANG_PHI[i][0], na = BANG_PHI[i][1]; return nb - (nb - na) * (g - gb) / (ga - gb); } }\n  return BANG_PHI[BANG_PHI.length - 1][1];\n};\nconst laDongPhi = function (r) { return /thẩm tra,? (và )?phê duyệt quyết toán|thẩm tra phê duyệt quyết toán|phí thẩm tra quyết toán/i.test(String(r.name || '')); };\nconst dongPhi = detail.filter(laDongPhi)[0] || null;\nconst tongDeNghi = (cp.filter(isTong)[0] && num(cp.filter(isTong)[0].cdt_settlement_vnd) !== null) ? num(cp.filter(isTong)[0].cdt_settlement_vnd) : sumK0(detail, 'cdt_settlement_vnd');\nconst tyLe = tyLePhi(tongDeNghi);\n// Điều 20 khoản 1: điểm d (thiết bị >= 50% giá trị CĐT đề nghị: 70%), điểm đ (phần bồi thường, hỗ trợ, tái định cư: 50%), điểm e (đã kiểm toán độc lập/KTNN/thanh tra đầy đủ: 50%)\nconst tenNhomCP = {}; cp.forEach(function (r) { if (isSum(r) && !isTong(r)) { tenNhomCP[String(r.code)] = String(r.name || ''); } });\n// Loại chi phí theo tên: nhóm \"xây dựng và thiết bị\", \"xây lắp\" là xây dựng, chỉ dòng có tên thiết bị mới tính là thiết bị (điểm d)\nconst loaiTen = function (t) { t = String(t || '').toLowerCase(); if (/bồi thường|tái định cư|giải phóng mặt bằng|gpmb/.test(t)) { return 'BT'; } if (/tư vấn|giám sát|quản lý dự án|thẩm tra|thẩm định|kiểm tra|kiểm định|bảo hiểm/.test(t)) { return 'KHAC'; } if (/xây dựng|xây lắp|thi công/.test(t)) { return 'XD'; } if (/thiết bị/.test(t)) { return 'TB'; } return ''; };\nconst loaiCP = function (r) { const g = loaiTen(tenNhomCP[String(r.parent_code)]), d = loaiTen(r.name); if (g === 'BT' || d === 'BT') { return 'BT'; } if (g === 'TB') { return d === 'KHAC' || d === 'XD' ? '' : 'TB'; } return d === 'TB' ? 'TB' : ''; };\nconst giaTriTB = detail.filter(function (r) { return loaiCP(r) === 'TB'; }).reduce(function (a, r) { return a + z(r.cdt_settlement_vnd); }, 0);\nconst giaTriBT = detail.filter(function (r) { return loaiCP(r) === 'BT'; }).reduce(function (a, r) { return a + z(r.cdt_settlement_vnd); }, 0);\nconst tyTrongTB = tongDeNghi > 0 ? giaTriTB / tongDeNghi : 0;\nconst heSoTB = tyTrongTB >= 0.5 ? 0.7 : 1;\nconst daKiemToan = String(da.co_kiem_toan || '').toLowerCase() === 'co';\nconst heSoKT = daKiemToan ? 0.5 : 1;\n// Chi phí tối đa: làm tròn xuống đến nghìn đồng để không vượt mức tối đa; tối thiểu 500.000 đồng\nconst phiGoc = tongDeNghi * tyLe / 100;\nconst phiTruocTran = ((tongDeNghi - giaTriBT) * tyLe / 100 + giaTriBT * tyLe / 100 * 0.5) * heSoTB * heSoKT;\nconst phiTinh = Math.max(Math.floor(phiTruocTran / 1000) * 1000, 500000);\nconst tongRow = cp.filter(isTong)[0] || null;\nconst out = [];\nconst fl = [];\nconst add = function (rule, sev, key, msg, amt, refs) {\n  fl.push({ finding_id: did + '|' + rule + '|' + key, dossier_id: did, package_id: 'CHUNG', rule_id: rule, severity: sev, message: msg, evidence_refs: refs || '', amount_vnd: amt === null || amt === undefined ? '' : amt, status: 'Mới' });\n};\nif (cp.length === 0) { add('R09', 'Cao', 'khong-co-chi-phi', 'Chưa có dữ liệu bảng chi phí trong Raw_Chi_Phi_CDT cho hồ sơ này.', null, ''); }\nconst sumK = function (rs, k) { return rs.reduce(function (a, r) { return a + z(r[k]); }, 0); };\nconst coVerified = detail.some(function (r) { return num(r.verified_settlement_vnd) !== null; });\n// Dòng chuyên viên chưa nhập số thẩm tra = chấp nhận số chủ đầu tư đề nghị (giống WF-C)\nconst vf = function (r) { const v = num(r.verified_settlement_vnd); if (v !== null) { return v; } if (dongPhi && r === dongPhi) { return phiTinh; } return z(r.cdt_settlement_vnd); };\nif (cp.length > 0 && !coVerified) { add('R09', 'Trung bình', 'chua-co-cot-tham-tra', 'Bảng chi phí chưa có cột giá trị thẩm tra; tạm lấy số chủ đầu tư đề nghị làm số thẩm tra. Chuyên viên cần nhập số thẩm tra.', null, ''); }\n// Dự toán/TMĐT thường chỉ ghi ở dòng nhóm (Mẫu 04/QTDA): tổng hiệu lực = số của nhóm, nhóm không có số thì cộng dòng con\nconst nhomRows = cp.filter(function (r) { return isSum(r) && !isTong(r); });\nconst maNhom = {}; nhomRows.forEach(function (g) { maNhom[String(g.code)] = g; });\nconst sumHieuLuc = function (k) {\n  let s = 0;\n  nhomRows.forEach(function (g) { const con = detail.filter(function (r) { return String(r.parent_code) === String(g.code); }); s += num(g[k]) !== null && num(g[k]) !== 0 ? num(g[k]) : sumK(con, k); });\n  detail.forEach(function (r) { if (!maNhom[String(r.parent_code)]) { s += z(r[k]); } });\n  return s;\n};\nif (tongRow) {\n  [['cdt_settlement_vnd', 'chủ đầu tư đề nghị'], ['verified_settlement_vnd', 'thẩm tra'], ['approved_budget_vnd', 'được duyệt']].forEach(function (p) {\n    const t = num(tongRow[p[0]]);\n    if (t === null) { return; }\n    const s = p[0] === 'approved_budget_vnd' ? sumHieuLuc(p[0]) : (p[0] === 'verified_settlement_vnd' ? detail.reduce(function (a, r) { return a + vf(r); }, 0) : sumK(detail, p[0]));\n    if (s !== t) { add('R_CHK', 'Cao', p[0], (p[0] === 'approved_budget_vnd' ? 'Tổng dự toán các khoản mục (theo dòng nhóm) = ' : 'Tổng các dòng chi tiết cột ' + p[1] + ' = ') + fmt(s) + ', dòng tổng của bảng = ' + fmt(t) + ', lệch ' + fmt(s - t) + '.' + (p[0] === 'approved_budget_vnd' ? ' Kiểm tra dự toán phát sinh/sử dụng dự phòng làm thay đổi cơ cấu tổng mức đầu tư đã được người quyết định đầu tư điều chỉnh chưa.' : ''), s - t, tongRow.ref_id); }\n  });\n} else if (cp.length > 0) { add('R_CHK', 'Trung bình', 'khong-co-dong-tong', 'Bảng chi phí không có dòng tổng để đối chiếu.', null, ''); }\ndetail.forEach(function (r) {\n  const k = String(r.code || '') + '-' + String(r.name || '').slice(0, 30);\n  const cdt = z(r.cdt_settlement_vnd), ver = vf(r), dt = num(r.approved_budget_vnd);\n  if ((num(r.verified_settlement_vnd) !== null || r === dongPhi) && cdt !== ver) { add('R01', 'Trung bình', k, 'Khoản mục \"' + r.name + '\": chủ đầu tư đề nghị ' + fmt(cdt) + ', thẩm tra ' + fmt(ver) + ', ' + (ver < cdt ? 'giảm trừ ' + fmt(cdt - ver) : 'tăng ' + fmt(ver - cdt)) + '.', cdt - ver, r.ref_id); }\n  if (dt !== null && ver > dt) { const g0 = maNhom[String(r.parent_code)]; const conG = g0 ? detail.filter(function (x) { return String(x.parent_code) === String(g0.code); }) : []; const trongNhom = g0 && num(g0.approved_budget_vnd) !== null && conG.reduce(function (a, x) { return a + vf(x); }, 0) <= num(g0.approved_budget_vnd); add('R02', trongNhom ? 'Thấp' : 'Cao', k, 'Khoản mục \"' + r.name + '\": giá trị thẩm tra ' + fmt(ver) + ' vượt giá trị được duyệt ' + fmt(dt) + ' là ' + fmt(ver - dt) + '.' + (trongNhom ? ' Tổng nhóm không vượt dự toán nhóm.' : ''), ver - dt, r.ref_id); }\n  const tt = num(r.paid_amount_vnd);\n  if (tt !== null && tt > ver) { add('R05', 'Cao', k, 'Khoản mục \"' + r.name + '\": đã thanh toán ' + fmt(tt) + ' lớn hơn giá trị thẩm tra ' + fmt(ver) + ', thanh toán thừa ' + fmt(tt - ver) + '.', tt - ver, r.ref_id); }\n});\ncp.filter(isSum).forEach(function (g) {\n  const con = detail.filter(function (r) { return String(r.parent_code) === String(g.code); });\n  const dt = num(g.approved_budget_vnd);\n  if (dt === null || con.length === 0) { return; }\n  const s = con.reduce(function (a, r) { return a + vf(r); }, 0);\n  if (s > dt) { add('R03', 'Cao', String(g.code), 'Nhóm \"' + g.name + '\": tổng thẩm tra ' + fmt(s) + ' vượt giá trị được duyệt ' + fmt(dt) + ' là ' + fmt(s - dt) + '.', s - dt, g.ref_id); }\n});\nconst kDong = function (r) { return String(r.code || '') + '-' + String(r.name || '').slice(0, 30); };\nif (cp.length > 0) {\n  const moTa = 'Giá trị đề nghị quyết toán ' + fmt(tongDeNghi) + ' đồng (' + (Math.round(tongDeNghi / 1e7) / 100) + ' tỷ) × tỷ lệ ' + (Math.round(tyLe * 100000) / 100000) + '% (nội suy bảng điểm c khoản 1 Điều 20 NĐ 193/2026/NĐ-CP), tính được ' + fmt(Math.round(phiGoc)) + ' đồng'\n    + (giaTriBT > 0 ? '; phần bồi thường, hỗ trợ, tái định cư ' + fmt(giaTriBT) + ' đồng tính 50% (điểm đ)' : '')\n    + (heSoTB < 1 ? '; chi phí thiết bị ' + fmt(giaTriTB) + ' đồng chiếm ' + (Math.round(tyTrongTB * 1000) / 10) + '% (≥ 50%) nên tính 70% (điểm d)' : '')\n    + (heSoKT < 1 ? '; dự án đã được kiểm toán nên tính 50% (điểm e, cần xác nhận đã kiểm toán/thanh tra đầy đủ nội dung Điều 11)' : '')\n    + '; làm tròn xuống đến nghìn đồng = ' + fmt(phiTinh) + ' đồng (tối thiểu 500.000 đồng; là chi phí tối đa).';\n  if (!dongPhi) { add('R04', 'Cao', 'khong-co-dong-phi', 'Bảng chi phí không có dòng chi phí thẩm tra, phê duyệt quyết toán. ' + moTa, phiTinh, ''); }\n  else if (num(dongPhi.verified_settlement_vnd) === null) { add('R04', z(dongPhi.cdt_settlement_vnd) === phiTinh ? 'Thấp' : 'Trung bình', kDong(dongPhi), 'Chi phí thẩm tra, phê duyệt quyết toán: chủ đầu tư đề nghị ' + fmt(z(dongPhi.cdt_settlement_vnd)) + ' đồng; tính lại: ' + moTa + ' Giá trị thẩm tra lấy theo số tính lại; phần chưa thanh toán là nợ phải trả Sở Tài chính.', phiTinh - z(dongPhi.cdt_settlement_vnd), dongPhi.ref_id); }\n  else if (num(dongPhi.verified_settlement_vnd) !== phiTinh) { add('R04', 'Trung bình', kDong(dongPhi), 'Chi phí thẩm tra, phê duyệt quyết toán chuyên viên nhập ' + fmt(num(dongPhi.verified_settlement_vnd)) + ' đồng, khác số tính lại ' + fmt(phiTinh) + ' đồng. ' + moTa, num(dongPhi.verified_settlement_vnd) - phiTinh, dongPhi.ref_id); }\n}\nif (dongPhi && num(dongPhi.paid_amount_vnd) !== null && num(dongPhi.paid_amount_vnd) > vf(dongPhi)) { add('R04', 'Trung bình', 'phi-tra-vuot', 'Chủ đầu tư đã thanh toán chi phí thẩm tra, phê duyệt quyết toán ' + fmt(num(dongPhi.paid_amount_vnd)) + ' đồng, vượt mức được hưởng ' + fmt(vf(dongPhi)) + ' đồng là ' + fmt(num(dongPhi.paid_amount_vnd) - vf(dongPhi)) + ' đồng: cơ quan chủ trì thẩm tra chuyển trả chủ đầu tư số vượt để giảm trừ giá trị quyết toán (điểm a khoản 2 Điều 20 NĐ 193/2026/NĐ-CP).', num(dongPhi.paid_amount_vnd) - vf(dongPhi), dongPhi.ref_id); }\n// R06 (người dùng chốt 02/12/2026): cột giá trúng thầu = giá hợp đồng đầu tiên. Giá trị đề nghị quyết toán khác giá trúng thầu thì:\n// (i) bằng giá hợp đồng sau phụ lục cuối cùng: chấp nhận, giá trị thẩm tra = giá trị đề nghị (ghi vào Raw_Chi_Phi_CDT); WF-C thuyết minh do giá trúng thầu đã được điều chỉnh tại các phụ lục;\n// (ii) khác giá hợp đồng sau phụ lục cuối cùng (hoặc không có phụ lục điều chỉnh giá): cảnh báo để chuyên viên rà soát, chốt trong Findings.\nconst ghiChuGT = [];\ndetail.forEach(function (r) {\n  const gt = num(r.winning_bid_or_contract_vnd); if (gt === null || gt === 0) { return; }\n  const ver = vf(r), cdt = z(r.cdt_settlement_vnd);\n  // Giá trúng thầu nhỏ hơn 1/100 giá trị thẩm tra: gần như chắc là đọc sai đơn vị (nghìn đồng), không kết luận vượt hợp đồng\n  if (ver >= gt * 100) { add('R09', 'Trung bình', 'don-vi-' + kDong(r), 'Khoản mục \"' + r.name + '\": giá trúng thầu/giá hợp đồng đọc được ' + fmt(gt) + ' đồng, quá nhỏ so với giá trị thẩm tra ' + fmt(ver) + ' đồng; nghi văn bản ghi đơn vị nghìn đồng, chuyên viên kiểm tra lại giá trúng thầu.', null, r.ref_id); return; }\n  if (deXuatR12[kDong(r)] !== undefined && deXuatR12[kDong(r)] !== ver) { return; }\n  if (dongPhi && r === dongPhi) { return; }\n  const p = pb.rows[khoaDong(r)] || {};\n  const hdc = num(p.hdc), plDs = Array.isArray(p.pl_ds) ? p.pl_ds.filter(Boolean) : [];\n  const daNhap = num(r.verified_settlement_vnd) !== null;\n  const vuot = function (tran) { if (daNhap && ver > tran) { add('R06', 'Trung bình', kDong(r), 'Khoản mục \"' + r.name + '\": giá trị thẩm tra ' + fmt(ver) + ' lớn hơn giá trúng thầu/giá hợp đồng ' + fmt(tran) + ' là ' + fmt(ver - tran) + '; kiểm tra phát sinh ngoài hợp đồng.', ver - tran, r.ref_id); } };\n  if (cdt === gt) { vuot(gt); return; }\n  if (hdc && hdc !== gt && cdt === hdc) {\n    if (!daNhap) { if (r.row_number) { capNhatRaw.push({ row_number: r.row_number, verified_settlement_vnd: cdt }); } r.verified_settlement_vnd = cdt; }\n    else { vuot(hdc); }\n    ghiChuGT.push('R06 chap nhan: ' + r.name + ' de nghi ' + cdt + ' bang gia hop dong sau phu luc cuoi cung' + (plDs.length ? ' (' + plDs.join(', ') + ')' : '') + ', gia trung thau ' + gt + '; gia tri tham tra = gia tri de nghi');\n    return;\n  }\n  if (daNhap) { vuot(hdc || gt); return; }\n  add('R06', 'Trung bình', kDong(r), 'Khoản mục \"' + r.name + '\": giá trị đề nghị quyết toán ' + fmt(cdt) + ' khác giá trúng thầu (giá hợp đồng đầu tiên) ' + fmt(gt) + ', ' + (cdt > gt ? 'cao hơn ' : 'thấp hơn ') + fmt(Math.abs(cdt - gt)) + (hdc && hdc !== gt ? '; giá hợp đồng sau phụ lục cuối cùng' + (plDs.length ? ' (' + plDs.join(', ') + ')' : '') + ' là ' + fmt(hdc) + ', cũng khác giá trị đề nghị ' + fmt(Math.abs(cdt - hdc)) : '; hồ sơ không có bản gốc phụ lục hợp đồng điều chỉnh giá') + '. Chuyên viên rà soát và chốt giá trị thẩm tra.', cdt - gt, r.ref_id);\n});\nnhomR12.forEach(function (n) {\n  const g = n.g;\n  n.rows.forEach(function (r) {\n    const dx = deXuatR12[kDong(r)], ver = vf(r); if (dx === undefined || dx === ver) { return; }\n    add('R12', 'Trung bình', kDong(r), 'Gói ' + (g.goi || '') + ' \"' + g.ten + '\" (hợp đồng ' + (g.hop_dong || '') + ') gộp xây dựng và thiết bị, hai khoản mục riêng trong tổng mức đầu tư. Hợp đồng ghi phần xây dựng ' + fmt(Number(g.xd)) + ' đồng, phần thiết bị ' + fmt(Number(g.tb)) + ' đồng. Phân bổ ' + fmt(n.T) + ' đồng chủ đầu tư đề nghị của gói theo cơ cấu này thì khoản mục \"' + r.name + '\" là ' + fmt(dx) + ' đồng; đang ghi ' + fmt(ver) + ' đồng (lệch ' + fmt(dx - ver) + ', tổng gói không đổi).', dx - ver, r.ref_id);\n  });\n});\n(pb.canh_bao || []).filter(function (c) { return !/^Tong da thanh toan theo Mau 07/.test(c); }).forEach(function (c, i) { add('R09', /^VAN BAN KHAC DU AN/.test(c) ? 'Cao' : 'Thấp', 'phan-bo-' + (i + 1), 'Phân bổ giá trúng thầu/thanh toán: ' + c, null, ''); });\n// Cảnh báo của danh mục văn bản (Phụ lục 01): dẫn chiếu mâu thuẫn, ngày/giá trị lệch giữa bản gốc và dẫn chiếu\n(function () { let dm = {}; try { dm = JSON.parse(da.danh_muc_vb_json || '{}'); } catch (e) { } (dm.canh_bao || []).forEach(function (c, i) { if (/^GOI KHONG CO TRONG KHLCNT/.test(c)) { add('R09', 'Trung bình', 'goi-ngoai-khlcnt-' + String(c).replace(/^GOI KHONG CO TRONG KHLCNT:\\s*/, '').split(' (theo ')[0].normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/gi, 'd').toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 60), 'Danh mục văn bản: ' + c, null, ''); return; } add('R09', /^DAN CHIEU MAU THUAN/.test(c) ? 'Trung bình' : 'Thấp', 'danh-muc-' + (i + 1), 'Danh mục văn bản: ' + c, null, ''); });\n  // Thiếu nhóm hồ sơ đầu vào (10 nhóm, người dùng chốt 05/12/2026); mức Thấp là ghi chú kỹ thuật\n  (dm.thieu_nhom || []).forEach(function (f) { add('R09', f.muc || 'Trung bình', 'thieu-ho-so-' + f.ma, 'Hồ sơ đầu vào: ' + f.noi_dung, null, ''); }); })();\nconst tCDT = tongRow && num(tongRow.cdt_settlement_vnd) !== null ? num(tongRow.cdt_settlement_vnd) : sumK(detail, 'cdt_settlement_vnd');\nconst tTT = detail.reduce(function (a, r) { return a + vf(r); }, 0);\nconst tDT = tongRow && num(tongRow.approved_budget_vnd) !== null ? num(tongRow.approved_budget_vnd) : sumK(detail, 'approved_budget_vnd');\nlet tPaid = tongRow && num(tongRow.paid_amount_vnd) !== null ? num(tongRow.paid_amount_vnd) : sumK(detail, 'paid_amount_vnd');\nlet nguonPaid = 'Raw_Chi_Phi_CDT';\n// Bảng chi phí Mẫu 04/QTDA không có cột đã thanh toán: lấy số đã giải ngân lũy kế theo Mẫu 03/QTDA (WF-0 ghi vào Thong_Tin_Du_An)\nif (coTTDong) { tPaid = sumK(detail, 'paid_amount_vnd'); nguonPaid = 'Mau 07/QTDA theo tung dong'; }\nelse if (tPaid === 0 && num(da.da_giai_ngan_vnd) !== null) { tPaid = num(da.da_giai_ngan_vnd); nguonPaid = 'Mau 03/QTDA (da_giai_ngan_vnd)'; }\nif (tDT > 0 && tTT > tDT) { add('R02', 'Cao', 'TONG', 'Tổng giá trị thẩm tra ' + fmt(tTT) + ' vượt tổng mức đầu tư được duyệt ' + fmt(tDT) + ' là ' + fmt(tTT - tDT) + '.', tTT - tDT, ''); }\nconst tVon = nv.reduce(function (a, r) { return a + z(r.amount_vnd); }, 0);\nif (nv.length === 0) { add('R09', 'Trung bình', 'thieu-nguon-von', 'Chưa có dữ liệu nguồn vốn (tab Nguon_Von).', null, ''); }\nelse if (tVon < tTT) { add('R05', 'Cao', 'nguon-von', 'Tổng nguồn vốn ' + fmt(tVon) + ' nhỏ hơn giá trị quyết toán đề nghị ' + fmt(tTT) + ', thiếu ' + fmt(tTT - tVon) + '.', tTT - tVon, ''); }\nif (vn.length === 0) { add('R09', 'Trung bình', 'thieu-von-theo-nam', 'Chưa có dữ liệu vốn bố trí/thanh toán theo năm (tab Von_Theo_Nam).', null, ''); }\nelse {\n  const tn = vn.reduce(function (a, r) { return a + z(r.von_thanh_toan_vnd); }, 0);\n  if (tPaid > 0 && tn !== tPaid) {\n    if (coTTDong) { add('R05', 'Trung bình', 'von-theo-nam', 'Số đã thanh toán cộng từng hợp đồng theo Mẫu số 07/QTDA (' + fmt(tPaid) + ' đồng) khác số vốn đã giải ngân theo Mẫu số 03/QTDA (' + fmt(tn) + ' đồng), lệch ' + fmt(tn - tPaid) + ' đồng. Hệ thống không tự điều chỉnh công nợ: chuyên viên đối chiếu, đề nghị chủ đầu tư cập nhật Mẫu số 07/QTDA (Thông tư 73/2026/TT-BTC) rồi chạy lại.', tn - tPaid, ''); }\n    else { add('R05', 'Trung bình', 'von-theo-nam', 'Tổng vốn thanh toán các năm ' + fmt(tn) + ' khác số đã thanh toán trong bảng chi phí ' + fmt(tPaid) + ', lệch ' + fmt(tn - tPaid) + '.', tn - tPaid, ''); }\n  }\n}\n['ten_du_an', 'chu_dau_tu', 'nhom_du_an', 'qd_phe_duyet_du_an', 'dia_diem', 'thoi_gian_thuc_hien'].forEach(function (k) {\n  if (da[k] === undefined || da[k] === '') { add('R09', 'Thấp', 'thieu-' + k, 'Thiếu thông tin dự án: ' + k + ' (tab Thong_Tin_Du_An).', null, ''); }\n});\nconst thang = function (a, b) {\n  const x = String(a || '').split('-'), y = String(b || '').split('-');\n  if (x.length < 3 || y.length < 3) { return null; }\n  return (Number(y[0]) - Number(x[0])) * 12 + (Number(y[1]) - Number(x[1])) + (Number(y[2]) - Number(x[2])) / 30;\n};\nconst nhom = String(da.nhom_du_an || '').toUpperCase().replace('NHÓM', '').trim();\nconst gh = { QG: 9, A: 9, B: 6, C: 4 };\nconst m = thang(da.ngay_hoan_thanh, da.ngay_nop_ho_so);\nif (m !== null && gh[nhom] !== undefined) {\n  if (m > gh[nhom]) { add('R11', 'Trung bình', 'lap-ho-so', 'Thời hạn lập hồ sơ quyết toán ' + (Math.round(m * 10) / 10) + ' tháng, quá hạn ' + gh[nhom] + ' tháng theo Điều 21 Nghị định 193/2026/NĐ-CP (cần đối chiếu văn bản chính thức).', null, ''); }\n} else {\n  const thieuR11 = [];\n  if (!String(da.ngay_hoan_thanh || '').trim()) { thieuR11.push('ngày hoàn thành (ngay_hoan_thanh: cần biên bản nghiệm thu hoàn thành công trình đưa vào sử dụng)'); }\n  if (!String(da.ngay_nop_ho_so || '').trim()) { thieuR11.push('ngày nộp hồ sơ (ngay_nop_ho_so: theo tờ trình đề nghị quyết toán)'); }\n  if (gh[nhom] === undefined) { thieuR11.push('nhóm dự án (nhom_du_an: A, B hoặc C)'); }\n  add('R11', da.ngay_hoan_thanh ? 'Thấp' : 'Trung bình', 'thieu-ngay', 'Chưa kiểm tra được thời hạn lập hồ sơ quyết toán theo Điều 21 Nghị định 193/2026/NĐ-CP: thiếu ' + thieuR11.join('; ') + '. Đề nghị chủ đầu tư bổ sung hoặc chuyên viên nhập vào Thong_Tin_Du_An.', null, '');\n}\n// Ghi chú kỹ thuật (không cần chuyên viên quyết): lệch ngày/giá trị giữa bản gốc và dẫn chiếu, ghi chú ghép giá gói thầu, thanh toán,\n// tổng nhóm không vượt dự toán, chưa nhập số thẩm tra. Chuyển sang Run_Log; Findings chỉ giữ dòng cần quyết.\nconst laKyThuat = function (f) {\n  const id = String(f.finding_id), m = String(f.message || '');\n  if (/\\|danh-muc-\\d+$/.test(id)) { return !/DAN CHIEU MAU THUAN/.test(m); }\n  if (/\\|thieu-ho-so-/.test(id)) { return f.severity === 'Thấp'; }\n  if (/\\|phan-bo-\\d+$/.test(id)) { return !/VAN BAN KHAC DU AN|Mau 07: dong \\d+ ghi ten don vi|DON VI NGHIN DONG|NGAY HOAN THANH KHONG DUNG DUOC|chua doc duoc co cau gia hop dong/.test(m); }\n  if (/\\|chua-co-cot-tham-tra$/.test(id)) { return true; }\n  if (f.rule_id === 'R02' && f.severity === 'Thấp') { return true; }\n  return false;\n};\nconst kyThuat = fl.filter(laKyThuat);\nconst khoaR04 = {}; fl.forEach(function (f) { if (f.rule_id === 'R04') { khoaR04[String(f.finding_id).split('|').slice(2).join('|')] = true; } });\n// R01 của dòng chi phí thẩm tra, phê duyệt quyết toán trùng với R04 (WF-C cũng chỉ dùng R04): không đưa vào Findings\nconst canQuyet = fl.filter(function (f) { return !laKyThuat(f) && !(f.rule_id === 'R01' && khoaR04[String(f.finding_id).split('|').slice(2).join('|')]); });\n// Câu hỏi cho chuyên viên: ▼ chọn ở cột status (Chấp nhận = đưa vào báo cáo như kết luận; Bỏ qua = không nêu); ý kiến khác ghi ở y_kien_cv (status tự thành Ý kiến riêng)\nconst CHON = '▼ Chấp nhận: đưa vào báo cáo. Bỏ qua: không nêu. Ý kiến khác: ghi vào y_kien_cv.';\nconst hoi = function (f) {\n  const r = f.rule_id, m = String(f.message || ''), id = String(f.finding_id);\n  if (r === 'R04') { return '▼ Chấp nhận chi phí thẩm tra, phê duyệt quyết toán tính lại ' + fmt(phiTinh) + ' đồng? Không đồng ý: ghi số chốt và căn cứ vào y_kien_cv.'; }\n  if (r === 'R05' && /đã thanh toán/.test(m)) { return '▼ Chấp nhận: số đã thanh toán đúng, phần vượt thành khoản phải thu. Số đã thanh toán khác: ghi số đúng và căn cứ vào y_kien_cv.'; }\n  if (r === 'R12') { return '▼ Chấp nhận: giá trị thẩm tra khoản mục lấy theo số đề xuất (phân bổ theo cơ cấu giá hợp đồng), số đã thanh toán của gói chia theo cùng tỷ lệ. Bỏ qua: giữ phân bổ của chủ đầu tư. Số khác: ghi vào y_kien_cv.'; }\n  if (r === 'R06' && /khác giá trúng thầu \\(giá hợp đồng đầu tiên\\)/.test(m)) { return '▼ Chấp nhận: giá trị thẩm tra bằng giá trị đề nghị quyết toán; báo cáo nêu chênh lệch so với giá trúng thầu và kiến nghị chủ đầu tư giải trình. Bỏ qua: không nêu. Số thẩm tra khác hoặc nguyên nhân chênh lệch: ghi vào y_kien_cv.'; }\n  if (r === 'R01' || r === 'R06' || r === 'R02') { return CHON + ' (ví dụ số thẩm tra khác và căn cứ).'; }\n  if (r === 'R11' && /thieu-ngay$/.test(id)) { return '▼ Chấp nhận: kiến nghị chủ đầu tư bổ sung hồ sơ để xác định thời hạn. Bỏ qua: không nêu.'; }\n  if (r === 'R11') { return '▼ Chấp nhận: nêu việc lập hồ sơ quyết toán quá thời hạn trong báo cáo. Bỏ qua: không nêu (ví dụ ngày hoàn thành chưa đúng).'; }\n  if (/GOI KHONG CO TRONG KHLCNT/.test(m)) { return '▼ Chấp nhận: kiến nghị chủ đầu tư giải trình, bổ sung QĐ phê duyệt (điều chỉnh) kế hoạch lựa chọn nhà thầu có gói thầu này. Bỏ qua: gói đã có trong KHLCNT (tên ghi khác).'; }\n  if (/THIEU HO SO NHOM/.test(m)) { return '▼ Chấp nhận: kiến nghị chủ đầu tư bổ sung hồ sơ còn thiếu. Bỏ qua: hồ sơ đã có (bản giấy hoặc không bắt buộc với dự án này).'; }\n  if (/DAN CHIEU MAU THUAN/.test(m)) { return '▼ Chấp nhận: kiến nghị chủ đầu tư ghi thống nhất số hiệu văn bản.'; }\n  if (/VAN BAN KHAC DU AN/.test(m)) { return '▼ Chấp nhận: kiến nghị chủ đầu tư nộp lại đúng văn bản. Bỏ qua: văn bản thực ra thuộc dự án.'; }\n  if (/chua doc duoc co cau gia hop dong/.test(m)) { return '▼ Chấp nhận: nêu trong báo cáo, đề nghị chủ đầu tư phân bổ giá trị quyết toán gói thầu vào khoản mục xây dựng, thiết bị theo bảng giá hợp đồng. Đã có số theo bảng giá hợp đồng: ghi giá trị từng khoản mục vào y_kien_cv.'; }\n  if (/Mau 07: dong \\d+ ghi ten don vi/.test(m)) { return '▼ Chấp nhận: kiến nghị chủ đầu tư lập lại Mẫu số 07/QTDA. Bỏ qua: không nêu.'; }\n  if (/DON VI NGHIN DONG|don-vi-/.test(m + id)) { return '▼ Chấp nhận: giá đã quy đổi từ nghìn đồng là đúng. Bỏ qua: không nêu; sửa giá trên file xuất.'; }\n  if (/NGAY HOAN THANH/.test(m)) { return '▼ Chấp nhận: ghi nhận ngày nghiệm thu không dùng được. Ngày hoàn thành đúng sửa trên file xuất.'; }\n  if (/\\|thieu-/.test(id)) { return '▼ Chấp nhận: nêu thiếu thông tin/hồ sơ trong báo cáo. Bỏ qua: không nêu (sẽ điền tay trên file xuất).'; }\n  return CHON;\n};\n// Giữ quyết định đã đặt khi chạy lại (status, ý kiến chuyên viên và kết quả AI rà soát). Bỏ cột reviewer_note, gia_tri_thay_the và status Hết hiệu lực từ 30/11/2026.\nconst moi = {};\nconst COT_AI = ['y_kien_cv', 'ai_ra_soat', 'ai_noi_dung_bc', 'ai_luc', 'ai_da_ra'];\n// status chỉ có: Mới (hệ thống), Chấp nhận / Bỏ qua (chuyên viên chọn), Ý kiến riêng (hệ thống đặt khi có y_kien_cv)\nconst QUYET = { 'Chấp nhận': 1, 'Bỏ qua': 1, 'Ý kiến riêng': 1 };\nconst datStatus = function (f) { if (String(f.y_kien_cv || '').trim()) { f.status = 'Ý kiến riêng'; } else if (f.status === 'Ý kiến riêng') { f.status = 'Mới'; } };\ncanQuyet.forEach(function (f) {\n  moi[f.finding_id] = true;\n  f.can_quyet = hoi(f);\n  const o = cuFl[f.finding_id];\n  if (o && QUYET[o.status]) { f.status = o.status; }\n  // Ý kiến chuyên viên gửi AI rà soát (WF-R) và kết quả rà soát: giữ nguyên qua các lần chạy\n  COT_AI.forEach(function (k) { f[k] = o && o[k] !== undefined && o[k] !== null ? o[k] : ''; });\n  datStatus(f);\n});\nObject.keys(cuFl).forEach(function (id) {\n  if (moi[id]) { return; }\n  const o = cuFl[id];\n  // Phát hiện không còn: chỉ giữ dòng có ý kiến chuyên viên (WF-C đưa đoạn AI soạn vào báo cáo) hoặc R12 đã áp dụng\n  const apR12 = daApR12[id.split('|').slice(2).join('|')] && o.rule_id === 'R12';\n  if (!String(o.y_kien_cv || '').trim() && !apR12) { return; }\n  const cotAI = {}; COT_AI.forEach(function (k) { cotAI[k] = o[k] === undefined || o[k] === null ? '' : o[k]; });\n  canQuyet.push(Object.assign(cotAI, { finding_id: id, dossier_id: did, package_id: o.package_id || 'CHUNG', rule_id: o.rule_id || '', severity: o.severity || '', message: o.message || '', evidence_refs: o.evidence_refs || '', amount_vnd: o.amount_vnd === undefined ? '' : o.amount_vnd, status: apR12 ? o.status : 'Ý kiến riêng', can_quyet: apR12 ? 'Đã áp dụng: giá trị thẩm tra và số đã thanh toán của khoản mục đã phân bổ theo cơ cấu giá hợp đồng (ghi vào Raw_Chi_Phi_CDT).' : 'Phát hiện không còn sau khi áp ý kiến chuyên viên (số liệu đã đổi); giữ lại để đưa nội dung ai_noi_dung_bc vào báo cáo.' }));\n});\n// Thứ tự hiển thị: mức Cao trước\nconst BAC = { 'Cao': 0, 'Trung bình': 1, 'Thấp': 2 };\ncanQuyet.sort(function (a, b) { return (BAC[a.severity] === undefined ? 3 : BAC[a.severity]) - (BAC[b.severity] === undefined ? 3 : BAC[b.severity]); });\ncanQuyet.forEach(function (f) { out.push({ json: Object.assign({ _dich: 'finding' }, f) }); });\ncapNhatRaw.forEach(function (u) { out.push({ json: Object.assign({ _dich: 'raw' }, u) }); });\n// Ghi chú kỹ thuật vào Run_Log (một dòng, ô tối đa 45.000 ký tự)\n(function () {\n  let g = 'Findings can quyet: ' + canQuyet.length + ' dong; ghi chu ky thuat: ' + kyThuat.length + (capNhatRaw.length ? '; da ghi ' + capNhatRaw.length + ' so thay the vao Raw_Chi_Phi_CDT' : '') + '. ' + kyThuat.map(function (f) { return '[' + f.rule_id + '] ' + String(f.message || ''); }).concat(ghiChuGT).join(' | ');\n  if (g.length > 45000) { g = g.slice(0, 45000) + '...[cat bot ' + (g.length - 45000) + ' ky tu]'; }\n  out.push({ json: { _dich: 'log', thoi_diem: new Date().toISOString(), workflow: 'WF-B_Quy_Tac_Doi_Chieu', node: 'Chay_Quy_Tac', dossier_id: did, trang_thai: 'xong', token_vao: 0, token_ra: 0, ghi_chu: g } });\n})();\nconst lk = function (key, val, ref) { out.push({ json: { _dich: 'lock', dossier_id: did, key: key, value_vnd: val, source_refs: ref } }); };\nlk('tmdt_total', tDT, 'Raw_Chi_Phi_CDT');\nlk('cdt_total', tCDT, 'Raw_Chi_Phi_CDT');\nlk('verified_total', tTT, coVerified ? 'Raw_Chi_Phi_CDT' : 'tam lay so CDT');\nlk('giam_tru_total', tCDT - tTT, 'tinh bang code');\nlk('paid_total', tPaid, nguonPaid);\nlk('nguon_von_total', tVon, 'Nguon_Von');\n// Công nợ theo từng dòng (cột 10 Phụ lục 02 = giá trị thẩm tra - thanh toán): phải trả cộng phần dương, phải thu cộng phần âm\nlet noTra = 0, noThu = 0;\nif (coTTDong) { detail.forEach(function (r) { const c = vf(r) - z(r.paid_amount_vnd); if (c > 0) { noTra += c; } else { noThu -= c; } }); }\nelse { const c = tTT - tPaid; noTra = Math.max(c, 0); noThu = Math.max(-c, 0); }\nlk('no_phai_tra_total', noTra, coTTDong ? 'tung dong Mau 07' : 'tong');\nlk('no_phai_thu_total', noThu, coTTDong ? 'tung dong Mau 07' : 'tong');\nlk('phi_tham_tra_vnd', phiTinh, 'Dieu 20 ND 193/2026');\nreturn out;"
+   }
+  },
+  {
+   "id": "c3e14dbf-0df4-4dd7-9c98-aa8e38bd7868",
+   "name": "Phan_Loai_Ghi",
+   "type": "n8n-nodes-base.switch",
+   "typeVersion": 3.5,
+   "position": [
+    1344,
+    300
+   ],
+   "parameters": {
+    "rules": {
+     "values": [
+      {
+       "conditions": {
+        "combinator": "and",
+        "conditions": [
+         {
+          "leftValue": "={{ $json._dich }}",
+          "operator": {
+           "operation": "equals",
+           "type": "string"
+          },
+          "rightValue": "finding"
+         }
+        ],
+        "options": {
+         "caseSensitive": true,
+         "leftValue": "",
+         "typeValidation": "strict"
+        }
+       },
+       "outputKey": "finding",
+       "renameOutput": true
+      },
+      {
+       "conditions": {
+        "combinator": "and",
+        "conditions": [
+         {
+          "leftValue": "={{ $json._dich }}",
+          "operator": {
+           "operation": "equals",
+           "type": "string"
+          },
+          "rightValue": "lock"
+         }
+        ],
+        "options": {
+         "caseSensitive": true,
+         "leftValue": "",
+         "typeValidation": "strict"
+        }
+       },
+       "outputKey": "lock",
+       "renameOutput": true
+      },
+      {
+       "conditions": {
+        "combinator": "and",
+        "conditions": [
+         {
+          "leftValue": "={{ $json._dich }}",
+          "operator": {
+           "operation": "equals",
+           "type": "string"
+          },
+          "rightValue": "raw"
+         }
+        ],
+        "options": {
+         "caseSensitive": true,
+         "leftValue": "",
+         "typeValidation": "strict"
+        }
+       },
+       "outputKey": "raw",
+       "renameOutput": true
+      },
+      {
+       "conditions": {
+        "combinator": "and",
+        "conditions": [
+         {
+          "leftValue": "={{ $json._dich }}",
+          "operator": {
+           "operation": "equals",
+           "type": "string"
+          },
+          "rightValue": "log"
+         }
+        ],
+        "options": {
+         "caseSensitive": true,
+         "leftValue": "",
+         "typeValidation": "strict"
+        }
+       },
+       "outputKey": "log",
+       "renameOutput": true
+      }
+     ]
+    },
+    "options": {}
+   }
+  },
+  {
+   "id": "472f19b7-e5d1-40f7-9597-cbf71a3fe6ab",
+   "name": "Ghi_Findings",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.7,
+   "position": [
+    2464,
+    120
+   ],
+   "parameters": {
+    "resource": "sheet",
+    "operation": "appendOrUpdate",
+    "authentication": "oAuth2",
+    "documentId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "1Htk_KZfZyaXvKmpX4T9lSmkW3WW-eih47nNRcv_KA6Q"
+    },
+    "sheetName": {
+     "__rl": true,
+     "mode": "name",
+     "value": "Findings"
+    },
+    "columns": {
+     "mappingMode": "autoMapInputData",
+     "value": {},
+     "matchingColumns": [
+      "finding_id"
+     ],
+     "schema": []
+    },
+    "options": {
+     "cellFormat": "RAW",
+     "handlingExtraData": "insertInNewColumn"
+    }
+   },
+   "credentials": {
+    "googleSheetsOAuth2Api": {
+     "id": "sr7OwZdBJDmop91t",
+     "name": "GSheets_TTQT"
+    }
+   }
+  },
+  {
+   "id": "84d9bff0-1a21-4f6a-be26-f3196178c2e3",
+   "name": "Ghi_Locked_Numbers",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.7,
+   "position": [
+    1568,
+    420
+   ],
+   "parameters": {
+    "resource": "sheet",
+    "operation": "appendOrUpdate",
+    "authentication": "oAuth2",
+    "documentId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "1Htk_KZfZyaXvKmpX4T9lSmkW3WW-eih47nNRcv_KA6Q"
+    },
+    "sheetName": {
+     "__rl": true,
+     "mode": "name",
+     "value": "Locked_Numbers"
+    },
+    "columns": {
+     "mappingMode": "autoMapInputData",
+     "value": {},
+     "matchingColumns": [
+      "key"
+     ],
+     "schema": []
+    },
+    "options": {
+     "cellFormat": "RAW",
+     "handlingExtraData": "ignoreIt"
+    }
+   },
+   "credentials": {
+    "googleSheetsOAuth2Api": {
+     "id": "sr7OwZdBJDmop91t",
+     "name": "GSheets_TTQT"
+    }
+   }
+  },
+  {
+   "id": "82bdd16c-7fe3-41ce-86e0-29971827a1e2",
+   "name": "Doc_Findings_Cu",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.7,
+   "position": [
+    1008,
+    460
+   ],
+   "parameters": {
+    "authentication": "oAuth2",
+    "documentId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "1Htk_KZfZyaXvKmpX4T9lSmkW3WW-eih47nNRcv_KA6Q"
+    },
+    "operation": "read",
+    "resource": "sheet",
+    "sheetName": {
+     "__rl": true,
+     "mode": "name",
+     "value": "Findings"
+    }
+   },
+   "onError": "continueRegularOutput",
+   "alwaysOutputData": true,
+   "executeOnce": true,
+   "credentials": {
+    "googleSheetsOAuth2Api": {
+     "id": "sr7OwZdBJDmop91t",
+     "name": "GSheets_TTQT"
+    }
+   }
+  },
+  {
+   "id": "629e6f83-286a-4467-96d6-9eb4ac72b251",
+   "name": "Doc_Thong_Tin_Du_An",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    560,
+    460
+   ],
+   "parameters": {
+    "jsCode": "// Node mang tên Doc_Thong_Tin_Du_An để code phía sau đọc như cũ: lấy dòng từ Doc_TTDA_Tho (Google Sheets)\n// rồi ghép các mảnh key__2..key__N (WF-0 chia giá trị dài vì giới hạn 50.000 ký tự/ô) vào key theo thứ tự\nconst rs = $('Doc_TTDA_Tho').all().map(function (i) { return i.json || {}; });\nconst manh = {};\nrs.forEach(function (r) {\n  const m = String(r.key || '').match(/^(.*)__(\\d+)$/);\n  if (m) { const k = String(r.dossier_id) + '|' + m[1]; (manh[k] = manh[k] || []).push([Number(m[2]), r.value === null || r.value === undefined ? '' : String(r.value)]); }\n});\nconst out = [];\nrs.forEach(function (r) {\n  if (/__\\d+$/.test(String(r.key || ''))) { return; }\n  const o = Object.assign({}, r);\n  const k = String(r.dossier_id) + '|' + r.key;\n  if (manh[k]) { o.value = (o.value === null || o.value === undefined ? '' : String(o.value)) + manh[k].sort(function (a, b) { return a[0] - b[0]; }).map(function (x) { return x[1]; }).join(''); }\n  out.push({ json: o });\n});\nreturn out.length ? out : [{ json: {} }];\n",
+    "language": "javaScript",
+    "mode": "runOnceForAllItems"
+   }
+  },
+  {
+   "id": "be6ff8c5-9345-45f7-8133-20a43a34f6b2",
+   "name": "Xoa_FD_Tinh",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1568,
+    120
+   ],
+   "parameters": {
+    "jsCode": "// Dòng Findings cũ của hồ sơ (theo row_number lúc đọc), gom thành khoảng liên tiếp, xóa từ dưới lên để số dòng không lệch.\n// WF-B ghi lại toàn bộ Findings cần quyết của hồ sơ (đã giữ status, ghi chú, số thay thế) nên dòng cũ không còn cần thì biến mất.\nconst did = String($('Form_Ma_Ho_So').first().json.dossier_id || '').trim();\nconst rn = $('Doc_Findings_Cu').all().map(function (i) { return i.json || {}; }).filter(function (r) { return String(r.dossier_id || '') === did && Number(r.row_number) > 1; }).map(function (r) { return Number(r.row_number); }).sort(function (a, b) { return a - b; });\nconst ds = [];\nrn.forEach(function (n) { const c = ds[ds.length - 1]; if (c && c.startIndex + c.numberToDelete === n) { c.numberToDelete++; } else { ds.push({ startIndex: n, numberToDelete: 1 }); } });\nds.reverse();\nreturn ds.length ? ds.map(function (d) { return { json: d }; }) : [{ json: { startIndex: 0, numberToDelete: 0 } }];\n",
+    "language": "javaScript",
+    "mode": "runOnceForAllItems"
+   }
+  },
+  {
+   "id": "a2a5b2a7-eff0-40e5-a25e-d8eb7f318a49",
+   "name": "Co_FD_Cu",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.2,
+   "position": [
+    1792,
+    120
+   ],
+   "parameters": {
+    "conditions": {
+     "combinator": "and",
+     "conditions": [
+      {
+       "leftValue": "={{ $json.numberToDelete }}",
+       "operator": {
+        "operation": "gt",
+        "type": "number"
+       },
+       "rightValue": 0
+      }
+     ],
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose"
+     }
+    },
+    "options": {}
+   }
+  },
+  {
+   "id": "92b08d29-3858-42e2-8a11-c63c1bc03ce4",
+   "name": "Xoa_FD_Cu",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.7,
+   "position": [
+    2016,
+    40
+   ],
+   "parameters": {
+    "authentication": "oAuth2",
+    "documentId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "1Htk_KZfZyaXvKmpX4T9lSmkW3WW-eih47nNRcv_KA6Q"
+    },
+    "numberToDelete": "={{ $json.numberToDelete }}",
+    "operation": "delete",
+    "resource": "sheet",
+    "sheetName": {
+     "__rl": true,
+     "mode": "name",
+     "value": "Findings"
+    },
+    "startIndex": "={{ $json.startIndex }}",
+    "toDelete": "rows"
+   },
+   "retryOnFail": true,
+   "maxTries": 5,
+   "waitBetweenTries": 3000,
+   "credentials": {
+    "googleSheetsOAuth2Api": {
+     "id": "sr7OwZdBJDmop91t",
+     "name": "GSheets_TTQT"
+    }
+   }
+  },
+  {
+   "id": "ab52abea-edd6-443f-825c-f2ca5b1a9e24",
+   "name": "Lay_FD_Moi",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    2240,
+    120
+   ],
+   "parameters": {
+    "jsCode": "// Findings cần quyết của lần chạy này: của Chay_Quy_Tac và R13 của Doi_Chieu_KL (bỏ trường điều hướng _dich).\n// Trùng finding_id (R13 có ý kiến chuyên viên được Chay_Quy_Tac giữ như \"phát hiện không còn\") thì lấy bản của Doi_Chieu_KL.\nconst r13 = (function () { try { return $('Doi_Chieu_KL').all().filter(function (i) { return i.json._dich === 'finding'; }); } catch (e) { return []; } })();\nconst co = {}; r13.forEach(function (i) { co[i.json.finding_id] = 1; });\nconst ds = $('Chay_Quy_Tac').all().filter(function (i) { return i.json._dich === 'finding' && !co[i.json.finding_id]; }).concat(r13);\nreturn ds.map(function (i) { const o = Object.assign({}, i.json); delete o._dich; return { json: o }; });\n",
+    "language": "javaScript",
+    "mode": "runOnceForAllItems"
+   }
+  },
+  {
+   "id": "58547425-b964-4e02-9821-d948d598b32c",
+   "name": "Loc_Raw",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1568,
+    560
+   ],
+   "parameters": {
+    "jsCode": "// Số thay thế (✎) cần ghi vào Raw_Chi_Phi_CDT theo row_number; bỏ _dich vì Raw có cột _dich\nreturn $input.all().map(function (i) { const o = Object.assign({}, i.json); delete o._dich; return { json: o }; });\n",
+    "language": "javaScript",
+    "mode": "runOnceForAllItems"
+   }
+  },
+  {
+   "id": "881381a8-f59d-4267-ad61-3003085baf99",
+   "name": "Ghi_Raw_Cap_Nhat",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.7,
+   "position": [
+    1792,
+    560
+   ],
+   "parameters": {
+    "authentication": "oAuth2",
+    "columns": {
+     "mappingMode": "autoMapInputData",
+     "matchingColumns": [
+      "row_number"
+     ],
+     "schema": [],
+     "value": {}
+    },
+    "documentId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "1Htk_KZfZyaXvKmpX4T9lSmkW3WW-eih47nNRcv_KA6Q"
+    },
+    "operation": "update",
+    "options": {
+     "cellFormat": "RAW",
+     "handlingExtraData": "ignoreIt"
+    },
+    "resource": "sheet",
+    "sheetName": {
+     "__rl": true,
+     "mode": "name",
+     "value": "Raw_Chi_Phi_CDT"
+    }
+   },
+   "credentials": {
+    "googleSheetsOAuth2Api": {
+     "id": "sr7OwZdBJDmop91t",
+     "name": "GSheets_TTQT"
+    }
+   }
+  },
+  {
+   "id": "425737cb-3a91-4836-8647-e1651d7f6c02",
+   "name": "Ghi_Run_Log",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.7,
+   "position": [
+    1568,
+    720
+   ],
+   "parameters": {
+    "authentication": "oAuth2",
+    "columns": {
+     "mappingMode": "autoMapInputData",
+     "matchingColumns": [],
+     "schema": [],
+     "value": {}
+    },
+    "documentId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "1Htk_KZfZyaXvKmpX4T9lSmkW3WW-eih47nNRcv_KA6Q"
+    },
+    "operation": "append",
+    "options": {
+     "cellFormat": "RAW",
+     "handlingExtraData": "ignoreIt"
+    },
+    "resource": "sheet",
+    "sheetName": {
+     "__rl": true,
+     "mode": "name",
+     "value": "Run_Log"
+    }
+   },
+   "credentials": {
+    "googleSheetsOAuth2Api": {
+     "id": "sr7OwZdBJDmop91t",
+     "name": "GSheets_TTQT"
+    }
+   }
+  },
+  {
+   "id": "a8e4fe58-89a2-40e3-81f9-430a57fe18b1",
+   "name": "Tu_WF0",
+   "type": "n8n-nodes-base.executeWorkflowTrigger",
+   "typeVersion": 1.1,
+   "position": [
+    -440,
+    420
+   ],
+   "parameters": {
+    "inputSource": "workflowInputs",
+    "workflowInputs": {
+     "values": [
+      {
+       "name": "dossier_id",
+       "type": "string"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "d341eb2c-bb1a-4061-be55-3f17b951c1ef",
+   "name": "Form_Ma_Ho_So",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    -200,
+    300
+   ],
+   "parameters": {
+    "jsCode": "// Gộp hai cách chạy: form (Form_Nhap_Ma) hoặc WF-0 gọi sau đợt cuối (Tu_WF0). Giữ tên Form_Ma_Ho_So vì code phía sau đọc $('Form_Ma_Ho_So').\nreturn [{ json: { dossier_id: String($input.first().json.dossier_id || '').trim() } }];\n",
+    "language": "javaScript",
+    "mode": "runOnceForAllItems"
+   }
+  },
+  {
+   "id": "4eebf6dc-15fa-4b28-9bb4-a2a961d1942d",
+   "name": "Doc_Khoi_Luong",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.7,
+   "position": [
+    1008,
+    820
+   ],
+   "parameters": {
+    "authentication": "oAuth2",
+    "documentId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "1Htk_KZfZyaXvKmpX4T9lSmkW3WW-eih47nNRcv_KA6Q"
+    },
+    "operation": "read",
+    "resource": "sheet",
+    "sheetName": {
+     "__rl": true,
+     "mode": "name",
+     "value": "Khoi_Luong"
+    }
+   },
+   "onError": "continueRegularOutput",
+   "alwaysOutputData": true,
+   "executeOnce": true,
+   "credentials": {
+    "googleSheetsOAuth2Api": {
+     "id": "sr7OwZdBJDmop91t",
+     "name": "GSheets_TTQT"
+    }
+   }
+  },
+  {
+   "id": "2eca6258-0f58-4317-add0-406f96814c66",
+   "name": "Doc_Nghiem_Thu",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.7,
+   "position": [
+    1120,
+    820
+   ],
+   "parameters": {
+    "authentication": "oAuth2",
+    "documentId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "1Htk_KZfZyaXvKmpX4T9lSmkW3WW-eih47nNRcv_KA6Q"
+    },
+    "operation": "read",
+    "resource": "sheet",
+    "sheetName": {
+     "__rl": true,
+     "mode": "name",
+     "value": "Nghiem_Thu"
+    }
+   },
+   "onError": "continueRegularOutput",
+   "alwaysOutputData": true,
+   "executeOnce": true,
+   "credentials": {
+    "googleSheetsOAuth2Api": {
+     "id": "sr7OwZdBJDmop91t",
+     "name": "GSheets_TTQT"
+    }
+   }
+  },
+  {
+   "id": "85690277-ed03-4c3f-a4ec-10d53771d73d",
+   "name": "Doi_Chieu_KL",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1232,
+    820
+   ],
+   "parameters": {
+    "jsCode": "// R13 (người dùng chốt 05/12/2026): đối chiếu Khoi_Luong (khối lượng hợp đồng đã áp phụ lục) với Nghiem_Thu (biên bản nghiệm thu khối lượng hoàn thành) của từng hợp đồng.\n// Khối lượng nghiệm thu của một dòng: biên bản cuối có cột lũy kế thì lấy lũy kế của biên bản đó; không thì cộng khối lượng kỳ này các đợt.\n// Lệch khi khối lượng nghiệm thu khác khối lượng hợp đồng hoặc đơn giá nghiệm thu khác đơn giá hợp đồng; dòng nghiệm thu không có trong Khoi_Luong cảnh báo riêng.\n// Ra: finding R13 (một dòng mỗi hợp đồng mỗi loại, giữ quyết định cũ), cập nhật cột lech/ghi_chu_lech hai tab theo row_number (ô lech có chữ thì định dạng có điều kiện tô đỏ cả dòng; dòng hết lệch thì xóa chữ).\nconst did = String($('Form_Ma_Ho_So').first().json.dossier_id || '').trim();\nconst doc = function (n) { try { return $(n).all().map(function (i) { return i.json || {}; }).filter(function (r) { return String(r.dossier_id || '') === did && Number(r.row_number) > 1; }); } catch (e) { return []; } };\nconst kl = doc('Doc_Khoi_Luong'), nt = doc('Doc_Nghiem_Thu');\nconst out = [];\nconst khongDau = function (s) { return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D'); };\nconst chuan = function (s) { return khongDau(s).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(); };\n// Nhóm (hạng mục) so lỏng: \"HẠNG MỤC: NHÀ A\", \"I. Nhà A\", \"Phần xây dựng nhà A\" coi như \"nha a\"\nconst chuanNhom = function (s) { return chuan(s).replace(/\\b(hang muc|hm|phan|cong trinh|ct|muc)\\b/g, ' ').replace(/^\\s*([ivxlc]+|\\d+|[a-z])\\b\\s*/, '').replace(/\\s+/g, ' ').trim(); };\nconst cungNhom = function (a, b) { a = chuanNhom(a); b = chuanNhom(b); if (!a || !b) return true; return a === b || a.indexOf(b) >= 0 || b.indexOf(a) >= 0; };\nconst tu = function (s) { return chuan(s).split(' ').filter(function (w) { return w.length > 1 || /\\d/.test(w); }); };\nconst dice = function (a, b) { const A = tu(a), B = tu(b); if (!A.length || !B.length) return 0; const bb = B.slice(); let n = 0; A.forEach(function (w) { const k = bb.indexOf(w); if (k >= 0) { n++; bb.splice(k, 1); } }); return 2 * n / (A.length + B.length); };\n// Số đọc từ Sheets: số, hoặc chuỗi kiểu 1.234,5 / 1,234.5\nconst so = function (v) {\n  if (v === null || v === undefined || v === '') return null;\n  if (typeof v === 'number') return isFinite(v) ? v : null;\n  let s = String(v).replace(/\\s/g, ''); if (!s) return null;\n  const c = s.lastIndexOf(','), d = s.lastIndexOf('.');\n  if (c >= 0 && d >= 0) { s = c > d ? s.replace(/\\./g, '').replace(',', '.') : s.replace(/,/g, ''); }\n  else if (c >= 0) { s = /^-?\\d{1,3}(,\\d{3})+$/.test(s) && s.split(',').length > 2 ? s.replace(/,/g, '') : (/^-?\\d{1,3},\\d{3}$/.test(s) ? s.replace(',', '') : s.replace(',', '.')); }\n  else if (d >= 0 && s.split('.').length > 2) { s = s.replace(/\\./g, ''); }\n  const n = Number(s.replace(/[^0-9.\\-]/g, '')); return isNaN(n) ? null : n;\n};\nconst tien = function (v) { const n = so(v); return n === null ? null : Math.round(n); };\nconst r3 = function (x) { return Math.round(x * 1000) / 1000; };\nconst fmtKL = function (x) { const n = r3(x); const p = String(Math.abs(n)).split('.'); let s = p[0], o = ''; while (s.length > 3) { o = '.' + s.slice(-3) + o; s = s.slice(0, -3); } return (n < 0 ? '-' : '') + s + o + (p[1] ? ',' + p[1] : ''); };\nconst fmt = function (v) { let s = String(Math.abs(Math.round(v))); let o = ''; while (s.length > 3) { o = '.' + s.slice(-3) + o; s = s.slice(0, -3); } return (v < 0 ? '-' : '') + s + o; };\nconst CO_SO = function (r) { const l = String(r.loai || ''); return l === 'xl' || l === 'tb' || l === 'khac'; };\nconst ngayS = function (v) { return /^\\d{4}-\\d{2}-\\d{2}/.test(String(v || '')) ? String(v).slice(0, 10) : '9999-99-99'; };\nconst danhDau = { kl: {}, nt: {} }; // row_number -> ghi chú\nconst ghi = function (t, r, s) { const k = String(r.row_number); danhDau[t][k] = danhDau[t][k] ? danhDau[t][k] + '; ' + s : s; };\nconst fl = [];\nconst add = function (sev, key, msg, amt, refs) { fl.push({ finding_id: did + '|R13|' + key, dossier_id: did, package_id: 'CHUNG', rule_id: 'R13', severity: sev, message: msg, evidence_refs: refs || '', amount_vnd: amt === null || amt === undefined ? '' : amt, status: 'Mới' }); };\nconst hdKeys = {};\nkl.concat(nt).forEach(function (r) { const k = String(r.hop_dong_key || ''); if (k) hdKeys[k] = hdKeys[k] || { so: r.so_hop_dong || k, goi: r.goi_thau || '' }; });\nObject.keys(hdKeys).forEach(function (k) {\n  const ten = 'Hợp đồng ' + hdKeys[k].so + (hdKeys[k].goi ? ' (gói \"' + hdKeys[k].goi + '\")' : '');\n  const ds = kl.filter(function (r) { return String(r.hop_dong_key) === k && CO_SO(r); });\n  const nk = nt.filter(function (r) { return String(r.hop_dong_key) === k && CO_SO(r); });\n  if (!nk.length) return; // chưa có biên bản nghiệm thu của hợp đồng: không đối chiếu\n  // Biên bản = một file (ref_id), xếp theo ngày rồi đợt\n  const bb = {};\n  nk.forEach(function (r) { const b = bb[r.ref_id] = bb[r.ref_id] || { ref: r.ref_id, ngay: r.ngay, dot: r.dot, rows: [] }; b.rows.push(r); });\n  const ds_bb = Object.keys(bb).map(function (x) { return bb[x]; }).sort(function (a, b) { const x = ngayS(a.ngay), y = ngayS(b.ngay); return x < y ? -1 : (x > y ? 1 : String(a.dot || '').localeCompare(String(b.dot || ''), 'vi', { numeric: true })); });\n  const cuoi = ds_bb[ds_bb.length - 1];\n  const coLuyKe = cuoi.rows.filter(function (r) { return so(r.kl_luy_ke) !== null; }).length >= Math.max(1, Math.ceil(cuoi.rows.length / 2));\n  const dung = coLuyKe ? [cuoi] : ds_bb;\n  const refs = dung.map(function (b) { return b.ref; }).join(', ');\n  if (!ds.length) {\n    add('Trung bình', k + '|chua-co-hd', ten + ': có ' + ds_bb.length + ' biên bản nghiệm thu khối lượng (' + nk.length + ' dòng) nhưng chưa có bảng khối lượng hợp đồng/phụ lục để đối chiếu lệch khối lượng nghiệm thu. Đề nghị bổ sung bảng khối lượng kèm hợp đồng.', null, refs);\n    return;\n  }\n  // Gộp khối lượng, thành tiền nghiệm thu theo dòng hợp đồng\n  const gom = {}; const ngoai = [];\n  dung.forEach(function (b) {\n    const daDung = {};\n    b.rows.forEach(function (o) {\n      const q = coLuyKe ? so(o.kl_luy_ke) : (so(o.kl_ky_nay) !== null ? so(o.kl_ky_nay) : null);\n      const t = coLuyKe ? tien(o.tt_luy_ke) : tien(o.thanh_tien);\n      const ma = chuan(o.ma_hieu), tn = chuan(o.ten);\n      const ung = function (f) { const a = []; ds.forEach(function (d, i) { if (!daDung[i] && f(d)) a.push(i); }); return a; };\n      let c = ung(function (d) { return ma && chuan(d.ma_hieu) === ma && chuan(d.ten) === tn && cungNhom(d.nhom, o.nhom); });\n      if (c.length !== 1) c = ung(function (d) { return chuan(d.ten) === tn && cungNhom(d.nhom, o.nhom) && (!ma || !d.ma_hieu || chuan(d.ma_hieu) === ma); });\n      if (c.length !== 1) c = ung(function (d) { return chuan(d.ten) === tn && (!ma || !d.ma_hieu || chuan(d.ma_hieu) === ma); });\n      if (c.length !== 1) { let tot = -1, diem = 0, hai = 0; ds.forEach(function (d, i) { if (daDung[i] || chuan(d.don_vi) !== chuan(o.don_vi)) return; const dd = dice(o.ten, d.ten) + (o.nhom && cungNhom(d.nhom, o.nhom) ? 0.05 : 0); if (dd > diem) { hai = diem; diem = dd; tot = i; } else if (dd > hai) hai = dd; }); c = (tot >= 0 && diem >= 0.85 && diem - hai >= 0.05) ? [tot] : []; }\n      if (c.length !== 1) { if ((q !== null && q !== 0) || (t !== null && t !== 0)) ngoai.push({ o: o, q: q, t: t }); return; }\n      daDung[c[0]] = 1;\n      const g = gom[c[0]] = gom[c[0]] || { q: 0, coQ: false, t: 0, gia: {}, rows: [] };\n      if (q !== null) { g.q += q; g.coQ = true; }\n      g.t += t !== null ? t : (q !== null && tien(o.don_gia) !== null ? Math.round(q * tien(o.don_gia)) : 0);\n      if (tien(o.don_gia) !== null) g.gia[tien(o.don_gia)] = 1;\n      g.rows.push(o);\n    });\n  });\n  const vuot = [], thieu = [], gia = [];\n  let chenh = 0;\n  ds.forEach(function (d, i) {\n    const qh = so(d.kl), gh = tien(d.don_gia), th = tien(d.thanh_tien);\n    const g = gom[i];\n    const qn = g && g.coQ ? g.q : 0;\n    const tn = g ? g.t : 0;\n    const ghiChu = [];\n    if (qh !== null && r3(qn) !== r3(qh) && (g || qh > 0)) {\n      ghiChu.push((qn > qh ? 'nghiệm thu vượt ' : 'nghiệm thu thiếu ') + fmtKL(Math.abs(qn - qh)) + ' ' + (d.don_vi || '') + ' (HĐ ' + fmtKL(qh) + ', NT ' + fmtKL(qn) + ')');\n      (qn > qh ? vuot : thieu).push('\"' + String(d.ten || '').slice(0, 80) + '\" HĐ ' + fmtKL(qh) + ', NT ' + fmtKL(qn) + ' ' + (d.don_vi || ''));\n    }\n    const giaNT = g ? Object.keys(g.gia).map(Number).filter(function (x) { return gh !== null && x !== gh; }) : [];\n    if (giaNT.length) { ghiChu.push('đơn giá NT ' + giaNT.map(fmt).join('/') + ' khác HĐ ' + fmt(gh)); gia.push('\"' + String(d.ten || '').slice(0, 80) + '\" HĐ ' + fmt(gh) + ', NT ' + giaNT.map(fmt).join('/')); }\n    if (ghiChu.length) {\n      ghi('kl', d, ghiChu.join('; '));\n      if (g) g.rows.forEach(function (o) { ghi('nt', o, 'lệch so với Khoi_Luong dòng ' + d.row_number + ': ' + ghiChu.join('; ')); });\n      chenh += tn - (th !== null ? th : (qh !== null && gh !== null ? Math.round(qh * gh) : 0));\n    }\n  });\n  const ds20 = function (a) { return a.slice(0, 20).join('; ') + (a.length > 20 ? '; … và ' + (a.length - 20) + ' dòng khác (xem các dòng tô đỏ)' : ''); };\n  if (vuot.length || thieu.length || gia.length) {\n    add(vuot.length || gia.length ? 'Cao' : 'Trung bình', k + '|lech', 'Lệch khối lượng nghiệm thu. ' + ten + ': đối chiếu khối lượng hợp đồng (đã áp phụ lục, tab Khoi_Luong) với ' + (coLuyKe ? 'khối lượng lũy kế của biên bản nghiệm thu cuối' + (cuoi.dot ? ' (đợt ' + cuoi.dot + (cuoi.ngay ? ', ' + cuoi.ngay : '') + ')' : '') : 'tổng khối lượng ' + ds_bb.length + ' biên bản nghiệm thu') + ' (tab Nghiem_Thu)'\n      + (vuot.length ? '. Nghiệm thu VƯỢT khối lượng hợp đồng ' + vuot.length + ' dòng: ' + ds20(vuot) : '')\n      + (thieu.length ? '. Nghiệm thu THIẾU so với hợp đồng ' + thieu.length + ' dòng: ' + ds20(thieu) : '')\n      + (gia.length ? '. Đơn giá nghiệm thu khác đơn giá hợp đồng ' + gia.length + ' dòng: ' + ds20(gia) : '')\n      + '. Giá trị nghiệm thu các dòng lệch ' + (chenh >= 0 ? 'cao hơn' : 'thấp hơn') + ' giá trị hợp đồng ' + fmt(Math.abs(chenh)) + ' đồng. Các dòng lệch đã tô đỏ trong Khoi_Luong và Nghiem_Thu.', chenh, refs);\n  }\n  if (ngoai.length) {\n    ngoai.forEach(function (x) { ghi('nt', x.o, 'Nghiem_Thu có nhưng Khoi_Luong không có'); });\n    const tg = ngoai.reduce(function (a, x) { return a + (x.t !== null ? x.t : (x.q !== null && tien(x.o.don_gia) !== null ? Math.round(x.q * tien(x.o.don_gia)) : 0)); }, 0);\n    add('Cao', k + '|ngoai-hd', 'Lệch khối lượng nghiệm thu: Nghiem_Thu có nhưng Khoi_Luong không có. ' + ten + ': ' + ngoai.length + ' dòng nghiệm thu không tìm thấy trong bảng khối lượng hợp đồng/phụ lục: ' + ds20(ngoai.map(function (x) { return '\"' + String(x.o.ten || '').slice(0, 80) + '\" ' + (x.q !== null ? fmtKL(x.q) + ' ' + (x.o.don_vi || '') : ''); })) + '. Giá trị ' + fmt(tg) + ' đồng. Kiểm tra phát sinh ngoài hợp đồng có phụ lục bổ sung chưa.', tg, refs);\n  }\n});\n// Giữ quyết định đã đặt khi chạy lại (như Chay_Quy_Tac)\nconst cuFl = {};\ntry { $('Doc_Findings_Cu').all().forEach(function (i) { const r = i.json || {}; if (r.finding_id && String(r.dossier_id) === did) cuFl[String(r.finding_id)] = r; }); } catch (e) { }\nconst COT_AI = ['y_kien_cv', 'ai_ra_soat', 'ai_noi_dung_bc', 'ai_luc', 'ai_da_ra'];\nconst QUYET = { 'Chấp nhận': 1, 'Bỏ qua': 1, 'Ý kiến riêng': 1 };\nfl.forEach(function (f) {\n  f.can_quyet = /\\|chua-co-hd$/.test(f.finding_id) ? '▼ Chấp nhận: kiến nghị chủ đầu tư bổ sung bảng khối lượng hợp đồng. Bỏ qua: không nêu.' : '▼ Chấp nhận: nêu lệch khối lượng nghiệm thu trong báo cáo, đề nghị chủ đầu tư giải trình. Bỏ qua: không nêu (ví dụ đã có phụ lục điều chỉnh). Số/ý kiến khác: ghi vào y_kien_cv.';\n  const o = cuFl[f.finding_id];\n  if (o && QUYET[o.status]) f.status = o.status;\n  COT_AI.forEach(function (c) { f[c] = o && o[c] !== undefined && o[c] !== null ? o[c] : ''; });\n  if (String(f.y_kien_cv || '').trim()) f.status = 'Ý kiến riêng'; else if (f.status === 'Ý kiến riêng') f.status = 'Mới';\n  out.push({ json: Object.assign({ _dich: 'finding' }, f) });\n});\n// Cột lech: ghi dòng lệch, xóa chữ ở dòng cũ đã hết lệch\n[['kl', kl], ['nt', nt]].forEach(function (p) {\n  p[1].forEach(function (r) {\n    const k = String(r.row_number), moi = danhDau[p[0]][k] || '';\n    const cu = String(r.lech || '');\n    const lech = moi ? 'R13' : '';\n    if (lech !== cu || String(r.ghi_chu_lech || '') !== moi.slice(0, 45000)) out.push({ json: { _dich: p[0], row_number: r.row_number, lech: lech, ghi_chu_lech: moi.slice(0, 45000) } });\n  });\n});\nout.push({ json: { _dich: 'tong', dossier_id: did, r13: fl.length, kl_lech: Object.keys(danhDau.kl).length, nt_lech: Object.keys(danhDau.nt).length } });\nreturn out;\n",
+    "language": "javaScript",
+    "mode": "runOnceForAllItems"
+   },
+   "onError": "continueRegularOutput"
+  },
+  {
+   "id": "7e01c5a6-ce55-4409-a56e-f0ee072718ca",
+   "name": "Loc_Lech_KL",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1456,
+    900
+   ],
+   "parameters": {
+    "jsCode": "// Cột lech/ghi_chu_lech của Khoi_Luong cần ghi (theo row_number); bỏ _dich\nreturn $('Doi_Chieu_KL').all().filter(function (i) { return i.json._dich === 'kl'; }).map(function (i) { const o = Object.assign({}, i.json); delete o._dich; return { json: o }; });\n",
+    "language": "javaScript",
+    "mode": "runOnceForAllItems"
+   }
+  },
+  {
+   "id": "9b41c091-6bf3-46af-b637-c17835b8d482",
+   "name": "Ghi_Lech_KL",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.7,
+   "position": [
+    1680,
+    900
+   ],
+   "parameters": {
+    "authentication": "oAuth2",
+    "columns": {
+     "mappingMode": "autoMapInputData",
+     "matchingColumns": [
+      "row_number"
+     ],
+     "schema": [],
+     "value": {}
+    },
+    "documentId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "1Htk_KZfZyaXvKmpX4T9lSmkW3WW-eih47nNRcv_KA6Q"
+    },
+    "operation": "update",
+    "options": {
+     "cellFormat": "RAW",
+     "handlingExtraData": "ignoreIt"
+    },
+    "resource": "sheet",
+    "sheetName": {
+     "__rl": true,
+     "mode": "name",
+     "value": "Khoi_Luong"
+    }
+   },
+   "credentials": {
+    "googleSheetsOAuth2Api": {
+     "id": "sr7OwZdBJDmop91t",
+     "name": "GSheets_TTQT"
+    }
+   }
+  },
+  {
+   "id": "e94e7033-5e38-47b4-862c-6718c8f4ea2f",
+   "name": "Loc_Lech_NT",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1456,
+    1040
+   ],
+   "parameters": {
+    "jsCode": "// Cột lech/ghi_chu_lech của Nghiem_Thu cần ghi (theo row_number); bỏ _dich\nreturn $('Doi_Chieu_KL').all().filter(function (i) { return i.json._dich === 'nt'; }).map(function (i) { const o = Object.assign({}, i.json); delete o._dich; return { json: o }; });\n",
+    "language": "javaScript",
+    "mode": "runOnceForAllItems"
+   }
+  },
+  {
+   "id": "9d18d403-c353-493e-bd9d-1e16717326c3",
+   "name": "Ghi_Lech_NT",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.7,
+   "position": [
+    1680,
+    1040
+   ],
+   "parameters": {
+    "authentication": "oAuth2",
+    "columns": {
+     "mappingMode": "autoMapInputData",
+     "matchingColumns": [
+      "row_number"
+     ],
+     "schema": [],
+     "value": {}
+    },
+    "documentId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "1Htk_KZfZyaXvKmpX4T9lSmkW3WW-eih47nNRcv_KA6Q"
+    },
+    "operation": "update",
+    "options": {
+     "cellFormat": "RAW",
+     "handlingExtraData": "ignoreIt"
+    },
+    "resource": "sheet",
+    "sheetName": {
+     "__rl": true,
+     "mode": "name",
+     "value": "Nghiem_Thu"
+    }
+   },
+   "credentials": {
+    "googleSheetsOAuth2Api": {
+     "id": "sr7OwZdBJDmop91t",
+     "name": "GSheets_TTQT"
+    }
+   }
+  }
+ ],
+ "connections": {
+  "Doc_Raw_Chi_Phi_CDT": {
+   "main": [
+    [
+     {
+      "node": "Doc_TTDA_Tho",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Doc_Nguon_Von": {
+   "main": [
+    [
+     {
+      "node": "Doc_Von_Theo_Nam",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Chay_Quy_Tac": {
+   "main": [
+    [
+     {
+      "node": "Phan_Loai_Ghi",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Phan_Loai_Ghi": {
+   "main": [
+    [
+     {
+      "node": "Xoa_FD_Tinh",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Ghi_Locked_Numbers",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Loc_Raw",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Ghi_Run_Log",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Doc_Von_Theo_Nam": {
+   "main": [
+    [
+     {
+      "node": "Doc_Findings_Cu",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Doc_TTDA_Tho": {
+   "main": [
+    [
+     {
+      "node": "Doc_Thong_Tin_Du_An",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Doc_Thong_Tin_Du_An": {
+   "main": [
+    [
+     {
+      "node": "Doc_Nguon_Von",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Xoa_FD_Tinh": {
+   "main": [
+    [
+     {
+      "node": "Co_FD_Cu",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Co_FD_Cu": {
+   "main": [
+    [
+     {
+      "node": "Xoa_FD_Cu",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Lay_FD_Moi",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Xoa_FD_Cu": {
+   "main": [
+    [
+     {
+      "node": "Lay_FD_Moi",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Lay_FD_Moi": {
+   "main": [
+    [
+     {
+      "node": "Ghi_Findings",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Loc_Raw": {
+   "main": [
+    [
+     {
+      "node": "Ghi_Raw_Cap_Nhat",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Form_Nhap_Ma": {
+   "main": [
+    [
+     {
+      "node": "Form_Ma_Ho_So",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Tu_WF0": {
+   "main": [
+    [
+     {
+      "node": "Form_Ma_Ho_So",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Form_Ma_Ho_So": {
+   "main": [
+    [
+     {
+      "node": "Doc_Raw_Chi_Phi_CDT",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Doc_Findings_Cu": {
+   "main": [
+    [
+     {
+      "node": "Doc_Khoi_Luong",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Doc_Khoi_Luong": {
+   "main": [
+    [
+     {
+      "node": "Doc_Nghiem_Thu",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Doc_Nghiem_Thu": {
+   "main": [
+    [
+     {
+      "node": "Doi_Chieu_KL",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Doi_Chieu_KL": {
+   "main": [
+    [
+     {
+      "node": "Chay_Quy_Tac",
+      "type": "main",
+      "index": 0
+     },
+     {
+      "node": "Loc_Lech_KL",
+      "type": "main",
+      "index": 0
+     },
+     {
+      "node": "Loc_Lech_NT",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Loc_Lech_KL": {
+   "main": [
+    [
+     {
+      "node": "Ghi_Lech_KL",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Loc_Lech_NT": {
+   "main": [
+    [
+     {
+      "node": "Ghi_Lech_NT",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "settings": {
+  "executionOrder": "v1",
+  "availableInMCP": true
+ },
+ "versionId": "4d2ed727-0e2d-44b7-9c2a-aedf4386a961",
+ "updatedAt": "2026-12-05T06:30:01.533Z"
+}

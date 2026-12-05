@@ -1,0 +1,318 @@
+const did = String($('Form_Ma_Ho_So').first().json.dossier_id || '').trim();
+const rows = function (n) {
+  try { return $(n).all().map(function (i) { return i.json; }).filter(function (r) { return r && r.dossier_id !== undefined && String(r.dossier_id) === did; }); }
+  catch (e) { return []; }
+};
+const num = function (v) { if (v === null || v === undefined || v === '') { return null; } const n = Number(String(v).split(',').join('')); return isNaN(n) ? null : Math.round(n); };
+const z = function (v) { const n = num(v); return n === null ? 0 : n; };
+const sumK0 = function (rs, k) { return rs.reduce(function (a, r) { const n = Number(String(r[k] === null || r[k] === undefined || r[k] === '' ? 0 : r[k]).split(',').join('')); return a + (isNaN(n) ? 0 : Math.round(n)); }, 0); };
+const fmt = function (v) { let s = String(Math.abs(Math.round(v))); let o = ''; while (s.length > 3) { o = '.' + s.slice(-3) + o; s = s.slice(0, -3); } return (v < 0 ? '-' : '') + s + o; };
+const da = {};
+rows('Doc_Thong_Tin_Du_An').forEach(function (r) { if (r.key) { da[String(r.key)] = r.value; } });
+const nv = rows('Doc_Nguon_Von');
+const vn = rows('Doc_Von_Theo_Nam');
+const cp = rows('Doc_Raw_Chi_Phi_CDT');
+const isTong = function (r) { const t = String(r.name || '').toLowerCase(); return r.code === 'TONG' || t.indexOf('tổng') === 0 || t.indexOf('tong') === 0; };
+const isSum = function (r) { return String(r.is_summary_group).toLowerCase() === 'true'; };
+const detail = cp.filter(function (r) { return !isSum(r) && !isTong(r); });
+// Giá trúng thầu, đã thanh toán từng dòng do WF-0 phân bổ (Thong_Tin_Du_An.phan_bo_json); số chuyên viên đã nhập vào Raw được ưu tiên
+let pb = { rows: {}, canh_bao: [] };
+try { if (da.phan_bo_json) { pb = JSON.parse(da.phan_bo_json); pb.rows = pb.rows || {}; pb.canh_bao = pb.canh_bao || []; } } catch (e) { }
+const khoaDong = function (r) { return String(r.parent_code || '') + '|' + String(r.code || '') + '|' + String(r.name || '').slice(0, 40); };
+const coTTDong = Object.keys(pb.rows).some(function (k) { return pb.rows[k].tt !== undefined; });
+detail.forEach(function (r) {
+  const p = pb.rows[khoaDong(r)];
+  if (p && num(r.winning_bid_or_contract_vnd) === null && p.gt !== undefined) { r.winning_bid_or_contract_vnd = p.gt; }
+  if (coTTDong && num(r.paid_amount_vnd) === null) { r.paid_amount_vnd = p && p.tt !== undefined ? p.tt : 0; }
+});
+// Từ 30/11/2026 bỏ cột gia_tri_thay_the: số liệu chuyên viên đưa ra ghi ở cột y_kien_cv, WF-R (AI) ghi thẳng vào Raw_Chi_Phi_CDT.
+// Ở đây chỉ còn áp số đề xuất của R12 khi chuyên viên chọn Chấp nhận.
+const cuFl = {};
+rows('Doc_Findings_Cu').forEach(function (r) { if (r.finding_id) { cuFl[String(r.finding_id)] = r; } });
+const khoaKM = function (r) { return String(r.code || '') + '-' + String(r.name || '').slice(0, 30); };
+const capNhatRaw = [];
+// R12: gói thi công gộp xây dựng và thiết bị (hai khoản mục riêng của TMĐT). WF-0 ghi pb.cc khi hợp đồng ghi tách cơ cấu giá.
+// Số đề xuất: tổng giá trị CĐT đề nghị của các dòng thuộc gói chia lại theo tỷ lệ phần xây dựng/phần thiết bị của hợp đồng (tổng không đổi).
+const deXuatR12 = {}, nhomR12 = [];
+const chiaTL = function (rs, tong) { let w = rs.map(function (r) { return z(r.cdt_settlement_vnd); }); let s = w.reduce(function (a, b) { return a + b; }, 0); if (s === 0) { w = rs.map(function (r) { return z(r.approved_budget_vnd); }); s = w.reduce(function (a, b) { return a + b; }, 0); } if (s === 0) { w = rs.map(function () { return 1; }); s = rs.length; } let con = tong; return rs.map(function (r, i) { const v = i === rs.length - 1 ? con : Math.round(tong * w[i] / s); con -= v; return v; }); };
+(pb.cc || []).forEach(function (g) {
+  const rx = detail.filter(function (r) { return (g.dong_xd || []).indexOf(khoaDong(r)) >= 0; }), rt = detail.filter(function (r) { return (g.dong_tb || []).indexOf(khoaDong(r)) >= 0; });
+  if (!rx.length || !rt.length || !(Number(g.xd) + Number(g.tb) > 0)) { return; }
+  const T = rx.concat(rt).reduce(function (a, r) { return a + z(r.cdt_settlement_vnd); }, 0);
+  const tTB = Math.round(T * Number(g.tb) / (Number(g.xd) + Number(g.tb)));
+  const vx = chiaTL(rx, T - tTB), vt = chiaTL(rt, tTB);
+  rx.forEach(function (r, i) { deXuatR12[khoaKM(r)] = vx[i]; }); rt.forEach(function (r, i) { deXuatR12[khoaKM(r)] = vt[i]; });
+  nhomR12.push({ g: g, rows: rx.concat(rt), T: T });
+});
+const daApR12 = {};
+Object.keys(cuFl).forEach(function (id) {
+  const o = cuFl[id]; let v = null;
+  const p = id.split('|'), rule = p[1], kk = p.slice(2).join('|');
+  // R12 Chấp nhận mà không điền số: dùng số đề xuất
+  if (v === null && rule === 'R12' && o.status === 'Chấp nhận' && deXuatR12[kk] !== undefined) { v = deXuatR12[kk]; }
+  if (v === null) { return; }
+  daApR12[kk] = true;
+  const truong = 'verified_settlement_vnd';
+  if (!truong) { return; }
+  const r = detail.filter(function (x) { return khoaKM(x) === kk; })[0];
+  if (!r) { return; }
+  if (num(r[truong]) !== v || truong === 'paid_amount_vnd') { const u = { row_number: r.row_number }; u[truong] = v; if (r.row_number) { capNhatRaw.push(u); } }
+  r[truong] = v;
+});
+// Gói R12 đã được chấp nhận phân bổ lại: số đã thanh toán (Mẫu 07 ghi một dòng cho cả hợp đồng) chia theo giá trị thẩm tra của các dòng
+nhomR12.forEach(function (n) {
+  if (!n.rows.some(function (r) { return daApR12[khoaKM(r)]; })) { return; }
+  const P = n.rows.reduce(function (a, r) { return a + z(r.paid_amount_vnd); }, 0);
+  const w = n.rows.map(function (r) { const v = num(r.verified_settlement_vnd); return v !== null ? v : z(r.cdt_settlement_vnd); });
+  const s = w.reduce(function (a, b) { return a + b; }, 0); if (s <= 0) { return; }
+  let con = P;
+  n.rows.forEach(function (r, i) { const v = i === n.rows.length - 1 ? con : Math.round(P * w[i] / s); con -= v; if (num(r.paid_amount_vnd) !== v && r.row_number) { capNhatRaw.push({ row_number: r.row_number, paid_amount_vnd: v }); } r.paid_amount_vnd = v; });
+});
+// R04: chi phí thẩm tra, phê duyệt quyết toán tối đa theo Điều 20 NĐ 193/2026 (bảng tỷ lệ, nội suy, tối thiểu 500.000 đồng)
+const BANG_PHI = [[5, 0.57], [10, 0.39], [50, 0.285], [100, 0.225], [500, 0.135], [1000, 0.09], [10000, 0.048]];
+const tyLePhi = function (x) {
+  const g = x / 1e9;
+  if (g <= BANG_PHI[0][0]) { return BANG_PHI[0][1]; }
+  if (g >= BANG_PHI[BANG_PHI.length - 1][0]) { return BANG_PHI[BANG_PHI.length - 1][1]; }
+  for (let i = 1; i < BANG_PHI.length; i++) { if (g <= BANG_PHI[i][0]) { const gb = BANG_PHI[i - 1][0], nb = BANG_PHI[i - 1][1], ga = BANG_PHI[i][0], na = BANG_PHI[i][1]; return nb - (nb - na) * (g - gb) / (ga - gb); } }
+  return BANG_PHI[BANG_PHI.length - 1][1];
+};
+const laDongPhi = function (r) { return /thẩm tra,? (và )?phê duyệt quyết toán|thẩm tra phê duyệt quyết toán|phí thẩm tra quyết toán/i.test(String(r.name || '')); };
+const dongPhi = detail.filter(laDongPhi)[0] || null;
+const tongDeNghi = (cp.filter(isTong)[0] && num(cp.filter(isTong)[0].cdt_settlement_vnd) !== null) ? num(cp.filter(isTong)[0].cdt_settlement_vnd) : sumK0(detail, 'cdt_settlement_vnd');
+const tyLe = tyLePhi(tongDeNghi);
+// Điều 20 khoản 1: điểm d (thiết bị >= 50% giá trị CĐT đề nghị: 70%), điểm đ (phần bồi thường, hỗ trợ, tái định cư: 50%), điểm e (đã kiểm toán độc lập/KTNN/thanh tra đầy đủ: 50%)
+const tenNhomCP = {}; cp.forEach(function (r) { if (isSum(r) && !isTong(r)) { tenNhomCP[String(r.code)] = String(r.name || ''); } });
+// Loại chi phí theo tên: nhóm "xây dựng và thiết bị", "xây lắp" là xây dựng, chỉ dòng có tên thiết bị mới tính là thiết bị (điểm d)
+const loaiTen = function (t) { t = String(t || '').toLowerCase(); if (/bồi thường|tái định cư|giải phóng mặt bằng|gpmb/.test(t)) { return 'BT'; } if (/tư vấn|giám sát|quản lý dự án|thẩm tra|thẩm định|kiểm tra|kiểm định|bảo hiểm/.test(t)) { return 'KHAC'; } if (/xây dựng|xây lắp|thi công/.test(t)) { return 'XD'; } if (/thiết bị/.test(t)) { return 'TB'; } return ''; };
+const loaiCP = function (r) { const g = loaiTen(tenNhomCP[String(r.parent_code)]), d = loaiTen(r.name); if (g === 'BT' || d === 'BT') { return 'BT'; } if (g === 'TB') { return d === 'KHAC' || d === 'XD' ? '' : 'TB'; } return d === 'TB' ? 'TB' : ''; };
+const giaTriTB = detail.filter(function (r) { return loaiCP(r) === 'TB'; }).reduce(function (a, r) { return a + z(r.cdt_settlement_vnd); }, 0);
+const giaTriBT = detail.filter(function (r) { return loaiCP(r) === 'BT'; }).reduce(function (a, r) { return a + z(r.cdt_settlement_vnd); }, 0);
+const tyTrongTB = tongDeNghi > 0 ? giaTriTB / tongDeNghi : 0;
+const heSoTB = tyTrongTB >= 0.5 ? 0.7 : 1;
+const daKiemToan = String(da.co_kiem_toan || '').toLowerCase() === 'co';
+const heSoKT = daKiemToan ? 0.5 : 1;
+// Chi phí tối đa: làm tròn xuống đến nghìn đồng để không vượt mức tối đa; tối thiểu 500.000 đồng
+const phiGoc = tongDeNghi * tyLe / 100;
+const phiTruocTran = ((tongDeNghi - giaTriBT) * tyLe / 100 + giaTriBT * tyLe / 100 * 0.5) * heSoTB * heSoKT;
+const phiTinh = Math.max(Math.floor(phiTruocTran / 1000) * 1000, 500000);
+const tongRow = cp.filter(isTong)[0] || null;
+const out = [];
+const fl = [];
+const add = function (rule, sev, key, msg, amt, refs) {
+  fl.push({ finding_id: did + '|' + rule + '|' + key, dossier_id: did, package_id: 'CHUNG', rule_id: rule, severity: sev, message: msg, evidence_refs: refs || '', amount_vnd: amt === null || amt === undefined ? '' : amt, status: 'Mới' });
+};
+if (cp.length === 0) { add('R09', 'Cao', 'khong-co-chi-phi', 'Chưa có dữ liệu bảng chi phí trong Raw_Chi_Phi_CDT cho hồ sơ này.', null, ''); }
+const sumK = function (rs, k) { return rs.reduce(function (a, r) { return a + z(r[k]); }, 0); };
+const coVerified = detail.some(function (r) { return num(r.verified_settlement_vnd) !== null; });
+// Dòng chuyên viên chưa nhập số thẩm tra = chấp nhận số chủ đầu tư đề nghị (giống WF-C)
+const vf = function (r) { const v = num(r.verified_settlement_vnd); if (v !== null) { return v; } if (dongPhi && r === dongPhi) { return phiTinh; } return z(r.cdt_settlement_vnd); };
+if (cp.length > 0 && !coVerified) { add('R09', 'Trung bình', 'chua-co-cot-tham-tra', 'Bảng chi phí chưa có cột giá trị thẩm tra; tạm lấy số chủ đầu tư đề nghị làm số thẩm tra. Chuyên viên cần nhập số thẩm tra.', null, ''); }
+// Dự toán/TMĐT thường chỉ ghi ở dòng nhóm (Mẫu 04/QTDA): tổng hiệu lực = số của nhóm, nhóm không có số thì cộng dòng con
+const nhomRows = cp.filter(function (r) { return isSum(r) && !isTong(r); });
+const maNhom = {}; nhomRows.forEach(function (g) { maNhom[String(g.code)] = g; });
+const sumHieuLuc = function (k) {
+  let s = 0;
+  nhomRows.forEach(function (g) { const con = detail.filter(function (r) { return String(r.parent_code) === String(g.code); }); s += num(g[k]) !== null && num(g[k]) !== 0 ? num(g[k]) : sumK(con, k); });
+  detail.forEach(function (r) { if (!maNhom[String(r.parent_code)]) { s += z(r[k]); } });
+  return s;
+};
+if (tongRow) {
+  [['cdt_settlement_vnd', 'chủ đầu tư đề nghị'], ['verified_settlement_vnd', 'thẩm tra'], ['approved_budget_vnd', 'được duyệt']].forEach(function (p) {
+    const t = num(tongRow[p[0]]);
+    if (t === null) { return; }
+    const s = p[0] === 'approved_budget_vnd' ? sumHieuLuc(p[0]) : (p[0] === 'verified_settlement_vnd' ? detail.reduce(function (a, r) { return a + vf(r); }, 0) : sumK(detail, p[0]));
+    if (s !== t) { add('R_CHK', 'Cao', p[0], (p[0] === 'approved_budget_vnd' ? 'Tổng dự toán các khoản mục (theo dòng nhóm) = ' : 'Tổng các dòng chi tiết cột ' + p[1] + ' = ') + fmt(s) + ', dòng tổng của bảng = ' + fmt(t) + ', lệch ' + fmt(s - t) + '.' + (p[0] === 'approved_budget_vnd' ? ' Kiểm tra dự toán phát sinh/sử dụng dự phòng làm thay đổi cơ cấu tổng mức đầu tư đã được người quyết định đầu tư điều chỉnh chưa.' : ''), s - t, tongRow.ref_id); }
+  });
+} else if (cp.length > 0) { add('R_CHK', 'Trung bình', 'khong-co-dong-tong', 'Bảng chi phí không có dòng tổng để đối chiếu.', null, ''); }
+detail.forEach(function (r) {
+  const k = String(r.code || '') + '-' + String(r.name || '').slice(0, 30);
+  const cdt = z(r.cdt_settlement_vnd), ver = vf(r), dt = num(r.approved_budget_vnd);
+  if ((num(r.verified_settlement_vnd) !== null || r === dongPhi) && cdt !== ver) { add('R01', 'Trung bình', k, 'Khoản mục "' + r.name + '": chủ đầu tư đề nghị ' + fmt(cdt) + ', thẩm tra ' + fmt(ver) + ', ' + (ver < cdt ? 'giảm trừ ' + fmt(cdt - ver) : 'tăng ' + fmt(ver - cdt)) + '.', cdt - ver, r.ref_id); }
+  if (dt !== null && ver > dt) { const g0 = maNhom[String(r.parent_code)]; const conG = g0 ? detail.filter(function (x) { return String(x.parent_code) === String(g0.code); }) : []; const trongNhom = g0 && num(g0.approved_budget_vnd) !== null && conG.reduce(function (a, x) { return a + vf(x); }, 0) <= num(g0.approved_budget_vnd); add('R02', trongNhom ? 'Thấp' : 'Cao', k, 'Khoản mục "' + r.name + '": giá trị thẩm tra ' + fmt(ver) + ' vượt giá trị được duyệt ' + fmt(dt) + ' là ' + fmt(ver - dt) + '.' + (trongNhom ? ' Tổng nhóm không vượt dự toán nhóm.' : ''), ver - dt, r.ref_id); }
+  const tt = num(r.paid_amount_vnd);
+  if (tt !== null && tt > ver) { add('R05', 'Cao', k, 'Khoản mục "' + r.name + '": đã thanh toán ' + fmt(tt) + ' lớn hơn giá trị thẩm tra ' + fmt(ver) + ', thanh toán thừa ' + fmt(tt - ver) + '.', tt - ver, r.ref_id); }
+});
+cp.filter(isSum).forEach(function (g) {
+  const con = detail.filter(function (r) { return String(r.parent_code) === String(g.code); });
+  const dt = num(g.approved_budget_vnd);
+  if (dt === null || con.length === 0) { return; }
+  const s = con.reduce(function (a, r) { return a + vf(r); }, 0);
+  if (s > dt) { add('R03', 'Cao', String(g.code), 'Nhóm "' + g.name + '": tổng thẩm tra ' + fmt(s) + ' vượt giá trị được duyệt ' + fmt(dt) + ' là ' + fmt(s - dt) + '.', s - dt, g.ref_id); }
+});
+const kDong = function (r) { return String(r.code || '') + '-' + String(r.name || '').slice(0, 30); };
+if (cp.length > 0) {
+  const moTa = 'Giá trị đề nghị quyết toán ' + fmt(tongDeNghi) + ' đồng (' + (Math.round(tongDeNghi / 1e7) / 100) + ' tỷ) × tỷ lệ ' + (Math.round(tyLe * 100000) / 100000) + '% (nội suy bảng điểm c khoản 1 Điều 20 NĐ 193/2026/NĐ-CP), tính được ' + fmt(Math.round(phiGoc)) + ' đồng'
+    + (giaTriBT > 0 ? '; phần bồi thường, hỗ trợ, tái định cư ' + fmt(giaTriBT) + ' đồng tính 50% (điểm đ)' : '')
+    + (heSoTB < 1 ? '; chi phí thiết bị ' + fmt(giaTriTB) + ' đồng chiếm ' + (Math.round(tyTrongTB * 1000) / 10) + '% (≥ 50%) nên tính 70% (điểm d)' : '')
+    + (heSoKT < 1 ? '; dự án đã được kiểm toán nên tính 50% (điểm e, cần xác nhận đã kiểm toán/thanh tra đầy đủ nội dung Điều 11)' : '')
+    + '; làm tròn xuống đến nghìn đồng = ' + fmt(phiTinh) + ' đồng (tối thiểu 500.000 đồng; là chi phí tối đa).';
+  if (!dongPhi) { add('R04', 'Cao', 'khong-co-dong-phi', 'Bảng chi phí không có dòng chi phí thẩm tra, phê duyệt quyết toán. ' + moTa, phiTinh, ''); }
+  else if (num(dongPhi.verified_settlement_vnd) === null) { add('R04', z(dongPhi.cdt_settlement_vnd) === phiTinh ? 'Thấp' : 'Trung bình', kDong(dongPhi), 'Chi phí thẩm tra, phê duyệt quyết toán: chủ đầu tư đề nghị ' + fmt(z(dongPhi.cdt_settlement_vnd)) + ' đồng; tính lại: ' + moTa + ' Giá trị thẩm tra lấy theo số tính lại; phần chưa thanh toán là nợ phải trả Sở Tài chính.', phiTinh - z(dongPhi.cdt_settlement_vnd), dongPhi.ref_id); }
+  else if (num(dongPhi.verified_settlement_vnd) !== phiTinh) { add('R04', 'Trung bình', kDong(dongPhi), 'Chi phí thẩm tra, phê duyệt quyết toán chuyên viên nhập ' + fmt(num(dongPhi.verified_settlement_vnd)) + ' đồng, khác số tính lại ' + fmt(phiTinh) + ' đồng. ' + moTa, num(dongPhi.verified_settlement_vnd) - phiTinh, dongPhi.ref_id); }
+}
+if (dongPhi && num(dongPhi.paid_amount_vnd) !== null && num(dongPhi.paid_amount_vnd) > vf(dongPhi)) { add('R04', 'Trung bình', 'phi-tra-vuot', 'Chủ đầu tư đã thanh toán chi phí thẩm tra, phê duyệt quyết toán ' + fmt(num(dongPhi.paid_amount_vnd)) + ' đồng, vượt mức được hưởng ' + fmt(vf(dongPhi)) + ' đồng là ' + fmt(num(dongPhi.paid_amount_vnd) - vf(dongPhi)) + ' đồng: cơ quan chủ trì thẩm tra chuyển trả chủ đầu tư số vượt để giảm trừ giá trị quyết toán (điểm a khoản 2 Điều 20 NĐ 193/2026/NĐ-CP).', num(dongPhi.paid_amount_vnd) - vf(dongPhi), dongPhi.ref_id); }
+// R06 (người dùng chốt 02/12/2026): cột giá trúng thầu = giá hợp đồng đầu tiên. Giá trị đề nghị quyết toán khác giá trúng thầu thì:
+// (i) bằng giá hợp đồng sau phụ lục cuối cùng: chấp nhận, giá trị thẩm tra = giá trị đề nghị (ghi vào Raw_Chi_Phi_CDT); WF-C thuyết minh do giá trúng thầu đã được điều chỉnh tại các phụ lục;
+// (ii) khác giá hợp đồng sau phụ lục cuối cùng (hoặc không có phụ lục điều chỉnh giá): cảnh báo để chuyên viên rà soát, chốt trong Findings.
+const ghiChuGT = [];
+detail.forEach(function (r) {
+  const gt = num(r.winning_bid_or_contract_vnd); if (gt === null || gt === 0) { return; }
+  const ver = vf(r), cdt = z(r.cdt_settlement_vnd);
+  // Giá trúng thầu nhỏ hơn 1/100 giá trị thẩm tra: gần như chắc là đọc sai đơn vị (nghìn đồng), không kết luận vượt hợp đồng
+  if (ver >= gt * 100) { add('R09', 'Trung bình', 'don-vi-' + kDong(r), 'Khoản mục "' + r.name + '": giá trúng thầu/giá hợp đồng đọc được ' + fmt(gt) + ' đồng, quá nhỏ so với giá trị thẩm tra ' + fmt(ver) + ' đồng; nghi văn bản ghi đơn vị nghìn đồng, chuyên viên kiểm tra lại giá trúng thầu.', null, r.ref_id); return; }
+  if (deXuatR12[kDong(r)] !== undefined && deXuatR12[kDong(r)] !== ver) { return; }
+  if (dongPhi && r === dongPhi) { return; }
+  const p = pb.rows[khoaDong(r)] || {};
+  const hdc = num(p.hdc), plDs = Array.isArray(p.pl_ds) ? p.pl_ds.filter(Boolean) : [];
+  const daNhap = num(r.verified_settlement_vnd) !== null;
+  const vuot = function (tran) { if (daNhap && ver > tran) { add('R06', 'Trung bình', kDong(r), 'Khoản mục "' + r.name + '": giá trị thẩm tra ' + fmt(ver) + ' lớn hơn giá trúng thầu/giá hợp đồng ' + fmt(tran) + ' là ' + fmt(ver - tran) + '; kiểm tra phát sinh ngoài hợp đồng.', ver - tran, r.ref_id); } };
+  if (cdt === gt) { vuot(gt); return; }
+  if (hdc && hdc !== gt && cdt === hdc) {
+    if (!daNhap) { if (r.row_number) { capNhatRaw.push({ row_number: r.row_number, verified_settlement_vnd: cdt }); } r.verified_settlement_vnd = cdt; }
+    else { vuot(hdc); }
+    ghiChuGT.push('R06 chap nhan: ' + r.name + ' de nghi ' + cdt + ' bang gia hop dong sau phu luc cuoi cung' + (plDs.length ? ' (' + plDs.join(', ') + ')' : '') + ', gia trung thau ' + gt + '; gia tri tham tra = gia tri de nghi');
+    return;
+  }
+  if (daNhap) { vuot(hdc || gt); return; }
+  add('R06', 'Trung bình', kDong(r), 'Khoản mục "' + r.name + '": giá trị đề nghị quyết toán ' + fmt(cdt) + ' khác giá trúng thầu (giá hợp đồng đầu tiên) ' + fmt(gt) + ', ' + (cdt > gt ? 'cao hơn ' : 'thấp hơn ') + fmt(Math.abs(cdt - gt)) + (hdc && hdc !== gt ? '; giá hợp đồng sau phụ lục cuối cùng' + (plDs.length ? ' (' + plDs.join(', ') + ')' : '') + ' là ' + fmt(hdc) + ', cũng khác giá trị đề nghị ' + fmt(Math.abs(cdt - hdc)) : '; hồ sơ không có bản gốc phụ lục hợp đồng điều chỉnh giá') + '. Chuyên viên rà soát và chốt giá trị thẩm tra.', cdt - gt, r.ref_id);
+});
+nhomR12.forEach(function (n) {
+  const g = n.g;
+  n.rows.forEach(function (r) {
+    const dx = deXuatR12[kDong(r)], ver = vf(r); if (dx === undefined || dx === ver) { return; }
+    add('R12', 'Trung bình', kDong(r), 'Gói ' + (g.goi || '') + ' "' + g.ten + '" (hợp đồng ' + (g.hop_dong || '') + ') gộp xây dựng và thiết bị, hai khoản mục riêng trong tổng mức đầu tư. Hợp đồng ghi phần xây dựng ' + fmt(Number(g.xd)) + ' đồng, phần thiết bị ' + fmt(Number(g.tb)) + ' đồng. Phân bổ ' + fmt(n.T) + ' đồng chủ đầu tư đề nghị của gói theo cơ cấu này thì khoản mục "' + r.name + '" là ' + fmt(dx) + ' đồng; đang ghi ' + fmt(ver) + ' đồng (lệch ' + fmt(dx - ver) + ', tổng gói không đổi).', dx - ver, r.ref_id);
+  });
+});
+(pb.canh_bao || []).filter(function (c) { return !/^Tong da thanh toan theo Mau 07/.test(c); }).forEach(function (c, i) { add('R09', /^VAN BAN KHAC DU AN/.test(c) ? 'Cao' : 'Thấp', 'phan-bo-' + (i + 1), 'Phân bổ giá trúng thầu/thanh toán: ' + c, null, ''); });
+// Cảnh báo của danh mục văn bản (Phụ lục 01): dẫn chiếu mâu thuẫn, ngày/giá trị lệch giữa bản gốc và dẫn chiếu
+(function () { let dm = {}; try { dm = JSON.parse(da.danh_muc_vb_json || '{}'); } catch (e) { } (dm.canh_bao || []).forEach(function (c, i) { if (/^GOI KHONG CO TRONG KHLCNT/.test(c)) { add('R09', 'Trung bình', 'goi-ngoai-khlcnt-' + String(c).replace(/^GOI KHONG CO TRONG KHLCNT:\s*/, '').split(' (theo ')[0].normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/gi, 'd').toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 60), 'Danh mục văn bản: ' + c, null, ''); return; } add('R09', /^DAN CHIEU MAU THUAN/.test(c) ? 'Trung bình' : 'Thấp', 'danh-muc-' + (i + 1), 'Danh mục văn bản: ' + c, null, ''); });
+  // Thiếu nhóm hồ sơ đầu vào (10 nhóm, người dùng chốt 05/12/2026); mức Thấp là ghi chú kỹ thuật
+  (dm.thieu_nhom || []).forEach(function (f) { add('R09', f.muc || 'Trung bình', 'thieu-ho-so-' + f.ma, 'Hồ sơ đầu vào: ' + f.noi_dung, null, ''); }); })();
+const tCDT = tongRow && num(tongRow.cdt_settlement_vnd) !== null ? num(tongRow.cdt_settlement_vnd) : sumK(detail, 'cdt_settlement_vnd');
+const tTT = detail.reduce(function (a, r) { return a + vf(r); }, 0);
+const tDT = tongRow && num(tongRow.approved_budget_vnd) !== null ? num(tongRow.approved_budget_vnd) : sumK(detail, 'approved_budget_vnd');
+let tPaid = tongRow && num(tongRow.paid_amount_vnd) !== null ? num(tongRow.paid_amount_vnd) : sumK(detail, 'paid_amount_vnd');
+let nguonPaid = 'Raw_Chi_Phi_CDT';
+// Bảng chi phí Mẫu 04/QTDA không có cột đã thanh toán: lấy số đã giải ngân lũy kế theo Mẫu 03/QTDA (WF-0 ghi vào Thong_Tin_Du_An)
+if (coTTDong) { tPaid = sumK(detail, 'paid_amount_vnd'); nguonPaid = 'Mau 07/QTDA theo tung dong'; }
+else if (tPaid === 0 && num(da.da_giai_ngan_vnd) !== null) { tPaid = num(da.da_giai_ngan_vnd); nguonPaid = 'Mau 03/QTDA (da_giai_ngan_vnd)'; }
+if (tDT > 0 && tTT > tDT) { add('R02', 'Cao', 'TONG', 'Tổng giá trị thẩm tra ' + fmt(tTT) + ' vượt tổng mức đầu tư được duyệt ' + fmt(tDT) + ' là ' + fmt(tTT - tDT) + '.', tTT - tDT, ''); }
+const tVon = nv.reduce(function (a, r) { return a + z(r.amount_vnd); }, 0);
+if (nv.length === 0) { add('R09', 'Trung bình', 'thieu-nguon-von', 'Chưa có dữ liệu nguồn vốn (tab Nguon_Von).', null, ''); }
+else if (tVon < tTT) { add('R05', 'Cao', 'nguon-von', 'Tổng nguồn vốn ' + fmt(tVon) + ' nhỏ hơn giá trị quyết toán đề nghị ' + fmt(tTT) + ', thiếu ' + fmt(tTT - tVon) + '.', tTT - tVon, ''); }
+if (vn.length === 0) { add('R09', 'Trung bình', 'thieu-von-theo-nam', 'Chưa có dữ liệu vốn bố trí/thanh toán theo năm (tab Von_Theo_Nam).', null, ''); }
+else {
+  const tn = vn.reduce(function (a, r) { return a + z(r.von_thanh_toan_vnd); }, 0);
+  if (tPaid > 0 && tn !== tPaid) {
+    if (coTTDong) { add('R05', 'Trung bình', 'von-theo-nam', 'Số đã thanh toán cộng từng hợp đồng theo Mẫu số 07/QTDA (' + fmt(tPaid) + ' đồng) khác số vốn đã giải ngân theo Mẫu số 03/QTDA (' + fmt(tn) + ' đồng), lệch ' + fmt(tn - tPaid) + ' đồng. Hệ thống không tự điều chỉnh công nợ: chuyên viên đối chiếu, đề nghị chủ đầu tư cập nhật Mẫu số 07/QTDA (Thông tư 73/2026/TT-BTC) rồi chạy lại.', tn - tPaid, ''); }
+    else { add('R05', 'Trung bình', 'von-theo-nam', 'Tổng vốn thanh toán các năm ' + fmt(tn) + ' khác số đã thanh toán trong bảng chi phí ' + fmt(tPaid) + ', lệch ' + fmt(tn - tPaid) + '.', tn - tPaid, ''); }
+  }
+}
+['ten_du_an', 'chu_dau_tu', 'nhom_du_an', 'qd_phe_duyet_du_an', 'dia_diem', 'thoi_gian_thuc_hien'].forEach(function (k) {
+  if (da[k] === undefined || da[k] === '') { add('R09', 'Thấp', 'thieu-' + k, 'Thiếu thông tin dự án: ' + k + ' (tab Thong_Tin_Du_An).', null, ''); }
+});
+const thang = function (a, b) {
+  const x = String(a || '').split('-'), y = String(b || '').split('-');
+  if (x.length < 3 || y.length < 3) { return null; }
+  return (Number(y[0]) - Number(x[0])) * 12 + (Number(y[1]) - Number(x[1])) + (Number(y[2]) - Number(x[2])) / 30;
+};
+const nhom = String(da.nhom_du_an || '').toUpperCase().replace('NHÓM', '').trim();
+const gh = { QG: 9, A: 9, B: 6, C: 4 };
+const m = thang(da.ngay_hoan_thanh, da.ngay_nop_ho_so);
+if (m !== null && gh[nhom] !== undefined) {
+  if (m > gh[nhom]) { add('R11', 'Trung bình', 'lap-ho-so', 'Thời hạn lập hồ sơ quyết toán ' + (Math.round(m * 10) / 10) + ' tháng, quá hạn ' + gh[nhom] + ' tháng theo Điều 21 Nghị định 193/2026/NĐ-CP (cần đối chiếu văn bản chính thức).', null, ''); }
+} else {
+  const thieuR11 = [];
+  if (!String(da.ngay_hoan_thanh || '').trim()) { thieuR11.push('ngày hoàn thành (ngay_hoan_thanh: cần biên bản nghiệm thu hoàn thành công trình đưa vào sử dụng)'); }
+  if (!String(da.ngay_nop_ho_so || '').trim()) { thieuR11.push('ngày nộp hồ sơ (ngay_nop_ho_so: theo tờ trình đề nghị quyết toán)'); }
+  if (gh[nhom] === undefined) { thieuR11.push('nhóm dự án (nhom_du_an: A, B hoặc C)'); }
+  add('R11', da.ngay_hoan_thanh ? 'Thấp' : 'Trung bình', 'thieu-ngay', 'Chưa kiểm tra được thời hạn lập hồ sơ quyết toán theo Điều 21 Nghị định 193/2026/NĐ-CP: thiếu ' + thieuR11.join('; ') + '. Đề nghị chủ đầu tư bổ sung hoặc chuyên viên nhập vào Thong_Tin_Du_An.', null, '');
+}
+// Ghi chú kỹ thuật (không cần chuyên viên quyết): lệch ngày/giá trị giữa bản gốc và dẫn chiếu, ghi chú ghép giá gói thầu, thanh toán,
+// tổng nhóm không vượt dự toán, chưa nhập số thẩm tra. Chuyển sang Run_Log; Findings chỉ giữ dòng cần quyết.
+const laKyThuat = function (f) {
+  const id = String(f.finding_id), m = String(f.message || '');
+  if (/\|danh-muc-\d+$/.test(id)) { return !/DAN CHIEU MAU THUAN/.test(m); }
+  if (/\|thieu-ho-so-/.test(id)) { return f.severity === 'Thấp'; }
+  if (/\|phan-bo-\d+$/.test(id)) { return !/VAN BAN KHAC DU AN|Mau 07: dong \d+ ghi ten don vi|DON VI NGHIN DONG|NGAY HOAN THANH KHONG DUNG DUOC|chua doc duoc co cau gia hop dong/.test(m); }
+  if (/\|chua-co-cot-tham-tra$/.test(id)) { return true; }
+  if (f.rule_id === 'R02' && f.severity === 'Thấp') { return true; }
+  return false;
+};
+const kyThuat = fl.filter(laKyThuat);
+const khoaR04 = {}; fl.forEach(function (f) { if (f.rule_id === 'R04') { khoaR04[String(f.finding_id).split('|').slice(2).join('|')] = true; } });
+// R01 của dòng chi phí thẩm tra, phê duyệt quyết toán trùng với R04 (WF-C cũng chỉ dùng R04): không đưa vào Findings
+const canQuyet = fl.filter(function (f) { return !laKyThuat(f) && !(f.rule_id === 'R01' && khoaR04[String(f.finding_id).split('|').slice(2).join('|')]); });
+// Câu hỏi cho chuyên viên: ▼ chọn ở cột status (Chấp nhận = đưa vào báo cáo như kết luận; Bỏ qua = không nêu); ý kiến khác ghi ở y_kien_cv (status tự thành Ý kiến riêng)
+const CHON = '▼ Chấp nhận: đưa vào báo cáo. Bỏ qua: không nêu. Ý kiến khác: ghi vào y_kien_cv.';
+const hoi = function (f) {
+  const r = f.rule_id, m = String(f.message || ''), id = String(f.finding_id);
+  if (r === 'R04') { return '▼ Chấp nhận chi phí thẩm tra, phê duyệt quyết toán tính lại ' + fmt(phiTinh) + ' đồng? Không đồng ý: ghi số chốt và căn cứ vào y_kien_cv.'; }
+  if (r === 'R05' && /đã thanh toán/.test(m)) { return '▼ Chấp nhận: số đã thanh toán đúng, phần vượt thành khoản phải thu. Số đã thanh toán khác: ghi số đúng và căn cứ vào y_kien_cv.'; }
+  if (r === 'R12') { return '▼ Chấp nhận: giá trị thẩm tra khoản mục lấy theo số đề xuất (phân bổ theo cơ cấu giá hợp đồng), số đã thanh toán của gói chia theo cùng tỷ lệ. Bỏ qua: giữ phân bổ của chủ đầu tư. Số khác: ghi vào y_kien_cv.'; }
+  if (r === 'R06' && /khác giá trúng thầu \(giá hợp đồng đầu tiên\)/.test(m)) { return '▼ Chấp nhận: giá trị thẩm tra bằng giá trị đề nghị quyết toán; báo cáo nêu chênh lệch so với giá trúng thầu và kiến nghị chủ đầu tư giải trình. Bỏ qua: không nêu. Số thẩm tra khác hoặc nguyên nhân chênh lệch: ghi vào y_kien_cv.'; }
+  if (r === 'R01' || r === 'R06' || r === 'R02') { return CHON + ' (ví dụ số thẩm tra khác và căn cứ).'; }
+  if (r === 'R11' && /thieu-ngay$/.test(id)) { return '▼ Chấp nhận: kiến nghị chủ đầu tư bổ sung hồ sơ để xác định thời hạn. Bỏ qua: không nêu.'; }
+  if (r === 'R11') { return '▼ Chấp nhận: nêu việc lập hồ sơ quyết toán quá thời hạn trong báo cáo. Bỏ qua: không nêu (ví dụ ngày hoàn thành chưa đúng).'; }
+  if (/GOI KHONG CO TRONG KHLCNT/.test(m)) { return '▼ Chấp nhận: kiến nghị chủ đầu tư giải trình, bổ sung QĐ phê duyệt (điều chỉnh) kế hoạch lựa chọn nhà thầu có gói thầu này. Bỏ qua: gói đã có trong KHLCNT (tên ghi khác).'; }
+  if (/THIEU HO SO NHOM/.test(m)) { return '▼ Chấp nhận: kiến nghị chủ đầu tư bổ sung hồ sơ còn thiếu. Bỏ qua: hồ sơ đã có (bản giấy hoặc không bắt buộc với dự án này).'; }
+  if (/DAN CHIEU MAU THUAN/.test(m)) { return '▼ Chấp nhận: kiến nghị chủ đầu tư ghi thống nhất số hiệu văn bản.'; }
+  if (/VAN BAN KHAC DU AN/.test(m)) { return '▼ Chấp nhận: kiến nghị chủ đầu tư nộp lại đúng văn bản. Bỏ qua: văn bản thực ra thuộc dự án.'; }
+  if (/chua doc duoc co cau gia hop dong/.test(m)) { return '▼ Chấp nhận: nêu trong báo cáo, đề nghị chủ đầu tư phân bổ giá trị quyết toán gói thầu vào khoản mục xây dựng, thiết bị theo bảng giá hợp đồng. Đã có số theo bảng giá hợp đồng: ghi giá trị từng khoản mục vào y_kien_cv.'; }
+  if (/Mau 07: dong \d+ ghi ten don vi/.test(m)) { return '▼ Chấp nhận: kiến nghị chủ đầu tư lập lại Mẫu số 07/QTDA. Bỏ qua: không nêu.'; }
+  if (/DON VI NGHIN DONG|don-vi-/.test(m + id)) { return '▼ Chấp nhận: giá đã quy đổi từ nghìn đồng là đúng. Bỏ qua: không nêu; sửa giá trên file xuất.'; }
+  if (/NGAY HOAN THANH/.test(m)) { return '▼ Chấp nhận: ghi nhận ngày nghiệm thu không dùng được. Ngày hoàn thành đúng sửa trên file xuất.'; }
+  if (/\|thieu-/.test(id)) { return '▼ Chấp nhận: nêu thiếu thông tin/hồ sơ trong báo cáo. Bỏ qua: không nêu (sẽ điền tay trên file xuất).'; }
+  return CHON;
+};
+// Giữ quyết định đã đặt khi chạy lại (status, ý kiến chuyên viên và kết quả AI rà soát). Bỏ cột reviewer_note, gia_tri_thay_the và status Hết hiệu lực từ 30/11/2026.
+const moi = {};
+const COT_AI = ['y_kien_cv', 'ai_ra_soat', 'ai_noi_dung_bc', 'ai_luc', 'ai_da_ra'];
+// status chỉ có: Mới (hệ thống), Chấp nhận / Bỏ qua (chuyên viên chọn), Ý kiến riêng (hệ thống đặt khi có y_kien_cv)
+const QUYET = { 'Chấp nhận': 1, 'Bỏ qua': 1, 'Ý kiến riêng': 1 };
+const datStatus = function (f) { if (String(f.y_kien_cv || '').trim()) { f.status = 'Ý kiến riêng'; } else if (f.status === 'Ý kiến riêng') { f.status = 'Mới'; } };
+canQuyet.forEach(function (f) {
+  moi[f.finding_id] = true;
+  f.can_quyet = hoi(f);
+  const o = cuFl[f.finding_id];
+  if (o && QUYET[o.status]) { f.status = o.status; }
+  // Ý kiến chuyên viên gửi AI rà soát (WF-R) và kết quả rà soát: giữ nguyên qua các lần chạy
+  COT_AI.forEach(function (k) { f[k] = o && o[k] !== undefined && o[k] !== null ? o[k] : ''; });
+  datStatus(f);
+});
+Object.keys(cuFl).forEach(function (id) {
+  if (moi[id]) { return; }
+  const o = cuFl[id];
+  // Phát hiện không còn: chỉ giữ dòng có ý kiến chuyên viên (WF-C đưa đoạn AI soạn vào báo cáo) hoặc R12 đã áp dụng
+  const apR12 = daApR12[id.split('|').slice(2).join('|')] && o.rule_id === 'R12';
+  if (!String(o.y_kien_cv || '').trim() && !apR12) { return; }
+  const cotAI = {}; COT_AI.forEach(function (k) { cotAI[k] = o[k] === undefined || o[k] === null ? '' : o[k]; });
+  canQuyet.push(Object.assign(cotAI, { finding_id: id, dossier_id: did, package_id: o.package_id || 'CHUNG', rule_id: o.rule_id || '', severity: o.severity || '', message: o.message || '', evidence_refs: o.evidence_refs || '', amount_vnd: o.amount_vnd === undefined ? '' : o.amount_vnd, status: apR12 ? o.status : 'Ý kiến riêng', can_quyet: apR12 ? 'Đã áp dụng: giá trị thẩm tra và số đã thanh toán của khoản mục đã phân bổ theo cơ cấu giá hợp đồng (ghi vào Raw_Chi_Phi_CDT).' : 'Phát hiện không còn sau khi áp ý kiến chuyên viên (số liệu đã đổi); giữ lại để đưa nội dung ai_noi_dung_bc vào báo cáo.' }));
+});
+// Thứ tự hiển thị: mức Cao trước
+const BAC = { 'Cao': 0, 'Trung bình': 1, 'Thấp': 2 };
+canQuyet.sort(function (a, b) { return (BAC[a.severity] === undefined ? 3 : BAC[a.severity]) - (BAC[b.severity] === undefined ? 3 : BAC[b.severity]); });
+canQuyet.forEach(function (f) { out.push({ json: Object.assign({ _dich: 'finding' }, f) }); });
+capNhatRaw.forEach(function (u) { out.push({ json: Object.assign({ _dich: 'raw' }, u) }); });
+// Ghi chú kỹ thuật vào Run_Log (một dòng, ô tối đa 45.000 ký tự)
+(function () {
+  let g = 'Findings can quyet: ' + canQuyet.length + ' dong; ghi chu ky thuat: ' + kyThuat.length + (capNhatRaw.length ? '; da ghi ' + capNhatRaw.length + ' so thay the vao Raw_Chi_Phi_CDT' : '') + '. ' + kyThuat.map(function (f) { return '[' + f.rule_id + '] ' + String(f.message || ''); }).concat(ghiChuGT).join(' | ');
+  if (g.length > 45000) { g = g.slice(0, 45000) + '...[cat bot ' + (g.length - 45000) + ' ky tu]'; }
+  out.push({ json: { _dich: 'log', thoi_diem: new Date().toISOString(), workflow: 'WF-B_Quy_Tac_Doi_Chieu', node: 'Chay_Quy_Tac', dossier_id: did, trang_thai: 'xong', token_vao: 0, token_ra: 0, ghi_chu: g } });
+})();
+const lk = function (key, val, ref) { out.push({ json: { _dich: 'lock', dossier_id: did, key: key, value_vnd: val, source_refs: ref } }); };
+lk('tmdt_total', tDT, 'Raw_Chi_Phi_CDT');
+lk('cdt_total', tCDT, 'Raw_Chi_Phi_CDT');
+lk('verified_total', tTT, coVerified ? 'Raw_Chi_Phi_CDT' : 'tam lay so CDT');
+lk('giam_tru_total', tCDT - tTT, 'tinh bang code');
+lk('paid_total', tPaid, nguonPaid);
+lk('nguon_von_total', tVon, 'Nguon_Von');
+// Công nợ theo từng dòng (cột 10 Phụ lục 02 = giá trị thẩm tra - thanh toán): phải trả cộng phần dương, phải thu cộng phần âm
+let noTra = 0, noThu = 0;
+if (coTTDong) { detail.forEach(function (r) { const c = vf(r) - z(r.paid_amount_vnd); if (c > 0) { noTra += c; } else { noThu -= c; } }); }
+else { const c = tTT - tPaid; noTra = Math.max(c, 0); noThu = Math.max(-c, 0); }
+lk('no_phai_tra_total', noTra, coTTDong ? 'tung dong Mau 07' : 'tong');
+lk('no_phai_thu_total', noThu, coTTDong ? 'tung dong Mau 07' : 'tong');
+lk('phi_tham_tra_vnd', phiTinh, 'Dieu 20 ND 193/2026');
+return out;

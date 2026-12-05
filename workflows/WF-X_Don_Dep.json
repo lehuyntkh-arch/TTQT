@@ -1,0 +1,604 @@
+{
+ "id": "qKd1ghqkFR5ufohC",
+ "name": "WF-X_Don_Dep",
+ "description": "TTQT: form gõ lại mã hồ sơ; xóa mọi dòng của dossier_id trong 13 tab TTQT_BoNho (giữ Legal_Store, Run_Log, Config); tùy chọn xóa vĩnh viễn file trong Ho_So, giữ Ket_Qua; ghi Run_Log.",
+ "nodes": [
+  {
+   "parameters": {
+    "formTitle": "Dọn hồ sơ thẩm tra quyết toán",
+    "formDescription": "Xóa mọi dòng của mã hồ sơ trong TTQT_BoNho (giữ Legal_Store, Run_Log, Config). Nếu chọn, xóa VĨNH VIỄN các file và thư mục con trong Ho_So, giữ thư mục Ket_Qua. Không hoàn tác được.",
+    "formFields": {
+     "values": [
+      {
+       "fieldLabel": "dossier_id",
+       "requiredField": true
+      },
+      {
+       "fieldLabel": "nhap_lai_dossier_id",
+       "requiredField": true
+      },
+      {
+       "fieldLabel": "xoa_file_ho_so",
+       "fieldOptions": {
+        "values": [
+         {
+          "option": "Không – chỉ xóa dữ liệu trong TTQT_BoNho"
+         },
+         {
+          "option": "Có – xóa vĩnh viễn file trong Ho_So (giữ Ket_Qua)"
+         }
+        ]
+       },
+       "fieldType": "dropdown",
+       "requiredField": true
+      },
+      {
+       "fieldLabel": "chi_ref_id",
+       "placeholder": "Để trống = dọn cả hồ sơ; điền ref_id (vd PL-PsXtlk) = chỉ xóa dòng của file đó để đọc lại",
+       "requiredField": false
+      }
+     ]
+    },
+    "options": {}
+   },
+   "id": "3b327869-ec40-4a6d-bde8-c991dcad2d17",
+   "name": "Form_Xac_Nhan",
+   "type": "n8n-nodes-base.formTrigger",
+   "typeVersion": 2.6,
+   "position": [
+    0,
+    304
+   ],
+   "webhookId": "c08924ba-2337-4b16-a0a0-48e1dc1c2e29"
+  },
+  {
+   "parameters": {
+    "documentId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "1Htk_KZfZyaXvKmpX4T9lSmkW3WW-eih47nNRcv_KA6Q"
+    },
+    "sheetName": {
+     "__rl": true,
+     "mode": "name",
+     "value": "Config_He_Thong"
+    },
+    "options": {}
+   },
+   "id": "2c6792a0-c9c7-4f7f-bfc1-3af153cd829d",
+   "name": "Doc_Config",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.7,
+   "position": [
+    224,
+    304
+   ],
+   "executeOnce": true,
+   "credentials": {
+    "googleSheetsOAuth2Api": {
+     "id": "sr7OwZdBJDmop91t",
+     "name": "GSheets_TTQT"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "jsCode": "// Kiểm tra xác nhận: mã hồ sơ gõ hai lần phải trùng nhau; đọc Folder ID từ Config_He_Thong\nconst f = $('Form_Xac_Nhan').first().json;\nconst did = String(f.dossier_id || '').trim();\nconst lai = String(f.nhap_lai_dossier_id || '').trim();\nif (!did) { throw new Error('Chua nhap ma ho so'); }\nif (did !== lai) { throw new Error('Ma ho so nhap lai (' + lai + ') khong trung voi ma ho so (' + did + '). Khong xoa gi.'); }\nconst cfg = {};\n$('Doc_Config').all().forEach(function (i) { if (i.json.key) { cfg[String(i.json.key)] = String(i.json.value || '').trim(); } });\nif (!cfg.HO_SO_FOLDER_ID || !cfg.XUAT_FOLDER_ID) { throw new Error('Thieu HO_SO_FOLDER_ID hoac XUAT_FOLDER_ID trong Config_He_Thong'); }\n// chi_ref_id: chỉ xóa các dòng của một file (để WF-0 đọc lại file đó), không xóa file trong Ho_So\nconst ref = String(f.chi_ref_id || '').trim();\nconst xoaFile = !ref && /^Có/.test(String(f.xoa_file_ho_so || ''));\n// Các tab có dữ liệu theo hồ sơ; giữ Legal_Store, Run_Log, Config_*. Khoi_Luong, Nghiem_Thu thêm 05/12/2026 (WF-0 dựng, WF-B tô đỏ dòng lệch)\nconst TABS = ref ? ['Index_Manifest', 'Exact_Store', 'Raw_Phap_Ly', 'Raw_Hop_Dong', 'Raw_Chi_Phi_CDT', 'Raw_KBNN_Cong_No_Tai_San', 'Review_Flags', 'Khoi_Luong', 'Nghiem_Thu'] : ['Index_Manifest', 'Exact_Store', 'File_Queue', 'Raw_Phap_Ly', 'Raw_Hop_Dong', 'Raw_Chi_Phi_CDT', 'Raw_KBNN_Cong_No_Tai_San', 'Review_Flags', 'Findings', 'Locked_Numbers', 'Thong_Tin_Du_An', 'Nguon_Von', 'Von_Theo_Nam', 'Khoi_Luong', 'Nghiem_Thu'];\nreturn TABS.map(function (t) { return { json: { tab: t, dossier_id: did, ref_id: ref, xoa_file: xoaFile, ho_so: cfg.HO_SO_FOLDER_ID, ket_qua: cfg.XUAT_FOLDER_ID } }; });\n"
+   },
+   "id": "1f42824a-a91a-4247-84ae-5b40c78f54fb",
+   "name": "Kiem_Xac_Nhan",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    448,
+    304
+   ]
+  },
+  {
+   "parameters": {
+    "jsCode": "// Tổng hợp số dòng đã xóa theo từng tab\nconst theoTab = {};\nfor (let r = 0; r < 60; r++) {\n  let it = [];\n  try { it = $('Tinh_Dong_Xoa').all(0, r); } catch (e) { break; }\n  if (!it || !it.length) { break; }\n  const t = it[0].json.tab; theoTab[t] = it[0].json.tong_tab || 0;\n}\nconst k = $('Kiem_Xac_Nhan').first().json;\nreturn [{ json: { dossier_id: k.dossier_id, xoa_file: k.xoa_file, ho_so: k.ho_so, ket_qua: k.ket_qua, theo_tab: theoTab } }];\n"
+   },
+   "id": "4bd18172-7e2b-4a24-aa9b-bbf7f79cbc85",
+   "name": "Tong_Ket",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    880,
+    160
+   ]
+  },
+  {
+   "parameters": {
+    "resource": "fileFolder",
+    "returnAll": true,
+    "filter": {
+     "folderId": {
+      "__rl": true,
+      "mode": "id",
+      "value": "={{ $json.ho_so }}"
+     },
+     "whatToSearch": "all"
+    },
+    "options": {
+     "fields": [
+      "id",
+      "name",
+      "mimeType"
+     ]
+    }
+   },
+   "id": "8ddd2c91-f0aa-4eef-9702-9747c33d75e1",
+   "name": "Liet_Ke_Ho_So",
+   "type": "n8n-nodes-base.googleDrive",
+   "typeVersion": 3,
+   "position": [
+    1104,
+    160
+   ],
+   "alwaysOutputData": true,
+   "credentials": {
+    "googleDriveOAuth2Api": {
+     "id": "D0E9YITOxgcG8ySR",
+     "name": "GDrive_TTQT"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "jsCode": "// File, thư mục con trực tiếp của Ho_So cần xóa (trừ Ket_Qua); chỉ khi người dùng chọn xóa file\nconst t = $('Tong_Ket').first().json;\nif (!t.xoa_file) { return [{ json: { _bo: true } }]; }\nconst ds = $input.all().map(function (i) { return i.json; }).filter(function (f) { return f && f.id && f.id !== t.ket_qua && f.id !== t.ho_so && f.name !== 'Ket_Qua'; });\nif (!ds.length) { return [{ json: { _bo: true } }]; }\nreturn ds.map(function (f) { return { json: { id: f.id, name: f.name, mimeType: f.mimeType || '' } }; });\n"
+   },
+   "id": "cb8149e8-348c-4bb7-a87c-2006028998b4",
+   "name": "Loc_File_Xoa",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1328,
+    160
+   ]
+  },
+  {
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose",
+      "version": 1
+     },
+     "conditions": [
+      {
+       "leftValue": "={{ !$json._bo }}",
+       "operator": {
+        "type": "boolean",
+        "operation": "true",
+        "singleValue": true
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   },
+   "id": "55469e51-15ea-4b6d-8a98-e6acfc82c2d5",
+   "name": "Co_File_Xoa",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.2,
+   "position": [
+    1552,
+    160
+   ]
+  },
+  {
+   "parameters": {
+    "operation": "deleteFile",
+    "fileId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "={{ $json.id }}"
+    },
+    "options": {
+     "deletePermanently": true
+    }
+   },
+   "id": "bc06af99-7428-43f8-8db3-7aeb8adfe8ff",
+   "name": "Xoa_File",
+   "type": "n8n-nodes-base.googleDrive",
+   "typeVersion": 3,
+   "position": [
+    1760,
+    112
+   ],
+   "credentials": {
+    "googleDriveOAuth2Api": {
+     "id": "D0E9YITOxgcG8ySR",
+     "name": "GDrive_TTQT"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "jsCode": "// Một dòng Run_Log: số dòng đã xóa từng tab, số file/thư mục đã xóa trong Ho_So\nconst t = $('Tong_Ket').first().json;\nlet files = [];\ntry { files = $('Loc_File_Xoa').all().map(function (i) { return i.json; }).filter(function (f) { return !f._bo; }); } catch (e) { files = []; }\nlet daXoa = 0;\ntry { daXoa = $('Xoa_File').all().length; } catch (e) { daXoa = 0; }\nconst tabs = Object.keys(t.theo_tab).filter(function (k) { return t.theo_tab[k] > 0; }).map(function (k) { return k + ' ' + t.theo_tab[k]; });\nconst tong = Object.keys(t.theo_tab).reduce(function (a, k) { return a + t.theo_tab[k]; }, 0);\nconst ghi = 'Da xoa ' + tong + ' dong' + (tabs.length ? ' (' + tabs.join(', ') + ')' : '') + '. ' + (t.xoa_file ? 'Xoa vinh vien ' + daXoa + '/' + files.length + ' file/thu muc trong Ho_So (giu Ket_Qua)' + (files.length ? ': ' + files.map(function (f) { return f.name; }).join('; ') : '') : 'Khong xoa file trong Ho_So') + '.';\nreturn [{ json: { thoi_diem: new Date(Date.now() + 7 * 3600000).toISOString().replace('T', ' ').slice(0, 19), workflow: 'WF-X_Don_Dep', node: 'Tao_Run_Log', dossier_id: t.dossier_id, trang_thai: 'xong', token_vao: 0, token_ra: 0, ghi_chu: ghi.slice(0, 45000) } }];\n"
+   },
+   "id": "264d6ba0-ac62-4ebd-81e1-5268bd908e4c",
+   "name": "Tao_Run_Log",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1984,
+    160
+   ]
+  },
+  {
+   "parameters": {
+    "documentId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "1Htk_KZfZyaXvKmpX4T9lSmkW3WW-eih47nNRcv_KA6Q"
+    },
+    "sheetName": {
+     "__rl": true,
+     "mode": "name",
+     "value": "={{ $json.tab }}"
+    },
+    "options": {}
+   },
+   "id": "b45e7bb8-2bcd-4a9a-8429-4df14f6123dd",
+   "name": "Doc_Tab",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.7,
+   "position": [
+    880,
+    432
+   ],
+   "retryOnFail": true,
+   "maxTries": 5,
+   "waitBetweenTries": 5000,
+   "alwaysOutputData": true,
+   "onError": "continueRegularOutput",
+   "credentials": {
+    "googleSheetsOAuth2Api": {
+     "id": "sr7OwZdBJDmop91t",
+     "name": "GSheets_TTQT"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "jsCode": "// Các dòng của hồ sơ (và của file, nếu có chi_ref_id) trong tab đang xét, gom thành đoạn liền nhau, xóa từ dưới lên để số dòng không lệch\nconst cur = $('Loop_Tab').first(1, $runIndex).json;\nconst did = cur.dossier_id;\nconst ref = String(cur.ref_id || '').trim();\nconst so = [];\n$input.all().forEach(function (i) { const r = i.json || {}; if (r.row_number && String(r.dossier_id === undefined ? '' : r.dossier_id).trim() === did && (!ref || String(r.ref_id === undefined ? '' : r.ref_id).trim() === ref)) { so.push(Number(r.row_number)); } });\nso.sort(function (a, b) { return a - b; });\nconst doan = [];\nso.forEach(function (n) { const d = doan[doan.length - 1]; if (d && d.start + d.count === n) { d.count++; } else { doan.push({ start: n, count: 1 }); } });\ndoan.sort(function (a, b) { return b.start - a.start; });\nif (!doan.length) { return [{ json: { tab: cur.tab, start: 0, count: 0, tong_tab: 0 } }]; }\nreturn doan.map(function (d) { return { json: { tab: cur.tab, start: d.start, count: d.count, tong_tab: so.length } }; });\n"
+   },
+   "id": "6de066da-0fbe-4828-bf28-1f101d4b740f",
+   "name": "Tinh_Dong_Xoa",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1104,
+    432
+   ]
+  },
+  {
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose",
+      "version": 1
+     },
+     "conditions": [
+      {
+       "leftValue": "={{ $json.count }}",
+       "operator": {
+        "type": "number",
+        "operation": "gt"
+       },
+       "rightValue": 0
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   },
+   "id": "3a4ce090-c738-4717-883a-79eb8d0c4a62",
+   "name": "Co_Dong_Xoa",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.2,
+   "position": [
+    1328,
+    432
+   ]
+  },
+  {
+   "parameters": {
+    "operation": "delete",
+    "documentId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "1Htk_KZfZyaXvKmpX4T9lSmkW3WW-eih47nNRcv_KA6Q"
+    },
+    "sheetName": {
+     "__rl": true,
+     "mode": "name",
+     "value": "={{ $json.tab }}"
+    },
+    "startIndex": "={{ $json.start }}",
+    "numberToDelete": "={{ $json.count }}"
+   },
+   "id": "af3a9b66-ffb0-463e-9b3c-0d84fd9dfe25",
+   "name": "Xoa_Dong",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.7,
+   "position": [
+    1552,
+    368
+   ],
+   "retryOnFail": true,
+   "maxTries": 5,
+   "waitBetweenTries": 5000,
+   "credentials": {
+    "googleSheetsOAuth2Api": {
+     "id": "sr7OwZdBJDmop91t",
+     "name": "GSheets_TTQT"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "options": {}
+   },
+   "id": "c2bd39f3-30a2-4049-885b-03ed1ae64ad5",
+   "name": "Loop_Tab",
+   "type": "n8n-nodes-base.splitInBatches",
+   "typeVersion": 3,
+   "position": [
+    672,
+    304
+   ]
+  },
+  {
+   "parameters": {
+    "operation": "append",
+    "documentId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "1Htk_KZfZyaXvKmpX4T9lSmkW3WW-eih47nNRcv_KA6Q"
+    },
+    "sheetName": {
+     "__rl": true,
+     "mode": "name",
+     "value": "Run_Log"
+    },
+    "columns": {
+     "mappingMode": "autoMapInputData",
+     "value": {},
+     "matchingColumns": [],
+     "schema": []
+    },
+    "options": {
+     "cellFormat": "RAW",
+     "handlingExtraData": "ignoreIt"
+    }
+   },
+   "id": "8b58e004-1109-4c11-a1b8-9960a0ea8e19",
+   "name": "Ghi_Run_Log",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.7,
+   "position": [
+    2208,
+    160
+   ],
+   "credentials": {
+    "googleSheetsOAuth2Api": {
+     "id": "sr7OwZdBJDmop91t",
+     "name": "GSheets_TTQT"
+    }
+   }
+  },
+  {
+   "parameters": {},
+   "id": "f2d317fa-7195-428a-83be-4f330807cc6c",
+   "name": "Nghi_Giua_Tab",
+   "type": "n8n-nodes-base.wait",
+   "typeVersion": 1.1,
+   "position": [
+    768,
+    528
+   ],
+   "webhookId": "a29a31ab-70a2-4abb-ba69-62c2e1529df6"
+  }
+ ],
+ "connections": {
+  "Form_Xac_Nhan": {
+   "main": [
+    [
+     {
+      "node": "Doc_Config",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Doc_Config": {
+   "main": [
+    [
+     {
+      "node": "Kiem_Xac_Nhan",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Kiem_Xac_Nhan": {
+   "main": [
+    [
+     {
+      "node": "Loop_Tab",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Tong_Ket": {
+   "main": [
+    [
+     {
+      "node": "Liet_Ke_Ho_So",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Liet_Ke_Ho_So": {
+   "main": [
+    [
+     {
+      "node": "Loc_File_Xoa",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Loc_File_Xoa": {
+   "main": [
+    [
+     {
+      "node": "Co_File_Xoa",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Co_File_Xoa": {
+   "main": [
+    [
+     {
+      "node": "Xoa_File",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Tao_Run_Log",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Xoa_File": {
+   "main": [
+    [
+     {
+      "node": "Tao_Run_Log",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Tao_Run_Log": {
+   "main": [
+    [
+     {
+      "node": "Ghi_Run_Log",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Doc_Tab": {
+   "main": [
+    [
+     {
+      "node": "Tinh_Dong_Xoa",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Tinh_Dong_Xoa": {
+   "main": [
+    [
+     {
+      "node": "Co_Dong_Xoa",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Co_Dong_Xoa": {
+   "main": [
+    [
+     {
+      "node": "Xoa_Dong",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Loop_Tab",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Xoa_Dong": {
+   "main": [
+    [
+     {
+      "node": "Loop_Tab",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Loop_Tab": {
+   "main": [
+    [
+     {
+      "node": "Tong_Ket",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Nghi_Giua_Tab",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Nghi_Giua_Tab": {
+   "main": [
+    [
+     {
+      "node": "Doc_Tab",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "settings": {
+  "executionOrder": "v1",
+  "availableInMCP": true,
+  "binaryMode": "separate"
+ },
+ "versionId": "a7327be0-59ad-40dd-928b-cd7c9f6b0aba",
+ "updatedAt": "2026-12-05T05:36:03.235Z"
+}

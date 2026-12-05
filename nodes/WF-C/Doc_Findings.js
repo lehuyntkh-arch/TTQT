@@ -1,0 +1,21 @@
+// Kiểm tra Findings trước khi soạn báo cáo và chuyển dòng "Ý kiến riêng" thành nội dung báo cáo do AI (WF-R) soạn theo ý kiến chuyên viên.
+// Dừng (báo lỗi) nếu còn dòng status Mới/trống hoặc dòng có ý kiến mà AI chưa rà xong.
+const did = String($('Form_Ma_Ho_So').first().json.dossier_id || '').trim();
+const fl = $input.all().map(function (i) { return i.json || {}; }).filter(function (f) { return f.finding_id && String(f.dossier_id || '').trim() === did; });
+const ten = function (f) { return String(f.finding_id).split('|').slice(1).join('|'); };
+const y = function (f) { return String(f.y_kien_cv || '').trim(); };
+const moi = fl.filter(function (f) { const s = String(f.status || '').trim(); return !y(f) && (!s || s === 'Mới'); });
+const chua = fl.filter(function (f) { return y(f) && String(f.ai_da_ra || '').trim() !== y(f); });
+const loi = [];
+if (moi.length) { loi.push(moi.length + ' dòng Findings còn status "Mới" (chưa chọn Chấp nhận / Bỏ qua hoặc ghi ý kiến): ' + moi.slice(0, 15).map(ten).join('; ') + (moi.length > 15 ? '; ...' : '')); }
+if (chua.length) { loi.push(chua.length + ' dòng có ý kiến chuyên viên nhưng AI chưa rà xong hoặc bị lỗi (cột ai_luc/ai_ra_soat): ' + chua.slice(0, 15).map(ten).join('; ') + '. Chờ 2–3 phút hoặc chạy WF-R bằng form'); }
+if (loi.length) { throw new Error('WF-C dừng, chưa soạn báo cáo. ' + loi.join('. ') + '.'); }
+return fl.map(function (f) {
+  const o = Object.assign({}, f);
+  if (y(o) || o.status === 'Ý kiến riêng') {
+    const nd = String(o.ai_noi_dung_bc || '').trim();
+    if (nd) { o.status = 'Chấp nhận'; o.message = nd; o._y_kien_rieng = true; if (o.rule_id === 'R06') { o.rule_id = 'R01'; } }
+    else { o.status = 'Bỏ qua'; }
+  }
+  return { json: o };
+});
