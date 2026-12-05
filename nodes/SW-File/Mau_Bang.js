@@ -12,11 +12,13 @@ function moZip(buf) {
   };
 }
 var CT = [], soAnHan = 0;
+// Nhả CPU cho runner trả lời heartbeat: máy ảo 1 GB, CPU yếu; đọc liền 36 MB XML (file 7,7 MB) làm runner bị coi là treo sau 30 giây (05/12/2026)
+var nghi = typeof setImmediate === 'function' ? function () { return new Promise(function (r) { setImmediate(r); }); } : (typeof setTimeout === 'function' ? function () { return new Promise(function (r) { setTimeout(r, 0); }); } : function () { return Promise.resolve(); });
 // ---- Đọc toàn bộ workbook .xlsx bằng code (không dùng Extract From File vì node đó chỉ đọc sheet đầu) ----
 function xmlDecode(s) { return String(s).replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&#(\d+);/g, function (m, n) { return String.fromCharCode(+n); }).replace(/&amp;/g, '&'); }
 function textOf(x) { var t = '', re = /<t(?:\s[^>]*)?>([\s\S]*?)<\/t>/g, m; while ((m = re.exec(x))) t += m[1]; return xmlDecode(t); }
 function colIdx(ref) { var m = ref.match(/^([A-Z]+)/), n = 0; for (var i = 0; i < m[1].length; i++) n = n * 26 + (m[1].charCodeAt(i) - 64); return n - 1; }
-function docWorkbook(buf) {
+async function docWorkbook(buf) {
   var doc = moZip(buf), F = {};
   ['xl/sharedStrings.xml', 'xl/_rels/workbook.xml.rels', 'xl/workbook.xml'].forEach(function (k) { var t = doc(k); if (t !== null) F[k] = t; });
   var ss = [];
@@ -31,7 +33,9 @@ function docWorkbook(buf) {
     // sheet veryHidden: CĐT giấu hẳn (thường là bản cũ, rác từ file khác), không đọc
     if (state === 'veryHidden') { soAnHan++; continue; }
     var tg = rels[rid] || ''; var path = tg.charAt(0) === '/' ? tg.slice(1) : 'xl/' + tg.replace(/^\.\//, '');
+    await nghi();
     var x = doc(path);
+    await nghi();
     if (x === false) { sheets.push({ ten: tenS, an: state === 'hidden', ma_tran: [], bo_qua: 'sheet qua lon' }); continue; }
     if (!x) continue;
     var mt = [], rowRe = /<row\s[^>]*?r="(\d+)"[^>]*?(?:\/>|>([\s\S]*?)<\/row>)/g, rm;
@@ -53,6 +57,7 @@ function docWorkbook(buf) {
       }
       mt[ri] = row;
       if (ri >= MAX_DONG) break;
+      if (ri % 300 === 0) await nghi();
     }
     x = null;
     for (var i = 0; i < mt.length; i++) if (!mt[i]) mt[i] = [];
@@ -240,17 +245,18 @@ const ctx = $('Gop_Config').first().json;
 const NL = String.fromCharCode(10);
 const traLoi = function (loi) { return [{ json: { ctx: ctx, loi: loi, sheets: [], ds_sheet: [], sample_text: '', mau_qtda: null, danh_sach_mau: [], mau_trong: [] } }]; };
 let sheets;
-try { sheets = docWorkbook(await this.helpers.getBinaryDataBuffer(0, 'data')); }
+try { sheets = await docWorkbook(await this.helpers.getBinaryDataBuffer(0, 'data')); }
 catch (e) { return traLoi('Khong doc duoc file Excel (.xlsx): ' + e.message + ($input.first().json._loi_lon ? ' | ' + $input.first().json._loi_lon : '')); }
 const coGiaTri = function (v) { return v !== null && v !== undefined && v !== ''; };
 // bỏ sheet rỗng; sheet hiện trước, sheet ẩn (hidden) sau
 const day = sheets.filter(function (sh) { return sh.bo_qua || sh.ma_tran.some(function (r) { return r && r.some(coGiaTri); }); });
 const thuTu = day.filter(function (sh) { return !sh.an; }).concat(day.filter(function (sh) { return sh.an; }));
-thuTu.forEach(function (sh) {
+for (const sh of thuTu) {
+  await nghi();
   sh.ma_tran = sh.ma_tran.map(function (r) { const o = []; for (let j = 0; j < (r || []).length; j++) o.push(r[j] === undefined ? null : r[j]); return o; });
   sh.mau = sh.bo_qua ? null : timMau(sh.ma_tran);
   sh.so_cot_dong = sh.bo_qua ? null : dongSoCot(sh.ma_tran);
-});
+}
 // Mẫu QTDA: mẫu trống (không có số liệu, ví dụ phiếu kiểm tra hồ sơ) không lấy
 const coSo = function (o) { if (o === null || o === undefined) return false; if (typeof o === 'number') return o !== 0; if (Array.isArray(o)) return o.some(coSo); if (typeof o === 'object') return Object.keys(o).some(function (k) { return coSo(o[k]); }); return false; };
 // sheet có số tiền (ô số >= 1000) sau dòng đánh số cột: không phải mẫu trống
