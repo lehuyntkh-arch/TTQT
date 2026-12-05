@@ -4,7 +4,8 @@ const d = j.data || null;
 const loi = j.loi || null;
 const f6 = String(ctx.file_id || '').slice(-6);
 const now = new Date().toISOString();
-const pre = { PHAP_LY: 'PL', HOP_DONG: 'HD', CHI_PHI: 'CP', KBNN_CONG_NO_TAI_SAN: 'KB', KIEM_TOAN: 'KT', KHAC: 'KH' };
+// KHOI_LUONG: Excel chỉ có bảng khối lượng HĐ/PL/nghiệm thu (data.kl_ds); CHI_PHI_GOI: Mẫu 04 lập riêng một gói (rows_goi, không ghi Raw_Chi_Phi_CDT)
+const pre = { PHAP_LY: 'PL', HOP_DONG: 'HD', CHI_PHI: 'CP', CHI_PHI_GOI: 'CP', KHOI_LUONG: 'KL', KBNN_CONG_NO_TAI_SAN: 'KB', KIEM_TOAN: 'KT', KHAC: 'KH' };
 let dg = 'KHONG_DOC_DUOC';
 if (d) { dg = pre[d.doc_group] ? d.doc_group : 'KHAC'; }
 const ref = (pre[dg] || 'XX') + '-' + f6;
@@ -82,6 +83,6 @@ flags.forEach(function (f) {
 add('runlog', {
   thoi_diem: now, workflow: 'SW-File_Boc_Tach', node: j.nguon === 'excel' ? 'Mau_Bang' : ('Gemini_Boc_Tach' + (j.mo_hinh ? ' (' + String(j.mo_hinh).replace('models/', '') + ')' : '')),
   trang_thai: loi ? 'loi' : (flags.length > 0 ? 'can_xem' : 'xong'),
-  token_vao: j.token_vao || 0, token_ra: j.token_ra || 0, ghi_chu: ctx.ten_file + ' | ' + dg + (d && d.ten_sheet ? ' | sheet chi phi ' + d.ten_sheet : '') + (d && Array.isArray(d.danh_sach_mau) && d.danh_sach_mau.length ? ' | doc mau ' + d.danh_sach_mau.slice().sort().join(', ') + '/QTDA (boc so lieu: ' + ['01', '02', '03', '04', '05', '07'].filter(function (m) { return d.danh_sach_mau.indexOf(m) >= 0; }).join(', ') + '; chua ho tro: ' + (d.danh_sach_mau.filter(function (m) { return ['01', '02', '03', '04', '05', '07'].indexOf(m) < 0; }).join(', ') || 'khong') + ')' : '') + (d && Array.isArray(d.van_ban_dan_chieu) && d.van_ban_dan_chieu.length ? ' | dan chieu ' + d.van_ban_dan_chieu.length + ' van ban' : '')
+  token_vao: j.token_vao || 0, token_ra: j.token_ra || 0, ghi_chu: ctx.ten_file + ' | ' + dg + (d && d.ten_sheet ? ' | sheet ' + (dg === 'KHOI_LUONG' ? 'khoi luong ' : 'chi phi ') + d.ten_sheet : '') + (d && Array.isArray(d.phan_loai_sheet) && d.phan_loai_sheet.length ? ' | phan loai ' + d.phan_loai_sheet.length + ' sheet: ' + d.phan_loai_sheet.map(function (x) { return x.ten + '=' + x.loai + (x.dung ? '*' : ''); }).join(', ').slice(0, 1500) : '') + (d && Array.isArray(d.danh_sach_mau) && d.danh_sach_mau.length ? ' | doc mau ' + d.danh_sach_mau.slice().sort().join(', ') + '/QTDA (boc so lieu: ' + ['01', '02', '03', '04', '05', '07'].filter(function (m) { return d.danh_sach_mau.indexOf(m) >= 0; }).join(', ') + '; chua ho tro: ' + (d.danh_sach_mau.filter(function (m) { return ['01', '02', '03', '04', '05', '07'].indexOf(m) < 0; }).join(', ') || 'khong') + ')' : '') + (d && Array.isArray(d.van_ban_dan_chieu) && d.van_ban_dan_chieu.length ? ' | dan chieu ' + d.van_ban_dan_chieu.length + ' van ban' : '')
 });
 return out;

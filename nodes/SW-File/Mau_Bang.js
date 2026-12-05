@@ -11,7 +11,7 @@ function moZip(buf) {
     return f.asText();
   };
 }
-var CT = [];
+var CT = [], soAnHan = 0;
 // ---- Đọc toàn bộ workbook .xlsx bằng code (không dùng Extract From File vì node đó chỉ đọc sheet đầu) ----
 function xmlDecode(s) { return String(s).replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&#(\d+);/g, function (m, n) { return String.fromCharCode(+n); }).replace(/&amp;/g, '&'); }
 function textOf(x) { var t = '', re = /<t(?:\s[^>]*)?>([\s\S]*?)<\/t>/g, m; while ((m = re.exec(x))) t += m[1]; return xmlDecode(t); }
@@ -25,11 +25,14 @@ function docWorkbook(buf) {
   var relXml = F['xl/_rels/workbook.xml.rels'] || '';
   while ((mm = rr.exec(relXml))) rels[mm[1]] = mm[2];
   relXml.replace(/<Relationship\s[^>]*?Target="([^"]+)"[^>]*?Id="([^"]+)"/g, function (a, t, id) { rels[id] = t; return a; });
-  var sheets = [], sr = /<sheet\s[^>]*?name="([^"]+)"[^>]*?r:id="([^"]+)"/g, sm;
+  var sheets = [], sr = /<sheet\s([^>]*?)\/?>/g, sm;
   while ((sm = sr.exec(F['xl/workbook.xml'] || ''))) {
-    var tg = rels[sm[2]] || ''; var path = tg.charAt(0) === '/' ? tg.slice(1) : 'xl/' + tg.replace(/^\.\//, '');
+    var tenS = xmlDecode((sm[1].match(/\bname="([^"]*)"/) || [])[1] || ''), rid = (sm[1].match(/\br:id="([^"]+)"/) || [])[1] || '', state = (sm[1].match(/\bstate="([^"]+)"/) || [])[1] || '';
+    // sheet veryHidden: CĐT giấu hẳn (thường là bản cũ, rác từ file khác), không đọc
+    if (state === 'veryHidden') { soAnHan++; continue; }
+    var tg = rels[rid] || ''; var path = tg.charAt(0) === '/' ? tg.slice(1) : 'xl/' + tg.replace(/^\.\//, '');
     var x = doc(path);
-    if (x === false) { sheets.push({ ten: xmlDecode(sm[1]), ma_tran: [], bo_qua: 'sheet qua lon' }); continue; }
+    if (x === false) { sheets.push({ ten: tenS, an: state === 'hidden', ma_tran: [], bo_qua: 'sheet qua lon' }); continue; }
     if (!x) continue;
     var mt = [], rowRe = /<row\s[^>]*?r="(\d+)"[^>]*?(?:\/>|>([\s\S]*?)<\/row>)/g, rm;
     while ((rm = rowRe.exec(x))) {
@@ -53,7 +56,7 @@ function docWorkbook(buf) {
     }
     x = null;
     for (var i = 0; i < mt.length; i++) if (!mt[i]) mt[i] = [];
-    sheets.push({ ten: xmlDecode(sm[1]), ma_tran: mt });
+    sheets.push({ ten: tenS, an: state === 'hidden', ma_tran: mt });
   }
   return sheets;
 }
@@ -232,36 +235,71 @@ function boc05(mt) {
   if (kq.tong_nguyen_gia_vnd === null) kq.tong_nguyen_gia_vnd = kq.tai_san.reduce(function (a, t) { return a + (t.nguyen_gia_vnd || 0); }, 0);
   return kq;
 }
-// ---- Node Mau_Bang: chọn sheet bảng chi phí, bóc Mẫu 01/03/QTDA ----
+// ---- Node Mau_Bang: đọc mọi sheet, bóc Mẫu 01/02/03/05/07/QTDA bằng code, tóm tắt từng sheet để Gemini_Nhan_Dien_Cot phân loại theo nội dung (Chon_Sheet chọn bảng) ----
 const ctx = $('Gop_Config').first().json;
 const NL = String.fromCharCode(10);
+const traLoi = function (loi) { return [{ json: { ctx: ctx, loi: loi, sheets: [], ds_sheet: [], sample_text: '', mau_qtda: null, danh_sach_mau: [], mau_trong: [] } }]; };
 let sheets;
 try { sheets = docWorkbook(await this.helpers.getBinaryDataBuffer(0, 'data')); }
-catch (e) { return [{ json: { ctx: ctx, loi: 'Khong doc duoc file Excel (.xlsx): ' + e.message, ma_tran: [], sample_text: '', so_dong: 0, mau_qtda: null, ban_do_co_dinh: null } }]; }
-const mau = {};
-sheets.forEach(function (sh) { const so = timMau(sh.ma_tran); if (so && !mau[so]) mau[so] = sh; });
-const mq = {};
-if (mau['01']) mq.m01 = boc01(mau['01'].ma_tran);
-if (mau['02']) mq.m02 = boc02(mau['02'].ma_tran);
-if (mau['03']) mq.m03 = boc03(mau['03'].ma_tran);
-if (mau['07']) mq.m07 = boc07(mau['07'].ma_tran);
-if (mau['05']) mq.m05 = boc05(mau['05'].ma_tran);
-let chon = null, bd = null;
-if (mau['04']) { bd = banDo04(mau['04'].ma_tran); if (bd) chon = mau['04']; }
-if (!chon) {
-  let tot = -1;
-  sheets.forEach(function (sh) {
-    let n = 0; sh.ma_tran.slice(0, 200).forEach(function (r) { (r || []).forEach(function (v) { if (typeof v === 'number' && Math.abs(v) >= 1000) n++; }); });
-    if (n > tot) { tot = n; chon = sh; }
-  });
-}
-if (chon && !chon.ma_tran.length && sheets.some(function (sh) { return sh.bo_qua; })) return [{ json: { ctx: ctx, loi: 'Sheet qua lon (bang khoi luong, khong phai mau bieu QTDA): bo qua, can xem tay', ma_tran: [], sample_text: '', so_dong: 0, mau_qtda: Object.keys(mq).length ? mq : null, danh_sach_mau: Object.keys(mau), ban_do_co_dinh: null } }];
-if (!chon) return [{ json: { ctx: ctx, loi: 'Excel rong hoac khong doc duoc', ma_tran: [], sample_text: '', so_dong: 0, mau_qtda: null, ban_do_co_dinh: null } }];
-const maTran = chon.ma_tran.map(function (r) { const o = []; for (let j = 0; j < r.length; j++) o.push(r[j] === undefined ? null : r[j]); return o; });
-const cat = function (v) { return String(v === null || v === undefined ? '' : v).slice(0, 60); };
-const mauTxt = maTran.slice(0, 25).map(function (r, idx) {
-  let last = r.length - 1;
-  while (last >= 0 && cat(r[last]) === '') { last = last - 1; }
-  return idx + ': ' + r.slice(0, last + 1).map(cat).join(' | ');
+catch (e) { return traLoi('Khong doc duoc file Excel (.xlsx): ' + e.message + ($input.first().json._loi_lon ? ' | ' + $input.first().json._loi_lon : '')); }
+const coGiaTri = function (v) { return v !== null && v !== undefined && v !== ''; };
+// bỏ sheet rỗng; sheet hiện trước, sheet ẩn (hidden) sau
+const day = sheets.filter(function (sh) { return sh.bo_qua || sh.ma_tran.some(function (r) { return r && r.some(coGiaTri); }); });
+const thuTu = day.filter(function (sh) { return !sh.an; }).concat(day.filter(function (sh) { return sh.an; }));
+thuTu.forEach(function (sh) {
+  sh.ma_tran = sh.ma_tran.map(function (r) { const o = []; for (let j = 0; j < (r || []).length; j++) o.push(r[j] === undefined ? null : r[j]); return o; });
+  sh.mau = sh.bo_qua ? null : timMau(sh.ma_tran);
+  sh.so_cot_dong = sh.bo_qua ? null : dongSoCot(sh.ma_tran);
 });
-return [{ json: { ctx: ctx, loi: null, ten_sheet: chon.ten, danh_sach_mau: Object.keys(mau), ma_tran: maTran, sample_text: mauTxt.join(NL), so_dong: maTran.length, mau_qtda: Object.keys(mq).length ? mq : null, ban_do_co_dinh: bd } }];
+// Mẫu QTDA: mẫu trống (không có số liệu, ví dụ phiếu kiểm tra hồ sơ) không lấy
+const coSo = function (o) { if (o === null || o === undefined) return false; if (typeof o === 'number') return o !== 0; if (Array.isArray(o)) return o.some(coSo); if (typeof o === 'object') return Object.keys(o).some(function (k) { return coSo(o[k]); }); return false; };
+// sheet có số tiền (ô số >= 1000) sau dòng đánh số cột: không phải mẫu trống
+const coSoTien = function (sh) { const bat = sh.so_cot_dong ? sh.so_cot_dong.dong + 1 : 0; return sh.ma_tran.slice(bat).some(function (r) { return r.some(function (v) { return typeof v === 'number' && Math.abs(v) >= 1000; }); }); };
+const BOC = { '01': ['m01', boc01], '02': ['m02', boc02], '03': ['m03', boc03], '05': ['m05', boc05], '07': ['m07', boc07] };
+const mq = {}, mau = {}, mauTrong = [];
+thuTu.forEach(function (sh) {
+  if (!sh.mau) return;
+  if (sh.mau === '04') { if (!mau['04']) mau['04'] = sh; return; }
+  const b = BOC[sh.mau];
+  if (!b) { if (!mau[sh.mau]) mau[sh.mau] = sh; return; }
+  if (mq[b[0]]) return;
+  const kq = b[1](sh.ma_tran);
+  const day2 = sh.mau === '02' ? !!(kq && ((kq.phap_ly || []).length || (kq.hop_dong || []).length)) : (coSo(kq) || coSoTien(sh));
+  if (day2) { mq[b[0]] = kq; mau[sh.mau] = sh; } else mauTrong.push(sh.mau + ' (' + sh.ten + ')');
+});
+// Tóm tắt cho Gemini: đầu sheet, vùng tiêu đề cột, cuối bảng; ô cắt 40 ký tự, tối đa 30 cột
+const cat = function (v) { return String(v === null || v === undefined ? '' : v).replace(/\s+/g, ' ').trim().slice(0, 40); };
+const dongTxt = function (r, i) { const a = (r || []).slice(0, 30).map(cat); let last = a.length - 1; while (last >= 0 && a[last] === '') last--; return last < 0 ? null : i + ': ' + a.slice(0, last + 1).join(' | '); };
+const TIEU_DE = /^(stt|tt|số tt|nội dung|tên công việc|hạng mục|mã hiệu|đơn vị|khối lượng|đơn giá|thành tiền|giá trị)/i;
+const tomTat = function (sh, an) {
+  const mt = sh.ma_tran, chon = {};
+  const them = function (a, b) { for (let i = Math.max(0, a); i < Math.min(mt.length, b); i++) chon[i] = 1; };
+  const nDau = an ? 8 : 18;
+  let dem = 0; for (let i = 0; i < mt.length && dem < nDau; i++) { if (mt[i].some(coGiaTri)) { chon[i] = 1; dem++; } }
+  if (!an) {
+    let td = sh.so_cot_dong ? sh.so_cot_dong.dong : -1;
+    if (td < 0) for (let i = 0; i < Math.min(mt.length, 150) && td < 0; i++) { if (mt[i].filter(function (v) { return TIEU_DE.test(cat(v)); }).length >= 3) td = i + 1; }
+    if (td >= 0) them(td - 5, td + 5);
+    let cuoi = 0; for (let i = mt.length - 1; i >= 0 && cuoi < 5; i--) { if (mt[i].some(coGiaTri)) { chon[i] = 1; cuoi++; } }
+  }
+  const ds = Object.keys(chon).map(Number).sort(function (a, b) { return a - b; });
+  const out = []; let truoc = -1;
+  ds.forEach(function (i) { const t = dongTxt(mt[i], i); if (!t) return; if (truoc >= 0 && i > truoc + 1) out.push('...'); out.push(t); truoc = i; });
+  return out;
+};
+const ds_sheet = [], phan = [];
+let tongKyTu = 0;
+thuTu.forEach(function (sh, k) {
+  const soCot = sh.ma_tran.reduce(function (m, r) { return Math.max(m, r.length); }, 0);
+  ds_sheet.push({ stt: k, ten: sh.ten, an: !!sh.an, so_dong: sh.ma_tran.length, so_cot: soCot, mau: sh.mau, bo_qua: sh.bo_qua || null });
+  let dau = '=== SHEET ' + sh.ten + ' ===' + (sh.an ? ' [AN]' : '') + ' ' + sh.ma_tran.length + ' dong, ' + soCot + ' cot' + (sh.mau ? ', tieu de co "Mau so ' + sh.mau + '/QTDA"' : '');
+  if (sh.bo_qua) { phan.push(dau + NL + '(sheet qua lon, khong doc)'); return; }
+  const tt = tomTat(sh, sh.an || tongKyTu > 150000);
+  const khoi = dau + NL + tt.join(NL);
+  tongKyTu += khoi.length;
+  phan.push(khoi);
+});
+if (!thuTu.length) return traLoi('Excel rong hoac khong doc duoc');
+if (thuTu.every(function (sh) { return sh.bo_qua; })) return traLoi('Sheet qua lon (tren 30 MB chua nen): bo qua, can xem tay');
+const sample = 'TEN FILE: ' + ctx.ten_file + NL + 'SO SHEET: ' + thuTu.length + ' (bo qua ' + soAnHan + ' sheet an han veryHidden)' + NL + NL + phan.join(NL + NL);
+return [{ json: { ctx: ctx, loi: null, sheets: thuTu.map(function (sh) { return { ten: sh.ten, an: !!sh.an, mau: sh.mau, so_cot_dong: sh.so_cot_dong, bo_qua: sh.bo_qua || null, ma_tran: sh.ma_tran }; }), ds_sheet: ds_sheet, so_an_han: soAnHan, danh_sach_mau: Object.keys(mau), mau_trong: mauTrong, mau_qtda: Object.keys(mq).length ? mq : null, sample_text: sample } }];

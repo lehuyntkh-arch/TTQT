@@ -1,4 +1,5 @@
-const mb = $('Mau_Bang').first().json;
+// Chon_Sheet đã chọn sheet bảng chi phí (theo phân loại sheet của Gemini) và bản đồ cột; Gemini_Nhan_Dien_Cot nay phân loại cả file
+const mb = $('Chon_Sheet').first().json;
 const ctx = mb.ctx;
 const j = $input.first().json;
 const c0 = (j.candidates && j.candidates[0]) ? j.candidates[0] : j;

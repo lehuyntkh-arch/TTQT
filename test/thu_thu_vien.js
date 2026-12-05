@@ -33,14 +33,52 @@ const kiem = function (dk, ten) { console.log((dk ? 'OK   ' : 'LỖI  ') + ten);
   const d2 = await chay('nodes/SW-File/Doi_Xls.js', [bin(xlsx, 'Mau 03.xlsx')]);
   kiem(d2[0].binary.data.buf === xlsx, 'Doi_Xls để nguyên file .xlsx');
   const m1 = await chay('nodes/SW-File/Mau_Bang.js', d1, cfg), m2 = await chay('nodes/SW-File/Mau_Bang.js', d2, cfg);
-  kiem(!m1[0].json.loi && JSON.stringify(m1[0].json.ma_tran) === JSON.stringify(m2[0].json.ma_tran) && JSON.stringify(m1[0].json.mau_qtda) === JSON.stringify(m2[0].json.mau_qtda), 'Mau_Bang đọc .xls (qua Doi_Xls) giống .xlsx');
+  kiem(!m1[0].json.loi && JSON.stringify(m1[0].json.sheets) === JSON.stringify(m2[0].json.sheets) && JSON.stringify(m1[0].json.mau_qtda) === JSON.stringify(m2[0].json.mau_qtda), 'Mau_Bang đọc .xls (qua Doi_Xls) giống .xlsx');
   kiem((m1[0].json.danh_sach_mau || []).indexOf('03') >= 0, 'Mau_Bang nhận ra Mẫu 03 trong file .xls');
 
   // 1b. Mau_Bang: sheet khối lượng > 30 MB chưa nén bị bỏ qua, không treo bộ chạy
   const lon = []; for (let i = 0; i < 120000; i++) lon.push([i, 'Hạng mục khối lượng ' + i, i * 1234567, i * 89, 'ghi chú ' + i, i * 4567, i * 891011, i * 3, i * 5, i * 7, i * 11, i * 13]);
   const wbL = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wbL, XLSX.utils.aoa_to_sheet(lon), 'KL');
-  const t0 = Date.now(), mL = await chay('nodes/SW-File/Mau_Bang.js', [bin(XLSX.write(wbL, { type: 'buffer', bookType: 'xlsx', compression: true }), 'KL.xlsx')], cfg);
-  kiem(/Sheet qua lon/.test(mL[0].json.loi || '') && Date.now() - t0 < 5000, 'Mau_Bang bỏ qua sheet khối lượng quá lớn');
+  const bufL = XLSX.write(wbL, { type: 'buffer', bookType: 'xlsx', compression: true });
+  const t0 = Date.now(), mL = await chay('nodes/SW-File/Mau_Bang.js', [bin(bufL, 'KL.xlsx')], cfg);
+  const dL = await chay('nodes/SW-File/Doi_Xls.js', [bin(bufL, 'KL.xlsx')]);
+  kiem(dL[0].json._sheet_lon_mb > 30 && !dL[0].binary, 'Doi_Xls: sheet > 30 MB chưa nén chuyển sang nhánh Google Sheets tạm');
+  kiem(/Sheet qua lon/.test(mL[0].json.loi || '') && (console.log('   ' + (Date.now() - t0) + ' ms'), Date.now() - t0 < 5000), 'Mau_Bang bỏ qua sheet khối lượng quá lớn');
+
+  // 1c. Phân loại sheet (Gemini giả lập) -> Chon_Sheet -> Ap_Ban_Do_Cot -> Gan_KL_Excel -> Chuan_Hoa
+  // Mẫu 04 chung vào Raw; Mẫu 04 trống bỏ; sheet ẩn bỏ khi có sheet hiện cùng loại; bảng giá HĐ thành data.kl_ds
+  const m04 = function (tieuDe, dong) { return XLSX.utils.aoa_to_sheet([['Mẫu số 04/QTDA'], [tieuDe], ['STT', 'Nội dung', 'TMĐT', 'Dự toán', 'Đề nghị QT', 'Nguyên nhân'], [1, 2, 3, 4, 5, 6]].concat(dong)); };
+  const wbC = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wbC, m04('CHI PHÍ ĐẦU TƯ ĐỀ NGHỊ QUYẾT TOÁN', [['I', 'Chi phí xây dựng', 1000000000, 900000000, 880000000, ''], ['II', 'Chi phí QLDA', 50000000, 50000000, 40000000, ''], ['', 'Tổng số', 1050000000, 950000000, 920000000, '']]), 'M04');
+  XLSX.utils.book_append_sheet(wbC, m04('CHI PHÍ GÓI THẦU SỐ 02', [['1', 'Chi phí xây dựng gói 02', 300000000, 300000000, 290000000, ''], ['', 'Tổng số', 300000000, 300000000, 290000000, '']]), 'M04 goi 02');
+  XLSX.utils.book_append_sheet(wbC, m04('CHI PHÍ ĐẦU TƯ', [['I', 'Chi phí xây dựng', null, null, null, ''], ['', 'Tổng số', 0, 0, 0, '']]), 'Ms4');
+  XLSX.utils.book_append_sheet(wbC, XLSX.utils.aoa_to_sheet([['PHỤ LỤC 01: BẢNG GIÁ HỢP ĐỒNG'], ['STT', 'Nội dung', 'ĐVT', 'KL', 'Đơn giá', 'Thành tiền'], ['1', 'KHỐI NHÀ A'], ['1.1', 'Bê tông móng', 'm3', 10.5, 2000000, 21000000], ['1.2', 'Cốt thép', 'tấn', 2, 25000000, 50000000], ['', 'Tổng cộng', '', '', '', 71000000], ['ĐẠI DIỆN CHỦ ĐẦU TƯ']]), 'GiaHD');
+  XLSX.utils.book_append_sheet(wbC, XLSX.utils.aoa_to_sheet([['BẢNG GIÁ CŨ'], ['STT', 'Nội dung', 'ĐVT', 'KL', 'Đơn giá', 'Thành tiền'], ['1', 'Bê tông móng', 'm3', 9, 2000000, 18000000]]), 'GiaHD cu');
+  wbC.Workbook = { Sheets: [{}, {}, {}, {}, { Hidden: 1 }] };
+  const cfgC = { Gop_Config: [{ dossier_id: 'TEST-THU', ten_file: 'QT.xlsx', file_id: 'abcdefXYZ123' }] };
+  const mC = (await chay('nodes/SW-File/Mau_Bang.js', [bin(XLSX.write(wbC, { type: 'buffer', bookType: 'xlsx' }), 'QT.xlsx')], cfgC))[0].json;
+  kiem(!mC.loi && mC.sheets.length === 5 && mC.sheets[4].an === true && /=== SHEET GiaHD cu === \[AN\]/.test(mC.sample_text), 'Mau_Bang tóm tắt mọi sheet, đánh dấu sheet ẩn');
+  const kl1 = { stt: 0, ten: 1, don_vi: 2, kl: 3, don_gia: 4, thanh_tien: 5 };
+  const gem = { du_an: 'Dự án thử', sheets: [{ ten: 'M04', loai: 'mau04_chung' }, { ten: 'M04 goi 02', loai: 'mau04_goi', goi_thau: 'Gói 02' }, { ten: 'Ms4', loai: 'mau04_chung' }, { ten: 'GiaHD', loai: 'bang_gia_hd', so_hop_dong: '06/HĐXL', dong_du_lieu_dau: 2, cot: kl1 }, { ten: 'GiaHD cu', loai: 'bang_gia_hd', dong_du_lieu_dau: 2, cot: kl1 }] };
+  const mapC = Object.assign({ Mau_Bang: [mC] }, cfgC);
+  const cs = (await chay('nodes/SW-File/Chon_Sheet.js', [{ json: { candidates: [{ content: { parts: [{ text: JSON.stringify(gem) }] } }] } }], mapC))[0].json;
+  mapC.Chon_Sheet = [cs];
+  const ap = (await chay('nodes/SW-File/Ap_Ban_Do_Cot.js', [{ json: cs }], mapC))[0].json;
+  const gk = (await chay('nodes/SW-File/Gan_KL_Excel.js', [{ json: ap }], mapC))[0].json;
+  const ch = await chay('nodes/SW-File/Chuan_Hoa.js', [{ json: gk }], mapC);
+  const raw = ch.filter(function (i) { return i.json._dich === 'raw_chi_phi'; });
+  kiem(cs.ten_sheet === 'M04' && raw.length === 3 && raw[2].json.cdt_settlement_vnd === 920000000, 'Chon_Sheet: Mẫu 04 chung vào Raw_Chi_Phi_CDT');
+  const pls = {}; cs.phan_loai_sheet.forEach(function (x) { pls[x.ten] = x; });
+  kiem(pls.Ms4.loai === 'mau_trong' && pls['M04 goi 02'].dung === false && ch.some(function (i) { return i.json.loai_co === 'MAU04_RIENG_GOI'; }), 'Chon_Sheet: Mẫu 04 trống bỏ, Mẫu 04 riêng gói chỉ gắn cờ');
+  const k0 = (gk.data.kl_ds || [])[0] || { rows: [] };
+  kiem((gk.data.kl_ds || []).length === 1 && k0.loai === 'hop_dong' && k0.tong_bang_vnd === 71000000 && k0.rows.filter(function (r) { return r[12] === 'xl'; }).length === 2 && pls['GiaHD cu'].dung === false, 'Chon_Sheet: bảng giá HĐ thành kl_ds, sheet ẩn cùng loại bỏ');
+  // chỉ có Mẫu 04 riêng gói: doc_group CHI_PHI_GOI, không ghi Raw
+  const gem2 = { sheets: [{ ten: 'M04', loai: 'rac' }, { ten: 'M04 goi 02', loai: 'mau04_goi' }, { ten: 'Ms4', loai: 'mau_trong' }, { ten: 'GiaHD', loai: 'van_ban' }, { ten: 'GiaHD cu', loai: 'rac' }] };
+  const cs2 = (await chay('nodes/SW-File/Chon_Sheet.js', [{ json: { text: JSON.stringify(gem2) } }], mapC))[0].json;
+  const map2 = Object.assign({}, mapC, { Chon_Sheet: [cs2] });
+  const gk2 = (await chay('nodes/SW-File/Gan_KL_Excel.js', [{ json: (await chay('nodes/SW-File/Ap_Ban_Do_Cot.js', [{ json: cs2 }], map2))[0].json }], map2))[0].json;
+  const ch2 = await chay('nodes/SW-File/Chuan_Hoa.js', [{ json: gk2 }], map2);
+  kiem(gk2.data.doc_group === 'CHI_PHI_GOI' && gk2.data.rows_goi.length === 2 && !ch2.some(function (i) { return i.json._dich === 'raw_chi_phi'; }), 'Chon_Sheet: chỉ có Mẫu 04 riêng gói thì không ghi Raw');
 
   // 2. Giai_Nen_Mau → Soan_File đọc được; Nen_File giữ nội dung, nhỏ hơn, báo lỗi file hỏng
   const S = ham('nodes/WF-C/Soan_File.js', '\nfunction num(', '{unzip:unzip,zipStore:zipStore}');

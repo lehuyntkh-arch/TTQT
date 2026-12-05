@@ -8,8 +8,13 @@ const vb = [];
 Object.keys(nhomRef).forEach(function (ref) {
   const a = nhomRef[ref].sort(function (x, y) { return Number(x.chunk_no) - Number(y.chunk_no); });
   const s = a.map(function (x) { return String(x.payload_json || ''); }).join('');
-  if (s.indexOf('"kl"') < 0) return;
-  try { const d = JSON.parse(s); if (d.kl && Array.isArray(d.kl.rows) && d.kl.rows.length) vb.push({ ref: ref, src: a[0].source_file, kl: d.kl, d: d }); } catch (e) { }
+  if (s.indexOf('"kl"') < 0 && s.indexOf('"kl_ds"') < 0) return;
+  try {
+    const d = JSON.parse(s);
+    if (d.kl && Array.isArray(d.kl.rows) && d.kl.rows.length) vb.push({ ref: ref, src: a[0].source_file, kl: d.kl, d: d });
+    // file Excel: nhiều bảng khối lượng trong một file (bảng giá HĐ, phụ lục, quyết toán/nghiệm thu), SW-File Chon_Sheet dựng theo phân loại sheet
+    (Array.isArray(d.kl_ds) ? d.kl_ds : []).forEach(function (k) { if (k && Array.isArray(k.rows) && k.rows.length) vb.push({ ref: ref, src: a[0].source_file + (k.ten_sheet ? ' [' + k.ten_sheet + ']' : ''), kl: k, d: d, excel: true }); });
+  } catch (e) { }
 });
 const log = [];
 const khongDau = function (s) { return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D'); };
@@ -59,7 +64,8 @@ Object.keys(goi).forEach(function (k) {
   let ds = [];
   let goc = null;
   if (g.hd.length) {
-    goc = g.hd.slice().sort(function (a, b) { return b.kl.rows.length - a.kl.rows.length; })[0];
+    // ưu tiên bảng giá đọc từ Excel (đủ dòng, số chính xác) hơn bảng Gemini bóc từ PDF
+    goc = g.hd.slice().sort(function (a, b) { return (b.excel ? 1 : 0) - (a.excel ? 1 : 0) || b.kl.rows.length - a.kl.rows.length; })[0];
     if (g.hd.length > 1) log.push('Hop dong ' + g.so_hop_dong + ': ' + g.hd.length + ' file co bang khoi luong, dung ' + goc.src + ' (' + goc.kl.rows.length + ' dong)');
     ds = goc.kl.rows.map(function (r, i) { const o = obj(r, goc.kl.cot); return { stt: o.stt, ma_hieu: o.ma_hieu, ten: o.ten, don_vi: o.don_vi, kl: o.kl, don_gia: o.don_gia, thanh_tien: o.thanh_tien, kl_hd_goc: o.kl, don_gia_hd_goc: o.don_gia, thanh_tien_hd_goc: o.thanh_tien, nguon: 'HD ' + goc.ref, thay_doi: null, loai: o.loai, nhom: o.nhom, ref_id: goc.ref }; });
   }
