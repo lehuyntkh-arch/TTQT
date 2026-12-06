@@ -97,7 +97,7 @@
     },
     {
       "id": "85e7fa4e-a834-4715-a143-a370d06b3329",
-      "name": "Doc_Raw_Chi_Phi_CDT",
+      "name": "Doc_Raw_CP_Tho",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.7,
       "position": [
@@ -521,7 +521,7 @@
         520
       ],
       "parameters": {
-        "jsCode": "// Kiểm tra Findings trước khi soạn báo cáo và chuyển dòng \"Ý kiến riêng\" thành nội dung báo cáo do AI (WF-R) soạn theo ý kiến chuyên viên.\n// Dừng (báo lỗi) nếu còn dòng status Mới/trống hoặc dòng có ý kiến mà AI chưa rà xong.\nconst did = String($('Form_Ma_Ho_So').first().json.dossier_id || '').trim();\nconst fl = $input.all().map(function (i) { return i.json || {}; }).filter(function (f) { return f.finding_id && String(f.dossier_id || '').trim() === did; });\nconst ten = function (f) { return String(f.finding_id).split('|').slice(1).join('|'); };\nconst y = function (f) { return String(f.y_kien_cv || '').trim(); };\nconst moi = fl.filter(function (f) { const s = String(f.status || '').trim(); return !y(f) && (!s || s === 'Mới'); });\nconst chua = fl.filter(function (f) { return y(f) && String(f.ai_da_ra || '').trim() !== y(f); });\nconst loi = [];\nif (moi.length) { loi.push(moi.length + ' dòng Findings còn status \"Mới\" (chưa chọn Chấp nhận / Bỏ qua hoặc ghi ý kiến): ' + moi.slice(0, 15).map(ten).join('; ') + (moi.length > 15 ? '; ...' : '')); }\nif (chua.length) { loi.push(chua.length + ' dòng có ý kiến chuyên viên nhưng AI chưa rà xong hoặc bị lỗi (cột ai_luc/ai_ra_soat): ' + chua.slice(0, 15).map(ten).join('; ') + '. Chờ 2–3 phút hoặc chạy WF-R bằng form'); }\nif (loi.length) { throw new Error('WF-C dừng, chưa soạn báo cáo. ' + loi.join('. ') + '.'); }\nreturn fl.map(function (f) {\n  const o = Object.assign({}, f);\n  if (y(o) || o.status === 'Ý kiến riêng') {\n    const nd = String(o.ai_noi_dung_bc || '').trim();\n    if (nd) { o.status = 'Chấp nhận'; o.message = nd; o._y_kien_rieng = true; if (o.rule_id === 'R06') { o.rule_id = 'R01'; } }\n    else { o.status = 'Bỏ qua'; }\n  }\n  return { json: o };\n});\n",
+        "jsCode": "// Kiểm tra Findings trước khi soạn báo cáo và chuyển dòng \"Ý kiến riêng\" thành nội dung báo cáo do AI (WF-R) soạn theo ý kiến chuyên viên.\n// Dừng (báo lỗi) nếu còn dòng status Mới/trống hoặc dòng có ý kiến mà AI chưa rà xong.\nconst did = String($('Form_Ma_Ho_So').first().json.dossier_id || '').trim();\nconst fl = $input.all().map(function (i) { return i.json || {}; }).filter(function (f) { return f.finding_id && String(f.dossier_id || '').trim() === did; });\nconst ten = function (f) { return String(f.finding_id).split('|').slice(1).join('|'); };\nconst y = function (f) { return String(f.y_kien_cv || '').trim(); };\nconst moi = fl.filter(function (f) { const s = String(f.status || '').trim(); return !y(f) && (!s || s === 'Mới'); });\nconst chua = fl.filter(function (f) { return y(f) && String(f.ai_da_ra || '').trim() !== y(f); });\nconst loi = [];\nif (moi.length) { loi.push(moi.length + ' dòng Findings còn status \"Mới\" (chưa chọn Chấp nhận / Bỏ qua hoặc ghi ý kiến): ' + moi.slice(0, 15).map(ten).join('; ') + (moi.length > 15 ? '; ...' : '')); }\nif (chua.length) { loi.push(chua.length + ' dòng có ý kiến chuyên viên nhưng AI chưa rà xong hoặc bị lỗi (cột ai_luc/ai_ra_soat): ' + chua.slice(0, 15).map(ten).join('; ') + '. Chờ 2–3 phút hoặc chạy WF-R bằng form'); }\nif (loi.length) { throw new Error('WF-C dừng, chưa soạn báo cáo. ' + loi.join('. ') + '.'); }\n// Dòng R09 bang-chi-phi chỉ để chọn bảng chi phí (node Doc_Raw_Chi_Phi_CDT dùng), không đưa vào báo cáo\nreturn fl.filter(function (f) { return String(f.finding_id).indexOf('|R09|bang-chi-phi|') < 0; }).map(function (f) {\n  const o = Object.assign({}, f);\n  if (y(o) || o.status === 'Ý kiến riêng') {\n    const nd = String(o.ai_noi_dung_bc || '').trim();\n    if (nd) { o.status = 'Chấp nhận'; o.message = nd; o._y_kien_rieng = true; if (o.rule_id === 'R06') { o.rule_id = 'R01'; } }\n    else { o.status = 'Bỏ qua'; }\n  }\n  return { json: o };\n});\n",
         "language": "javaScript",
         "mode": "runOnceForAllItems"
       },
@@ -586,6 +586,20 @@
       "parameters": {
         "jsCode": "// Nén lại file xuất (.docx, .xlsx) bằng pizzip DEFLATE (image ttqt-n8n, 05/12/2026): Soan_File, Dung_Phu_Luc đóng gói không nén nên file lớn gấp ~10 lần.\n// Mở lại được mới thay; lỗi thì giữ nguyên file của Dung_Phu_Luc và ghi thêm cảnh báo.\nconst PizZip = require('pizzip');\nconst items = $input.all(), out = [];\nfor (let i = 0; i < items.length; i++) {\n  const it = items[i];\n  if (!it.binary || !it.binary.data) { out.push(it); continue; }\n  try {\n    const z = new PizZip(await this.helpers.getBinaryDataBuffer(i, 'data'));\n    if (!z.file('[Content_Types].xml')) throw new Error('thieu [Content_Types].xml');\n    const moi = z.generate({ type: 'nodebuffer', compression: 'DEFLATE', compressionOptions: { level: 6 } });\n    new PizZip(moi);\n    const b = await this.helpers.prepareBinaryData(moi, it.binary.data.fileName || String(it.json.ten_file || ''), it.binary.data.mimeType);\n    out.push({ json: it.json, binary: { data: b }, pairedItem: { item: i } });\n  } catch (e) {\n    const j = Object.assign({}, it.json);\n    j.canh_bao = [j.canh_bao, 'Nen_File: khong nen duoc ' + (j.ten_file || '') + ' (' + String(e.message || e).slice(0, 120) + '), giu file goc'].filter(Boolean).join(' | ');\n    out.push({ json: j, binary: it.binary, pairedItem: { item: i } });\n  }\n}\nreturn out;\n"
       }
+    },
+    {
+      "id": "3e6d5739-0cae-406a-8c9c-dfde79099574",
+      "name": "Doc_Raw_Chi_Phi_CDT",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2460,
+        680
+      ],
+      "parameters": {
+        "jsCode": "// Node Code mang tên Doc_Raw_Chi_Phi_CDT để Soan_File đọc như cũ: lấy dòng của hồ sơ từ Doc_Raw_CP_Tho (Google Sheets) và chỉ giữ MỘT bảng chi phí (ref_id),\n// đúng bảng WF-B đã dùng tính Locked_Numbers. Chuyên viên chọn bảng ở Findings (dòng R09 bang-chi-phi|<ref_id>: Chấp nhận = dùng). Người dùng chốt 06/12/2026.\nconst did = String($('Form_Ma_Ho_So').first().json.dossier_id || '').trim();\n// <chon-bang> khối này giống hệt ở WF-C Doc_Raw_Chi_Phi_CDT (test/kiem_cau_truc.js so hai bản)\nconst chonBangCP = function (cpTat, chon) {\n  const nSo = function (v) { if (v === null || v === undefined || v === '') { return 0; } const n = Number(String(v).split(',').join('')); return isNaN(n) ? 0 : Math.round(n); };\n  const laTong = function (r) { const t = String(r.name || '').toLowerCase(); return r.code === 'TONG' || t.indexOf('tổng') === 0 || t.indexOf('tong') === 0; };\n  const theoRef = {};\n  cpTat.forEach(function (r) { const k = String(r.ref_id || ''); (theoRef[k] = theoRef[k] || []).push(r); });\n  const bang = Object.keys(theoRef).map(function (k) {\n    const rs = theoRef[k];\n    const tg = rs.filter(laTong);\n    const goc = rs.filter(function (r) { return !String(r.parent_code || '').trim() && !laTong(r); });\n    const tong = tg.length ? Math.max.apply(null, tg.map(function (r) { return Math.max(nSo(r.cdt_settlement_vnd), nSo(r.approved_budget_vnd), nSo(r.tmdt_vnd)); }))\n      : Math.max(goc.reduce(function (a, r) { return a + nSo(r.cdt_settlement_vnd); }, 0), goc.reduce(function (a, r) { return a + nSo(r.approved_budget_vnd); }, 0));\n    return { ref: k, rs: rs, tong: tong, so: rs.length, mo_ta: goc.slice(0, 4).map(function (r) { return String(r.code ? r.code + ' ' : '') + String(r.name || '').slice(0, 40); }).join('; ') };\n  }).sort(function (a, b) {\n    const gan = Math.abs(a.tong - b.tong) <= Math.max(a.tong, b.tong) * 0.01;\n    if (!gan) { return b.tong - a.tong; }\n    if (b.so !== a.so) { return b.so - a.so; }\n    return (a.ref.indexOf('CP-') === 0 ? -1 : 0) - (b.ref.indexOf('CP-') === 0 ? -1 : 0);\n  });\n  const daChon = Object.keys(chon || {}).filter(function (k) { return theoRef[k]; });\n  let loi = null;\n  if (daChon.length === 1) { const t = bang.filter(function (x) { return x.ref === daChon[0]; }); bang.splice(bang.indexOf(t[0]), 1); bang.unshift(t[0]); }\n  else if (daChon.length > 1) { loi = 'Chuyen vien chon ' + daChon.length + ' bang chi phi (' + daChon.join(', ') + '): chi duoc Chap nhan mot dong bang-chi-phi'; }\n  const cp = bang.length ? bang[0].rs : [];\n  // Dòng gốc (không có parent_code) có dòng con trỏ tới là dòng nhóm, kể cả khi lúc đọc file chưa gắn cờ is_summary_group (tránh cộng hai lần nhóm và dòng con)\n  const laCha = {};\n  cp.forEach(function (r) { const p = String(r.parent_code || '').trim(); if (p) { laCha[p] = true; } });\n  cp.forEach(function (r) { if (!String(r.parent_code || '').trim() && laCha[String(r.code || '').trim()] && String(r.is_summary_group).toLowerCase() !== 'true') { r.is_summary_group = true; } });\n  return { bang: bang, cp: cp, chon: daChon.length === 1 ? daChon[0] : null, loi: loi };\n};\n// </chon-bang>\nconst cpTat = $('Doc_Raw_CP_Tho').all().map(function (i) { return Object.assign({}, i.json || {}); }).filter(function (r) { return String(r.dossier_id === undefined ? '' : r.dossier_id).trim() === did; });\nconst chon = {};\n$('Doc_Findings_Tho').all().forEach(function (i) { const r = i.json || {}; const id = String(r.finding_id || ''); if (id.indexOf(did + '|R09|bang-chi-phi|') === 0 && r.status === 'Chấp nhận') { chon[id.slice((did + '|R09|bang-chi-phi|').length)] = true; } });\nconst kq = chonBangCP(cpTat, chon);\nif (kq.loi) { throw new Error('WF-C dừng: chỉ Chấp nhận MỘT dòng R09 bang-chi-phi trong Findings (các bảng khác chọn Bỏ qua), rồi chạy lại WF-B và WF-C. ' + kq.loi); }\nif (kq.bang.length > 1 && !kq.chon) { throw new Error('WF-C dừng: Raw_Chi_Phi_CDT có ' + kq.bang.length + ' bảng chi phí (' + kq.bang.map(function (x) { return x.ref; }).join(', ') + '); Chấp nhận một dòng R09 bang-chi-phi trong Findings để chọn bảng dùng cho báo cáo.'); }\n// Locked_Numbers do WF-B tính với bảng nào (cdt_total.source_refs ghi ref_id): khác bảng đang chọn thì phải chạy lại WF-B\nconst lk = $('Doc_Locked_Numbers').all().map(function (i) { return i.json || {}; }).filter(function (r) { return String(r.dossier_id || '').trim() === did && r.key === 'cdt_total'; })[0];\nconst refLk = lk ? (String(lk.source_refs || '').match(/^Raw_Chi_Phi_CDT ([^ ]+)$/) || [])[1] : null;\nif (kq.bang.length > 1 && refLk && refLk !== kq.bang[0].ref) { throw new Error('WF-C dừng: Locked_Numbers tính theo bảng chi phí ' + refLk + ' nhưng Findings đang chọn bảng ' + kq.bang[0].ref + '. Chạy lại WF-B rồi chạy WF-C.'); }\nreturn kq.cp.map(function (r) { return { json: r }; });\n"
+      },
+      "alwaysOutputData": true
     }
   ],
   "connections": {
@@ -605,17 +619,6 @@
         [
           {
             "node": "Doc_TTDA_Tho",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Doc_Raw_Chi_Phi_CDT": {
-      "main": [
-        [
-          {
-            "node": "Doc_Nguon_Von",
             "type": "main",
             "index": 0
           }
@@ -725,7 +728,7 @@
       "main": [
         [
           {
-            "node": "Doc_Raw_Chi_Phi_CDT",
+            "node": "Doc_Raw_CP_Tho",
             "type": "main",
             "index": 0
           }
@@ -737,17 +740,6 @@
         [
           {
             "node": "Doc_Findings",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Doc_Findings": {
-      "main": [
-        [
-          {
-            "node": "Chon_Mau",
             "type": "main",
             "index": 0
           }
@@ -819,6 +811,39 @@
           }
         ]
       ]
+    },
+    "Doc_Raw_CP_Tho": {
+      "main": [
+        [
+          {
+            "node": "Doc_Nguon_Von",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Doc_Findings": {
+      "main": [
+        [
+          {
+            "node": "Doc_Raw_Chi_Phi_CDT",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Doc_Raw_Chi_Phi_CDT": {
+      "main": [
+        [
+          {
+            "node": "Chon_Mau",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "settings": {
@@ -826,6 +851,6 @@
     "availableInMCP": true,
     "saveDataSuccessExecution": "none"
   },
-  "versionId": "8c4111e5-d419-4556-9260-abfa57e27595",
-  "updatedAt": "2026-12-05T11:43:44.635Z"
+  "versionId": "a20e2f2b-0e9d-42a5-803e-e46e736b5066",
+  "updatedAt": "2026-12-06T01:50:21.268Z"
 }

@@ -1,0 +1,45 @@
+// Node Code mang tên Doc_Raw_Chi_Phi_CDT để Soan_File đọc như cũ: lấy dòng của hồ sơ từ Doc_Raw_CP_Tho (Google Sheets) và chỉ giữ MỘT bảng chi phí (ref_id),
+// đúng bảng WF-B đã dùng tính Locked_Numbers. Chuyên viên chọn bảng ở Findings (dòng R09 bang-chi-phi|<ref_id>: Chấp nhận = dùng). Người dùng chốt 06/12/2026.
+const did = String($('Form_Ma_Ho_So').first().json.dossier_id || '').trim();
+// <chon-bang> khối này giống hệt ở WF-C Doc_Raw_Chi_Phi_CDT (test/kiem_cau_truc.js so hai bản)
+const chonBangCP = function (cpTat, chon) {
+  const nSo = function (v) { if (v === null || v === undefined || v === '') { return 0; } const n = Number(String(v).split(',').join('')); return isNaN(n) ? 0 : Math.round(n); };
+  const laTong = function (r) { const t = String(r.name || '').toLowerCase(); return r.code === 'TONG' || t.indexOf('tổng') === 0 || t.indexOf('tong') === 0; };
+  const theoRef = {};
+  cpTat.forEach(function (r) { const k = String(r.ref_id || ''); (theoRef[k] = theoRef[k] || []).push(r); });
+  const bang = Object.keys(theoRef).map(function (k) {
+    const rs = theoRef[k];
+    const tg = rs.filter(laTong);
+    const goc = rs.filter(function (r) { return !String(r.parent_code || '').trim() && !laTong(r); });
+    const tong = tg.length ? Math.max.apply(null, tg.map(function (r) { return Math.max(nSo(r.cdt_settlement_vnd), nSo(r.approved_budget_vnd), nSo(r.tmdt_vnd)); }))
+      : Math.max(goc.reduce(function (a, r) { return a + nSo(r.cdt_settlement_vnd); }, 0), goc.reduce(function (a, r) { return a + nSo(r.approved_budget_vnd); }, 0));
+    return { ref: k, rs: rs, tong: tong, so: rs.length, mo_ta: goc.slice(0, 4).map(function (r) { return String(r.code ? r.code + ' ' : '') + String(r.name || '').slice(0, 40); }).join('; ') };
+  }).sort(function (a, b) {
+    const gan = Math.abs(a.tong - b.tong) <= Math.max(a.tong, b.tong) * 0.01;
+    if (!gan) { return b.tong - a.tong; }
+    if (b.so !== a.so) { return b.so - a.so; }
+    return (a.ref.indexOf('CP-') === 0 ? -1 : 0) - (b.ref.indexOf('CP-') === 0 ? -1 : 0);
+  });
+  const daChon = Object.keys(chon || {}).filter(function (k) { return theoRef[k]; });
+  let loi = null;
+  if (daChon.length === 1) { const t = bang.filter(function (x) { return x.ref === daChon[0]; }); bang.splice(bang.indexOf(t[0]), 1); bang.unshift(t[0]); }
+  else if (daChon.length > 1) { loi = 'Chuyen vien chon ' + daChon.length + ' bang chi phi (' + daChon.join(', ') + '): chi duoc Chap nhan mot dong bang-chi-phi'; }
+  const cp = bang.length ? bang[0].rs : [];
+  // Dòng gốc (không có parent_code) có dòng con trỏ tới là dòng nhóm, kể cả khi lúc đọc file chưa gắn cờ is_summary_group (tránh cộng hai lần nhóm và dòng con)
+  const laCha = {};
+  cp.forEach(function (r) { const p = String(r.parent_code || '').trim(); if (p) { laCha[p] = true; } });
+  cp.forEach(function (r) { if (!String(r.parent_code || '').trim() && laCha[String(r.code || '').trim()] && String(r.is_summary_group).toLowerCase() !== 'true') { r.is_summary_group = true; } });
+  return { bang: bang, cp: cp, chon: daChon.length === 1 ? daChon[0] : null, loi: loi };
+};
+// </chon-bang>
+const cpTat = $('Doc_Raw_CP_Tho').all().map(function (i) { return Object.assign({}, i.json || {}); }).filter(function (r) { return String(r.dossier_id === undefined ? '' : r.dossier_id).trim() === did; });
+const chon = {};
+$('Doc_Findings_Tho').all().forEach(function (i) { const r = i.json || {}; const id = String(r.finding_id || ''); if (id.indexOf(did + '|R09|bang-chi-phi|') === 0 && r.status === 'Chấp nhận') { chon[id.slice((did + '|R09|bang-chi-phi|').length)] = true; } });
+const kq = chonBangCP(cpTat, chon);
+if (kq.loi) { throw new Error('WF-C dừng: chỉ Chấp nhận MỘT dòng R09 bang-chi-phi trong Findings (các bảng khác chọn Bỏ qua), rồi chạy lại WF-B và WF-C. ' + kq.loi); }
+if (kq.bang.length > 1 && !kq.chon) { throw new Error('WF-C dừng: Raw_Chi_Phi_CDT có ' + kq.bang.length + ' bảng chi phí (' + kq.bang.map(function (x) { return x.ref; }).join(', ') + '); Chấp nhận một dòng R09 bang-chi-phi trong Findings để chọn bảng dùng cho báo cáo.'); }
+// Locked_Numbers do WF-B tính với bảng nào (cdt_total.source_refs ghi ref_id): khác bảng đang chọn thì phải chạy lại WF-B
+const lk = $('Doc_Locked_Numbers').all().map(function (i) { return i.json || {}; }).filter(function (r) { return String(r.dossier_id || '').trim() === did && r.key === 'cdt_total'; })[0];
+const refLk = lk ? (String(lk.source_refs || '').match(/^Raw_Chi_Phi_CDT ([^ ]+)$/) || [])[1] : null;
+if (kq.bang.length > 1 && refLk && refLk !== kq.bang[0].ref) { throw new Error('WF-C dừng: Locked_Numbers tính theo bảng chi phí ' + refLk + ' nhưng Findings đang chọn bảng ' + kq.bang[0].ref + '. Chạy lại WF-B rồi chạy WF-C.'); }
+return kq.cp.map(function (r) { return { json: r }; });

@@ -40,6 +40,13 @@ fs.readdirSync(path.join(GOC, 'workflows')).filter(function (f) { return /\.json
   });
   co.forEach(function (x) { if (!(x in canCo)) loi.push(wf + ': nodes/' + wf + '/' + x + ' không còn node tương ứng'); });
 });
+// 4. Khối chọn bảng chi phí (// <chon-bang> ... // </chon-bang>) giống hệt ở WF-B Chay_Quy_Tac và WF-C Doc_Raw_Chi_Phi_CDT
+(function () {
+  const khoi = function (f) { const p = path.join(GOC, 'nodes', f); if (!fs.existsSync(p)) return null; const s = fs.readFileSync(p, 'utf8'); const a = s.indexOf('// <chon-bang>'), b = s.indexOf('// </chon-bang>'); return a < 0 || b < 0 ? null : s.slice(s.indexOf('\n', a), b); };
+  const b = khoi('WF-B/Chay_Quy_Tac.js'), c = khoi('WF-C/Doc_Raw_Chi_Phi_CDT.js');
+  if (b === null || c === null) loi.push('thiếu khối <chon-bang> ở WF-B Chay_Quy_Tac hoặc WF-C Doc_Raw_Chi_Phi_CDT');
+  else if (b !== c) loi.push('khối chọn bảng chi phí ở WF-B Chay_Quy_Tac và WF-C Doc_Raw_Chi_Phi_CDT khác nhau: sửa cả hai');
+})();
 loi.forEach(function (x) { console.log('LỖI ' + x); });
 console.log('Kiểm cấu trúc workflow: ' + (loi.length ? loi.length + ' lỗi' : 'không lỗi'));
 process.exit(loi.length ? 1 : 0);

@@ -41,6 +41,7 @@ WF-B chạy các quy tắc đối chiếu bằng code, tính lại chi phí th�
 2. Mở tab **Findings**, đọc mức Cao trước. Đặt cột `status` là *Chấp nhận* hoặc *Bỏ qua*, ghi lý do vào `reviewer_note`. Lần chạy sau WF-B giữ nguyên status và ghi chú. Phát hiện không còn đúng sẽ tự chuyển *Hết hiệu lực*.
 3. Khoản nào số thẩm tra khác số chủ đầu tư thì nhập vào cột `verified_settlement_vnd` của tab **Raw_Chi_Phi_CDT** (số nguyên, đơn vị đồng). Ô trống nghĩa là chấp nhận số chủ đầu tư. Dòng chi phí thẩm tra, phê duyệt quyết toán để trống thì hệ thống lấy số tính lại.
 4. Sửa xong thì chạy lại WF-B để cập nhật Locked_Numbers.
+5. Nếu Raw_Chi_Phi_CDT có nhiều bảng chi phí (ví dụ Mẫu 04 trong tờ trình và Mẫu 04 trong file Excel), Findings có mỗi bảng một dòng R09 `bang-chi-phi|<ref_id>`, ghi số dòng, tổng và vài dòng đầu; dòng ghi ĐANG DÙNG là bảng hệ thống tự chọn. Đặt *Chấp nhận* ở đúng một dòng (bảng muốn dùng), *Bỏ qua* ở các dòng còn lại. Nếu đổi sang bảng khác bảng ĐANG DÙNG thì chạy lại WF-B trước khi chạy WF-C. WF-C dừng và báo lỗi khi chưa chọn bảng, chọn nhiều bảng, hoặc chọn bảng khác mà chưa chạy lại WF-B.
 
 | Mã | Kiểm tra gì |
 | --- | --- |

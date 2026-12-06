@@ -10,7 +10,8 @@ const loi = [];
 if (moi.length) { loi.push(moi.length + ' dòng Findings còn status "Mới" (chưa chọn Chấp nhận / Bỏ qua hoặc ghi ý kiến): ' + moi.slice(0, 15).map(ten).join('; ') + (moi.length > 15 ? '; ...' : '')); }
 if (chua.length) { loi.push(chua.length + ' dòng có ý kiến chuyên viên nhưng AI chưa rà xong hoặc bị lỗi (cột ai_luc/ai_ra_soat): ' + chua.slice(0, 15).map(ten).join('; ') + '. Chờ 2–3 phút hoặc chạy WF-R bằng form'); }
 if (loi.length) { throw new Error('WF-C dừng, chưa soạn báo cáo. ' + loi.join('. ') + '.'); }
-return fl.map(function (f) {
+// Dòng R09 bang-chi-phi chỉ để chọn bảng chi phí (node Doc_Raw_Chi_Phi_CDT dùng), không đưa vào báo cáo
+return fl.filter(function (f) { return String(f.finding_id).indexOf('|R09|bang-chi-phi|') < 0; }).map(function (f) {
   const o = Object.assign({}, f);
   if (y(o) || o.status === 'Ý kiến riêng') {
     const nd = String(o.ai_noi_dung_bc || '').trim();
