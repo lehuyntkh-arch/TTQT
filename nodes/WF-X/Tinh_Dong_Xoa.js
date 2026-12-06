@@ -2,8 +2,11 @@
 const cur = $('Loop_Tab').first(1, $runIndex).json;
 const did = cur.dossier_id;
 const ref = String(cur.ref_id || '').trim();
+// chi_ref_id nhận nhiều ref_id cách nhau dấu phẩy, chấm phẩy hoặc khoảng trắng (xóa dữ liệu nhiều file một lần, 06/12/2026)
+const refs = {};
+ref.split(/[\s,;]+/).forEach(function (x) { if (x) { refs[x] = true; } });
 const so = [];
-$input.all().forEach(function (i) { const r = i.json || {}; if (r.row_number && String(r.dossier_id === undefined ? '' : r.dossier_id).trim() === did && (!ref || String(r.ref_id === undefined ? '' : r.ref_id).trim() === ref)) { so.push(Number(r.row_number)); } });
+$input.all().forEach(function (i) { const r = i.json || {}; if (r.row_number && String(r.dossier_id === undefined ? '' : r.dossier_id).trim() === did && (!ref || refs[String(r.ref_id === undefined ? '' : r.ref_id).trim()])) { so.push(Number(r.row_number)); } });
 so.sort(function (a, b) { return a - b; });
 const doan = [];
 so.forEach(function (n) { const d = doan[doan.length - 1]; if (d && d.start + d.count === n) { d.count++; } else { doan.push({ start: n, count: 1 }); } });

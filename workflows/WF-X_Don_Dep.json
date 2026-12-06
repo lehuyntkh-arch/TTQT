@@ -34,7 +34,7 @@
             },
             {
               "fieldLabel": "chi_ref_id",
-              "placeholder": "Để trống = dọn cả hồ sơ; điền ref_id (vd PL-PsXtlk) = chỉ xóa dòng của file đó để đọc lại",
+              "placeholder": "Để trống = dọn cả hồ sơ; điền một hay nhiều ref_id cách nhau dấu phẩy (vd PL-PsXtlk, CP-2rbOsw) = chỉ xóa dòng của các file đó để đọc lại",
               "requiredField": false
             }
           ]
@@ -264,7 +264,7 @@
     },
     {
       "parameters": {
-        "jsCode": "// Các dòng của hồ sơ (và của file, nếu có chi_ref_id) trong tab đang xét, gom thành đoạn liền nhau, xóa từ dưới lên để số dòng không lệch\nconst cur = $('Loop_Tab').first(1, $runIndex).json;\nconst did = cur.dossier_id;\nconst ref = String(cur.ref_id || '').trim();\nconst so = [];\n$input.all().forEach(function (i) { const r = i.json || {}; if (r.row_number && String(r.dossier_id === undefined ? '' : r.dossier_id).trim() === did && (!ref || String(r.ref_id === undefined ? '' : r.ref_id).trim() === ref)) { so.push(Number(r.row_number)); } });\nso.sort(function (a, b) { return a - b; });\nconst doan = [];\nso.forEach(function (n) { const d = doan[doan.length - 1]; if (d && d.start + d.count === n) { d.count++; } else { doan.push({ start: n, count: 1 }); } });\ndoan.sort(function (a, b) { return b.start - a.start; });\nif (!doan.length) { return [{ json: { tab: cur.tab, start: 0, count: 0, tong_tab: 0 } }]; }\n// Google Sheets không cho xóa hết mọi dòng không cố định (lỗi deleteDimension khi tab chỉ còn dòng cần xóa): khi đó xóa trắng nội dung, giữ dòng tiêu đề (Het_Tab → Lam_Trong_Tab)\nconst tong = $input.all().filter(function (i) { return i.json && i.json.row_number; }).length;\nif (so.length >= tong) { return [{ json: { tab: cur.tab, start: 0, count: 0, tong_tab: so.length, xoa_het: true } }]; }\nreturn doan.map(function (d) { return { json: { tab: cur.tab, start: d.start, count: d.count, tong_tab: so.length } }; });\n"
+        "jsCode": "// Các dòng của hồ sơ (và của file, nếu có chi_ref_id) trong tab đang xét, gom thành đoạn liền nhau, xóa từ dưới lên để số dòng không lệch\nconst cur = $('Loop_Tab').first(1, $runIndex).json;\nconst did = cur.dossier_id;\nconst ref = String(cur.ref_id || '').trim();\n// chi_ref_id nhận nhiều ref_id cách nhau dấu phẩy, chấm phẩy hoặc khoảng trắng (xóa dữ liệu nhiều file một lần, 06/12/2026)\nconst refs = {};\nref.split(/[\\s,;]+/).forEach(function (x) { if (x) { refs[x] = true; } });\nconst so = [];\n$input.all().forEach(function (i) { const r = i.json || {}; if (r.row_number && String(r.dossier_id === undefined ? '' : r.dossier_id).trim() === did && (!ref || refs[String(r.ref_id === undefined ? '' : r.ref_id).trim()])) { so.push(Number(r.row_number)); } });\nso.sort(function (a, b) { return a - b; });\nconst doan = [];\nso.forEach(function (n) { const d = doan[doan.length - 1]; if (d && d.start + d.count === n) { d.count++; } else { doan.push({ start: n, count: 1 }); } });\ndoan.sort(function (a, b) { return b.start - a.start; });\nif (!doan.length) { return [{ json: { tab: cur.tab, start: 0, count: 0, tong_tab: 0 } }]; }\n// Google Sheets không cho xóa hết mọi dòng không cố định (lỗi deleteDimension khi tab chỉ còn dòng cần xóa): khi đó xóa trắng nội dung, giữ dòng tiêu đề (Het_Tab → Lam_Trong_Tab)\nconst tong = $input.all().filter(function (i) { return i.json && i.json.row_number; }).length;\nif (so.length >= tong) { return [{ json: { tab: cur.tab, start: 0, count: 0, tong_tab: so.length, xoa_het: true } }]; }\nreturn doan.map(function (d) { return { json: { tab: cur.tab, start: d.start, count: d.count, tong_tab: so.length } }; });\n"
       },
       "id": "6de066da-0fbe-4828-bf28-1f101d4b740f",
       "name": "Tinh_Dong_Xoa",
@@ -331,7 +331,7 @@
         1552,
         368
       ],
-      "retryOnFail": true,
+      "retryOnFail": false,
       "maxTries": 5,
       "waitBetweenTries": 5000,
       "credentials": {
@@ -693,6 +693,6 @@
     "availableInMCP": true,
     "binaryMode": "separate"
   },
-  "versionId": "a81c3cc3-fe7a-41ca-b641-2c16f6f0024b",
-  "updatedAt": "2026-12-06T01:03:49.401Z"
+  "versionId": "c49b1abe-8ef3-4fa2-9213-e133171b1c21",
+  "updatedAt": "2026-12-06T02:08:04.308Z"
 }
