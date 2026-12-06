@@ -42,6 +42,8 @@ function suaJson(s) {
 base.flags = Array.isArray(base.flags) ? base.flags : [];
 base.token_vao = (base.token_vao || 0) + tokVao;
 base.token_ra = (base.token_ra || 0) + tokRa;
+// Gemini_Boc_Mau dùng khóa trả phí
+base.tp_vao = (base.tp_vao || 0) + tokVao; base.tp_ra = (base.tp_ra || 0) + tokRa;
 let bm = null, loiBM = null;
 if (j.error) { loiBM = String(j.error.message || j.error); }
 else if (!text) { loiBM = 'khong tra ve noi dung' + (fr ? ' (' + fr + ')' : ''); }
@@ -190,6 +192,6 @@ const dsMau = [];
 ['01', '03', '04', '05', '07'].forEach(function (k) { const co = k === '04' ? recs.length > 0 : !!mq['m' + k]; if (co && dsMau.indexOf(k) < 0) dsMau.push(k); });
 fl.push({ loai: 'GHI_CHU', mo_ta: 'So lieu mau bieu QTDA doc tu ban scan PDF bang ' + cfg.MODEL_MANH + ' (mau: ' + (dsMau.join(', ') || 'khong') + '): chuyen vien doi chieu voi ban giay truoc khi ky' });
 base.data = Object.assign({}, base.data, { bo_mau: true, rows: recs, tong_chi_tiet: tongChiTiet, dong_tong: tong, mau_qtda: Object.keys(mq).length ? mq : null, danh_sach_mau: dsMau, bo_mau_trang: (bm.danh_sach_mau || []).map(function (m) { return (m && m.mau ? 'Mau ' + m.mau : '?') + ' tr.' + ((m && m.trang) || '?'); }).join('; ') });
-base.mo_hinh = String(base.mo_hinh || '') + ' + bo mau ' + String(cfg.MODEL_MANH || '').replace('models/', '');
+base.mo_hinh = String(base.mo_hinh || '') + ' + bo mau ' + String(cfg.MODEL_MANH || '').replace('models/', '') + ' tra_phi';
 delete base.can_manh; delete base.ly_do_manh;
 return [{ json: base }];

@@ -11,7 +11,31 @@ const da = {};
 rows('Doc_Thong_Tin_Du_An').forEach(function (r) { if (r.key) { da[String(r.key)] = r.value; } });
 const nv = rows('Doc_Nguon_Von');
 const vn = rows('Doc_Von_Theo_Nam');
-const cp = rows('Doc_Raw_Chi_Phi_CDT');
+// Raw_Chi_Phi_CDT có thể có nhiều bảng chi phí (Mẫu 04 Excel lập chung, Mẫu 04 trong PDF tờ trình, bảng chi phí gói/giai đoạn đọc nhầm):
+// chỉ dùng MỘT ref_id (người dùng chốt 06/12/2026): bảng có tổng giá trị lớn nhất (Mẫu 04 chung bao cả dự án); tổng xấp xỉ nhau (±1%) thì bảng nhiều dòng hơn (bảng Excel chi tiết hơn bảng tóm tắt trong tờ trình); các bảng khác bỏ, cảnh báo R09
+const cpTat = rows('Doc_Raw_Chi_Phi_CDT');
+const nSo = function (v) { if (v === null || v === undefined || v === '') { return 0; } const n = Number(String(v).split(',').join('')); return isNaN(n) ? 0 : Math.round(n); };
+const theoRef = {};
+cpTat.forEach(function (r) { const k = String(r.ref_id || ''); (theoRef[k] = theoRef[k] || []).push(r); });
+const bangCP = Object.keys(theoRef).map(function (k) {
+  const rs = theoRef[k];
+  const tg = rs.filter(function (r) { const t = String(r.name || '').toLowerCase(); return r.code === 'TONG' || t.indexOf('tổng') === 0 || t.indexOf('tong') === 0; });
+  const goc = rs.filter(function (r) { return !String(r.parent_code || '').trim(); });
+  const tong = tg.length ? Math.max.apply(null, tg.map(function (r) { return Math.max(nSo(r.cdt_settlement_vnd), nSo(r.approved_budget_vnd), nSo(r.tmdt_vnd)); }))
+    : Math.max(goc.reduce(function (a, r) { return a + nSo(r.cdt_settlement_vnd); }, 0), goc.reduce(function (a, r) { return a + nSo(r.approved_budget_vnd); }, 0));
+  return { ref: k, rs: rs, tong: tong, so: rs.length };
+}).sort(function (a, b) {
+  const gan = Math.abs(a.tong - b.tong) <= Math.max(a.tong, b.tong) * 0.01;
+  if (!gan) { return b.tong - a.tong; }
+  if (b.so !== a.so) { return b.so - a.so; }
+  return (a.ref.indexOf('CP-') === 0 ? -1 : 0) - (b.ref.indexOf('CP-') === 0 ? -1 : 0);
+});
+const cp = bangCP.length ? bangCP[0].rs : [];
+const boBang = bangCP.slice(1);
+// Dòng gốc (không có parent_code) có dòng con trỏ tới là dòng nhóm, kể cả khi lúc đọc file chưa gắn cờ is_summary_group (tránh cộng hai lần nhóm và dòng con)
+const laCha = {};
+cp.forEach(function (r) { const p = String(r.parent_code || '').trim(); if (p) { laCha[p] = true; } });
+cp.forEach(function (r) { if (!String(r.parent_code || '').trim() && laCha[String(r.code || '').trim()] && String(r.is_summary_group).toLowerCase() !== 'true') { r.is_summary_group = true; } });
 const isTong = function (r) { const t = String(r.name || '').toLowerCase(); return r.code === 'TONG' || t.indexOf('tổng') === 0 || t.indexOf('tong') === 0; };
 const isSum = function (r) { return String(r.is_summary_group).toLowerCase() === 'true'; };
 const detail = cp.filter(function (r) { return !isSum(r) && !isTong(r); });
@@ -102,6 +126,7 @@ const fl = [];
 const add = function (rule, sev, key, msg, amt, refs) {
   fl.push({ finding_id: did + '|' + rule + '|' + key, dossier_id: did, package_id: 'CHUNG', rule_id: rule, severity: sev, message: msg, evidence_refs: refs || '', amount_vnd: amt === null || amt === undefined ? '' : amt, status: 'Mới' });
 };
+if (boBang.length) { add('R09', 'Trung bình', 'nhieu-bang-chi-phi', 'Raw_Chi_Phi_CDT có ' + bangCP.length + ' bảng chi phí; dùng bảng ' + bangCP[0].ref + ' (' + bangCP[0].so + ' dòng, tổng ' + fmt(bangCP[0].tong) + '), bỏ: ' + boBang.map(function (x) { return x.ref + ' (' + x.so + ' dòng, tổng ' + fmt(x.tong) + ')'; }).join('; ') + '. Kiểm tra lại nếu chọn sai bảng.', null, bangCP.map(function (x) { return x.ref; }).join(', ')); }
 if (cp.length === 0) { add('R09', 'Cao', 'khong-co-chi-phi', 'Chưa có dữ liệu bảng chi phí trong Raw_Chi_Phi_CDT cho hồ sơ này.', null, ''); }
 const sumK = function (rs, k) { return rs.reduce(function (a, r) { return a + z(r[k]); }, 0); };
 const coVerified = detail.some(function (r) { return num(r.verified_settlement_vnd) !== null; });

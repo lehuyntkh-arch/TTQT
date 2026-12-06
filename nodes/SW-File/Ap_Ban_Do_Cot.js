@@ -22,7 +22,7 @@ else if (!loi) {
   }
 }
 if (loi || !map) {
-  return [{ json: { ctx: ctx, nguon: 'excel', data: mb.mau_qtda ? { doc_group: 'KBNN_CONG_NO_TAI_SAN', ten_mau: 'QTDA', mau_qtda: mb.mau_qtda, danh_sach_mau: mb.danh_sach_mau || [], rows: [], uncertain_fields: [], risk_hint: null } : null, loi: loi || 'Khong co ban do cot', flags: [], token_vao: tokVao, token_ra: tokRa } }];
+  return [{ json: { ctx: ctx, nguon: 'excel', data: mb.mau_qtda ? { doc_group: 'KBNN_CONG_NO_TAI_SAN', ten_mau: 'QTDA', mau_qtda: mb.mau_qtda, danh_sach_mau: mb.danh_sach_mau || [], rows: [], uncertain_fields: [], risk_hint: null } : null, loi: loi || 'Khong co ban do cot', flags: [], token_vao: tokVao, token_ra: tokRa, tp_vao: tokVao, tp_ra: tokRa } }];
 }
 const str = function (v) { return (v === null || v === undefined) ? '' : String(v).replace(/\s+/g, ' ').trim(); };
 const toVnd = function (v) {
@@ -92,7 +92,8 @@ for (let i = bat; i < mt.length; i++) {
   if (laLaMa(rec.code)) {
     rec.code = rec.code.replace(/\.$/, '');
     cha = rec.code;
-    rec.is_summary_group = laSo(maTiep(i)) || maTiep(i) === '';
+    // dòng con có mã dạng II.1, III.2 (06/12/2026: TEST-DS07 mục II Xây dựng / II.1 Chi phí xây dựng bị cộng hai lần)
+    rec.is_summary_group = laSo(maTiep(i)) || maTiep(i) === '' || String(maTiep(i)).indexOf(rec.code + '.') === 0;
     if (rec.is_summary_group) {
       // nhóm không có dòng con có mã: dòng con không mã (vd "Chi phí quản lý dự án") vẫn là chi tiết
       let coCon = false;
@@ -147,7 +148,7 @@ if (mq && mq.m03) {
   const sn = (mq.m03.theo_nam || []).reduce(function (s, n) { return s + (n.da_giai_ngan_vnd || 0); }, 0);
   if (lk.da_giai_ngan_vnd !== null && lk.da_giai_ngan_vnd !== undefined && (mq.m03.theo_nam || []).length && sn !== lk.da_giai_ngan_vnd) flags.push({ loai: 'SUM_MISMATCH', mo_ta: 'Mau 03/QTDA: tong giai ngan cac nam ' + sn + ' khac luy ke ' + lk.da_giai_ngan_vnd + ' (thieu hoac thua dong nam?)' });
 }
-return [{ json: { ctx: ctx, nguon: 'excel', loi: null, flags: flags, token_vao: tokVao, token_ra: tokRa, data: {
+return [{ json: { ctx: ctx, nguon: 'excel', loi: null, flags: flags, token_vao: tokVao, token_ra: tokRa, tp_vao: tokVao, tp_ra: tokRa, data: {
   doc_group: map.doc_group || 'CHI_PHI',
   ten_mau: map.ten_mau || null,
   ghi_chu: map.ghi_chu || null,

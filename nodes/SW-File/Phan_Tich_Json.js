@@ -62,10 +62,13 @@ else {
 if (!loi && fr === 'MAX_TOKENS') { flags.push({ loai: 'MANUAL', mo_ta: 'Gemini dung vi het maxOutputTokens, ket qua co the thieu truong' }); }
 let moHinh = (lan2 ? cfg.MODEL_MANH : (cfg.MODEL_BOC || cfg.MODEL_RE)) + ' ' + nhanh;
 let tv = tokVao, tr = tokRa;
+// Token của khóa trả phí (Gemini_TTQT) ghi riêng để Run_Log cho thấy chi phí thật (người dùng chốt 06/12/2026)
+let tpv = nhanh === 'tra_phi' ? tokVao : 0, tpr = nhanh === 'tra_phi' ? tokRa : 0;
 if (lan2) {
   // Cộng token lần đọc bằng mô hình rẻ; lần đọc mạnh hỏng mà lần rẻ đã có kết quả thì giữ kết quả rẻ
   const r1 = $('Can_Doc_Manh').first().json || {};
   tv += r1.token_vao || 0; tr += r1.token_ra || 0;
+  tpv += r1.tp_vao || 0; tpr += r1.tp_ra || 0;
   if (loi && r1.data && !r1.loi) {
     data = r1.data; flags.length = 0;
     (r1.flags || []).forEach(function (f) { flags.push(f); });
@@ -80,6 +83,6 @@ const laQT = !!(data && (QT.indexOf(String(data.loai_ho_so || '')) >= 0
   || (data.phap_ly && ['phe_duyet_du_an', 'ket_qua_lua_chon_nha_thau'].indexOf(String(data.phap_ly.loai_van_ban || '')) >= 0)
   || (data.kbnn && String(data.kbnn.loai || '') === 'tong_hop_quyet_toan')));
 const canManh = !lan2 && (cfg.MODEL_BOC || cfg.MODEL_RE) !== cfg.MODEL_MANH && !!cfg.MODEL_MANH && (!!loi || laQT);
-const ra = { json: { ctx: ctx, nguon: 'gemini_van_ban', data: data, loi: loi, flags: flags, token_vao: tv, token_ra: tr, mo_hinh: moHinh, can_manh: canManh, ly_do_manh: canManh ? (loi ? 'loi' : 'van_ban_quan_trong') : null } };
+const ra = { json: { ctx: ctx, nguon: 'gemini_van_ban', data: data, loi: loi, flags: flags, token_vao: tv, token_ra: tr, tp_vao: tpv, tp_ra: tpr, mo_hinh: moHinh, can_manh: canManh, ly_do_manh: canManh ? (loi ? 'loi' : 'van_ban_quan_trong') : null } };
 if (canManh) { ra.binary = ($('Ghep_PDF_Trang_Dau').isExecuted ? $('Ghep_PDF_Trang_Dau') : $('Tai_File')).first().binary; }
 return [ra];
