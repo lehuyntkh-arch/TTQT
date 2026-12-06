@@ -23,6 +23,39 @@ docs.forEach(function (d) {
   if (q && typeof q === 'object') { Object.keys(q).forEach(function (k) { if (rong(q[k])) { delete q[k]; d.doi = true; } }); }
   ['mau_01', 'mau_03', 'mau_05', 'mau_07'].forEach(function (k) { if (j[k] && rong(j[k])) { delete j[k]; d.doi = true; } });
 });
+// Mẫu 07/QTDA có dòng nhóm (không số thứ tự, vd Xây dựng, Tư vấn, Chi phí khác) đứng trước các dòng chi tiết đánh số: bỏ dòng nhóm khi tổng dòng con khớp (±1.000 đồng)
+// để Tong_Hop_Thong_Tin không cộng cả nhóm lẫn dòng con vào số đã thanh toán từng dòng; dòng con nhận tên nhóm ở cột nhom (TEST-DS07: Quản lý dự án 1,55 tỷ thành 3,1 tỷ; người dùng chốt 06/12/2026)
+const boNhomM07 = function (b) {
+  if (!b || !Array.isArray(b.dong)) return false;
+  const so = function (v) { const n = Number(v); return isNaN(n) ? 0 : n; };
+  const coMa = function (c) { return String(c.ma === undefined || c.ma === null ? '' : c.ma).trim() !== ''; };
+  const bo = [];
+  b.dong.forEach(function (c, i) {
+    if (coMa(c) || c.da_giai_ngan_vnd === null || c.da_giai_ngan_vnd === undefined) return;
+    let s = 0, n = 0;
+    for (let k = i + 1; k < b.dong.length && coMa(b.dong[k]); k++) { s += so(b.dong[k].da_giai_ngan_vnd); n++; }
+    if (n && Math.abs(s - so(c.da_giai_ngan_vnd)) <= 1000) {
+      bo.push(i);
+      // dòng con chưa ghi nhóm thì nhận tên dòng nhóm (Tư vấn, Chi phí khác…) để ghép đúng khoản mục
+      for (let k = i + 1; k <= i + n; k++) { if (!String(b.dong[k].nhom || '').trim()) b.dong[k].nhom = c.noi_dung; }
+    }
+  });
+  if (!bo.length) return false;
+  b.dong = b.dong.filter(function (c, i) { return bo.indexOf(i) < 0; });
+  return true;
+};
+docs.forEach(function (d) {
+  const j = d.j; if (!j) return;
+  const q = j.mau_qtda && typeof j.mau_qtda === 'object' ? j.mau_qtda : {};
+  if (boNhomM07(q.m07)) d.doi = true;
+  if (boNhomM07(j.mau_07)) d.doi = true;
+  // Bảng chi phí: dòng gốc (không parent_code) có dòng con trỏ tới là dòng nhóm dù lúc đọc chưa gắn is_summary_group (giống WF-B chonBangCP), để phân bổ thanh toán không chia cho cả nhóm và dòng con
+  if (Array.isArray(j.rows)) {
+    const laCha = {};
+    j.rows.forEach(function (r) { const p = String((r && r.parent_code) || '').trim(); if (p) laCha[p] = true; });
+    j.rows.forEach(function (r) { if (r && !String(r.parent_code || '').trim() && laCha[String(r.code || '').trim()] && String(r.is_summary_group).toLowerCase() !== 'true') { r.is_summary_group = true; d.doi = true; } });
+  }
+});
 const coDT = function (j) { return j && j.du_toan && Array.isArray(j.du_toan.hang_muc) && j.du_toan.hang_muc.length; };
 const laQDDA = function (j) { return j && j.loai_ho_so === 'quyet_dinh_du_an' && !/nhiệm vụ|khảo sát|đề cương|chuẩn bị đầu tư|báo cáo (kết quả|thẩm định)/i.test(String(j.trich_yeu || '')); };
 const theoHS = {};
