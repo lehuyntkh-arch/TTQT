@@ -966,7 +966,7 @@
           "conditions": [
             {
               "id": "bm1",
-              "leftValue": "={{ !$json.loi && !!$json.data && !$json.data.bo_mau && /\\.pdf$/i.test(String(($json.ctx || {}).ten_file || '')) && !/(^|[^a-z0-9à-ỹđ])(g\\s*đ\\s*n|gdn|grv|ckc)|giấy rút vốn|giay rut von|giấy đề nghị|giay de nghi|đề nghị (thanh toán|tạm ứng|thu hồi)|tạm ứng|tam ung|hoàn ứng|hoan ung|cam kết chi|cam ket chi|phiếu kiểm tra|phieu kiem tra|hóa đơn|hoa don|bảo lãnh|bao lanh|(^|[^a-z0-9])(pl|phụ lục|phu luc)?\\s*0?3\\s*[abc]([^a-z0-9]|$)/.test(String(($json.ctx || {}).ten_file || '').normalize('NFC').toLowerCase()) && (['to_trinh', 'mau_01_qtda', 'mau_03_qtda', 'mau_04_qtda', 'mau_05_qtda', 'mau_07_qtda'].indexOf(String($json.data.loai_ho_so || '')) >= 0 || String(($json.data.phap_ly || {}).loai_van_ban || '') === 'to_trinh' || String(($json.data.kbnn || {}).loai || '') === 'tong_hop_quyet_toan') }}",
+              "leftValue": "={{ !$json.loi && !!$json.data && !$json.data.bo_mau && /\\.pdf$/i.test(String(($json.ctx || {}).ten_file || '')) && !/(^|[^a-z0-9à-ỹđ])(g\\s*đ\\s*n|gdn|grv|ckc|đntt|dntt|dntn|đn\\s*tt)|giấy rút vốn|giay rut von|giấy đề nghị|giay de nghi|giấy đn|giay dn|hoá đơn|hoa doan|thông báo thu phí|thong bao thu phi|phie kiem tra|đề nghị (thanh toán|tạm ứng|thu hồi)|tạm ứng|tam ung|hoàn ứng|hoan ung|cam kết chi|cam ket chi|phiếu kiểm tra|phieu kiem tra|hóa đơn|hoa don|bảo lãnh|bao lanh|(^|[^a-z0-9])(pl|phụ lục|phu luc)?\\s*0?3\\s*[abc]([^a-z0-9]|$)/.test(String(($json.ctx || {}).ten_file || '').normalize('NFC').toLowerCase()) && (['to_trinh', 'mau_01_qtda', 'mau_03_qtda', 'mau_04_qtda', 'mau_05_qtda', 'mau_07_qtda'].indexOf(String($json.data.loai_ho_so || '')) >= 0 || String(($json.data.phap_ly || {}).loai_van_ban || '') === 'to_trinh' || String(($json.data.kbnn || {}).loai || '') === 'tong_hop_quyet_toan') }}",
               "operator": {
                 "operation": "true",
                 "singleValue": true,
@@ -2079,6 +2079,6 @@
     "availableInMCP": true,
     "saveDataSuccessExecution": "none"
   },
-  "versionId": "0cc054ad-e6f8-4a3c-b53e-f2111c6ff540",
-  "updatedAt": "2026-12-06T01:38:00.356Z"
+  "versionId": "62ee75ca-1f57-425c-8b67-7fcfccb16150",
+  "updatedAt": "2026-12-06T03:05:48.001Z"
 }

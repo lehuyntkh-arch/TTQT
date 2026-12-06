@@ -12,7 +12,8 @@ const BO_HAN = [
   ['dau_thau', /thẩm định năng lực|tham dinh nang luc|thư mời|thu moi|mời (tham gia )?nộp hồ sơ|moi (tham gia )?nop ho so|hồ sơ dự thầu|ho so du thau|hồ sơ đề xuất|ho so de xuat|đánh giá hồ sơ|danh gia ho so|đánh giá hsdt|đánh giá hsdx|biên bản mở thầu|bien ban mo thau|biên bản họp|bien ban hop|đăng tải|dang tai|kiểm tra sự phù hợp năng lực/],
 ];
 // Chứng từ thanh toán viết tắt (GĐNTT, GRV, CKC…), cam kết chi, phiếu kiểm tra hồ sơ, tạm ứng/hoàn ứng: chỉ liệt kê kể cả khi tên có chữ quyết toán (người dùng chốt 06/12/2026)
-const CHUNG_TU = /(^|[^a-z0-9à-ỹđ])(g\s*đ\s*n|gdn|grv|ckc)|giấy đề nghị|giay de nghi|đề nghị thu hồi|de nghi thu hoi|tạm ứng|tam ung|hoàn ứng|hoan ung|cam kết chi|cam ket chi|phiếu kiểm tra|phieu kiem tra/;
+// Thêm DNTT/DNTN/ĐN TT, giấy ĐN, hóa đơn (kể cả viết sai hoa doan), thông báo thu phí (người dùng đồng ý 06/12/2026)
+const CHUNG_TU = /(^|[^a-z0-9à-ỹđ])(g\s*đ\s*n|gdn|grv|ckc|đntt|dntt|dntn|đn\s*tt)|giấy đề nghị|giay de nghi|giấy đn|giay dn|hóa đơn|hoá đơn|hoa don|hoa doan|thông báo thu phí|thong bao thu phi|phie kiem tra|đề nghị thu hồi|de nghi thu hoi|tạm ứng|tam ung|hoàn ứng|hoan ung|cam kết chi|cam ket chi|phiếu kiểm tra|phieu kiem tra/;
 // PL 03a/03c (bảng xác định giá trị khối lượng hoàn thành đề nghị thanh toán từng đợt): chỉ đọc bản quyết toán (tên file hoặc thư mục có chữ quyết toán)
 const PL03 = /(^|[^a-z0-9])(pl|phụ lục|phu luc)?\s*0?3\s*[abc]([^a-z0-9]|$)/;
 const boHan = function (ten, duong) {
