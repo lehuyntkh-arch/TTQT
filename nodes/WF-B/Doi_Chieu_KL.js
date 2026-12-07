@@ -33,6 +33,7 @@ const ngayS = function (v) { return /^\d{4}-\d{2}-\d{2}/.test(String(v || '')) ?
 const danhDau = { kl: {}, nt: {} }; // row_number -> ghi chú
 const ghi = function (t, r, s) { const k = String(r.row_number); danhDau[t][k] = danhDau[t][k] ? danhDau[t][k] + '; ' + s : s; };
 const fl = [];
+let soNghin = 0;
 const add = function (sev, key, msg, amt, refs) { fl.push({ finding_id: did + '|R13|' + key, dossier_id: did, package_id: 'CHUNG', rule_id: 'R13', severity: sev, message: msg, evidence_refs: refs || '', amount_vnd: amt === null || amt === undefined ? '' : amt, status: 'Mới' }); };
 const hdKeys = {};
 kl.concat(nt).forEach(function (r) { const k = String(r.hop_dong_key || ''); if (k) hdKeys[k] = hdKeys[k] || { so: r.so_hop_dong || k, goi: r.goi_thau || '', loai_goi: '' }; if (!hdKeys[k].loai_goi && r.loai_goi) hdKeys[k].loai_goi = String(r.loai_goi); });
@@ -63,16 +64,26 @@ Object.keys(hdKeys).forEach(function (k) {
   dung.forEach(function (b) {
     const daDung = {};
     b.rows.forEach(function (o) {
-      const q = coLuyKe ? so(o.kl_luy_ke) : (so(o.kl_ky_nay) !== null ? so(o.kl_ky_nay) : null);
+      let q = coLuyKe ? so(o.kl_luy_ke) : (so(o.kl_ky_nay) !== null ? so(o.kl_ky_nay) : null);
       const t = coLuyKe ? tien(o.tt_luy_ke) : tien(o.thanh_tien);
       const ma = chuan(o.ma_hieu), tn = chuan(o.ten);
       const ung = function (f) { const a = []; ds.forEach(function (d, i) { if (!daDung[i] && f(d)) a.push(i); }); return a; };
-      let c = ung(function (d) { return ma && chuan(d.ma_hieu) === ma && chuan(d.ten) === tn && cungNhom(d.nhom, o.nhom); });
-      if (c.length !== 1) c = ung(function (d) { return chuan(d.ten) === tn && cungNhom(d.nhom, o.nhom) && (!ma || !d.ma_hieu || chuan(d.ma_hieu) === ma); });
-      if (c.length !== 1) c = ung(function (d) { return chuan(d.ten) === tn && (!ma || !d.ma_hieu || chuan(d.ma_hieu) === ma); });
-      if (c.length !== 1) { let tot = -1, diem = 0, hai = 0; ds.forEach(function (d, i) { if (daDung[i] || chuan(d.don_vi) !== chuan(o.don_vi)) return; const dd = dice(o.ten, d.ten) + (o.nhom && cungNhom(d.nhom, o.nhom) ? 0.05 : 0); if (dd > diem) { hai = diem; diem = dd; tot = i; } else if (dd > hai) hai = dd; }); c = (tot >= 0 && diem >= 0.85 && diem - hai >= 0.05) ? [tot] : []; }
+      // Khối lượng theo hợp đồng ghi trong biên bản (kl_hd) trùng khối lượng dòng hợp đồng: phân biệt các dòng cùng tên ở nhiều hạng mục (TEST-DS08, 07/12/2026)
+      const qhd = so(o.kl_hd), dv = chuan(o.don_vi);
+      const cungKL = function (d) { const x = so(d.kl); return qhd !== null && qhd !== 0 && x !== null && (r3(x) === r3(qhd) || r3(x) === r3(qhd / 1000)); };
+      const hep = function (a) { if (a.length <= 1) return a; const b = a.filter(function (i) { return cungKL(ds[i]); }); return b.length ? [b[0]] : a; };
+      // 1. cùng đơn vị, cùng khối lượng hợp đồng, tên giống >= 0,6 (cùng tên, cùng nhóm cộng điểm); 2. theo tên như cũ
+      let c = [];
+      if (qhd) { let tot = -1, diem = 0; ds.forEach(function (d, i) { if (daDung[i] || chuan(d.don_vi) !== dv || !cungKL(d)) return; const dd = dice(o.ten, d.ten) + (chuan(d.ten) === tn ? 0.5 : 0) + (cungNhom(d.nhom, o.nhom) ? 0.05 : 0); if (dd > diem) { diem = dd; tot = i; } }); if (tot >= 0 && diem >= 0.6) c = [tot]; }
+      if (c.length !== 1) c = hep(ung(function (d) { return ma && chuan(d.ma_hieu) === ma && chuan(d.ten) === tn && cungNhom(d.nhom, o.nhom); }));
+      if (c.length !== 1) c = hep(ung(function (d) { return chuan(d.ten) === tn && cungNhom(d.nhom, o.nhom) && (!ma || !d.ma_hieu || chuan(d.ma_hieu) === ma); }));
+      if (c.length !== 1) c = hep(ung(function (d) { return chuan(d.ten) === tn && (!ma || !d.ma_hieu || chuan(d.ma_hieu) === ma); }));
+      if (c.length !== 1) { let tot = -1, diem = 0, hai = 0; ds.forEach(function (d, i) { if (daDung[i] || chuan(d.don_vi) !== dv) return; const dd = dice(o.ten, d.ten) + (o.nhom && cungNhom(d.nhom, o.nhom) ? 0.05 : 0); if (dd > diem) { hai = diem; diem = dd; tot = i; } else if (dd > hai) hai = dd; }); c = (tot >= 0 && diem >= 0.85 && diem - hai >= 0.05) ? [tot] : []; }
       if (c.length !== 1) { if ((q !== null && q !== 0) || (t !== null && t !== 0)) ngoai.push({ o: o, q: q, t: t }); return; }
       daDung[c[0]] = 1;
+      // Số thập phân đọc nhầm thành hàng nghìn ("33.630" là 33,63): khối lượng nghiệm thu gấp đúng 1000 lần khối lượng hợp đồng thì chia lại
+      const qhC = so(ds[c[0]].kl);
+      if (q !== null && qhC && Math.abs(q) >= 1000 && r3(q / 1000) === r3(qhC)) { q = q / 1000; soNghin++; }
       const g = gom[c[0]] = gom[c[0]] || { q: 0, coQ: false, t: 0, gia: {}, rows: [] };
       if (q !== null) { g.q += q; g.coQ = true; }
       g.t += t !== null ? t : (q !== null && tien(o.don_gia) !== null ? Math.round(q * tien(o.don_gia)) : 0);
@@ -136,5 +147,5 @@ fl.forEach(function (f) {
     if (lech !== cu || String(r.ghi_chu_lech || '') !== moi.slice(0, 45000)) out.push({ json: { _dich: p[0], row_number: r.row_number, lech: lech, ghi_chu_lech: moi.slice(0, 45000) } });
   });
 });
-out.push({ json: { _dich: 'tong', dossier_id: did, r13: fl.length, kl_lech: Object.keys(danhDau.kl).length, nt_lech: Object.keys(danhDau.nt).length } });
+out.push({ json: { _dich: 'tong', dossier_id: did, r13: fl.length, kl_lech: Object.keys(danhDau.kl).length, nt_lech: Object.keys(danhDau.nt).length, sua_nghin: soNghin } });
 return out;

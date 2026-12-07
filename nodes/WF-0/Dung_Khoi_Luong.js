@@ -91,7 +91,7 @@ for (const k of Object.keys(goi)) {
   let demDong = 0;
   for (const p of plSap) {
     const ten = 'PL ' + (p.kl.so_phu_luc || '?') + (p.kl.ngay ? ' (' + p.kl.ngay + ')' : '');
-    let capNhat = 0, them = 0, bo = 0;
+    let capNhat = 0, them = 0, bo = 0, psinh = 0;
     const daDung = {};
     for (const o of p.kl.rows.map(function (r) { return obj(r, p.kl.cot); })) {
       if (++demDong % 200 === 0) await nghi();
@@ -101,18 +101,23 @@ for (const k of Object.keys(goi)) {
       let c = cungTen.filter(function (i) { return ma && K[i].ma === ma && K[i].nh === nh; });
       if (c.length !== 1) c = cungTen.filter(function (i) { return K[i].nh === nh && (!ma || !ds[i].ma_hieu || K[i].ma === ma); });
       if (c.length !== 1) c = cungTen.filter(function (i) { return !ma || !ds[i].ma_hieu || K[i].ma === ma; });
+      // Dòng phụ lục giữ nguyên (cùng đơn vị, cùng khối lượng, tên giống >= 0,6, bảng scan đọc tên lệch chữ): khớp dòng hợp đồng, không thêm dòng trùng (TEST-DS08, 07/12/2026)
+      if (c.length > 1 && o.kl !== null) { const b = c.filter(function (i) { return ds[i].kl !== null && Math.abs(Number(ds[i].kl) - Number(o.kl)) < 1e-6; }); if (b.length) c = [b[0]]; }
+      if (c.length !== 1 && o.kl !== null && o.kl !== 0) { const tokO = tu(o.ten); let tot = -1, diem = 0; (theoDv[chuan(o.don_vi)] || []).forEach(function (i) { if (daDung[i] || !K[i].co || ds[i].kl === null || Math.abs(Number(ds[i].kl) - Number(o.kl)) >= 1e-6) return; const dd = diceT(tokO, K[i].tok) + (nh && K[i].nh === nh ? 0.05 : 0); if (dd > diem) { diem = dd; tot = i; } }); if (tot >= 0 && diem >= 0.6) c = [tot]; }
       if (c.length !== 1) { const tokO = tu(o.ten); let tot = -1, diem = 0, hai = 0; (theoDv[chuan(o.don_vi)] || []).forEach(function (i) { if (daDung[i] || !K[i].co) return; const dd = diceT(tokO, K[i].tok) + (nh && K[i].nh === nh ? 0.05 : 0); if (dd > diem) { hai = diem; diem = dd; tot = i; } else if (dd > hai) hai = dd; }); c = (tot >= 0 && diem >= 0.85 && diem - hai >= 0.05) ? [tot] : []; }
       if (c.length === 1) {
         const d = ds[c[0]]; daDung[c[0]] = 1;
         if (o.thay_doi === 'bo') { d.kl = 0; d.thanh_tien = 0; d.thay_doi = 'bo'; d.nguon = ten; bo++; continue; }
         const doi = (o.kl !== null && o.kl !== d.kl) || (o.don_gia !== null && o.don_gia !== d.don_gia) || (o.thanh_tien !== null && o.thanh_tien !== d.thanh_tien);
         if (doi) { if (o.kl !== null) d.kl = o.kl; if (o.don_gia !== null) d.don_gia = o.don_gia; if (o.thanh_tien !== null) d.thanh_tien = o.thanh_tien; d.thay_doi = o.thay_doi || 'doi'; d.nguon = ten; capNhat++; }
+      } else if (/\bphat sinh (giam|tang)\b|\bkhoi luong (giam|tang)\b/.test(nh) && goc) {
+        psinh++; // bảng phát sinh tăng/giảm là phần chênh, khối lượng sau điều chỉnh đã có ở bảng chính của phụ lục
       } else if (o.thay_doi !== 'bo') {
         dsPush({ stt: o.stt, ma_hieu: o.ma_hieu, ten: o.ten, don_vi: o.don_vi, kl: o.kl, don_gia: o.don_gia, thanh_tien: o.thanh_tien, kl_hd_goc: null, don_gia_hd_goc: null, thanh_tien_hd_goc: null, nguon: ten + ' (moi)', thay_doi: 'moi', loai: o.loai, nhom: o.nhom, ref_id: p.ref });
         them++;
       }
     }
-    log.push('Hop dong ' + g.so_hop_dong + ': ' + ten + ' cap nhat ' + capNhat + ', them ' + them + ', bo ' + bo + ' dong');
+    log.push('Hop dong ' + g.so_hop_dong + ': ' + ten + ' cap nhat ' + capNhat + ', them ' + them + ', bo ' + bo + ' dong' + (psinh ? ', bo qua ' + psinh + ' dong phat sinh tang/giam' : ''));
   }
   ds.forEach(function (d, i) { ra.push({ json: Object.assign({ _dich: 'kl' }, chung, d, { thu_tu: i + 1, lech: '', ghi_chu_lech: '' }) }); });
   // 3. Nghiệm thu: mỗi hợp đồng (mỗi thành viên liên danh nếu biên bản tách theo thành viên) chỉ giữ một biên bản nghiệm thu KLHT cuối (tổng hợp các đợt trước):
