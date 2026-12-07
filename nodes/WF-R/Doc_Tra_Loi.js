@@ -26,7 +26,7 @@ if (o && (o.ket_luan || o.nhan_xet || o.noi_dung_bao_cao)) {
   (Array.isArray(o.cap_nhat_thong_tin) ? o.cap_nhat_thong_tin : []).forEach(function (c) {
     const k = String(c.khoa || ''), v = c.gia_tri === null || c.gia_tri === undefined ? '' : String(c.gia_tri).trim();
     if ((job.khoa_tt || []).indexOf(k) < 0 || !v || (/_vnd$/.test(k) && soNguyen(v) === null) || (/^ngay_/.test(k) && !/^\d{4}-\d{2}-\d{2}$/.test(v))) { boQua.push(k + '=' + v); return; }
-    tt.push({ dossier_id: job.dossier_id, key: k, value: /_vnd$/.test(k) ? soNguyen(v) : v, nguon: 'y_kien_cv ' + job.finding_id });
+    tt.push({ khoa: String(job.dossier_id).trim() + '|' + k, dossier_id: job.dossier_id, key: k, value: /_vnd$/.test(k) ? soNguyen(v) : v, nguon: 'y_kien_cv ' + job.finding_id });
   });
   if (raw.length || tt.length) { s += '\nĐã cập nhật: ' + raw.map(function (u) { return (u._truong === 'da_thanh_toan' ? 'đã thanh toán ' : 'giá trị thẩm tra ') + '"' + u._ten + '" = ' + fmt(u.paid_amount_vnd !== undefined ? u.paid_amount_vnd : u.verified_settlement_vnd) + ' đồng'; }).concat(tt.map(function (t) { return t.key + ' = ' + t.value; })).join('; ') + ' (WF-B tự chạy lại)'; }
   if (boQua.length) { s += '\nKhông áp được (sai khoản mục/khóa hoặc số không hợp lệ): ' + boQua.join('; '); }

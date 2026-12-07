@@ -102,7 +102,7 @@ Chưa cài: R00 (điều khoản dẫn chiếu có trong Legal\_Store), R07 (BT-
 - Mỗi lần chạy xóa Findings cũ của hồ sơ rồi ghi lại; giữ status, reviewer\_note, gia\_tri\_thay\_the; phát hiện biến mất chỉ giữ (Hết hiệu lực) nếu đã có quyết định/ghi chú/số. Sắp theo mức Cao trước.
 - WF-C: bỏ Bỏ qua và Hết hiệu lực; Chấp nhận in không kèm \[CẦN KIỂM TRA\]; Mới in kèm. Mục 1.2 dùng R08/R09/R11; kiến nghị dùng R06, R11 thiếu ngày, VAN BAN KHAC DU AN, DAN CHIEU MAU THUAN, Mẫu 07; nhận xét khoản mục dùng R01–R06.
 
-**Locked\_Numbers** (khớp theo key vì mỗi lần một hồ sơ): tmdt\_total, cdt\_total, verified\_total, giam\_tru\_total (= CĐT − thẩm tra), paid\_total, nguon\_von\_total, no\_phai\_tra\_total, no\_phai\_thu\_total, phi\_tham\_tra\_vnd. WF-C lấy tổng từ đây và dừng nếu chưa có. verified trống = chấp nhận số CĐT (dòng phí thẩm tra lấy số tính lại).
+**Locked\_Numbers** (khớp theo cột khoa = dossier\_id|key, giữ số chốt của hồ sơ khác; Thong\_Tin\_Du\_An cũng có cột khoa, WF-0 Loc\_Thong\_Tin và WF-R Doc\_Tra\_Loi điền, Ghi\_Thong\_Tin\_Du\_An/Ghi\_TTDA khớp theo khoa): tmdt\_total, cdt\_total, verified\_total, giam\_tru\_total (= CĐT − thẩm tra), paid\_total, nguon\_von\_total, no\_phai\_tra\_total, no\_phai\_thu\_total, phi\_tham\_tra\_vnd. WF-C lấy tổng từ đây và dừng nếu chưa có. verified trống = chấp nhận số CĐT (dòng phí thẩm tra lấy số tính lại).
 
 ## 6. Số liệu đã chốt
 
@@ -171,6 +171,7 @@ Người ký và thể thức lấy từ file mẫu Word của Sở, không vi�
 
 | Ngày | Thay đổi |
 | --- | --- |
+| 07/12/2026 | Thong\_Tin\_Du\_An và Locked\_Numbers thêm cột khoa = dossier\_id|key (workflow tạm WF-S4\_Them\_Cot\_Khoa điền cho dòng cũ, đã archive); WF-0 Ghi\_Thong\_Tin\_Du\_An, WF-B Ghi\_Locked\_Numbers (node mới Them\_Khoa\_LN), WF-R Ghi\_TTDA khớp theo khoa, để giữ kết quả hồ sơ cũ khi chạy hồ sơ mới. Chạy thử WF-B TEST-DS07 (10457): không dòng trùng. Đã publish WF-B. |
 | 06/12/2026 (6) | WF-0 Gom\_File và SW-File Can\_Boc\_Mau nhận thêm cách viết chứng từ: DNTT, DNTN, ĐN TT, giấy ĐN, hoá đơn, hoa doan, thông báo thu phí, phie kiem tra (người dùng đồng ý); WF-X xóa dữ liệu 13 file như vậy của TEST-DS07 (Index\_Manifest 13, Exact\_Store 13, Review\_Flags 43 dòng) rồi chạy lại WF-0 (tự gọi WF-B). |
 | 06/12/2026 (5) | WF-0 Doc\_Exact\_Store: Mẫu 07 bỏ dòng nhóm khi tổng dòng con khớp, dòng con nhận tên nhóm; bảng chi phí nhận dòng nhóm theo parent\_code (trước đó Quản lý dự án 1,55 tỷ thành 3,1 tỷ, Tư vấn/Chi phí khác ghép nhầm vào Xây dựng/Thiết bị, Σ thanh toán 75,14 tỷ ≠ Mẫu 03 74,54 tỷ). Thử cục bộ TEST-DS07: paid\_total 74.536.094.254 = Mẫu 03, hết R05 thanh toán thừa sai; TEST-DS06 không đổi. |
 | 06/12/2026 (4) | Dọn TEST-DS07 theo Run\_Log: 79 file chứng từ thanh toán (GĐNTT, GRV, CKC, giấy đề nghị, tạm ứng, phiếu kiểm tra, PL 03a ngoài thư mục Quyết toán) đã bị đọc qua bộ mẫu trước khi có quy tắc chỉ liệt kê, làm sai Mẫu 03/07; WF-X chi\_ref\_id nay nhận nhiều ref\_id, Xoa\_Dong tắt retryOnFail; xóa dữ liệu 79 file (Index\_Manifest 79, Exact\_Store 79, Raw\_Hop\_Dong 12, Review\_Flags 233, Nghiem\_Thu 4 dòng) rồi chạy WF-0 (tự gọi WF-B). File 2023.12.01- PLHD 11C - giam thue 137.225.000.pdf hỏng (thiếu phần cuối, Gemini Bad request); nội dung đã có từ hai bản .docx cùng số 11C/2023/PLHĐ-ĐTM. |

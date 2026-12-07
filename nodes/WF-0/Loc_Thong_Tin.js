@@ -36,4 +36,6 @@ $input.all().filter(function (i) { return i.json._dich === 'ttda'; }).forEach(fu
   } catch (e) { return; }
   if (ref) out.push({ json: { dossier_id: did, key: 'co_kiem_toan', value: 'co', nguon: ref } });
 })();
+// Cột khoa = dossier_id|key: Ghi_Thong_Tin_Du_An khớp theo cột này để giữ dòng của hồ sơ khác (người dùng chốt 07/12/2026)
+out.forEach(function (i) { i.json.khoa = String(i.json.dossier_id || '').trim() + '|' + String(i.json.key || '').trim(); });
 return out;

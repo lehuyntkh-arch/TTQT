@@ -353,7 +353,7 @@
           "mappingMode": "autoMapInputData",
           "value": {},
           "matchingColumns": [
-            "key"
+            "khoa"
           ],
           "schema": []
         },
@@ -850,6 +850,21 @@
           "name": "GSheets_TTQT"
         }
       }
+    },
+    {
+      "id": "6f1e4dc8-6ef9-4f36-8728-e9850dcbb660",
+      "name": "Them_Khoa_LN",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1568,
+        560
+      ],
+      "parameters": {
+        "jsCode": "// Cột khoa = dossier_id|key: Ghi_Locked_Numbers khớp theo cột này để giữ số chốt của hồ sơ khác (người dùng chốt 07/12/2026)\nreturn $input.all().map(function (i) {\n  const o = Object.assign({}, i.json);\n  o.khoa = String(o.dossier_id || '').trim() + '|' + String(o.key || '').trim();\n  return { json: o };\n});\n",
+        "language": "javaScript",
+        "mode": "runOnceForAllItems"
+      }
     }
   ],
   "connections": {
@@ -897,7 +912,7 @@
         ],
         [
           {
-            "node": "Ghi_Locked_Numbers",
+            "node": "Them_Khoa_LN",
             "type": "main",
             "index": 0
           }
@@ -1121,12 +1136,23 @@
           }
         ]
       ]
+    },
+    "Them_Khoa_LN": {
+      "main": [
+        [
+          {
+            "node": "Ghi_Locked_Numbers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "settings": {
     "executionOrder": "v1",
     "availableInMCP": true
   },
-  "versionId": "ec03481d-350d-4ba6-8b17-b64d8516794b",
-  "updatedAt": "2026-12-06T01:52:53.440Z"
+  "versionId": "3d2c496c-f5ef-47ac-84e8-a550fdcd3d2c",
+  "updatedAt": "2026-12-07T01:30:00.433Z"
 }
