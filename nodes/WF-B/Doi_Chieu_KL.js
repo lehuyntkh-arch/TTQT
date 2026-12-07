@@ -35,12 +35,16 @@ const ghi = function (t, r, s) { const k = String(r.row_number); danhDau[t][k] =
 const fl = [];
 const add = function (sev, key, msg, amt, refs) { fl.push({ finding_id: did + '|R13|' + key, dossier_id: did, package_id: 'CHUNG', rule_id: 'R13', severity: sev, message: msg, evidence_refs: refs || '', amount_vnd: amt === null || amt === undefined ? '' : amt, status: 'Mới' }); };
 const hdKeys = {};
-kl.concat(nt).forEach(function (r) { const k = String(r.hop_dong_key || ''); if (k) hdKeys[k] = hdKeys[k] || { so: r.so_hop_dong || k, goi: r.goi_thau || '' }; });
+kl.concat(nt).forEach(function (r) { const k = String(r.hop_dong_key || ''); if (k) hdKeys[k] = hdKeys[k] || { so: r.so_hop_dong || k, goi: r.goi_thau || '', loai_goi: '' }; if (!hdKeys[k].loai_goi && r.loai_goi) hdKeys[k].loai_goi = String(r.loai_goi); });
 Object.keys(hdKeys).forEach(function (k) {
   const ten = 'Hợp đồng ' + hdKeys[k].so + (hdKeys[k].goi ? ' (gói "' + hdKeys[k].goi + '")' : '');
   const ds = kl.filter(function (r) { return String(r.hop_dong_key) === k && CO_SO(r); });
   const nk = nt.filter(function (r) { return String(r.hop_dong_key) === k && CO_SO(r); });
-  if (!nk.length) return; // chưa có biên bản nghiệm thu của hợp đồng: không đối chiếu
+  if (!nk.length) {
+    // Gói thi công xây dựng/lắp đặt thiết bị phải có biên bản nghiệm thu khối lượng hoàn thành cuối (SW-NT không tìm thấy trong bộ hồ sơ): cảnh báo CAO (người dùng chốt 07/12/2026)
+    if (ds.length && (/xay_dung|thiet_bi/.test(hdKeys[k].loai_goi) || ds.some(function (r) { return r.loai === 'xl' || r.loai === 'tb'; }))) add('Cao', k + '|chua-co-bbnt', ten + ': KHÔNG TÌM THẤY biên bản nghiệm thu khối lượng hoàn thành trong bộ hồ sơ (đã dò mọi file quyết toán/thanh toán/nghiệm thu, kể cả file scan lớn). Chưa đối chiếu được khối lượng nghiệm thu với hợp đồng (' + ds.length + ' dòng khối lượng). Đề nghị chủ đầu tư bổ sung biên bản nghiệm thu khối lượng hoàn thành cuối cùng của gói thầu.', null, '');
+    return;
+  }
   // Biên bản = một file (ref_id), xếp theo ngày rồi đợt
   const bb = {};
   nk.forEach(function (r) { const b = bb[r.ref_id] = bb[r.ref_id] || { ref: r.ref_id, ngay: r.ngay, dot: r.dot, rows: [] }; b.rows.push(r); });
@@ -115,7 +119,7 @@ try { $('Doc_Findings_Cu').all().forEach(function (i) { const r = i.json || {}; 
 const COT_AI = ['y_kien_cv', 'ai_ra_soat', 'ai_noi_dung_bc', 'ai_luc', 'ai_da_ra'];
 const QUYET = { 'Chấp nhận': 1, 'Bỏ qua': 1, 'Ý kiến riêng': 1 };
 fl.forEach(function (f) {
-  f.can_quyet = /\|chua-co-hd$/.test(f.finding_id) ? '▼ Chấp nhận: kiến nghị chủ đầu tư bổ sung bảng khối lượng hợp đồng. Bỏ qua: không nêu.' : '▼ Chấp nhận: nêu lệch khối lượng nghiệm thu trong báo cáo, đề nghị chủ đầu tư giải trình. Bỏ qua: không nêu (ví dụ đã có phụ lục điều chỉnh). Số/ý kiến khác: ghi vào y_kien_cv.';
+  f.can_quyet = /\|chua-co-hd$/.test(f.finding_id) ? '▼ Chấp nhận: kiến nghị chủ đầu tư bổ sung bảng khối lượng hợp đồng. Bỏ qua: không nêu.' : /\|chua-co-bbnt$/.test(f.finding_id) ? '▼ Chấp nhận: đề nghị chủ đầu tư bổ sung biên bản nghiệm thu khối lượng hoàn thành (nêu trong báo cáo/công văn). Bỏ qua: đã kiểm tra hồ sơ giấy có biên bản. Ý kiến khác: ghi vào y_kien_cv.' : '▼ Chấp nhận: nêu lệch khối lượng nghiệm thu trong báo cáo, đề nghị chủ đầu tư giải trình. Bỏ qua: không nêu (ví dụ đã có phụ lục điều chỉnh). Số/ý kiến khác: ghi vào y_kien_cv.';
   const o = cuFl[f.finding_id];
   if (o && QUYET[o.status]) f.status = o.status;
   COT_AI.forEach(function (c) { f[c] = o && o[c] !== undefined && o[c] !== null ? o[c] : ''; });

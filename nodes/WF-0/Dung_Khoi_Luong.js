@@ -16,7 +16,12 @@ Object.keys(nhomRef).forEach(function (ref) {
     (Array.isArray(d.kl_ds) ? d.kl_ds : []).forEach(function (k) { if (k && Array.isArray(k.rows) && k.rows.length) vb.push({ ref: ref, src: a[0].source_file + (k.ten_sheet ? ' [' + k.ten_sheet + ']' : ''), kl: k, d: d, excel: true }); });
   } catch (e) { }
 });
+// Bảng HĐ/PL bị cắt (KL_CAT) đã được SW-NT đọc lại theo cửa sổ trang (Exact_Store KC-, thay_ref): bỏ bản cũ, dùng bản đọc lại (07/12/2026)
+const thay = {};
+vb.forEach(function (v) { if (v.d && v.d.thay_ref) thay[String(v.d.thay_ref)] = v.ref; });
+for (let i = vb.length - 1; i >= 0; i--) { if (thay[vb[i].ref] && !(vb[i].d && vb[i].d.thay_ref)) vb.splice(i, 1); }
 const log = [];
+Object.keys(thay).forEach(function (r) { log.push('Bang khoi luong ' + r + ' bi cat, dung ban doc lai theo cua so trang ' + thay[r]); });
 const khongDau = function (s) { return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D'); };
 const chuan = function (s) { return khongDau(s).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(); };
 // Khóa hợp đồng: số hợp đồng bỏ dấu, chữ thường, chỉ giữ chữ số/chữ cái và dấu /
@@ -32,7 +37,10 @@ const obj = function (r, cot) { const o = {}; (cot || C).forEach(function (k, i)
 const ngayS = function (v) { return /^\d{4}-\d{2}-\d{2}/.test(String(v || '')) ? String(v).slice(0, 10) : '9999-99-99'; };
 const hd = vb.filter(function (v) { return v.kl.loai === 'hop_dong'; });
 const pl = vb.filter(function (v) { return v.kl.loai === 'phu_luc_hop_dong'; });
-const nt = vb.filter(function (v) { return v.kl.loai === 'nghiem_thu'; });
+// Nghiệm thu: CHỈ biên bản nghiệm thu khối lượng hoàn thành do SW-NT tìm và bóc (nguon bbnt_klht); bảng quyết toán A-B, diễn giải, nghiệm thu do SW-File bóc không dùng (người dùng chốt 07/12/2026)
+const ntBo = vb.filter(function (v) { return v.kl.loai === 'nghiem_thu' && v.kl.nguon !== 'bbnt_klht'; }).length;
+const nt = vb.filter(function (v) { return v.kl.loai === 'nghiem_thu' && v.kl.nguon === 'bbnt_klht'; });
+if (ntBo) log.push('Bo qua ' + ntBo + ' bang nghiem thu/quyet toan khong phai bien ban nghiem thu KLHT do SW-NT boc');
 // Gộp theo hợp đồng
 const goi = {};
 const layGoi = function (v) {
@@ -107,13 +115,16 @@ for (const k of Object.keys(goi)) {
     log.push('Hop dong ' + g.so_hop_dong + ': ' + ten + ' cap nhat ' + capNhat + ', them ' + them + ', bo ' + bo + ' dong');
   }
   ds.forEach(function (d, i) { ra.push({ json: Object.assign({ _dich: 'kl' }, chung, d, { thu_tu: i + 1, lech: '', ghi_chu_lech: '' }) }); });
-  // 3. Nghiệm thu: chép nguyên từng dòng của từng biên bản, xếp theo ngày
-  g.nt.slice().sort(function (a, b) { return ngayS(a.kl.ngay) < ngayS(b.kl.ngay) ? -1 : 1; }).forEach(function (v) {
+  // 3. Nghiệm thu: một gói thầu chỉ có một biên bản nghiệm thu KLHT cuối (tổng hợp các đợt trước): giữ biên bản ngày gần nhất, cùng ngày lấy biên bản nhiều dòng hơn; chép nguyên từng dòng
+  const ntSap = g.nt.slice().sort(function (a, b) { const x = ngayS(a.kl.ngay), y = ngayS(b.kl.ngay); const xx = x === '9999-99-99' ? '0000' : x, yy = y === '9999-99-99' ? '0000' : y; return xx > yy ? -1 : (xx < yy ? 1 : b.kl.rows.length - a.kl.rows.length); });
+  if (ntSap.length > 1) log.push('Hop dong ' + g.so_hop_dong + ': ' + ntSap.length + ' bien ban nghiem thu KLHT, dung bien ban cuoi ' + (ntSap[0].kl.so_bien_ban || ntSap[0].ref) + (ntSap[0].kl.ngay ? ' ngay ' + ntSap[0].kl.ngay : ''));
+  ntSap.slice(0, 1).forEach(function (v) {
     v.kl.rows.forEach(function (r, i) {
       const o = obj(r, v.kl.cot);
-      ra.push({ json: Object.assign({ _dich: 'nt' }, chung, { dot: v.kl.dot, ngay: v.kl.ngay, stt: o.stt, ma_hieu: o.ma_hieu, ten: o.ten, don_vi: o.don_vi, kl_hd: o.kl, kl_truoc: o.kl_truoc, kl_ky_nay: o.kl_ky_nay, kl_luy_ke: o.kl_luy_ke, don_gia: o.don_gia, thanh_tien: o.thanh_tien, tt_luy_ke: o.tt_luy_ke, loai: o.loai, nhom: o.nhom, ref_id: v.ref, thu_tu: i + 1, lech: '', ghi_chu_lech: '' }) });
+      ra.push({ json: Object.assign({ _dich: 'nt' }, chung, { loai_goi: g.loai_goi || v.kl.loai_goi || null, dot: v.kl.dot, ngay: v.kl.ngay, stt: o.stt, ma_hieu: o.ma_hieu, ten: o.ten, don_vi: o.don_vi, kl_hd: o.kl, kl_truoc: o.kl_truoc, kl_ky_nay: o.kl_ky_nay, kl_luy_ke: o.kl_luy_ke, don_gia: o.don_gia, thanh_tien: o.thanh_tien, tt_luy_ke: o.tt_luy_ke, loai: o.loai, nhom: o.nhom, ref_id: v.ref, thu_tu: i + 1, lech: '', ghi_chu_lech: '' }) });
     });
   });
+  if ((g.hd.length || g.pl.length) && !g.nt.length && (g.loai_goi === 'xay_dung' || g.loai_goi === 'thiet_bi' || g.loai_goi === 'xd' || g.loai_goi === 'tb')) log.push('Hop dong ' + g.so_hop_dong + ': KHONG TIM THAY bien ban nghiem thu khoi luong hoan thanh');
   if (!g.hd.length && !g.pl.length && g.nt.length) log.push('Hop dong ' + g.so_hop_dong + ': co bien ban nghiem thu nhung chua co bang khoi luong hop dong/phu luc');
 }
 const soKL = ra.filter(function (i) { return i.json._dich === 'kl'; }).length, soNT = ra.length - soKL;

@@ -1,5 +1,5 @@
 // Chọn file cần bóc bảng khối lượng chi tiết (bằng MODEL_MANH, nhánh Gemini_Boc_KL):
-// hợp đồng, phụ lục hợp đồng, biên bản nghiệm thu khối lượng hoàn thành của gói thi công xây dựng, lắp đặt thiết bị hoặc gói gộp
+// hợp đồng, phụ lục hợp đồng của gói thi công xây dựng, lắp đặt thiết bị hoặc gói gộp
 const j = JSON.parse(JSON.stringify($input.first().json || {}));
 const ctx = j.ctx || {};
 const cfg = ctx.cfg || {};
@@ -12,9 +12,8 @@ if (d && !j.loi && !tat && /\.(pdf|docx)$/i.test(String(ctx.ten_file || ''))) {
   const nt = d.nghiem_thu || {};
   if (lh === 'hop_dong' || lh === 'phu_luc_hop_dong' || (d.doc_group === 'HOP_DONG' && (hop.so_hop_dong || hop.ten_goi_thau))) {
     loai = (lh === 'phu_luc_hop_dong' || hop.la_phu_luc === true) ? 'phu_luc_hop_dong' : 'hop_dong';
-  } else if (lh === 'nghiem_thu' && ['a_b', 'hang_muc_thiet_bi'].indexOf(String(nt.loai_nghiem_thu || '')) >= 0) {
-    loai = 'nghiem_thu';
   }
+  // Biên bản nghiệm thu khối lượng hoàn thành: không bóc ở đây nữa, SW-NT_Bien_Ban_KLHT tìm đúng biên bản cuối trong cả bộ hồ sơ và bóc (07/12/2026)
   if (loai) {
     const chinh = [hop.so_goi_thau, hop.ten_goi_thau, nt.goi_thau].filter(Boolean).join(' ');
     const ten = chinh || [nt.hang_muc, d.trich_yeu, ctx.ten_file].filter(Boolean).join(' ');
