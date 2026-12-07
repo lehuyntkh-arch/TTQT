@@ -61,10 +61,19 @@ Object.keys(hdKeys).forEach(function (k) {
   }
   // Gộp khối lượng, thành tiền nghiệm thu theo dòng hợp đồng
   const gom = {}; const ngoai = [];
-  dung.forEach(function (b) {
+  // Liên danh: biên bản của các thành viên chép trùng một số dòng (TEST-DS08 phần PCCC, người dùng xác nhận 07/12/2026).
+  // Dòng giống hệt (tên, đơn vị, KL hợp đồng, khối lượng nghiệm thu) đã có ở biên bản trước thì chỉ tính một lần.
+  const daCo = {}; let soTrung = 0;
+  dung.forEach(function (b, bi) {
     const daDung = {};
+    const cuaBB = {};
     b.rows.forEach(function (o) {
       let q = coLuyKe ? so(o.kl_luy_ke) : (so(o.kl_ky_nay) !== null ? so(o.kl_ky_nay) : null);
+      const kTrung = q !== null ? chuan(o.ten) + '|' + chuan(o.don_vi) + '|' + (so(o.kl_hd) === null ? '' : r3(so(o.kl_hd))) + '|' + r3(q) : null;
+      if (kTrung) {
+        if (bi > 0 && daCo[kTrung] && daCo[kTrung].n > 0) { daCo[kTrung].n--; soTrung++; ghi('nt', o, 'trùng dòng biên bản ' + daCo[kTrung].ref + ' (thành viên liên danh khác), chỉ tính một lần'); return; }
+        cuaBB[kTrung] = (cuaBB[kTrung] || 0) + 1;
+      }
       const t = coLuyKe ? tien(o.tt_luy_ke) : tien(o.thanh_tien);
       const ma = chuan(o.ma_hieu), tn = chuan(o.ten);
       const ung = function (f) { const a = []; ds.forEach(function (d, i) { if (!daDung[i] && f(d)) a.push(i); }); return a; };
@@ -90,6 +99,7 @@ Object.keys(hdKeys).forEach(function (k) {
       if (tien(o.don_gia) !== null) g.gia[tien(o.don_gia)] = 1;
       g.rows.push(o);
     });
+    Object.keys(cuaBB).forEach(function (x) { daCo[x] = daCo[x] || { n: 0, ref: b.ref }; daCo[x].n += cuaBB[x]; });
   });
   const vuot = [], thieu = [], gia = [];
   let chenh = 0;
@@ -117,6 +127,7 @@ Object.keys(hdKeys).forEach(function (k) {
       + (vuot.length ? '. Nghiệm thu VƯỢT khối lượng hợp đồng ' + vuot.length + ' dòng: ' + ds20(vuot) : '')
       + (thieu.length ? '. Nghiệm thu THIẾU so với hợp đồng ' + thieu.length + ' dòng: ' + ds20(thieu) : '')
       + (gia.length ? '. Đơn giá nghiệm thu khác đơn giá hợp đồng ' + gia.length + ' dòng: ' + ds20(gia) : '')
+      + (soTrung ? '. Bỏ ' + soTrung + ' dòng nghiệm thu chép trùng giữa biên bản các thành viên liên danh (chỉ tính một lần)' : '')
       + '. Giá trị nghiệm thu các dòng lệch ' + (chenh >= 0 ? 'cao hơn' : 'thấp hơn') + ' giá trị hợp đồng ' + fmt(Math.abs(chenh)) + ' đồng. Các dòng lệch đã tô đỏ trong Khoi_Luong và Nghiem_Thu.', chenh, refs);
   }
   if (ngoai.length) {
