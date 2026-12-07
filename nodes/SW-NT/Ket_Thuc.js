@@ -28,7 +28,7 @@ const daGhi = [];
   const ref = 'NT-' + id6(b.file_id) + '-p' + b.tu_trang;
   if (!k.rows.length) { co(ref, 'NT_BOC_LOI', 'Cao', 'Đã tìm thấy biên bản nghiệm thu khối lượng hoàn thành (file ' + b.ten + ', trang ' + b.tu_trang + '-' + (b.tu_trang + b.so_trang - 1) + ') nhưng chưa bóc được dòng nào của bảng' + (k.loi.length ? ': ' + k.loi.join('; ') : '') + '. Chạy lại WF-0 cùng mã hồ sơ.', b.ten); return; }
   const tong = m.tong_luy_ke_vnd !== undefined && m.tong_luy_ke_vnd !== null ? Number(String(m.tong_luy_ke_vnd).replace(/[^0-9-]/g, '')) || null : null;
-  const kl = { loai: 'nghiem_thu', nguon: 'bbnt_klht', loai_goi: null, so_hop_dong: b.hd || m.so_hop_dong || null, so_bien_ban: b.so, dot: b.dot || m.dot || null, ngay: b.ngay || m.ngay || null, goi_thau: b.goi || m.goi_thau || null,
+  const kl = { loai: 'nghiem_thu', nguon: 'bbnt_klht', loai_goi: null, so_hop_dong: b.hd || m.so_hop_dong || null, so_bien_ban: b.so, thanh_vien: b.tv || null, quyet_toan: !!b.qt, dot: b.dot || m.dot || null, ngay: b.ngay || m.ngay || null, goi_thau: b.goi || m.goi_thau || null,
     trang_bang: b.tu_trang + '-' + (b.tu_trang + b.so_trang - 1), tong_bang_vnd: tong, cat: !!k.cat || k.loi.length > 0, cot: COT, rows: k.rows };
   ghi(ref, 'bbnt_klht', { bbnt: { key: b.key, file_id: b.file_id, tu_trang: b.tu_trang, so_trang: b.so_trang }, kl_ds: [kl] }, b.ten);
   daGhi.push(ref + ' (' + b.ten + ' trang ' + kl.trang_bang + ', ' + k.rows.length + ' dong' + (kl.ngay ? ', ngay ' + kl.ngay : '') + ')');

@@ -69,7 +69,7 @@ else {
     const L = ['d', 'p', 't', 'k'];
     const ghiTrang = function (base, x) {
       const o = Object.assign({}, base, { l: x && L.indexOf(String(x.l)) >= 0 ? String(x.l) : 't' });
-      if (o.l === 'd') { o.so = txt(x.so); o.ngay = /^\d{4}-\d{2}-\d{2}$/.test(String(x.ngay || '')) ? x.ngay : null; o.dot = txt(x.dot); o.hd = txt(x.hd); o.goi = txt(x.goi); o.lk = !!x.lk; }
+      if (o.l === 'd') { o.so = txt(x.so); o.ngay = /^\d{4}-\d{2}-\d{2}$/.test(String(x.ngay || '')) ? x.ngay : null; o.dot = txt(x.dot); o.hd = txt(x.hd); o.goi = txt(x.goi); o.lk = !!x.lk; o.tv = txt(x.tv); o.qt = !!x.qt; }
       return o;
     };
     if (job.nguyen || S._nguyen) ds.forEach(function (x) { if (Number(x.p) > 0) f.trang.push(ghiTrang({ p: Number(x.p) }, x)); });

@@ -115,10 +115,18 @@ for (const k of Object.keys(goi)) {
     log.push('Hop dong ' + g.so_hop_dong + ': ' + ten + ' cap nhat ' + capNhat + ', them ' + them + ', bo ' + bo + ' dong');
   }
   ds.forEach(function (d, i) { ra.push({ json: Object.assign({ _dich: 'kl' }, chung, d, { thu_tu: i + 1, lech: '', ghi_chu_lech: '' }) }); });
-  // 3. Nghiệm thu: một gói thầu chỉ có một biên bản nghiệm thu KLHT cuối (tổng hợp các đợt trước): giữ biên bản ngày gần nhất, cùng ngày lấy biên bản nhiều dòng hơn; chép nguyên từng dòng
-  const ntSap = g.nt.slice().sort(function (a, b) { const x = ngayS(a.kl.ngay), y = ngayS(b.kl.ngay); const xx = x === '9999-99-99' ? '0000' : x, yy = y === '9999-99-99' ? '0000' : y; return xx > yy ? -1 : (xx < yy ? 1 : b.kl.rows.length - a.kl.rows.length); });
-  if (ntSap.length > 1) log.push('Hop dong ' + g.so_hop_dong + ': ' + ntSap.length + ' bien ban nghiem thu KLHT, dung bien ban cuoi ' + (ntSap[0].kl.so_bien_ban || ntSap[0].ref) + (ntSap[0].kl.ngay ? ' ngay ' + ntSap[0].kl.ngay : ''));
-  ntSap.slice(0, 1).forEach(function (v) {
+  // 3. Nghiệm thu: mỗi hợp đồng (mỗi thành viên liên danh nếu biên bản tách theo thành viên) chỉ giữ một biên bản nghiệm thu KLHT cuối (tổng hợp các đợt trước):
+  // biên bản quyết toán/cuối cùng trước, rồi ngày gần nhất, rồi nhiều dòng hơn; chép nguyên từng dòng
+  const tvKey = function (kl) { const so = String(kl.so_bien_ban || ''); const i = so.lastIndexOf('/'); const d = i >= 0 ? chuan(so.slice(i + 1)) : ''; return d && /[a-z]/.test(d) ? d : chuan(kl.thanh_vien); };
+  const laQT = function (kl) { const t = ' ' + chuan(String(kl.so_bien_ban || '') + ' ' + String(kl.dot || '')) + ' '; return !!kl.quyet_toan || /\bqt\b|\d+qt\b|quyet toan|cuoi cung/.test(t); };
+  const ngayN = function (v) { const x = ngayS(v); return x === '9999-99-99' ? '0000' : x; };
+  const theoTv = {};
+  g.nt.forEach(function (v) { const t = tvKey(v.kl); (theoTv[t] = theoTv[t] || []).push(v); });
+  let tvKeys = Object.keys(theoTv);
+  if (tvKeys.length > 1 && theoTv['']) tvKeys = tvKeys.filter(function (t) { return t !== ''; });
+  const ntSap = tvKeys.map(function (t) { return theoTv[t].slice().sort(function (a, b) { return (laQT(b.kl) ? 1 : 0) - (laQT(a.kl) ? 1 : 0) || (ngayN(a.kl.ngay) > ngayN(b.kl.ngay) ? -1 : (ngayN(a.kl.ngay) < ngayN(b.kl.ngay) ? 1 : 0)) || b.kl.rows.length - a.kl.rows.length; })[0]; });
+  if (g.nt.length > ntSap.length) log.push('Hop dong ' + g.so_hop_dong + ': ' + g.nt.length + ' bien ban nghiem thu KLHT, dung ' + ntSap.map(function (v) { return (v.kl.so_bien_ban || v.ref) + (v.kl.ngay ? ' ngay ' + v.kl.ngay : ''); }).join(', '));
+  ntSap.forEach(function (v) {
     v.kl.rows.forEach(function (r, i) {
       const o = obj(r, v.kl.cot);
       ra.push({ json: Object.assign({ _dich: 'nt' }, chung, { loai_goi: g.loai_goi || v.kl.loai_goi || null, dot: v.kl.dot, ngay: v.kl.ngay, stt: o.stt, ma_hieu: o.ma_hieu, ten: o.ten, don_vi: o.don_vi, kl_hd: o.kl, kl_truoc: o.kl_truoc, kl_ky_nay: o.kl_ky_nay, kl_luy_ke: o.kl_luy_ke, don_gia: o.don_gia, thanh_tien: o.thanh_tien, tt_luy_ke: o.tt_luy_ke, loai: o.loai, nhom: o.nhom, ref_id: v.ref, thu_tu: i + 1, lech: '', ghi_chu_lech: '' }) });

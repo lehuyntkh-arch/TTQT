@@ -50,8 +50,9 @@ Object.keys(hdKeys).forEach(function (k) {
   nk.forEach(function (r) { const b = bb[r.ref_id] = bb[r.ref_id] || { ref: r.ref_id, ngay: r.ngay, dot: r.dot, rows: [] }; b.rows.push(r); });
   const ds_bb = Object.keys(bb).map(function (x) { return bb[x]; }).sort(function (a, b) { const x = ngayS(a.ngay), y = ngayS(b.ngay); return x < y ? -1 : (x > y ? 1 : String(a.dot || '').localeCompare(String(b.dot || ''), 'vi', { numeric: true })); });
   const cuoi = ds_bb[ds_bb.length - 1];
-  const coLuyKe = cuoi.rows.filter(function (r) { return so(r.kl_luy_ke) !== null; }).length >= Math.max(1, Math.ceil(cuoi.rows.length / 2));
-  const dung = coLuyKe ? [cuoi] : ds_bb;
+  // WF-0 chỉ giữ biên bản cuối của từng thành viên liên danh (07/12/2026): có cột lũy kế thì cộng lũy kế các biên bản (mỗi thành viên một phần), không thì cộng khối lượng kỳ này các đợt
+  const coLuyKe = nk.filter(function (r) { return so(r.kl_luy_ke) !== null; }).length >= Math.max(1, Math.ceil(nk.length / 2));
+  const dung = ds_bb;
   const refs = dung.map(function (b) { return b.ref; }).join(', ');
   if (!ds.length) {
     add('Trung bình', k + '|chua-co-hd', ten + ': có ' + ds_bb.length + ' biên bản nghiệm thu khối lượng (' + nk.length + ' dòng) nhưng chưa có bảng khối lượng hợp đồng/phụ lục để đối chiếu lệch khối lượng nghiệm thu. Đề nghị bổ sung bảng khối lượng kèm hợp đồng.', null, refs);
@@ -101,7 +102,7 @@ Object.keys(hdKeys).forEach(function (k) {
   });
   const ds20 = function (a) { return a.slice(0, 20).join('; ') + (a.length > 20 ? '; … và ' + (a.length - 20) + ' dòng khác (xem các dòng tô đỏ)' : ''); };
   if (vuot.length || thieu.length || gia.length) {
-    add(vuot.length || gia.length ? 'Cao' : 'Trung bình', k + '|lech', 'Lệch khối lượng nghiệm thu. ' + ten + ': đối chiếu khối lượng hợp đồng (đã áp phụ lục, tab Khoi_Luong) với ' + (coLuyKe ? 'khối lượng lũy kế của biên bản nghiệm thu cuối' + (cuoi.dot ? ' (đợt ' + cuoi.dot + (cuoi.ngay ? ', ' + cuoi.ngay : '') + ')' : '') : 'tổng khối lượng ' + ds_bb.length + ' biên bản nghiệm thu') + ' (tab Nghiem_Thu)'
+    add(vuot.length || gia.length ? 'Cao' : 'Trung bình', k + '|lech', 'Lệch khối lượng nghiệm thu. ' + ten + ': đối chiếu khối lượng hợp đồng (đã áp phụ lục, tab Khoi_Luong) với ' + (coLuyKe ? 'khối lượng lũy kế của ' + (ds_bb.length > 1 ? ds_bb.length + ' biên bản nghiệm thu cuối (từng thành viên liên danh)' : 'biên bản nghiệm thu cuối' + (cuoi.dot ? ' (đợt ' + cuoi.dot + (cuoi.ngay ? ', ' + cuoi.ngay : '') + ')' : '')) : 'tổng khối lượng ' + ds_bb.length + ' biên bản nghiệm thu') + ' (tab Nghiem_Thu)'
       + (vuot.length ? '. Nghiệm thu VƯỢT khối lượng hợp đồng ' + vuot.length + ' dòng: ' + ds20(vuot) : '')
       + (thieu.length ? '. Nghiệm thu THIẾU so với hợp đồng ' + thieu.length + ' dòng: ' + ds20(thieu) : '')
       + (gia.length ? '. Đơn giá nghiệm thu khác đơn giá hợp đồng ' + gia.length + ' dòng: ' + ds20(gia) : '')

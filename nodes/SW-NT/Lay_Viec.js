@@ -19,14 +19,14 @@ if (!S.viec.length && S.pha === 'tim') {
     let mo = null;
     ds.forEach(function (pg, i) {
       const l = pg.l;
-      if (l === 'd') { mo = { file_id: fid, ten: f.ten, nguyen: !!f.nguyen, trang: [pg], so: pg.so || null, ngay: pg.ngay || null, dot: pg.dot || null, hd: pg.hd || null, goi: pg.goi || null, lk: !!pg.lk, tu_trang: i + 1 }; bb.push(mo); }
+      if (l === 'd') { mo = { file_id: fid, ten: f.ten, nguyen: !!f.nguyen, trang: [pg], so: pg.so || null, ngay: pg.ngay || null, dot: pg.dot || null, hd: pg.hd || null, goi: pg.goi || null, lk: !!pg.lk, tv: pg.tv || null, qt: !!pg.qt, tu_trang: i + 1 }; bb.push(mo); }
       else if (mo && (l === 't' || l === 'p') && mo.trang.length < 80) mo.trang.push(pg);
       else if (l === 'p') { mo = { file_id: fid, ten: f.ten, nguyen: !!f.nguyen, trang: [pg], so: null, ngay: null, dot: null, hd: null, goi: null, lk: !!pg.lk, tu_trang: i + 1, chi_bang: true }; bb.push(mo); }
       else mo = null;
     });
   });
   // bỏ biên bản chỉ có 1 trang mà không có bảng khối lượng (trang bìa, mục lục ghi tiêu đề)
-  S.bb = bb.map(function (b) { return { file_id: b.file_id, ten: b.ten, nguyen: b.nguyen, so: b.so, ngay: b.ngay, dot: b.dot, hd: b.hd, goi: b.goi, lk: b.lk, tu_trang: b.tu_trang, so_trang: b.trang.length, trang: b.trang, key: b.file_id + ':' + b.tu_trang }; });
+  S.bb = bb.map(function (b) { return { file_id: b.file_id, ten: b.ten, nguyen: b.nguyen, so: b.so, ngay: b.ngay, dot: b.dot, hd: b.hd, goi: b.goi, lk: b.lk, tv: b.tv || null, qt: !!b.qt, tu_trang: b.tu_trang, so_trang: b.trang.length, trang: b.trang, key: b.file_id + ':' + b.tu_trang }; });
   // 2. Nhóm theo hợp đồng (số hợp đồng, rồi tên gói thầu), chọn biên bản ngày gần nhất; cùng ngày thì biên bản nhiều trang hơn
   const nhom = [];
   S.bb.forEach(function (b) {
@@ -41,9 +41,25 @@ if (!S.viec.length && S.pha === 'tim') {
   });
   // biên bản không đọc được số hợp đồng và tên gói: gộp vào nhóm duy nhất nếu chỉ có một
   const ngayS = function (v) { return /^\d{4}-\d{2}-\d{2}/.test(String(v || '')) ? String(v).slice(0, 10) : '0000-00-00'; };
-  S.chon = nhom.map(function (g) {
-    const c = g.ds.slice().sort(function (a, b) { return ngayS(b.ngay) < ngayS(a.ngay) ? -1 : (ngayS(b.ngay) > ngayS(a.ngay) ? 1 : (b.so_trang - a.so_trang)); })[0];
-    return c.key;
+  // Liên danh (TEST-DS08, 07/12/2026): mỗi thành viên có biên bản nghiệm thu KLHT riêng ("Phần công việc do ... thực hiện", số biên bản đuôi /CAT-DBKH, /CAT-VST).
+  // Trong mỗi hợp đồng tách theo thành viên (đuôi số biên bản sau dấu / cuối, không có thì tên thành viên), mỗi thành viên chọn một biên bản cuối:
+  // biên bản quyết toán/cuối cùng trước, rồi ngày gần nhất, rồi đợt lớn nhất, rồi nhiều trang hơn; cùng số biên bản ở nhiều file chỉ tính một.
+  const tvKey = function (b) { const so = String(b.so || ''); const i = so.lastIndexOf('/'); const d = i >= 0 ? chuan(so.slice(i + 1)) : ''; return d && /[a-z]/.test(d) ? d : chuan(b.tv); };
+  const laQT = function (b) { const t = ' ' + chuan(String(b.so || '') + ' ' + String(b.dot || '')) + ' '; return !!b.qt || /\bqt\b|\d+qt\b|\bqt[ -]|quyet toan|cuoi cung/.test(t); };
+  const soDot = function (b) { const m = String(b.dot || '').match(/\d+/); return m ? Number(m[0]) : 0; };
+  S.chon = [];
+  nhom.forEach(function (g) {
+    const tv = {};
+    g.ds.forEach(function (b) { const k = tvKey(b); (tv[k] = tv[k] || []).push(b); });
+    let keys = Object.keys(tv);
+    if (keys.length > 1 && tv['']) keys = keys.filter(function (k) { return k !== ''; }); // biên bản không rõ thành viên khi đã có biên bản rõ thành viên: bỏ
+    keys.forEach(function (k) {
+      let ds = tv[k];
+      if (ds.some(function (b) { return b.so_trang > 1; })) ds = ds.filter(function (b) { return b.so_trang > 1; }); // trang bìa/mục lục một trang
+      const c = ds.slice().sort(function (a, b) { return (laQT(b) ? 1 : 0) - (laQT(a) ? 1 : 0) || (ngayS(b.ngay) < ngayS(a.ngay) ? -1 : (ngayS(b.ngay) > ngayS(a.ngay) ? 1 : 0)) || soDot(b) - soDot(a) || b.so_trang - a.so_trang; })[0];
+      S.chon.push(c.key);
+      if (keys.length > 1) S.log.push('Hop dong ' + (g.k || g.goi || '?') + ', thanh vien ' + (k || '?') + ': chon bien ban ' + (c.so || '') + ' (' + c.ten + ' trang ' + c.tu_trang + ')');
+    });
   });
   S.log.push('Tim thay ' + S.bb.length + ' bien ban nghiem thu khoi luong hoan thanh' + (S.bb.length ? ': ' + S.bb.map(function (b) { return b.ten + ' trang ' + b.tu_trang + '-' + (b.tu_trang + b.so_trang - 1) + (b.ngay ? ' ngay ' + b.ngay : '') + (b.hd ? ' HD ' + b.hd : '') + (S.chon.indexOf(b.key) >= 0 ? ' [CHON]' : ''); }).join('; ') : ''));
   // 3. Việc bóc: mỗi biên bản được chọn chia cửa sổ CUA trang (bỏ biên bản đã bóc ở lần chạy trước)
