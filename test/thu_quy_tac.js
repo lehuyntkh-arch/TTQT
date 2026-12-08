@@ -33,5 +33,15 @@ const g = r14(chay(mau04(1000000000, 200000000, 50000000, 30000000), { nguon: 'Q
 kiem(g.length === 0, 'R14: quyết định gộp xây dựng và thiết bị, Mẫu 04 tách riêng mà tổng bằng nhau thì không cảnh báo');
 kiem(r14(chay(mau04(900000000, 200000000, 50000000, 130000000), null)).length === 0, 'R14: hồ sơ không có quyết định dự toán đọc được thì không chạy');
 
+// Sau khi WF-0 Dat_Du_Toan_Raw ghi dự toán theo quyết định vào approved_budget_vnd: số Mẫu 04 nằm ở du_toan_mau04_vnd
+const daGhi = function (raw, qdRaw) { return raw.map(function (r, i) { const q = qdRaw[i]; return Object.assign({}, r, { du_toan_mau04_vnd: r.approved_budget_vnd, approved_budget_vnd: q.approved_budget_vnd, du_toan_nguon: 'QĐ thử' }); }); };
+const qdThu = qd(1000000000, 200000000, 50000000, 30000000);
+const k2 = r14(chay(daGhi(mau04(900000000, 200000000, 50000000, 130000000), mau04(1000000000, 200000000, 50000000, 30000000)), qdThu));
+kiem(k2.length === 1 && /Xây dựng: Mẫu 04 900\.000\.000, quyết định 1\.000\.000\.000/.test(k2[0].message) && /du_toan_mau04_vnd/.test(k2[0].message), 'R14: cột dự toán đã theo quyết định, số Mẫu 04 ở du_toan_mau04_vnd lệch thì vẫn cảnh báo');
+kiem(r14(chay(daGhi(mau04(1000000000, 200000000, 50000000, 30000000), mau04(1000000000, 200000000, 50000000, 30000000)), qdThu)).length === 0, 'R14: cột dự toán đã theo quyết định, Mẫu 04 khớp thì không cảnh báo');
+const r09dt = function (kq) { return kq.filter(function (f) { return f._dich === 'finding' && /\|du-toan-chua-co-qd$/.test(f.finding_id); }); };
+kiem(r09dt(chay(mau04(900000000, 200000000, 50000000, 130000000), null)).length === 1, 'R09: hồ sơ không có quyết định dự toán thì cảnh báo cột dự toán đang theo Mẫu 04');
+kiem(r09dt(chay(mau04(900000000, 200000000, 50000000, 130000000), qdThu)).length === 0, 'R09: có quyết định dự toán thì không cảnh báo thiếu');
+
 console.log(loi ? 'Thử quy tắc WF-B: ' + loi + ' lỗi' : 'Thử quy tắc WF-B: không lỗi');
 process.exit(loi ? 1 : 0);

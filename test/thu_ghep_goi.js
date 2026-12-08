@@ -60,5 +60,27 @@ kiem(xl.length === 2 && xl.indexOf('Xây dựng và thiết bị') >= 0 && xl.in
 const cc = (pb.cc || [])[0] || {};
 kiem(cc.tb === 220000000 && cc.xd === 1760000000 && /CUNG CẤP, LẮP ĐẶT THIẾT BỊ/.test(cc.nguon || ''), 'Phần thiết bị = mục lớn "thiết bị" cuối bảng giá, quy theo giá hợp đồng (200 tr × 1.980/1.800 = 220 tr); dòng thiết bị trong hạng mục thi công tính vào xây dựng');
 
+
+// Dat_Du_Toan_Raw (người dùng chốt 08/12/2026): cột Tổng dự toán được duyệt lấy theo quyết định dự toán trong hồ sơ, số Mẫu 04 giữ ở du_toan_mau04_vnd
+const dtRaw = function (rs) { return rs.map(function (x, i) { return Object.assign({ dossier_id: DID, ref_id: 'CP-THU001', row_number: i + 2 }, x); }); };
+const m04 = dtRaw([
+  { code: '', parent_code: '', name: 'Tổng số', approved_budget_vnd: 3000000000 },
+  { code: 'I', parent_code: '', name: 'Chi phí xây dựng và thiết bị', approved_budget_vnd: 2500000000 },
+  { code: 'II', parent_code: '', name: 'Chi phí quản lý dự án', approved_budget_vnd: 100000000 },
+  { code: 'III', parent_code: '', name: 'Chi phí tư vấn', approved_budget_vnd: 300000000 },
+  { code: '1', parent_code: 'III', name: 'Lập báo cáo kinh tế kỹ thuật', approved_budget_vnd: 200000000 },
+  { code: '2', parent_code: 'III', name: 'Giám sát thi công', approved_budget_vnd: 100000000 },
+  { code: 'IV', parent_code: '', name: 'Chi phí dự phòng', approved_budget_vnd: 100000000 }]);
+const pbDT = { rows: { 'III|1|Lập báo cáo kinh tế kỹ thuật': { dt: 210000000 } }, du_toan: { nguon: 'QĐ thử', tong: 3000000000, nhom: { XD: 2300000000, TB: 300000000, QLDA: 110000000, TV: 260000000, DP: 30000000 } } };
+const chayDT = function (raw, pbx) { return chay('nodes/WF-0/Dat_Du_Toan_Raw.js', { Gop_Config: [{ dossier_id: DID }], Phan_Nhom_Ho_So: [{ _dich: 'ttda', key: 'phan_bo_json', value: JSON.stringify(pbx), nguon: 'CP-THU001' }] }, raw.map(function (j) { return { json: j }; })).map(function (i) { return i.json; }); };
+const kqDT = chayDT(m04, pbDT), theoDong = {}; kqDT.forEach(function (o) { theoDong[o.row_number] = o; });
+kiem(theoDong[3].approved_budget_vnd === 2600000000 && theoDong[3].du_toan_mau04_vnd === 2500000000 && /gộp xây dựng và thiết bị/.test(theoDong[3].du_toan_nguon), 'Dự toán: khoản mục "xây dựng và thiết bị" lấy số quyết định (cộng xây dựng và thiết bị), giữ số Mẫu 04 ở du_toan_mau04_vnd');
+kiem(theoDong[2].approved_budget_vnd === 3000000000 && theoDong[4].approved_budget_vnd === 110000000 && theoDong[8].approved_budget_vnd === 30000000, 'Dự toán: dòng tổng và các khoản mục lấy theo quyết định');
+kiem(theoDong[6].approved_budget_vnd === 210000000 && theoDong[7].approved_budget_vnd === 100000000 && /không ghi chi tiết/.test(theoDong[7].du_toan_nguon), 'Dự toán: dòng chi tiết có trong bảng dự toán lấy theo quyết định, không có thì giữ số Mẫu 04 và ghi nguồn');
+const lan2 = m04.map(function (x) { return Object.assign({}, x, theoDong[x.row_number] || {}); });
+kiem(chayDT(lan2, pbDT).length === 0, 'Dự toán: chạy lại không đổi số, không lấy số quyết định đã ghi làm số Mẫu 04');
+const khongQD = chayDT(m04, { rows: {} });
+kiem(khongQD.length === m04.length && khongQD.every(function (o) { return o.approved_budget_vnd === o.du_toan_mau04_vnd && /chưa có quyết định dự toán/.test(o.du_toan_nguon); }), 'Dự toán: hồ sơ không có quyết định dự toán thì giữ số Mẫu 04, ghi nguồn');
+
 console.log(loi ? 'Thử ghép gói WF-0: ' + loi + ' lỗi' : 'Thử ghép gói WF-0: không lỗi');
 process.exit(loi ? 1 : 0);
