@@ -69,9 +69,9 @@ Luồng: chuyên viên chỉ bỏ hồ sơ CĐT vào Ho_So (không nhập tay th
 
 - QUY TẮC BẮT BUỘC (chốt 24/11/2026): trước khi sửa lỗi, đọc code của đúng node liên quan và chỉ sửa các node liên quan đến lỗi. Không đọc, không gửi lại, không "dọn dẹp" code node khác (ghi vào Việc mở mục 8 tài liệu để làm sau nếu người dùng đồng ý).
 - Không dựng lại workflow, không sửa node không liên quan.
-- Bản sao code từng node ở TTQT_Code, file `<workflow>__<node>.js`, prompt Gemini `.txt`. Đọc file của đúng node bằng download_file_content (search_files theo title trong thư mục). Trước khi tin bản sao: get_workflow_details detailLevel "execution" (rất nhẹ) để xem updatedAt; mới hơn modifiedTime của file thì đã có người sửa trên n8n, khi đó lấy bản đầy đủ. Nếu TTQT_Code có `00_NHAT_KY_SUA.md` thì đọc trước tiên (bảng updatedAt, cấu trúc JSON, việc treo).
+- Bản sao code từng node ở kho GitHub lehuyntkh-arch/ttqt (từ 05/12/2026, thay TTQT_Code trên Drive): `nodes/<WF>/<node>.js`, prompt `.txt`, JSON workflow ở `workflows/`. Trước khi tin bản sao: so updatedAt (search_workflows hoặc get_workflow_details detailLevel "execution") với `workflows/`; khác thì lấy bản đầy đủ và chạy `scripts/dong_bo.py`.
 - Khi buộc phải lấy cả workflow: kết quả dài bị lưu ra file tạm; tách code bằng script Python (jsCode → `<wf>__<node>.js`; prompt options.systemMessage, text, messages → `.txt`), kiểm cú pháp và tham chiếu `$('Tên node')`, không in code ra màn hình.
-- Sau khi setNodeParameter thành công: tải file mới lên TTQT_Code bằng create_file với base64Content = `sha256:<hex>:<đường dẫn>` (file phải nằm trong thư mục làm việc, không phải /tmp), contentMimeType text/plain, disableConversionToGoogleType true; chuyển file cũ cùng tên vào thùng rác.
+- Sau khi setNodeParameter thành công: get_workflow_details, `python3 scripts/dong_bo.py <file kết quả>`, so node đã gửi khớp file cục bộ, `npm run kiem`, commit và push (không tải lên Drive TTQT_Code nữa).
 - Kiểm bằng test_workflow với pinData nhỏ và get_workflow_execution chỉ node đã sửa, không tải lại cả workflow.
 - Node lớn (Soan_File, Tong_Hop_Thong_Tin): gom nhiều chỉnh sửa vào một lần gửi; nếu chỉ cần đổi đầu ra thì thêm node nhỏ phía sau thay vì gửi lại node lớn.
 
@@ -81,7 +81,7 @@ Luồng: chuyên viên chỉ bỏ hồ sơ CĐT vào Ho_So (không nhập tay th
 2. Chép code ra file trong thư mục làm việc, sửa, chạy thử bằng node với `$`/`$input` giả lập (và `this.helpers.prepareBinaryData` cho WF-C); dữ liệu: tải TTQT_BoNho bằng download_file_content exportMimeType xlsx, mở openpyxl; file .docx/.xlsx xuất ra mở bằng python-docx/openpyxl hoặc LibreOffice.
 3. update_workflow setNodeParameter "/jsCode" (toàn bộ code), luôn kèm versionName và versionDescription tiếng Việt. Node mới: addNode kèm credentials đúng tên ở trên.
 4. Thử không gây tác dụng phụ: test_workflow với pinData cho trigger và MỌI node có credentials; hoặc chạy thật với TEST-… khi hồ sơ đã có trong Ho_So, rồi báo các dòng đã ghi.
-5. Cập nhật bản sao trong TTQT_Code; sửa mục liên quan và thêm dòng nhật ký trong tài liệu thiết kế; báo người dùng ngắn gọn điều đã đổi.
+5. Đồng bộ kho GitHub (dong_bo.py, npm run kiem, commit); sửa mục liên quan và thêm dòng nhật ký trong tài liệu thiết kế; báo người dùng ngắn gọn điều đã đổi.
 
 ## Bẫy đã gặp
 

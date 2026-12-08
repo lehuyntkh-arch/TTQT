@@ -49,7 +49,7 @@ Hệ thống lập dự thảo báo cáo thẩm tra, dự thảo quyết định
 | TTQT\_BoNho (Sheets) | 1Htk\_KZfZyaXvKmpX4T9lSmkW3WW-eih47nNRcv\_KA6Q | Bộ nhớ; tab HUONG\_DAN đầu file |
 | Ho\_So / Ket\_Qua | 1mSb2XN\_yZgkYMH6pITgRE9znblOSLk8S / 18phy64rnB7rqAcXu5umeXv9Q5ctR1FdM | File xuất kèm \_YYYYMMDD-HHmm, không ghi đè |
 | Phap\_Luat / 03\_Mau\_bieu / 04\_Van\_ban\_lien\_quan | 15t8TFSvsJens\_SnkeF7pCwOyOB2hwFBy / 1G9Zpa06cVRp3Ir6uT9zeVMPnzFZ8xpYh / 1oIq3fZDWw7wJ04sNAvsMgVrq1JO6h5ox | Mẫu Word của Sở ở 03\_Mau\_bieu |
-| TTQT\_Code | 1KLNOdVjiqEH8fmRP5KBhYKo8wcg0YUR4 | Bản sao code từng node |
+| TTQT\_Code | 1KLNOdVjiqEH8fmRP5KBhYKo8wcg0YUR4 | Bản sao code cũ (đến 05/12/2026) và bản 2 tài liệu; code hiện lưu ở kho GitHub lehuyntkh-arch/ttqt |
 | A- QUYẾT TOÁN | 1IrY50WPKC2x3cYfow7ZXozNDCMlgIdHc | 5 bộ báo cáo thật để đối chiếu |
 | Credentials | GDrive\_TTQT D0E9YITOxgcG8ySR · GSheets\_TTQT sr7OwZdBJDmop91t · Gemini\_TTQT Bc8dqTf6LD73S423 (trả phí) · Gemini\_TTQT\_Free UnRKo3IVM9Wka4rQ | Khóa miễn phí chỉ một, không lập thêm project |
 
@@ -126,7 +126,7 @@ Chưa cài: R00 (điều khoản dẫn chiếu có trong Legal\_Store), R07 (BT-
 - Chỉ ghi dòng cần quyết. Ghi chú kỹ thuật vào Run\_Log: R09 danh-muc trừ DAN CHIEU MAU THUAN; R09 phan-bo trừ VAN BAN KHAC DU AN, Mẫu 07 ghi tên đơn vị, DON VI NGHIN DONG, NGAY HOAN THANH KHONG DUNG DUOC; chua-co-cot-tham-tra; R02 Thấp.
 - can\_quyet: ▼ = chọn status (Mới / Chấp nhận / Bỏ qua; hệ thống tự đặt Ý kiến riêng khi có y\_kien\_cv, xóa ý kiến thì về Mới); ✎ = ghi ý kiến hoặc số khác vào y\_kien\_cv (ô vàng): WF-R (AI) rà ý kiến, ghi số chuyên viên nêu vào Raw\_Chi\_Phi\_CDT (theo row\_number) hoặc Thong\_Tin\_Du\_An và soạn ai\_noi\_dung\_bc. R12 Chấp nhận thì WF-B ghi số đề xuất vào Raw. Chuyên viên vẫn có thể nhập thẳng số ✎ ở Raw\_Chi\_Phi\_CDT (verified\_settlement\_vnd, paid\_amount\_vnd); số chuyên viên nhập luôn được ưu tiên.
 - Mỗi lần chạy xóa Findings cũ của hồ sơ rồi ghi lại; giữ status, y\_kien\_cv và các cột AI; phát hiện không còn chỉ giữ khi có y\_kien\_cv hoặc R12 đã áp. Sắp theo mức Cao trước.
-- WF-C: dừng nếu còn dòng Mới hoặc ý kiến AI chưa rà xong; bỏ dòng Bỏ qua; Chấp nhận in không kèm \[CẦN KIỂM TRA\]; Ý kiến riêng dùng ai\_noi\_dung\_bc. Mục 1.2 dùng R08/R09/R11; kiến nghị dùng R06, R11 thiếu ngày, R14, VAN BAN KHAC DU AN, DAN CHIEU MAU THUAN, Mẫu 07; nhận xét khoản mục dùng R01–R06.
+- WF-C: dừng nếu còn dòng Mới hoặc ý kiến AI chưa rà xong; bỏ dòng Bỏ qua; Chấp nhận in không kèm \[CẦN KIỂM TRA\]; Ý kiến riêng dùng ai\_noi\_dung\_bc. Mục 1.2 dùng R08/R09/R11; kiến nghị dùng R06, R11 thiếu ngày, VAN BAN KHAC DU AN, DAN CHIEU MAU THUAN, Mẫu 07; nhận xét khoản mục dùng R01–R06. R13, R14 hiện chỉ in ở sheet Phát hiện (nội bộ) của phụ lục, chưa đưa vào thân báo cáo (Việc mở).
 
 **Locked\_Numbers** (khớp theo cột khoa = dossier\_id|key, giữ số chốt của hồ sơ khác; Thong\_Tin\_Du\_An cũng có cột khoa, WF-0 Loc\_Thong\_Tin và WF-R Doc\_Tra\_Loi điền, Ghi\_Thong\_Tin\_Du\_An/Ghi\_TTDA khớp theo khoa): tmdt\_total, cdt\_total, verified\_total, giam\_tru\_total (= CĐT − thẩm tra), paid\_total, nguon\_von\_total, no\_phai\_tra\_total, no\_phai\_thu\_total, phi\_tham\_tra\_vnd. WF-C lấy tổng từ đây và dừng nếu chưa có. verified trống = chấp nhận số CĐT (dòng phí thẩm tra lấy số tính lại).
 
@@ -159,11 +159,11 @@ Người ký và thể thức lấy từ file mẫu Word của Sở, không vi�
 
 **Quy trình sửa một node:**
 
-1. get\_user\_preferences; đọc code hiện hành bằng get\_workflow\_details (không tin code nhớ từ phiên trước); file trong TTQT\_Code dùng để đọc nhanh.
+1. get\_user\_preferences; đọc code hiện hành bằng get\_workflow\_details (không tin code nhớ từ phiên trước); so updatedAt với `workflows/` của kho GitHub, file `nodes/` dùng để đọc nhanh.
 2. Sửa trên máy, chạy thử bằng node với `$`/`$input` giả lập và dữ liệu xuất từ TTQT\_BoNho (Drive download\_file\_content, exportMimeType xlsx, mở bằng openpyxl).
 3. update\_workflow setNodeParameter "/jsCode" (toàn bộ code) kèm versionName/versionDescription tiếng Việt. Code lớn: cắt chuỗi JSON đã escape thành phần \~13–16 KB, sau khi ghi so lại với file cục bộ (hoặc so kết quả chạy).
 4. Thử: test\_workflow với pinData cho trigger và mọi node có credentials; hoặc chạy thật mã TEST-… rồi báo các dòng đã ghi.
-5. Tải file mới lên TTQT\_Code (tên `<workflow>__<node>.js`, prompt `.txt`), bỏ bản cũ vào thùng rác; thêm một dòng nhật ký mục 8.
+5. Đồng bộ kho GitHub: get\_workflow\_details → `python3 scripts/dong_bo.py`, `npm run kiem` (gồm bộ thử hồi quy test/chay.js và thử quy tắc test/thu\_quy\_tac.js), commit; thêm một dòng nhật ký mục 8. Không tải lên TTQT\_Code nữa (từ 05/12/2026).
 
 **Bẫy đã gặp:**
 
@@ -183,6 +183,7 @@ Người ký và thể thức lấy từ file mẫu Word của Sở, không vi�
 
 **Việc mở:**
 
+- [ ] WF-C Soan\_File: đưa R13 (lệch khối lượng nghiệm thu) và R14 (Mẫu 04 khác quyết định dự toán) đã Chấp nhận vào thân báo cáo (nhận xét, kiến nghị) nếu người dùng muốn; hiện chỉ ở Findings và sheet Phát hiện.
 - [ ] WF-C Dung\_Phu\_Luc: sửa chú thích nguồn số liệu dưới PL02, cột 4 = giá hợp đồng đầu tiên của gói (không có hợp đồng thì QĐ KQLCNT), thay câu "theo hợp đồng, phụ lục hợp đồng cuối cùng" (gộp vào lần gửi node tiếp theo).
 - [ ] Phân loại 10 nhóm (đã cài 05/12/2026, chưa publish): chạy thật một hồ sơ TEST sau khi đọc lại (WF-X chi\_ref\_id + WF-0) để Gemini điền tham\_dinh, chung\_tu\_thanh\_toan; cân nhắc đưa danh sách chứng từ (ho\_so\_liet\_ke\_json) và nhóm vào PL01 WF-C (hiện giữ mẫu 7 nhóm của Sở).
 - [ ] Người dùng chạy WF-X chi\_ref\_id PL-PsXtlk rồi WF-0 để đọc lại 16.signed.pdf (Nguồn vốn 400 tỷ, năm Mẫu 03).
@@ -198,6 +199,7 @@ Người ký và thể thức lấy từ file mẫu Word của Sở, không vi�
 
 | Ngày | Thay đổi |
 | --- | --- |
+| 08/12/2026 (3) | Rà soát, tối ưu toàn kho trước khi publish WF-B: thêm `test/thu_quy_tac.js` (5 ca R14 trên dữ liệu tự dựng) vào `npm run kiem` và CI; WF-B Chay\_Quy\_Tac giới hạn message ≤ 45.000 ký tự, R14 liệt kê tối đa 20 dòng chi tiết, hướng dẫn R14 ghi đúng là WF-C mới in ở sheet Phát hiện; tài liệu bỏ TTQT\_Code (code lưu ở GitHub); đồng bộ metadata WF-X. Đã publish WF-B (phiên bản f93515e1). |
 | 08/12/2026 (2) | Người dùng chốt: mọi quy tắc người dùng đưa ra là quy tắc chung cho mọi hồ sơ, không chỉnh theo một hồ sơ (AGENTS.md, mục 1, ai\_skill). Rà lại tài liệu: thêm bảng quy tắc nghiệp vụ đã chốt (mục 1), sửa các chỗ còn ghi quy tắc cũ (giá trúng thầu = giá HĐ đầu tiên, cột Findings và status từ 30/11, R12, WF-R). Còn lệch chưa sửa code: chú thích nguồn số liệu dưới PL02 (WF-C Dung\_Phu\_Luc) vẫn ghi cột 4 "theo hợp đồng, phụ lục hợp đồng cuối cùng" (xem Việc mở). |
 | 08/12/2026 | Cột 3 Tổng dự toán được duyệt PL02 lấy theo Mẫu 04/QTDA của CĐT (người dùng chốt, thay cách lấy theo hồ sơ dự toán 02/12/2026; WF-C Dung\_Phu\_Luc thôi thêm dòng chỉ có cột 3); WF-B R14 (Cao) khi Mẫu 04 khác quyết định dự toán scan mới nhất (TEST-DS08: Mẫu 04 lệch QĐ 4790/QĐ-CAT ở XD, QLDA, TV, KHAC, DP). Chưa publish WF-B. |
 | 07/12/2026 (5) | R13 bỏ dòng nghiệm thu chép trùng giữa biên bản các thành viên liên danh (người dùng xác nhận phần PCCC TEST-DS08 trùng); chạy cục bộ: bỏ 141 dòng, vượt 189 → 49 dòng, chênh −4,97 → −3,85 tỷ. Đã publish WF-B. |

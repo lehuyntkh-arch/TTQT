@@ -19,5 +19,7 @@ jobs:
         run: node test/kiem_cau_truc.js
       - name: Chay chuoi WF-0 -> WF-B tren ho so TEST, so voi ket qua mau
         run: node test/chay.js
+      - name: Thu quy tac WF-B tren du lieu tu dung
+        run: node test/thu_quy_tac.js
       - name: Thu cac node dung thu vien (Doi_Xls, Mau_Bang, Giai_Nen_Mau, Nen_File)
         run: node test/thu_thu_vien.js

@@ -138,6 +138,8 @@ const tongRow = cp.filter(isTong)[0] || null;
 const out = [];
 const fl = [];
 const add = function (rule, sev, key, msg, amt, refs) {
+  // Ô Google Sheets tối đa 50.000 ký tự: nội dung dài cắt bớt để ghi Findings không lỗi
+  msg = String(msg === null || msg === undefined ? '' : msg); if (msg.length > 45000) { msg = msg.slice(0, 45000) + ' …(cắt bớt)'; }
   fl.push({ finding_id: did + '|' + rule + '|' + key, dossier_id: did, package_id: 'CHUNG', rule_id: rule, severity: sev, message: msg, evidence_refs: refs || '', amount_vnd: amt === null || amt === undefined ? '' : amt, status: 'Mới' });
 };
 // Nhiều bảng chi phí: mỗi bảng một dòng Findings để chuyên viên chọn (▼ Chấp nhận đúng một dòng = dùng bảng đó, Bỏ qua = không dùng)
@@ -257,7 +259,10 @@ nhomR12.forEach(function (n) {
   const tS = num(dj.tong);
   if (tS !== null && Math.abs(tS - tM) >= 1000) { lech.unshift('Tổng dự toán: Mẫu 04 ' + fmt(tM) + ', quyết định ' + fmt(tS) + ' (chênh ' + (tM - tS > 0 ? '+' : '') + fmt(tM - tS) + ')'); }
   // Dòng chi tiết: dự toán ghi ở Mẫu 04 khác dự toán chi tiết của hồ sơ dự toán (WF-0 ghép dòng)
-  detail.forEach(function (r) { const p = pb.rows[khoaDong(r)]; const a = num(r.approved_budget_vnd); if (!p || p.dt === undefined || a === null || a === 0 || Math.abs(a - num(p.dt)) < 1000) { return; } lech.push('dòng "' + String(r.name || '').slice(0, 80) + '": Mẫu 04 ' + fmt(a) + ', hồ sơ dự toán ' + fmt(num(p.dt))); });
+  // Liệt kê tối đa 20 dòng chi tiết, còn lại ghi số dòng
+  const lechCT = [];
+  detail.forEach(function (r) { const p = pb.rows[khoaDong(r)]; const a = num(r.approved_budget_vnd); if (!p || p.dt === undefined || a === null || a === 0 || Math.abs(a - num(p.dt)) < 1000) { return; } lechCT.push('dòng "' + String(r.name || '').slice(0, 80) + '": Mẫu 04 ' + fmt(a) + ', hồ sơ dự toán ' + fmt(num(p.dt))); });
+  lechCT.slice(0, 20).forEach(function (x) { lech.push(x); }); if (lechCT.length > 20) { lech.push('và ' + (lechCT.length - 20) + ' dòng chi tiết khác'); }
   if (!coSo && tS !== null) { lech.push('Mẫu 04 không ghi cột Tổng dự toán'); }
   if (!lech.length) { return; }
   const trung34 = coSo && nhomRows.length > 0 && nhomRows.every(function (g) { return num(g.approved_budget_vnd) === num(g.tmdt_vnd); }) && cp.some(function (r) { return num(r.tmdt_vnd) !== null && num(r.tmdt_vnd) !== 0; });
@@ -332,7 +337,7 @@ const hoi = function (f) {
   if (r === 'R05' && /đã thanh toán/.test(m)) { return '▼ Chấp nhận: số đã thanh toán đúng, phần vượt thành khoản phải thu. Số đã thanh toán khác: ghi số đúng và căn cứ vào y_kien_cv.'; }
   if (r === 'R12') { return '▼ Chấp nhận: giá trị thẩm tra khoản mục lấy theo số đề xuất (phân bổ theo cơ cấu giá hợp đồng), số đã thanh toán của gói chia theo cùng tỷ lệ. Bỏ qua: giữ phân bổ của chủ đầu tư. Số khác: ghi vào y_kien_cv.'; }
   if (r === 'R06' && /khác giá trúng thầu \(giá hợp đồng đầu tiên\)/.test(m)) { return '▼ Chấp nhận: giá trị thẩm tra bằng giá trị đề nghị quyết toán; báo cáo nêu chênh lệch so với giá trúng thầu và kiến nghị chủ đầu tư giải trình. Bỏ qua: không nêu. Số thẩm tra khác hoặc nguyên nhân chênh lệch: ghi vào y_kien_cv.'; }
-  if (r === 'R14') { return '▼ Chấp nhận: nêu trong báo cáo/công văn, đề nghị chủ đầu tư lập lại Mẫu 04 theo quyết định dự toán mới nhất. Bỏ qua: số Mẫu 04 đúng (ví dụ quyết định scan đọc sai). Số dự toán khác: ghi vào y_kien_cv.'; }
+  if (r === 'R14') { return '▼ Chấp nhận: xác nhận Mẫu 04 khác quyết định dự toán, đề nghị chủ đầu tư lập lại Mẫu 04 (WF-C ghi ở sheet Phát hiện của phụ lục, chưa tự đưa vào thân báo cáo). Bỏ qua: số Mẫu 04 đúng (ví dụ quyết định scan đọc sai). Số dự toán khác: ghi vào y_kien_cv.'; }
   if (r === 'R01' || r === 'R06' || r === 'R02') { return CHON + ' (ví dụ số thẩm tra khác và căn cứ).'; }
   if (r === 'R11' && /thieu-ngay$/.test(id)) { return '▼ Chấp nhận: kiến nghị chủ đầu tư bổ sung hồ sơ để xác định thời hạn. Bỏ qua: không nêu.'; }
   if (r === 'R11') { return '▼ Chấp nhận: nêu việc lập hồ sơ quyết toán quá thời hạn trong báo cáo. Bỏ qua: không nêu (ví dụ ngày hoàn thành chưa đúng).'; }
