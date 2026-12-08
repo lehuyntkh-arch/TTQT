@@ -38,7 +38,7 @@ Nên kiểm kỹ `nhom_du_an` và `cap_quan_ly` (tinh/xa): WF-C dùng hai ô nà
 WF-B chạy các quy tắc đối chiếu bằng code, tính lại chi phí thẩm tra, phê duyệt quyết toán theo Điều 20 Nghị định 193/2026/NĐ-CP và khóa các số tổng.
 
 1. Mở **WF-B_Quy_Tac_Doi_Chieu**, nhập cùng mã hồ sơ.
-2. Mở tab **Findings**, đọc mức Cao trước. Đặt cột `status` là *Chấp nhận* hoặc *Bỏ qua*, ghi lý do vào `reviewer_note`. Lần chạy sau WF-B giữ nguyên status và ghi chú. Phát hiện không còn đúng sẽ tự chuyển *Hết hiệu lực*.
+2. Mở tab **Findings**, đọc mức Cao trước. Đặt cột `status` là *Chấp nhận* hoặc *Bỏ qua*. Có ý kiến riêng hoặc số khác thì ghi vào cột `y_kien_cv` (ô vàng): status tự thành *Ý kiến riêng*, WF-R (AI) rà trong vài phút, ghi số anh/chị nêu vào Raw_Chi_Phi_CDT và soạn đoạn đưa vào báo cáo. Lần chạy sau WF-B giữ nguyên status và ý kiến; phát hiện không còn thì bỏ, trừ dòng đã có ý kiến.
 3. Khoản nào số thẩm tra khác số chủ đầu tư thì nhập vào cột `verified_settlement_vnd` của tab **Raw_Chi_Phi_CDT** (số nguyên, đơn vị đồng). Ô trống nghĩa là chấp nhận số chủ đầu tư. Dòng chi phí thẩm tra, phê duyệt quyết toán để trống thì hệ thống lấy số tính lại.
 4. Sửa xong thì chạy lại WF-B để cập nhật Locked_Numbers.
 5. Nếu Raw_Chi_Phi_CDT có nhiều bảng chi phí (ví dụ Mẫu 04 trong tờ trình và Mẫu 04 trong file Excel), Findings có mỗi bảng một dòng R09 `bang-chi-phi|<ref_id>`, ghi số dòng, tổng và vài dòng đầu; dòng ghi ĐANG DÙNG là bảng hệ thống tự chọn. Đặt *Chấp nhận* ở đúng một dòng (bảng muốn dùng), *Bỏ qua* ở các dòng còn lại. Nếu đổi sang bảng khác bảng ĐANG DÙNG thì chạy lại WF-B trước khi chạy WF-C. WF-C dừng và báo lỗi khi chưa chọn bảng, chọn nhiều bảng, hoặc chọn bảng khác mà chưa chạy lại WF-B.
@@ -50,9 +50,12 @@ WF-B chạy các quy tắc đối chiếu bằng code, tính lại chi phí th�
 | R02, R03 | Vượt giá trị được duyệt (khoản mục, nhóm, tổng) |
 | R04 | Chi phí thẩm tra, phê duyệt quyết toán (Điều 20) |
 | R05 | Thanh toán thừa, nguồn vốn, vốn theo năm |
-| R06 | Quyết toán cao hơn giá trúng thầu/giá hợp đồng |
+| R06 | Quyết toán khác giá trúng thầu (giá hợp đồng đầu tiên) hoặc giá hợp đồng sau phụ lục cuối |
 | R09 | Thiếu dữ liệu, văn bản khác dự án, cảnh báo Mẫu 07 |
 | R11 | Thời hạn lập hồ sơ quyết toán (Điều 21) |
+| R12 | Gói gộp xây dựng và thiết bị: đề xuất chia theo cơ cấu giá hợp đồng |
+| R13 | Khối lượng nghiệm thu (biên bản KLHT cuối) khác hợp đồng, thiếu biên bản |
+| R14 | Tổng dự toán Mẫu 04 của chủ đầu tư khác quyết định dự toán mới nhất (mức Cao) |
 
 ## Bước 3 – Soạn báo cáo (WF-C)
 

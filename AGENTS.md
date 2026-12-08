@@ -10,6 +10,18 @@ Người dùng không viết code, đã quen n8n. Luôn trả lời bằng tiế
 3. `docs/ai_skill_ttqt.md`: bản đồ hệ thống (ID workflow, thư mục Drive, credentials), quy tắc bắt buộc, bẫy đã gặp, bài học từ hồ sơ thật.
 4. `docs/huong_dan_van_hanh.md`: cách chuyên viên chạy một hồ sơ (WF-0 → WF-B → WF-C → WF-X).
 
+## Nguyên tắc số 1: quy tắc người dùng đưa ra là quy tắc CHUNG cho mọi hồ sơ (người dùng chốt 08/12/2026)
+
+Bot TTQT phải chạy đúng với BẤT KỲ hồ sơ thẩm tra quyết toán nào được đưa vào, không phải chỉ với hồ sơ đang chạy thử.
+
+1. Mọi yêu cầu, quyết định, chỉnh sửa người dùng đưa ra trong lúc chạy một hồ sơ (TEST-…) là quy tắc chung, áp dụng cho mọi hồ sơ sau này. Hồ sơ đang chạy chỉ là nơi phát hiện vấn đề.
+2. Quy tắc mới thì thêm vào `docs/thiet_ke_quy_trinh.md` (mục 1 "Quy tắc nghiệp vụ người dùng đã chốt", và mục 5 nếu là quy tắc đối chiếu WF-B, mục 6 nếu là cách lấy số). Quy tắc cũ mà người dùng sửa hoặc giải thích lại thì sửa chính câu quy tắc cũ cho rõ, ghi "thay quy tắc ngày …"; không để hai quy tắc mâu thuẫn ở tài liệu, code, chú thích trong file xuất.
+3. Viết quy tắc (trong tài liệu và trong code) theo dạng tổng quát: gặp trường hợp nào thì xử lý thế nào. Không gắn với tên dự án, mã hồ sơ, số văn bản, tên nhà thầu, ký hiệu hay số tiền của một hồ sơ. Tên hồ sơ TEST-… chỉ được nêu làm ví dụ (trong ngoặc, ở Nhật ký hoặc chú thích).
+4. Trong code không viết điều kiện theo một hồ sơ cụ thể (so dossier_id, regex tên dự án/nhà thầu/số quyết định, số tiền cứng). Từ khóa, ngưỡng, cách ghép dòng phải đúng cho mọi hồ sơ cùng loại.
+5. Không tự ý sửa, thu hẹp, nới hay bỏ quy tắc người dùng đã đưa ra để hồ sơ đang chạy ra kết quả "khớp". Thấy quy tắc cho kết quả sai ở một hồ sơ: báo người dùng, đề xuất cách sửa ở dạng tổng quát, chờ đồng ý rồi mới sửa.
+6. Yêu cầu mới mâu thuẫn với quy tắc đã chốt thì hỏi lại người dùng; khi đã chốt thì quy tắc mới nhất thay quy tắc cũ ở mọi nơi.
+7. Sửa xong chạy lại bộ thử hồi quy (`node test/chay.js`, hồ sơ TEST-DS06) và, khi có dữ liệu, thử thêm hồ sơ khác hồ sơ đang chạy, để chắc thay đổi không chỉ đúng với một hồ sơ.
+
 ## Quy tắc
 
 - Mọi phép tính số tiền làm trong Code node; Gemini chỉ phân loại, bóc tách. Model và Folder ID đọc từ Config_He_Thong.

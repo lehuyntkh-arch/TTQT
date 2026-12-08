@@ -2,7 +2,7 @@
 
 Nov 23, 2026 · @Huy Le
 
-Hệ thống lập dự thảo báo cáo thẩm tra, dự thảo quyết định và phụ lục Excel cho MỘT hồ sơ quyết toán tại một thời điểm; chuyên viên rà soát, sửa tay trên file xuất, ký và chịu trách nhiệm. Tài liệu này chỉ ghi trạng thái hiện hành (29/11/2026). Bản 2 đầy đủ (chi tiết từng lần sửa 21–29/11) lưu ở TTQT\_Code: Thiet\_ke\_ban2\_luu\_20261129.md; chi tiết code xem chính file `<workflow>__<node>.js` trong TTQT\_Code.
+Hệ thống lập dự thảo báo cáo thẩm tra, dự thảo quyết định và phụ lục Excel cho MỘT hồ sơ quyết toán tại một thời điểm; chuyên viên rà soát, sửa tay trên file xuất, ký và chịu trách nhiệm. Tài liệu này chỉ ghi trạng thái hiện hành (cập nhật 08/12/2026). Bản 2 đầy đủ (chi tiết từng lần sửa 21–29/11) lưu ở TTQT\_Code: Thiet\_ke\_ban2\_luu\_20261129.md; chi tiết code xem chính file `<workflow>__<node>.js` trong TTQT\_Code.
 
 ## 1. Nguyên tắc bắt buộc
 
@@ -12,6 +12,26 @@ Hệ thống lập dự thảo báo cáo thẩm tra, dự thảo quyết định
 - **Số lệch giữa các mẫu của CĐT** (Mẫu 07 với 03…): không tự điều chỉnh, chỉ cảnh báo. Không có quy tắc so nguồn vốn với TMĐT.
 - **Vận hành:** chỉ dùng 4 credentials ở mục 2; model và Folder ID đọc từ Config\_He\_Thong; mọi dòng có dossier\_id; chạy thử dùng mã TEST-… và báo lại các dòng đã ghi; không publish workflow khi chưa hỏi; không sửa WF-L nếu không được yêu cầu; chỉ nối WF-0 → WF-B (chốt 29/11); WF-C luôn chạy tay sau khi rà Findings.
 - Hồ sơ công khai: không thêm bước bảo mật; không xét dự án quan trọng quốc gia; dự án cấp xã ngoài phạm vi.
+- **Quy tắc chung cho mọi hồ sơ (người dùng chốt 08/12/2026).** Mọi yêu cầu, quyết định người dùng đưa ra khi chạy một hồ sơ là quy tắc chung cho mọi hồ sơ thẩm tra quyết toán đưa vào bot, không phải cách xử lý riêng của hồ sơ đó. Quy tắc mới thì thêm vào danh sách dưới đây (và mục 5, 6 nếu có); quy tắc cũ được sửa hoặc giải thích lại thì sửa chính câu cũ, ghi "thay quy tắc ngày …". Quy tắc và code viết tổng quát, không gắn tên dự án, mã hồ sơ, số văn bản, tên nhà thầu, số tiền của một hồ sơ; tên hồ sơ TEST-… chỉ làm ví dụ. Không tự ý sửa, thu hẹp hay bỏ quy tắc người dùng đưa ra để một hồ sơ ra kết quả khớp: báo người dùng, đề xuất cách sửa tổng quát, chờ đồng ý. Sửa xong chạy lại bộ thử hồi quy (test/chay.js) và hồ sơ khác nếu có.
+
+**Quy tắc nghiệp vụ người dùng đã chốt (áp dụng cho mọi hồ sơ; quy tắc sau thay quy tắc trước):**
+
+| Chủ đề | Quy tắc hiện hành | Ngày chốt |
+| --- | --- | --- |
+| Tính lại | Mỗi lần chạy tính lại toàn bộ từ hồ sơ và ghi đè; chuyên viên sửa trên file xuất | 28/11/2026 |
+| Số lệch giữa các mẫu của CĐT | Không tự điều chỉnh, chỉ cảnh báo | nguyên tắc từ đầu |
+| Ý kiến chuyên viên | y\_kien\_cv ở Findings (thẩm tra trên hồ sơ giấy) là kết luận cuối cùng; AI (WF-R) không tranh luận, chỉ ghi nhận và áp số chuyên viên nêu | 30/11/2026 |
+| Nhóm hồ sơ đầu vào | 10 nhóm ở mục 3; thiếu nhóm thì R09 | 05/12/2026 |
+| Chứng từ thanh toán, hồ sơ đấu thầu nội bộ | Chỉ liệt kê (ho\_so\_liet\_ke\_json), không đọc; PL 03a chỉ đọc bản quyết toán | 05–06/12/2026 |
+| Dự toán | Có QĐ phê duyệt dự toán riêng thì dùng QĐ mới nhất; không có thì QĐ phê duyệt/điều chỉnh dự án là QĐ dự toán | 05/12/2026 |
+| Bảng chi phí của CĐT | Hệ thống dùng một bảng; nhiều bảng thì chuyên viên chọn qua R09 bang-chi-phi (Chấp nhận đúng một bảng) | 06/12/2026 |
+| Cột 3 PL02 Tổng dự toán được duyệt | Theo Mẫu 04/QTDA của CĐT; Mẫu 04 khác QĐ dự toán mới nhất đọc từ hồ sơ scan → R14 mức Cao (thay quy tắc lấy theo hồ sơ dự toán 02/12/2026) | 08/12/2026 |
+| Cột 4 PL02 Giá trúng thầu | Giá hợp đồng ĐẦU TIÊN của gói (không có file hợp đồng thì QĐ phê duyệt KQLCNT/chỉ định thầu); giá sau phụ lục cuối ghi riêng (hdc) để R06 đối chiếu (thay quy tắc "giá HĐ cuối" 02/12/2026 (16) và 23/11/2026) | 02/12/2026 |
+| Gói gộp xây dựng và thiết bị | Đề xuất chia giá trị thẩm tra theo cơ cấu giá hợp đồng (R12), chuyên viên chọn | 30/11/2026 |
+| PL01 Văn bản pháp lý | Phần I 7 nhóm theo mẫu Sở, mỗi nhóm xếp theo ngày; phần II theo gói thầu (tên theo KHLCNT), gói xếp theo ngày hợp đồng, văn bản trong gói theo ngày; thiếu thành phần bắt buộc ghi "Không có trong hồ sơ – đề nghị kiểm tra hồ sơ giấy" (R09); cột Số tiền theo mục 4 (chỉ BB nghiệm thu hoàn thành cuối của gói ghi giá trị) | 01/12/2026 |
+| Biên bản nghiệm thu KLHT | Tìm trong mọi file (kể cả scan lớn); mỗi hợp đồng một biên bản cuối (biên bản quyết toán trước, rồi ngày gần nhất); liên danh thì mỗi thành viên một biên bản cuối, cộng lũy kế, dòng chép trùng giữa các thành viên tính một lần; HĐ thi công/thiết bị có bảng khối lượng mà không có BBNT KLHT → R13 Cao | 07/12/2026 |
+| Tài sản PL03 | Lấy từ biên bản nghiệm thu KLHT (thiết bị từng dòng, xây lắp một dòng Công trình), so Mẫu 05/QTDA, khác thì R09 | 05/12/2026 |
+| Publish | Chỉ publish WF-B, WF-R (được gọi/tự chạy) sau khi người dùng đồng ý; WF-0, WF-C, WF-X, WF-L chạy tay, không publish | 06/12/2026 |
 
 ## 2. Thành phần và ID
 
@@ -23,6 +43,7 @@ Hệ thống lập dự thảo báo cáo thẩm tra, dự thảo quyết định
 | SW-NT\_Bien\_Ban\_KLHT | v0aVNWHKMoSeA5jW | Tìm và bóc biên bản nghiệm thu khối lượng hoàn thành cuối; đọc lại bảng HĐ/PL bị cắt (WF-0 gọi, không publish) |
 | WF-B\_Quy\_Tac\_Doi\_Chieu | XzhYzZdTaZnYRyQ9 | Quy tắc, Findings, Locked\_Numbers |
 | WF-C\_Soan\_Bao\_Cao | d8yfSNKryWlEPoIw | Soạn Word + Excel |
+| WF-R\_Ra\_Soat\_Y\_Kien | jTKQftoUX2oBAd50 | AI rà ý kiến chuyên viên (y\_kien\_cv) trên Findings, tự chạy 5 phút một lần (published) |
 | WF-X\_Don\_Dep | qKd1ghqkFR5ufohC | Xóa dữ liệu/file của một hồ sơ hoặc một file (chi\_ref\_id) |
 | WF-S, WF-S2, WF-S3\_\* | đã archive | Workflow tạm chạy một lần, không chạy lại |
 | TTQT\_BoNho (Sheets) | 1Htk\_KZfZyaXvKmpX4T9lSmkW3WW-eih47nNRcv\_KA6Q | Bộ nhớ; tab HUONG\_DAN đầu file |
@@ -94,17 +115,18 @@ SW-File, WF-B, WF-C không lưu dữ liệu lần chạy thành công (muốn so
 | R06 | Thẩm tra > giá trúng thầu/giá HĐ cuối; giá < 1/100 thẩm tra → R09 nghi đơn vị nghìn đồng | TB |
 | R09 | Thiếu dữ liệu/thông tin dự án; cảnh báo phân bổ (phan\_bo\_json) và danh mục văn bản (danh\_muc\_vb\_json) | Cao → Thấp |
 | R11 | Thời hạn lập hồ sơ Điều 21: ngày hoàn thành → ngày nộp, QG/A 9, B 6, C 4 tháng; thiếu ngày thì nêu khóa thiếu | TB |
+| R12 | Gói thầu gộp xây dựng và thiết bị (hai khoản mục riêng trong TMĐT): đề xuất giá trị thẩm tra từng khoản mục theo cơ cấu giá hợp đồng (tổng gói không đổi). Chấp nhận thì ghi số đề xuất vào Raw và chia số đã thanh toán của gói theo cùng tỷ lệ; R06 bỏ qua dòng đang chờ R12 | TB |
 | R13 | Lệch khối lượng nghiệm thu (node Doi\_Chieu\_KL): Khoi\_Luong (HĐ đã áp phụ lục) so Nghiem\_Thu (lũy kế BB cuối nếu ≥ 1/2 dòng có, không thì cộng các đợt) theo từng hop\_dong\_key; khớp dòng: cùng ĐVT + cùng khối lượng HĐ (kl\_hd của biên bản = kl của Khoi\_Luong, kể cả kl\_hd đọc nhầm gấp 1000) + Dice ≥ 0,6 (cùng tên +0,5) → mã hiệu+tên+nhóm → tên+nhóm → tên (nhiều dòng cùng tên thì chọn dòng cùng khối lượng) → Dice ≥ 0,85 cùng ĐVT; khối lượng nghiệm thu gấp đúng 1000 lần KL HĐ coi là đọc nhầm dấu thập phân, chia lại (đếm sua\_nghin); lệch KL hoặc đơn giá → \|lech; dòng NT không có trong HĐ → \|ngoai-hd; NT có mà HĐ không có bảng → \|chua-co-hd; HĐ thi công/thiết bị có bảng khối lượng mà không có BBNT KLHT → \|chua-co-bbnt (Cao). Một finding mỗi HĐ mỗi loại, amount\_vnd = chênh giá trị; tô đỏ qua cột lech = R13 của Khoi\_Luong/Nghiem\_Thu (chạy lại tự xóa dấu cũ); liên danh: dòng giống hệt (tên, ĐVT, kl\_hd, khối lượng NT) đã có ở biên bản thành viên trước chỉ tính một lần, ghi chú "trùng dòng biên bản …" ở Nghiem\_Thu | Cao (nghiệm thu vượt/khác đơn giá) / TB |
 | R14 | Dự toán Mẫu 04 khác quyết định dự toán scan (người dùng chốt 08/12/2026): tổng và từng khoản mục cột Tổng dự toán được duyệt Mẫu 04/QTDA của CĐT (dòng nhóm, không có thì cộng dòng con) so phan\_bo\_json.du\_toan (quyết định dự toán mới nhất); một bên không tách thiết bị thì gộp TB vào XD; lệch dưới 1.000 đồng coi là làm tròn; nêu thêm dòng chi tiết lệch và gợi ý khi cột 4 Mẫu 04 chép cột TMĐT. Một finding, amount\_vnd = Mẫu 04 − quyết định. ▼ Chấp nhận: đề nghị CĐT lập lại Mẫu 04; Bỏ qua: số Mẫu 04 đúng | Cao |
 
 Chưa cài: R00 (điều khoản dẫn chiếu có trong Legal\_Store), R07 (BT-GPMB chưa xong, khoản 5 Điều 5), R08 (trình tự ngày), R10 (tài sản + chi phí không tạo tài sản = tổng). Không dùng lại mã cho nghĩa khác.
 
-**Findings** (cột: finding\_id = dossier\_id|rule|khóa, dossier\_id, rule\_id, severity, message, can\_quyet, status, gia\_tri\_thay\_the, reviewer\_note, amount\_vnd, evidence\_refs, package\_id):
+**Findings** (cột: finding\_id = dossier\_id|rule|khóa, dossier\_id, rule\_id, severity, message, can\_quyet, status, y\_kien\_cv, ai\_ra\_soat, ai\_noi\_dung\_bc, ai\_luc, ai\_da\_ra, amount\_vnd, evidence\_refs, package\_id; từ 30/11/2026 bỏ reviewer\_note, gia\_tri\_thay\_the và status Hết hiệu lực):
 
 - Chỉ ghi dòng cần quyết. Ghi chú kỹ thuật vào Run\_Log: R09 danh-muc trừ DAN CHIEU MAU THUAN; R09 phan-bo trừ VAN BAN KHAC DU AN, Mẫu 07 ghi tên đơn vị, DON VI NGHIN DONG, NGAY HOAN THANH KHONG DUNG DUOC; chua-co-cot-tham-tra; R02 Thấp.
-- can\_quyet: ▼ = chọn status (dropdown Mới / Chấp nhận / Bỏ qua / Hết hiệu lực); ✎ = điền số vào gia\_tri\_thay\_the (ô vàng). R05 → paid\_amount\_vnd, R01/R02/R04/R06 → verified\_settlement\_vnd; WF-B áp vào dòng chi phí (khóa code-name30) trước khi tính và ghi vào Raw theo row\_number. Xóa số ở Findings không xóa số đã ghi ở Raw.
-- Mỗi lần chạy xóa Findings cũ của hồ sơ rồi ghi lại; giữ status, reviewer\_note, gia\_tri\_thay\_the; phát hiện biến mất chỉ giữ (Hết hiệu lực) nếu đã có quyết định/ghi chú/số. Sắp theo mức Cao trước.
-- WF-C: bỏ Bỏ qua và Hết hiệu lực; Chấp nhận in không kèm \[CẦN KIỂM TRA\]; Mới in kèm. Mục 1.2 dùng R08/R09/R11; kiến nghị dùng R06, R11 thiếu ngày, VAN BAN KHAC DU AN, DAN CHIEU MAU THUAN, Mẫu 07; nhận xét khoản mục dùng R01–R06.
+- can\_quyet: ▼ = chọn status (Mới / Chấp nhận / Bỏ qua; hệ thống tự đặt Ý kiến riêng khi có y\_kien\_cv, xóa ý kiến thì về Mới); ✎ = ghi ý kiến hoặc số khác vào y\_kien\_cv (ô vàng): WF-R (AI) rà ý kiến, ghi số chuyên viên nêu vào Raw\_Chi\_Phi\_CDT (theo row\_number) hoặc Thong\_Tin\_Du\_An và soạn ai\_noi\_dung\_bc. R12 Chấp nhận thì WF-B ghi số đề xuất vào Raw. Chuyên viên vẫn có thể nhập thẳng số ✎ ở Raw\_Chi\_Phi\_CDT (verified\_settlement\_vnd, paid\_amount\_vnd); số chuyên viên nhập luôn được ưu tiên.
+- Mỗi lần chạy xóa Findings cũ của hồ sơ rồi ghi lại; giữ status, y\_kien\_cv và các cột AI; phát hiện không còn chỉ giữ khi có y\_kien\_cv hoặc R12 đã áp. Sắp theo mức Cao trước.
+- WF-C: dừng nếu còn dòng Mới hoặc ý kiến AI chưa rà xong; bỏ dòng Bỏ qua; Chấp nhận in không kèm \[CẦN KIỂM TRA\]; Ý kiến riêng dùng ai\_noi\_dung\_bc. Mục 1.2 dùng R08/R09/R11; kiến nghị dùng R06, R11 thiếu ngày, R14, VAN BAN KHAC DU AN, DAN CHIEU MAU THUAN, Mẫu 07; nhận xét khoản mục dùng R01–R06.
 
 **Locked\_Numbers** (khớp theo cột khoa = dossier\_id|key, giữ số chốt của hồ sơ khác; Thong\_Tin\_Du\_An cũng có cột khoa, WF-0 Loc\_Thong\_Tin và WF-R Doc\_Tra\_Loi điền, Ghi\_Thong\_Tin\_Du\_An/Ghi\_TTDA khớp theo khoa): tmdt\_total, cdt\_total, verified\_total, giam\_tru\_total (= CĐT − thẩm tra), paid\_total, nguon\_von\_total, no\_phai\_tra\_total, no\_phai\_thu\_total, phi\_tham\_tra\_vnd. WF-C lấy tổng từ đây và dừng nếu chưa có. verified trống = chấp nhận số CĐT (dòng phí thẩm tra lấy số tính lại).
 
@@ -114,14 +136,14 @@ Chưa cài: R00 (điều khoản dẫn chiếu có trong Legal\_Store), R07 (BT-
 
 **Giá trúng thầu và thanh toán từng dòng (phan\_bo\_json, WF-0).** Khóa dòng = parent\_code|code|name\[0:40\] → {gt, tt, don\_vi, hop\_dong}, kèm goi, canh\_bao.
 
-- Giá trúng thầu theo QĐ KQLCNT/chỉ định thầu; phụ lục chỉ dùng khi làm giá HĐ cuối cao hơn. QĐ KHLCNT, QĐ duyệt HSMT chỉ cho giá gói thầu (không dùng làm giá trúng thầu). Giá ghi nghìn đồng → ×1.000 và cảnh báo.
+- Giá trúng thầu (gt, cột 4 PL02) = giá hợp đồng ĐẦU TIÊN của gói; không có file hợp đồng thì giá theo QĐ phê duyệt KQLCNT/chỉ định thầu. Giá sau phụ lục cuối ghi riêng (hdc). R06: CĐT = gt thì chỉ kiểm vượt; CĐT ≠ gt nhưng = giá sau phụ lục cuối thì tự ghi verified = số CĐT (Run\_Log); khác cả hai → Findings R06. QĐ KHLCNT, QĐ duyệt HSMT chỉ cho giá gói thầu (không dùng làm giá trúng thầu). Giá ghi nghìn đồng → ×1.000 và cảnh báo.
 - Ghép gói với dòng chi phí: số/mã gói (XL1, TV5…), rồi độ giống tên hai chiều (Dice, bỏ từ của tên dự án, mở viết tắt, chặn việc chính lập/thẩm tra/thẩm định/giám sát); gói thuê TVQLDA vào chi phí QLDA; cùng mã khác tên là gói khác. Hợp đồng gộp trùng số, gắn vào gói có giá trúng thầu trùng duy nhất. Dòng đã có giá không cộng thêm; một giá nhiều dòng chia theo tỷ lệ giá trị CĐT và cảnh báo.
 - Thanh toán từng dòng: nếu Σ giá HĐ cuối (gói không HĐ dùng giá trúng thầu) = giải ngân lũy kế Mẫu 03 thì tt = giá HĐ cuối (tt\_nguon hop\_dong\_cuoi); không thì theo Mẫu 07 (chỉ ghép trong cùng khoản mục). Dòng phí thẩm tra coi như chưa thanh toán.
 - Số chuyên viên điền ở Raw (cột I, K, L) luôn được ưu tiên.
 
 **Công nợ.** Cột 10 PL02 = thẩm tra − thanh toán theo từng dòng; phải trả cộng phần dương, phải thu cộng phần âm; không có số từng dòng thì paid\_total = da\_giai\_ngan\_vnd (Mẫu 03). Mục 6 báo cáo liệt kê từng khoản kèm đơn vị (Mẫu 07).
 
-**Chi phí chia 7 khoản** theo mẫu Sở (BT, XD, TB, QLDA, TV, KHAC, DP), so khớp: dự phòng → QLDA → tư vấn → bồi thường → thiết bị → xây dựng → khác. Mục I.4 cơ cấu theo TMĐT (tmdt\_vnd, cột TMĐT Mẫu 04); bảng 2.2, 3.x theo tổng dự toán (approved\_budget\_vnd). Chênh lệch trong báo cáo = thẩm tra − CĐT, có dấu +/−.
+**Chi phí chia 7 khoản** theo mẫu Sở (BT, XD, TB, QLDA, TV, KHAC, DP), so khớp: dự phòng → QLDA → tư vấn → bồi thường → thiết bị → xây dựng → khác. Mục I.4 cơ cấu theo TMĐT (tmdt\_vnd, cột TMĐT Mẫu 04); bảng 2.2, 3.x và cột 3 PL02 theo tổng dự toán Mẫu 04 của CĐT (approved\_budget\_vnd); khác QĐ dự toán mới nhất → R14. Chênh lệch trong báo cáo = thẩm tra − CĐT, có dấu +/−.
 
 **Thẩm quyền (QĐ 2475/QĐ-UBND ngày 13/12/2025)**, xác định từ nhom\_du\_an + cap\_quan\_ly; khóa tham\_quyen = STC|UBND để ép:
 
@@ -161,6 +183,7 @@ Người ký và thể thức lấy từ file mẫu Word của Sở, không vi�
 
 **Việc mở:**
 
+- [ ] WF-C Dung\_Phu\_Luc: sửa chú thích nguồn số liệu dưới PL02, cột 4 = giá hợp đồng đầu tiên của gói (không có hợp đồng thì QĐ KQLCNT), thay câu "theo hợp đồng, phụ lục hợp đồng cuối cùng" (gộp vào lần gửi node tiếp theo).
 - [ ] Phân loại 10 nhóm (đã cài 05/12/2026, chưa publish): chạy thật một hồ sơ TEST sau khi đọc lại (WF-X chi\_ref\_id + WF-0) để Gemini điền tham\_dinh, chung\_tu\_thanh\_toan; cân nhắc đưa danh sách chứng từ (ho\_so\_liet\_ke\_json) và nhóm vào PL01 WF-C (hiện giữ mẫu 7 nhóm của Sở).
 - [ ] Người dùng chạy WF-X chi\_ref\_id PL-PsXtlk rồi WF-0 để đọc lại 16.signed.pdf (Nguồn vốn 400 tỷ, năm Mẫu 03).
 - [ ] Thử thật nhánh ✎ gia\_tri\_thay\_the → Raw (mới thử cục bộ).
@@ -175,6 +198,7 @@ Người ký và thể thức lấy từ file mẫu Word của Sở, không vi�
 
 | Ngày | Thay đổi |
 | --- | --- |
+| 08/12/2026 (2) | Người dùng chốt: mọi quy tắc người dùng đưa ra là quy tắc chung cho mọi hồ sơ, không chỉnh theo một hồ sơ (AGENTS.md, mục 1, ai\_skill). Rà lại tài liệu: thêm bảng quy tắc nghiệp vụ đã chốt (mục 1), sửa các chỗ còn ghi quy tắc cũ (giá trúng thầu = giá HĐ đầu tiên, cột Findings và status từ 30/11, R12, WF-R). Còn lệch chưa sửa code: chú thích nguồn số liệu dưới PL02 (WF-C Dung\_Phu\_Luc) vẫn ghi cột 4 "theo hợp đồng, phụ lục hợp đồng cuối cùng" (xem Việc mở). |
 | 08/12/2026 | Cột 3 Tổng dự toán được duyệt PL02 lấy theo Mẫu 04/QTDA của CĐT (người dùng chốt, thay cách lấy theo hồ sơ dự toán 02/12/2026; WF-C Dung\_Phu\_Luc thôi thêm dòng chỉ có cột 3); WF-B R14 (Cao) khi Mẫu 04 khác quyết định dự toán scan mới nhất (TEST-DS08: Mẫu 04 lệch QĐ 4790/QĐ-CAT ở XD, QLDA, TV, KHAC, DP). Chưa publish WF-B. |
 | 07/12/2026 (5) | R13 bỏ dòng nghiệm thu chép trùng giữa biên bản các thành viên liên danh (người dùng xác nhận phần PCCC TEST-DS08 trùng); chạy cục bộ: bỏ 141 dòng, vượt 189 → 49 dòng, chênh −4,97 → −3,85 tỷ. Đã publish WF-B. |
 | 07/12/2026 (4) | R13 ghép dòng theo khối lượng HĐ ghi trong biên bản (kl\_hd) và sửa khối lượng đọc nhầm gấp 1000; Dung\_Khoi\_Luong không thêm dòng phụ lục trùng dòng HĐ (tên scan lệch chữ) và bỏ bảng phát sinh tăng/giảm. TEST-DS08 chạy thử cục bộ: Khoi\_Luong 1992 → 1643 dòng, dòng NT ngoài HĐ 1022 → 184, dòng HĐ lệch 1417 → 410. Đã publish WF-B. |
