@@ -200,6 +200,7 @@ Người ký và thể thức lấy từ file mẫu Word của Sở, không vi�
 
 | Ngày | Thay đổi |
 | --- | --- |
+| 08/12/2026 (6) | Đã publish WF-B (phiên bản cc0ac8e8): R12 ghi nguồn và lưu ý tách phần thiết bị của gói thi công gộp. |
 | 08/12/2026 (5) | Người dùng chốt quy tắc ghép gói: xác định tính chất công việc (tư vấn hay thi công) trước, rồi đối tượng, giai đoạn; gói thi công gộp không ghi tách cơ cấu giá thì phần thiết bị = mục lớn "thiết bị" cuối bảng giá hợp đồng. WF-0 Tong\_Hop\_Thong\_Tin: thêm tinhChat/hopTC, cụm từ ghép (thiết kế, thiết bị, xây dựng = xây lắp…), ccBang; WF-B R12 ghi nguồn cơ cấu. Thêm test/thu\_ghep\_goi.js (9 ca). Kết quả (ví dụ TEST-DS08): hết R05/R06 sai ở dòng Thiết bị và Tư vấn đấu thầu xây lắp, Mẫu 07 khớp Mẫu 03; TEST-DS07 các gói tư vấn ghép đúng 1–1, hết 3 R05 sai. TEST-DS06 thêm cảnh báo Thấp gói gộp chưa đọc được cơ cấu giá. |
 | 08/12/2026 (4) | Người dùng chốt: R13, R14 chỉ ở Findings và sheet Phát hiện, không đưa vào thân báo cáo (bỏ khỏi Việc mở). Sửa chú thích cột 4 PL02 vẫn để lần sửa Dung\_Phu\_Luc tới. |
 | 08/12/2026 (3) | Rà soát, tối ưu toàn kho trước khi publish WF-B: thêm `test/thu_quy_tac.js` (5 ca R14 trên dữ liệu tự dựng) vào `npm run kiem` và CI; WF-B Chay\_Quy\_Tac giới hạn message ≤ 45.000 ký tự, R14 liệt kê tối đa 20 dòng chi tiết, hướng dẫn R14 ghi đúng là WF-C mới in ở sheet Phát hiện; tài liệu bỏ TTQT\_Code (code lưu ở GitHub); đồng bộ metadata WF-X. Đã publish WF-B (phiên bản f93515e1). |
