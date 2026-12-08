@@ -81,6 +81,10 @@ const lan2 = m04.map(function (x) { return Object.assign({}, x, theoDong[x.row_n
 kiem(chayDT(lan2, pbDT).length === 0, 'Dự toán: chạy lại không đổi số, không lấy số quyết định đã ghi làm số Mẫu 04');
 const khongQD = chayDT(m04, { rows: {} });
 kiem(khongQD.length === m04.length && khongQD.every(function (o) { return o.approved_budget_vnd === o.du_toan_mau04_vnd && /chưa có quyết định dự toán/.test(o.du_toan_nguon); }), 'Dự toán: hồ sơ không có quyết định dự toán thì giữ số Mẫu 04, ghi nguồn');
+// phan_bo_json không đổi nên Tong_Hop_Thong_Tin không xuất lại: lấy bản đã lưu (Doc_TTDA_Cu), ghép mảnh key__2
+const pbStr = JSON.stringify(pbDT), cat = Math.floor(pbStr.length / 2);
+const tuCu = chay('nodes/WF-0/Dat_Du_Toan_Raw.js', { Gop_Config: [{ dossier_id: DID }], Phan_Nhom_Ho_So: [{ _dich: 'log' }], Doc_TTDA_Cu: [{ dossier_id: DID, key: 'phan_bo_json', value: pbStr.slice(0, cat), nguon: 'CP-THU001' }, { dossier_id: DID, key: 'phan_bo_json__2', value: pbStr.slice(cat), nguon: 'CP-THU001' }] }, m04.map(function (j) { return { json: j }; })).map(function (i) { return i.json; });
+kiem(tuCu.length === kqDT.length && tuCu.every(function (o, i) { return o.approved_budget_vnd === kqDT[i].approved_budget_vnd; }), 'Dự toán: phan_bo_json không đổi (không có trong đầu ra Tong_Hop_Thong_Tin) thì lấy bản đã lưu ở Thong_Tin_Du_An, ghép mảnh');
 
 console.log(loi ? 'Thử ghép gói WF-0: ' + loi + ' lỗi' : 'Thử ghép gói WF-0: không lỗi');
 process.exit(loi ? 1 : 0);

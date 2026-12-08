@@ -14,6 +14,13 @@ const has = function (v) { return v !== null && v !== undefined && String(v).tri
 const num = function (v) { if (!has(v)) { return null; } const n = Number(String(v).split(',').join('')); return isNaN(n) ? null : Math.round(n); };
 let pb = null, pbRef = '';
 $('Phan_Nhom_Ho_So').all().forEach(function (i) { const j = i.json || {}; if (j._dich === 'ttda' && j.key === 'phan_bo_json') { try { pb = JSON.parse(String(j.value || '')); pbRef = String(j.nguon || ''); } catch (e) { } } });
+// Tong_Hop_Thong_Tin chỉ xuất khóa có giá trị đổi so với lần ghi trước: phan_bo_json không đổi thì lấy bản đã lưu ở Thong_Tin_Du_An (ghép mảnh key__2…key__8)
+if (!pb) {
+  const cu = {}, nguonCu = {};
+  try { $('Doc_TTDA_Cu').all().forEach(function (i) { const r = i.json || {}; if (String(r.dossier_id) === did && r.key) { cu[String(r.key)] = String(r.value === null || r.value === undefined ? '' : r.value); nguonCu[String(r.key)] = String(r.nguon || ''); } }); } catch (e) { }
+  let v = cu.phan_bo_json || ''; for (let m = 2; m <= 8; m++) { v += cu['phan_bo_json__' + m] || ''; }
+  try { if (v) { pb = JSON.parse(v); pbRef = nguonCu.phan_bo_json || ''; } } catch (e) { pb = null; }
+}
 if (!pb || !pbRef) { return []; }
 const tat = $input.all().map(function (i) { return i.json; }).filter(function (r) { return r && String(r.dossier_id || '') === did && r.row_number !== undefined && String(r.ref_id || '') === pbRef; });
 if (!tat.length) { return []; }
