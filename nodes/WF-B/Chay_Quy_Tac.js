@@ -227,7 +227,43 @@ nhomR12.forEach(function (n) {
     add('R12', 'Trung bình', kDong(r), 'Gói ' + (g.goi || '') + ' "' + g.ten + '" (hợp đồng ' + (g.hop_dong || '') + ') gộp xây dựng và thiết bị, hai khoản mục riêng trong tổng mức đầu tư. Hợp đồng ghi phần xây dựng ' + fmt(Number(g.xd)) + ' đồng, phần thiết bị ' + fmt(Number(g.tb)) + ' đồng. Phân bổ ' + fmt(n.T) + ' đồng chủ đầu tư đề nghị của gói theo cơ cấu này thì khoản mục "' + r.name + '" là ' + fmt(dx) + ' đồng; đang ghi ' + fmt(ver) + ' đồng (lệch ' + fmt(dx - ver) + ', tổng gói không đổi).', dx - ver, r.ref_id);
   });
 });
-(pb.canh_bao || []).filter(function (c) { return !/^Tong da thanh toan theo Mau 07/.test(c); }).forEach(function (c, i) { add('R09', /^VAN BAN KHAC DU AN/.test(c) ? 'Cao' : 'Thấp', 'phan-bo-' + (i + 1), 'Phân bổ giá trúng thầu/thanh toán: ' + c, null, ''); });
+// R14 (người dùng chốt 08/12/2026): cột Tổng dự toán được duyệt lấy theo Mẫu 04/QTDA của chủ đầu tư (Raw_Chi_Phi_CDT.approved_budget_vnd);
+// khác dự toán đọc từ quyết định phê duyệt (điều chỉnh) dự toán mới nhất trong hồ sơ scan (pb.du_toan, pb.rows[].dt do WF-0 Tong_Hop_Thong_Tin dựng) thì cảnh báo Cao.
+// Lệch dưới 1.000 đồng coi là làm tròn.
+(function () {
+  const dj = pb.du_toan; if (!dj || !dj.nhom || !cp.length) { return; }
+  const catDT = function (name) {
+    const n = String(name || '').normalize('NFC').toLowerCase(); if (!n) { return null; }
+    if (/dự phòng/.test(n)) { return 'DP'; } if (/quản lý dự án|qlda/.test(n)) { return 'QLDA'; } if (/tư vấn/.test(n)) { return 'TV'; }
+    if (/bồi thường|tái định cư|giải phóng mặt bằng|gpmb/.test(n)) { return 'BT'; } if (/xây dựng và thiết bị|xây lắp/.test(n)) { return 'XD'; } if (/thiết bị/.test(n)) { return 'TB'; } if (/xây dựng/.test(n)) { return 'XD'; } if (/khác/.test(n)) { return 'KHAC'; }
+    return null;
+  };
+  const TEN = { BT: 'Bồi thường, hỗ trợ, tái định cư', XD: 'Xây dựng', TB: 'Thiết bị', QLDA: 'Quản lý dự án', TV: 'Tư vấn', KHAC: 'Chi phí khác', DP: 'Dự phòng' };
+  // Mẫu 04 theo khoản mục: số ở dòng nhóm, nhóm không ghi số thì cộng dòng con; dòng không thuộc nhóm nào xếp theo tên
+  const m = {}, s = {}; let coSo = false;
+  const cong = function (cat, v) { if (!cat || v === null) { return; } m[cat] = (m[cat] || 0) + v; coSo = true; };
+  nhomRows.forEach(function (g) { const con = detail.filter(function (r) { return String(r.parent_code) === String(g.code); }); const v = num(g.approved_budget_vnd) !== null && num(g.approved_budget_vnd) !== 0 ? num(g.approved_budget_vnd) : (con.some(function (r) { return num(r.approved_budget_vnd) !== null; }) ? sumK(con, 'approved_budget_vnd') : null); cong(catDT(g.name), v); });
+  detail.forEach(function (r) { if (!maNhom[String(r.parent_code)]) { cong(catDT(r.name), num(r.approved_budget_vnd)); } });
+  Object.keys(dj.nhom).forEach(function (c) { const v = num(dj.nhom[c]); if (v !== null) { s[c] = v; } });
+  // Một bên tách thiết bị, bên kia gộp "xây dựng và thiết bị": so phần gộp
+  let gop = false;
+  if ((m.TB === undefined) !== (s.TB === undefined) && (m.XD !== undefined || s.XD !== undefined)) { gop = true; [m, s].forEach(function (o) { if (o.TB !== undefined) { o.XD = (o.XD || 0) + o.TB; delete o.TB; } }); }
+  const lech = [];
+  ['BT', 'XD', 'TB', 'QLDA', 'TV', 'KHAC', 'DP'].forEach(function (c) {
+    const a = m[c] || 0, b = s[c] || 0; if (Math.abs(a - b) < 1000) { return; }
+    lech.push((c === 'XD' && gop ? 'Xây dựng và thiết bị' : TEN[c]) + ': Mẫu 04 ' + fmt(a) + ', quyết định ' + fmt(b) + ' (chênh ' + (a - b > 0 ? '+' : '') + fmt(a - b) + ')');
+  });
+  const tM = tongRow && num(tongRow.approved_budget_vnd) !== null ? num(tongRow.approved_budget_vnd) : Object.keys(m).reduce(function (x, c) { return x + m[c]; }, 0);
+  const tS = num(dj.tong);
+  if (tS !== null && Math.abs(tS - tM) >= 1000) { lech.unshift('Tổng dự toán: Mẫu 04 ' + fmt(tM) + ', quyết định ' + fmt(tS) + ' (chênh ' + (tM - tS > 0 ? '+' : '') + fmt(tM - tS) + ')'); }
+  // Dòng chi tiết: dự toán ghi ở Mẫu 04 khác dự toán chi tiết của hồ sơ dự toán (WF-0 ghép dòng)
+  detail.forEach(function (r) { const p = pb.rows[khoaDong(r)]; const a = num(r.approved_budget_vnd); if (!p || p.dt === undefined || a === null || a === 0 || Math.abs(a - num(p.dt)) < 1000) { return; } lech.push('dòng "' + String(r.name || '').slice(0, 80) + '": Mẫu 04 ' + fmt(a) + ', hồ sơ dự toán ' + fmt(num(p.dt))); });
+  if (!coSo && tS !== null) { lech.push('Mẫu 04 không ghi cột Tổng dự toán'); }
+  if (!lech.length) { return; }
+  const trung34 = coSo && nhomRows.length > 0 && nhomRows.every(function (g) { return num(g.approved_budget_vnd) === num(g.tmdt_vnd); }) && cp.some(function (r) { return num(r.tmdt_vnd) !== null && num(r.tmdt_vnd) !== 0; });
+  add('R14', 'Cao', 'du-toan-mau04', 'Tổng dự toán được duyệt theo Mẫu 04/QTDA của chủ đầu tư KHÔNG KHỚP dự toán tại quyết định ' + (dj.nguon || '') + ' (đọc từ hồ sơ scan, quyết định phê duyệt/điều chỉnh dự toán mới nhất): ' + lech.join('; ') + '.' + (trung34 ? ' Cột 4 (Tổng dự toán) của Mẫu 04 ghi trùng hệt cột 3 (Tổng mức đầu tư): chủ đầu tư có thể chưa cập nhật dự toán điều chỉnh.' : '') + ' Phụ lục 02 cột Tổng dự toán được duyệt và các quy tắc vượt dự toán (R02, R03) đang dùng số Mẫu 04. Đề nghị chủ đầu tư rà soát, lập lại Mẫu 04 theo quyết định dự toán mới nhất.', tS !== null ? tM - tS : null, (bangCP.length ? bangCP[0].ref : ''));
+})();
+(pb.canh_bao || []).filter(function (c) { return !/^Tong da thanh toan theo Mau 07/.test(c) && !/^DU TOAN: dong .* o bang chi phi cua CDT/.test(c); }).map(function (c) { return String(c).replace(/; Phu luc 02 them dong chi ghi cot 3$/, ''); }).forEach(function (c, i) { add('R09', /^VAN BAN KHAC DU AN/.test(c) ? 'Cao' : 'Thấp', 'phan-bo-' + (i + 1), 'Phân bổ giá trúng thầu/thanh toán: ' + c, null, ''); });
 // Cảnh báo của danh mục văn bản (Phụ lục 01): dẫn chiếu mâu thuẫn, ngày/giá trị lệch giữa bản gốc và dẫn chiếu
 (function () { let dm = {}; try { dm = JSON.parse(da.danh_muc_vb_json || '{}'); } catch (e) { } (dm.canh_bao || []).forEach(function (c, i) { if (/^GOI KHONG CO TRONG KHLCNT/.test(c)) { add('R09', 'Trung bình', 'goi-ngoai-khlcnt-' + String(c).replace(/^GOI KHONG CO TRONG KHLCNT:\s*/, '').split(' (theo ')[0].normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/gi, 'd').toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 60), 'Danh mục văn bản: ' + c, null, ''); return; } add('R09', /^DAN CHIEU MAU THUAN/.test(c) ? 'Trung bình' : 'Thấp', 'danh-muc-' + (i + 1), 'Danh mục văn bản: ' + c, null, ''); });
   // Thiếu nhóm hồ sơ đầu vào (10 nhóm, người dùng chốt 05/12/2026); mức Thấp là ghi chú kỹ thuật
@@ -296,6 +332,7 @@ const hoi = function (f) {
   if (r === 'R05' && /đã thanh toán/.test(m)) { return '▼ Chấp nhận: số đã thanh toán đúng, phần vượt thành khoản phải thu. Số đã thanh toán khác: ghi số đúng và căn cứ vào y_kien_cv.'; }
   if (r === 'R12') { return '▼ Chấp nhận: giá trị thẩm tra khoản mục lấy theo số đề xuất (phân bổ theo cơ cấu giá hợp đồng), số đã thanh toán của gói chia theo cùng tỷ lệ. Bỏ qua: giữ phân bổ của chủ đầu tư. Số khác: ghi vào y_kien_cv.'; }
   if (r === 'R06' && /khác giá trúng thầu \(giá hợp đồng đầu tiên\)/.test(m)) { return '▼ Chấp nhận: giá trị thẩm tra bằng giá trị đề nghị quyết toán; báo cáo nêu chênh lệch so với giá trúng thầu và kiến nghị chủ đầu tư giải trình. Bỏ qua: không nêu. Số thẩm tra khác hoặc nguyên nhân chênh lệch: ghi vào y_kien_cv.'; }
+  if (r === 'R14') { return '▼ Chấp nhận: nêu trong báo cáo/công văn, đề nghị chủ đầu tư lập lại Mẫu 04 theo quyết định dự toán mới nhất. Bỏ qua: số Mẫu 04 đúng (ví dụ quyết định scan đọc sai). Số dự toán khác: ghi vào y_kien_cv.'; }
   if (r === 'R01' || r === 'R06' || r === 'R02') { return CHON + ' (ví dụ số thẩm tra khác và căn cứ).'; }
   if (r === 'R11' && /thieu-ngay$/.test(id)) { return '▼ Chấp nhận: kiến nghị chủ đầu tư bổ sung hồ sơ để xác định thời hạn. Bỏ qua: không nêu.'; }
   if (r === 'R11') { return '▼ Chấp nhận: nêu việc lập hồ sơ quyết toán quá thời hạn trong báo cáo. Bỏ qua: không nêu (ví dụ ngày hoàn thành chưa đúng).'; }

@@ -280,11 +280,11 @@ function pl01(ctx) {
   return { name: 'Văn bản pháp lý', rows: r, widths: [2, 6, 60, 24, 12, 30, 18, 36], freeze: 6, merge: merge };
 }
 
-// Dựng lại bảng Phụ lục 02 (người dùng chốt 02/12/2026): cột 3 theo hồ sơ dự toán (pb.du_toan, pb.rows[].dt), thêm dòng dự toán không có dòng chi phí,
-// bỏ khoản mục toàn số 0 (giữ số thứ tự theo mẫu), tính lại công thức cột 7, 10, dòng nhóm và dòng tổng.
+// Dựng lại bảng Phụ lục 02: cột 3 (Tổng dự toán được duyệt) giữ số Mẫu 04/QTDA của chủ đầu tư do Soan_File ghi (người dùng chốt 08/12/2026, thay cách lấy theo hồ sơ dự toán
+// của 02/12/2026; Mẫu 04 khác quyết định dự toán scan thì WF-B cảnh báo R14), bỏ khoản mục toàn số 0 (giữ số thứ tự theo mẫu), tính lại công thức cột 7, 10, dòng nhóm và dòng tổng.
 function dungBang02(out, dau, pb) {
   var CAT = ['BT', 'XD', 'TB', 'QLDA', 'TV', 'KHAC', 'DP'], L = 'ABCDEFGHIJ';
-  var dtj = pb.du_toan || null;
+  var dtj = null; // 08/12/2026: không lấy cột 3 theo hồ sơ dự toán (pb.du_toan)
   var dsPB = Object.keys(pb.rows || {}).map(function (k) { return pb.rows[k]; });
   var timPB = function (name) { var n = boDau(name); var a = dsPB.filter(function (p) { return boDau(p.ten) === n; }); if (!a.length) a = dsPB.filter(function (p) { return n.indexOf(boDau(p.ten).slice(0, 40)) === 0; }); return a.length === 1 ? a[0] : null; };
   var tong = dau + 1, k = dau + 2, bang = [];
@@ -298,7 +298,7 @@ function dungBang02(out, dau, pb) {
   var giu = [];
   G.forEach(function (g) {
     var cat = CAT[num(g.r[0].v) - 1] || '';
-    g.con.forEach(function (c) { var p = timPB(c.r[1] && c.r[1].v); if (p && p.dt) { var ct = (p.dt_ct || [p.dt]); c.r[2] = ct.length > 1 ? { v: p.dt, f: ct.join('+'), s: st(c.r, 2, 2) } : { v: p.dt, s: st(c.r, 2, 2) }; c.dt = true; } });
+    if (dtj) g.con.forEach(function (c) { var p = timPB(c.r[1] && c.r[1].v); if (p && p.dt) { var ct = (p.dt_ct || [p.dt]); c.r[2] = ct.length > 1 ? { v: p.dt, f: ct.join('+'), s: st(c.r, 2, 2) } : { v: p.dt, s: st(c.r, 2, 2) }; c.dt = true; } });
     if (dtj) {
       var tt0 = String(g.r[0].v), n0 = g.con.length;
       (dtj.them || []).filter(function (t) { return t.cat === cat; }).forEach(function (t, i) {
@@ -333,6 +333,7 @@ function dungBang02(out, dau, pb) {
     if (g.con.length) [3, 4, 5, 8].forEach(function (i) { datF(r, i, 'SUM(' + L[i] + a + ':' + L[i] + b + ')', g.con.reduce(function (s0, c) { return s0 + num(c.r[i] && c.r[i].v); }, 0)); });
     if (g.cotC === 'sum') datF(r, 2, 'SUM(C' + a + ':C' + b + ')', g.con.reduce(function (s0, c) { return s0 + num(c.r[2].v); }, 0));
     else if (g.cotC !== undefined) r[2] = { v: g.cotC, s: st(r, 2, 3) };
+    else { var vC = num(r[2] && r[2].v), sC = g.con.reduce(function (s0, c) { return s0 + num(c.r[2] && c.r[2].v); }, 0); if (g.con.length && sC && sC === vC) datF(r, 2, 'SUM(C' + a + ':C' + b + ')', sC); else r[2] = { v: vC, s: st(r, 2, 3) }; }
     datF(r, 6, 'F' + g.hang + '-E' + g.hang, num(r[5] && r[5].v) - num(r[4] && r[4].v));
     datF(r, 9, 'F' + g.hang + '-I' + g.hang, num(r[5] && r[5].v) - num(r[8] && r[8].v));
   });
@@ -375,7 +376,7 @@ function pl02(rows, ctx) {
   // tiêu đề theo mẫu
   out[0] = [{ v: 'Phụ lục 02', s: 11 }]; out[1] = [{ v: 'BẢNG THẨM TRA CHI TIẾT', s: 10 }]; out[2] = [{ v: 'Dự án: ' + ten, s: 11 }];
   out[dau - 1] = ['TT', 'Khoản mục chi phí', 'Tổng dự toán được duyệt', 'Giá trúng thầu', 'Giá trị quyết toán của CĐT', 'Giá trị thẩm tra', 'Chênh lệch TT/TH (-) giảm; (+) tăng', 'Kết quả thực hiện theo Kết luận TT, KT, KTNN (nếu có)', 'Thanh toán', 'Còn phải thanh toán (10=6-9); phải trả (+), thu hồi (-)'].map(function (t) { return { v: t, s: 1 }; });
-  var ghi = ['Nguồn số liệu: cột 3 theo quyết định phê duyệt dự án và hồ sơ dự toán (khoản mục chi tiết theo bảng tính chi tiết dự toán; dòng chỉ có cột 3 là khoản có trong dự toán nhưng chủ đầu tư không đề nghị quyết toán); cột 4 theo hợp đồng, phụ lục hợp đồng cuối cùng (không có hợp đồng thì theo quyết định phê duyệt kết quả lựa chọn nhà thầu); cột 5 theo Mẫu số 04/QTDA; cột 9 theo Mẫu số 07/QTDA (đối chiếu Mẫu số 03/QTDA); cột 8 theo báo cáo kiểm toán/kết luận thanh tra (nếu có). Ô trống: hồ sơ chưa có số liệu.'];
+  var ghi = ['Nguồn số liệu: cột 3 theo Mẫu số 04/QTDA của chủ đầu tư (tổng dự toán được phê duyệt hoặc điều chỉnh lần cuối; khác quyết định phê duyệt dự toán thì xem cảnh báo R14); cột 4 theo hợp đồng, phụ lục hợp đồng cuối cùng (không có hợp đồng thì theo quyết định phê duyệt kết quả lựa chọn nhà thầu); cột 5 theo Mẫu số 04/QTDA; cột 9 theo Mẫu số 07/QTDA (đối chiếu Mẫu số 03/QTDA); cột 8 theo báo cáo kiểm toán/kết luận thanh tra (nếu có). Ô trống: hồ sơ chưa có số liệu.'];
   (pb.kiem_toan || []).forEach(function (k) { ghi.push('Kiểm toán/thanh tra: ' + [k.so, k.ngay ? 'ngày ' + ngayVN(k.ngay) : '', k.don_vi].filter(Boolean).join(' ') + (k.kiem_toan_vnd ? '; giá trị kiểm toán ' + String(k.kiem_toan_vnd).replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ' đồng' : '') + (k.ket_luan ? '; ' + k.ket_luan : '')); });
   out.push([]);
   var merge = ['A1:J1', 'A2:J2', 'A3:J3'];
