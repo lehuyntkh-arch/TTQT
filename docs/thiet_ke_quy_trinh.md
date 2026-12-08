@@ -126,7 +126,7 @@ Chưa cài: R00 (điều khoản dẫn chiếu có trong Legal\_Store), R07 (BT-
 - Chỉ ghi dòng cần quyết. Ghi chú kỹ thuật vào Run\_Log: R09 danh-muc trừ DAN CHIEU MAU THUAN; R09 phan-bo trừ VAN BAN KHAC DU AN, Mẫu 07 ghi tên đơn vị, DON VI NGHIN DONG, NGAY HOAN THANH KHONG DUNG DUOC; chua-co-cot-tham-tra; R02 Thấp.
 - can\_quyet: ▼ = chọn status (Mới / Chấp nhận / Bỏ qua; hệ thống tự đặt Ý kiến riêng khi có y\_kien\_cv, xóa ý kiến thì về Mới); ✎ = ghi ý kiến hoặc số khác vào y\_kien\_cv (ô vàng): WF-R (AI) rà ý kiến, ghi số chuyên viên nêu vào Raw\_Chi\_Phi\_CDT (theo row\_number) hoặc Thong\_Tin\_Du\_An và soạn ai\_noi\_dung\_bc. R12 Chấp nhận thì WF-B ghi số đề xuất vào Raw. Chuyên viên vẫn có thể nhập thẳng số ✎ ở Raw\_Chi\_Phi\_CDT (verified\_settlement\_vnd, paid\_amount\_vnd); số chuyên viên nhập luôn được ưu tiên.
 - Mỗi lần chạy xóa Findings cũ của hồ sơ rồi ghi lại; giữ status, y\_kien\_cv và các cột AI; phát hiện không còn chỉ giữ khi có y\_kien\_cv hoặc R12 đã áp. Sắp theo mức Cao trước.
-- WF-C: dừng nếu còn dòng Mới hoặc ý kiến AI chưa rà xong; bỏ dòng Bỏ qua; Chấp nhận in không kèm \[CẦN KIỂM TRA\]; Ý kiến riêng dùng ai\_noi\_dung\_bc. Mục 1.2 dùng R08/R09/R11; kiến nghị dùng R06, R11 thiếu ngày, VAN BAN KHAC DU AN, DAN CHIEU MAU THUAN, Mẫu 07; nhận xét khoản mục dùng R01–R06. R13, R14 hiện chỉ in ở sheet Phát hiện (nội bộ) của phụ lục, chưa đưa vào thân báo cáo (Việc mở).
+- WF-C: dừng nếu còn dòng Mới hoặc ý kiến AI chưa rà xong; bỏ dòng Bỏ qua; Chấp nhận in không kèm \[CẦN KIỂM TRA\]; Ý kiến riêng dùng ai\_noi\_dung\_bc. Mục 1.2 dùng R08/R09/R11; kiến nghị dùng R06, R11 thiếu ngày, VAN BAN KHAC DU AN, DAN CHIEU MAU THUAN, Mẫu 07; nhận xét khoản mục dùng R01–R06. R13, R14 chỉ in ở sheet Phát hiện (nội bộ) của phụ lục, không đưa vào thân báo cáo (người dùng chốt 08/12/2026).
 
 **Locked\_Numbers** (khớp theo cột khoa = dossier\_id|key, giữ số chốt của hồ sơ khác; Thong\_Tin\_Du\_An cũng có cột khoa, WF-0 Loc\_Thong\_Tin và WF-R Doc\_Tra\_Loi điền, Ghi\_Thong\_Tin\_Du\_An/Ghi\_TTDA khớp theo khoa): tmdt\_total, cdt\_total, verified\_total, giam\_tru\_total (= CĐT − thẩm tra), paid\_total, nguon\_von\_total, no\_phai\_tra\_total, no\_phai\_thu\_total, phi\_tham\_tra\_vnd. WF-C lấy tổng từ đây và dừng nếu chưa có. verified trống = chấp nhận số CĐT (dòng phí thẩm tra lấy số tính lại).
 
@@ -183,7 +183,6 @@ Người ký và thể thức lấy từ file mẫu Word của Sở, không vi�
 
 **Việc mở:**
 
-- [ ] WF-C Soan\_File: đưa R13 (lệch khối lượng nghiệm thu) và R14 (Mẫu 04 khác quyết định dự toán) đã Chấp nhận vào thân báo cáo (nhận xét, kiến nghị) nếu người dùng muốn; hiện chỉ ở Findings và sheet Phát hiện.
 - [ ] WF-C Dung\_Phu\_Luc: sửa chú thích nguồn số liệu dưới PL02, cột 4 = giá hợp đồng đầu tiên của gói (không có hợp đồng thì QĐ KQLCNT), thay câu "theo hợp đồng, phụ lục hợp đồng cuối cùng" (gộp vào lần gửi node tiếp theo).
 - [ ] Phân loại 10 nhóm (đã cài 05/12/2026, chưa publish): chạy thật một hồ sơ TEST sau khi đọc lại (WF-X chi\_ref\_id + WF-0) để Gemini điền tham\_dinh, chung\_tu\_thanh\_toan; cân nhắc đưa danh sách chứng từ (ho\_so\_liet\_ke\_json) và nhóm vào PL01 WF-C (hiện giữ mẫu 7 nhóm của Sở).
 - [ ] Người dùng chạy WF-X chi\_ref\_id PL-PsXtlk rồi WF-0 để đọc lại 16.signed.pdf (Nguồn vốn 400 tỷ, năm Mẫu 03).
@@ -199,6 +198,7 @@ Người ký và thể thức lấy từ file mẫu Word của Sở, không vi�
 
 | Ngày | Thay đổi |
 | --- | --- |
+| 08/12/2026 (4) | Người dùng chốt: R13, R14 chỉ ở Findings và sheet Phát hiện, không đưa vào thân báo cáo (bỏ khỏi Việc mở). Sửa chú thích cột 4 PL02 vẫn để lần sửa Dung\_Phu\_Luc tới. |
 | 08/12/2026 (3) | Rà soát, tối ưu toàn kho trước khi publish WF-B: thêm `test/thu_quy_tac.js` (5 ca R14 trên dữ liệu tự dựng) vào `npm run kiem` và CI; WF-B Chay\_Quy\_Tac giới hạn message ≤ 45.000 ký tự, R14 liệt kê tối đa 20 dòng chi tiết, hướng dẫn R14 ghi đúng là WF-C mới in ở sheet Phát hiện; tài liệu bỏ TTQT\_Code (code lưu ở GitHub); đồng bộ metadata WF-X. Đã publish WF-B (phiên bản f93515e1). |
 | 08/12/2026 (2) | Người dùng chốt: mọi quy tắc người dùng đưa ra là quy tắc chung cho mọi hồ sơ, không chỉnh theo một hồ sơ (AGENTS.md, mục 1, ai\_skill). Rà lại tài liệu: thêm bảng quy tắc nghiệp vụ đã chốt (mục 1), sửa các chỗ còn ghi quy tắc cũ (giá trúng thầu = giá HĐ đầu tiên, cột Findings và status từ 30/11, R12, WF-R). Còn lệch chưa sửa code: chú thích nguồn số liệu dưới PL02 (WF-C Dung\_Phu\_Luc) vẫn ghi cột 4 "theo hợp đồng, phụ lục hợp đồng cuối cùng" (xem Việc mở). |
 | 08/12/2026 | Cột 3 Tổng dự toán được duyệt PL02 lấy theo Mẫu 04/QTDA của CĐT (người dùng chốt, thay cách lấy theo hồ sơ dự toán 02/12/2026; WF-C Dung\_Phu\_Luc thôi thêm dòng chỉ có cột 3); WF-B R14 (Cao) khi Mẫu 04 khác quyết định dự toán scan mới nhất (TEST-DS08: Mẫu 04 lệch QĐ 4790/QĐ-CAT ở XD, QLDA, TV, KHAC, DP). Chưa publish WF-B. |
