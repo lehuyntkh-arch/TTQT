@@ -194,10 +194,14 @@ else if (m01) dat('da_giai_ngan_vnd', m01.tong_giai_ngan_vnd, 'Mau 01/QTDA');
 // Đã thanh toán: theo Mẫu 07/QTDA (số vốn đã giải ngân từng hợp đồng). Công nợ từng dòng = giá trị thẩm tra - đã thanh toán (WF-B, WF-C tính).
 const boDau = function (s) { return String(s || '').toLowerCase().replace(/\s+/g, ' ').trim(); };
 const VIET_TAT = [[/\bktkt\b/g, 'kinh tế kỹ thuật'], [/\bhsmt\b/g, 'hồ sơ mời thầu'], [/\bhsdt\b/g, 'hồ sơ dự thầu'], [/\bđg\b/g, 'đánh giá'], [/\bkqlcnt\b/g, 'kết quả lựa chọn nhà thầu'], [/\bkq\b/g, 'kết quả'], [/\blcnt\b/g, 'lựa chọn nhà thầu'], [/\btkbvtc\b/g, 'thiết kế bản vẽ thi công'], [/\bbvtc\b/g, 'bản vẽ thi công'], [/\btvgs\b/g, 'tư vấn giám sát'], [/\bđtxd\b/g, 'đầu tư xây dựng'], [/\bxd\b/g, 'xây dựng'], [/\btb\b/g, 'thiết bị']];
+const CUM = ['thiết kế', 'thiết bị', 'xây dựng', 'thi công', 'dự toán', 'khả thi', 'chủ trương'];
 const DUNG = { chi: 1, 'phí': 1, 'gói': 1, 'thầu': 1, 'số': 1, 'các': 1, 'và': 1, cho: 1, 'của': 1, theo: 1, 'hạng': 1, 'mục': 1, 'tư': 1, 'vấn': 1, 'đơn': 1, 'vị': 1, 'công': 1, 'trình': 1, 'dự': 1, 'án': 1, giai: 1, 'đoạn': 1, 'trong': 1, 'thời': 1, gian: 1, 'phục': 1, 'vụ': 1 };
 const tuGoc = function (s) {
   let t = boDau(s).replace(/gói(?:\s*thầu)?\s*(?:số)?\s*0*\d+/g, ' ');
   VIET_TAT.forEach(function (p) { t = t.replace(p[0], p[1]); });
+  // cụm từ ghép tính là một từ: chữ "thiết" của "thiết kế" không trùng "thiết" của "thiết bị" (người dùng chốt 08/12/2026); "xây lắp" là "xây dựng"
+  t = t.split('xây lắp').join('xây dựng');
+  CUM.forEach(function (c) { t = t.split(c).join(c.replace(/ /g, '')); });
   const o = {}; t.split(/[^0-9a-zà-ỹđ]+/i).forEach(function (w) { if (w.length >= 2 && !DUNG[w] && !/^\d+$/.test(w)) o[w] = 1; });
   return Object.keys(o);
 };
@@ -211,6 +215,57 @@ const tu2 = function (a, b) { return lapTenDA(a) || lapTenDA(b) ? [tu(a), tu(b)]
 // Việc chính của gói/khoản mục (lập, thẩm tra, thẩm định, giám sát...): hai bên cùng có thì phải trùng, tránh ghép "lập BCKTKT" với "thẩm định BCKTKT"
 const VIEC = ['lập', 'thẩm tra', 'thẩm định', 'giám sát', 'khảo sát', 'kiểm định', 'kiểm toán', 'kiểm tra', 'bảo hiểm', 'thi công', 'cung cấp', 'quản lý'];
 const viec = function (s) { const t = boDau(s).replace(/hsmt|hsdt/g, ' '); return VIEC.filter(function (v) { return t.indexOf(v) >= 0; }); };
+// Tính chất công việc (người dùng chốt 08/12/2026): xác định gói thầu/khoản mục là TƯ VẤN hay thi công TRƯỚC, rồi mới xét đối tượng và giai đoạn.
+// Việc tư vấn và đối tượng: thẩm định giá (thẩm định giá thiết bị); thẩm tra, lập (chủ trương đầu tư, báo cáo nghiên cứu tiền khả thi, nghiên cứu khả thi,
+// kinh tế - kỹ thuật, thiết kế bản vẽ thi công và dự toán hoặc chỉ dự toán); thiết kế (= lập thiết kế bản vẽ thi công và dự toán); giám sát (thi công xây dựng,
+// lắp đặt thiết bị, theo từng gói); khảo sát (địa chất, địa hình; phục vụ chủ trương/tiền khả thi, phục vụ KTKT/khả thi, phục vụ thiết kế bản vẽ thi công);
+// đấu thầu (lập HSMT/HSYC, đánh giá HSDT/HSĐX, thẩm định HSMT/HSYC, kết quả lựa chọn nhà thầu: đối tượng là gói thầu được lựa chọn nhà thầu).
+// Gói tư vấn chỉ ghép với dòng chi phí cùng việc, cùng đối tượng, cùng giai đoạn; chữ "thiết bị", "xây dựng" trong tên gói tư vấn không làm gói thành thiết bị, xây dựng.
+let timTenGoiNhac = null; // gán sau khi có danh sách gói thầu: tên gói được nhắc "gói thầu XL01"
+const RE_DT = /đấu thầu|lựa chọn nhà thầu|hồ sơ (mời thầu|yêu cầu|dự thầu|đề xuất)|(^|[^a-zà-ỹđ])hs(mt|yc|dt|đx|dx)/;
+const VIEC_TV = [['tham_tra', /thẩm tra/], ['giam_sat', /giám sát/], ['khao_sat', /khảo sát/], ['kiem_dinh', /kiểm định/], ['lap', /(^|[^a-zà-ỹđ])lập(?![a-zà-ỹđ])|thiết kế/]];
+const giaiDoan = function (t) {
+  if (/tiền khả thi/.test(t)) return 'tien_kha_thi';
+  if (/khả thi|bcnckt/.test(t)) return 'kha_thi';
+  if (/kinh tế[\s\-–]*kỹ thuật|ktkt/.test(t)) return 'ktkt';
+  if (/thiết kế|bản vẽ thi công|bvtc/.test(t)) return 'tkbvtc';
+  if (/dự toán/.test(t)) return 'du_toan';
+  if (/chủ trương/.test(t)) return 'chu_truong';
+  return null;
+};
+const doiTuong = function (t) { const u = t.replace(/bản vẽ thi công|bvtc/g, ' '); const o = []; if (/khảo sát/.test(u)) o.push('ks'); if (/thiết bị/.test(u)) o.push('tb'); if (/xây dựng|xây lắp|thi công/.test(u)) o.push('xd'); if (/quản lý dự án|qlda/.test(u)) o.push('qlda'); return o; };
+const tinhChat = function (s, sau) {
+  const n = boDau(s).replace(/\btkbvtc\b/g, 'thiết kế bản vẽ thi công').replace(/\bbcktkt\b|\bbc ktkt\b/g, 'báo cáo kinh tế kỹ thuật').replace(/\bqlda\b/g, 'quản lý dự án').replace(/\btvgs\b/g, 'tư vấn giám sát').replace(/độc lập|thành lập|xác lập/g, ' ');
+  let v = null, t = n;
+  if (RE_DT.test(n)) { v = 'dau_thau'; t = n.replace(new RegExp(RE_DT.source, 'g'), ' ').replace(/tư vấn|(^|[^a-zà-ỹđ])lập(?![a-zà-ỹđ])|đánh giá|thẩm định|kết quả|phê duyệt/g, ' '); }
+  else if (/thẩm định giá/.test(n)) v = 'tham_dinh_gia';
+  else { let vt = 1e9; VIEC_TV.forEach(function (p) { const m = n.match(p[1]); if (m && m.index < vt) { vt = m.index; v = p[0]; } }); }
+  // gói gồm nhiều việc ("khảo sát địa chất, lập thiết kế bản vẽ thi công và dự toán"): ghi đủ các việc
+  const vs = v && v !== 'dau_thau' && v !== 'tham_dinh_gia' ? VIEC_TV.filter(function (p) { return p[1].test(n); }).map(function (p) { return p[0]; }).sort() : (v ? [v] : []);
+  const o = { viec: v, vs: vs, tv: !!v || (/tư vấn/.test(n) && !/quản lý dự án/.test(n)), gd: giaiDoan(t), dt: doiTuong(t), ks: /địa chất/.test(t) ? 'dia_chat' : (/địa hình/.test(t) ? 'dia_hinh' : null) };
+  if (v === 'dau_thau') {
+    // đối tượng của việc đấu thầu: gói thầu được lựa chọn nhà thầu (theo phần tên còn lại, hoặc tên của gói được nhắc "gói thầu XL01")
+    const con = t.replace(/gói(\s*thầu)?\s*(số)?\s*:?\s*[a-zđ]{0,4}\s*-?\s*\d{1,3}/g, ' ');
+    let ob = tinhChat(con, true);
+    if (!ob.viec && !ob.dt.length && !sau && timTenGoiNhac) { const tg = timTenGoiNhac(n); if (tg) ob = tinhChat(tg, true); }
+    o.ob = ob.viec || ob.dt.length ? ob : null; o.gd = null; o.dt = []; o.ks = null;
+  }
+  return o;
+};
+// hai giai đoạn được coi là một: thiết kế bản vẽ thi công và dự toán; khảo sát phục vụ chủ trương hoặc tiền khả thi; khảo sát phục vụ KTKT hoặc khả thi
+const cungGD = function (a, b, v) { if (a === b) return true; const n = [a, b].sort().join(','); if (n === 'du_toan,tkbvtc') return true; if (v === 'khao_sat' && (n === 'chu_truong,tien_kha_thi' || n === 'kha_thi,ktkt')) return true; return false; };
+const hopTC = function (P, R, boOb) {
+  if (!P.viec) return true;
+  // cùng việc chính, hoặc cùng một bộ nhiều việc
+  if (R.viec !== P.viec && !(P.vs.length > 1 && P.vs.join() === R.vs.join())) return false;
+  if (P.viec === 'dau_thau') { if (boOb) return true; const a = P.ob, b = R.ob; if (!a) return true; if (!b) return false; if (a.viec || b.viec) return a.viec === b.viec && (!a.gd || !b.gd || cungGD(a.gd, b.gd, a.viec)); if (a.dt.indexOf('qlda') >= 0 || b.dt.indexOf('qlda') >= 0) return a.dt.indexOf('qlda') >= 0 && b.dt.indexOf('qlda') >= 0; return a.dt.some(function (x) { return b.dt.indexOf(x) >= 0; }); }
+  if (P.gd && R.gd && !cungGD(P.gd, R.gd, P.viec)) return false;
+  if (P.ks && R.ks && P.ks !== R.ks) return false;
+  // giám sát, lập... công tác khảo sát là đối tượng riêng (giám sát khảo sát khác giám sát thi công)
+  if ((P.dt.indexOf('ks') >= 0) !== (R.dt.indexOf('ks') >= 0)) return false;
+  if (P.dt.length && R.dt.length && !P.dt.some(function (x) { return R.dt.indexOf(x) >= 0; })) return false;
+  return true;
+};
 const giong = function (a, b) {
   const va = viec(a), vb = viec(b);
   if (va.length && vb.length && !va.some(function (v) { return vb.indexOf(v) >= 0; })) return 0;
@@ -225,7 +280,10 @@ const giongDX = function (a, b) { const va = viec(a), vb = viec(b); if (va.lengt
 const soGoi = function (s) { const m = boDau(s).match(/^\W*gói(?:\s*thầu)?\s*(?:số)?\s*0*(\d+)/); return m ? +m[1] : null; };
 const catOf = function (name) {
   const n = boDau(name); if (!n) return null;
-  if (/dự phòng/.test(n)) return 'DP'; if (/quản lý dự án|qlda/.test(n)) return 'QLDA'; if (/tư vấn/.test(n)) return 'TV';
+  if (/dự phòng/.test(n)) return 'DP';
+  // tính chất tư vấn xét trước (người dùng chốt 08/12/2026); lệ phí thẩm định, chi phí thẩm tra phê duyệt quyết toán là chi phí khác
+  if (!/^(lệ\s+)?phí(\s|$)|quyết toán|kiểm toán|bảo hiểm/.test(n) && tinhChat(n).viec) return 'TV';
+  if (/quản lý dự án|qlda/.test(n)) return 'QLDA'; if (/tư vấn/.test(n)) return 'TV';
   if (/bồi thường|tái định cư|giải phóng mặt bằng|gpmb/.test(n)) return 'BT'; if (/xây dựng và thiết bị|xây lắp/.test(n)) return 'XD'; if (/thiết bị/.test(n)) return 'TB'; if (/xây dựng|xây lắp/.test(n)) return 'XD'; if (/khác/.test(n)) return 'KHAC';
   return null;
 };
@@ -257,20 +315,43 @@ if (cpDoc) {
   };
   // Số gói được nhắc trong tên ("... gói thầu số 5, ... gói thầu số 9", "gói thầu số 8")
   const soNhac = function (s) { const o = []; boDau(s).replace(/gói(?:\s*thầu)?\s*(?:số)?\s*0*(\d{1,2})\b/g, function (m, n) { if (o.indexOf(+n) < 0) o.push(+n); return m; }); return o; };
-  const timDong = function (soG, ten, cats) {
+  const timDong = function (soG, ten, cats, tenGoc, tien) {
     if (soG !== null && soG !== undefined) { const theoSo = det.filter(function (d) { return d.goi === soG; }); if (theoSo.length) return theoSo; }
     // Gói thuê tư vấn quản lý dự án: tính vào chi phí quản lý dự án (dòng có giá trị đề nghị, không phải giám sát, đánh giá đầu tư)
     if (/tư vấn quản lý dự án|tư vấn qlda/i.test(String(ten || '')) && !/lập|thẩm định|thẩm tra|đánh giá|hsmt|hồ sơ mời/i.test(String(ten || ''))) { const ql = det.filter(function (d) { return d.cat === 'QLDA' && d.cdt > 0 && !/giám sát|đánh giá đầu tư/i.test(String(d.r.name || '')); }); if (ql.length === 1) return ql; }
     const nhac = soNhac(ten);
     if (nhac.length) { const cung = det.filter(function (d) { const n = soNhac(d.r.name); return n.length && n.every(function (x) { return nhac.indexOf(x) >= 0; }) && giong(d.r.name.replace(/gói(\s*thầu)?\s*(số)?\s*\d+/gi, ''), String(ten).replace(/gói(\s*thầu)?\s*(số)?\s*\d+/gi, '')) >= 0.5; }); if (cung.length) return cung; }
     let ung = det.filter(function (d) { return !cats || !cats.length || cats.indexOf(d.cat) >= 0; });
+    // xét tính chất công việc trước (người dùng chốt 08/12/2026): gói tư vấn chỉ ghép với dòng cùng việc, đối tượng, giai đoạn
+    const P = tinhChat(tenGoc || ten);
+    const chuaGia = function (a) { return a.filter(function (d) { return !(pb.rows[d.k] && pb.rows[d.k].gt); }); };
+    let hopL = null;
+    if (P.viec) {
+      hopL = ung.filter(function (d) { return d.goi === null && hopTC(P, tinhChat(d.r.name)); });
+      // gói đấu thầu nhắc số gói nhưng số gói trùng giữa các kế hoạch lựa chọn nhà thầu: trong các dòng cùng việc, dòng có giá trị đề nghị đúng bằng số tiền thì lấy dòng đó
+      const yeu = ung.filter(function (d) { return d.goi === null && hopTC(P, tinhChat(d.r.name), true); });
+      if (tien > 0) { const kh = yeu.filter(function (d) { return d.cdt === tien; }); if (kh.length === 1) return kh; }
+      if (hopL.length === 1) return hopL;
+      if (!hopL.length) hopL = yeu;
+      if (hopL.length) ung = hopL; else ung = ung.filter(function (d) { return !tinhChat(d.r.name).viec; });
+    } else if (!P.tv && P.dt.length) {
+      // gói thi công, cung cấp thiết bị: không ghép với dòng chi phí tư vấn
+      const khongTV = ung.filter(function (d) { return !tinhChat(d.r.name).viec; }); if (khongTV.length) ung = khongTV;
+    }
     let tot = 0, totDX = 0; const kq = [];
     ung.filter(function (d) { return d.goi === null; }).forEach(function (d) { const g = giong(d.r.name, ten); if (g >= 0.5) { const dx = giongDX(d.r.name, ten); kq.push({ d: d, g: g, dx: dx }); if (g > tot) tot = g; } });
     // trong các dòng đạt ngưỡng, giữ dòng giống nhất theo hai chiều (tên ngắn không nuốt tên dài hơn)
     let dat1 = kq.filter(function (x) { return x.g >= tot - 0.25; });
     // tên gói không nhắc "gói thầu số N" thì ưu tiên dòng cũng không nhắc số gói (gói phục vụ tư vấn QLDA khác gói số 5, 8, 9)
     if (!nhac.length) { const khongSo = dat1.filter(function (x) { return !soNhac(x.d.r.name).length; }); if (khongSo.length) dat1 = khongSo; } dat1.forEach(function (x) { if (x.dx > totDX) totDX = x.dx; });
-    return dat1.filter(function (x) { return x.dx >= totDX - 0.15; }).map(function (x) { return x.d; });
+    let kqD = dat1.filter(function (x) { return x.dx >= totDX - 0.15; }).map(function (x) { return x.d; });
+    // nhiều dòng cùng tính chất (hoặc không dòng nào giống tên): bỏ dòng đã nhận giá từ gói khác, còn đúng một dòng thì lấy dòng đó
+    if (hopL && hopL.length > 1) { const c0 = chuaGia(kqD.length ? kqD : hopL); if (c0.length === 1) kqD = c0; else if (!kqD.length) kqD = c0.length ? c0 : hopL; }
+    // gói thi công gộp xây dựng và thiết bị: gắn cả dòng chi phí xây dựng và dòng chi phí thiết bị (mỗi khoản mục đúng một dòng chưa có giá)
+    if (!P.tv && P.dt.indexOf('xd') >= 0 && P.dt.indexOf('tb') >= 0 && kqD.length) {
+      ['TB', 'XD'].forEach(function (c) { if (kqD.some(function (d) { return d.cat === c; })) return; const m = chuaGia(ung.filter(function (d) { return d.cat === c && d.goi === null && !tinhChat(d.r.name).viec; })); if (m.length === 1) kqD.push(m[0]); });
+    }
+    return kqD;
   };
   // 1. Gói thầu: kết quả lựa chọn nhà thầu, hợp đồng, phụ lục hợp đồng
   const goi = [];
@@ -285,13 +366,16 @@ if (cpDoc) {
   const soCuaMa = function (ma) { return ma && /^N\d+$/.test(ma) ? parseInt(ma.slice(1), 10) : null; };
   // Tên gói bỏ tiền tố "Gói thầu XX:", phần trong ngoặc kép và phần nhắc gói khác ("Giám sát gói thầu XL01 ...")
   const tenSach = function (t) { return String(t || '').replace(/^\W*gói(\s*thầu)?\s*(số)?\s*:?\s*[A-Za-zĐđ]{0,4}\s*-?\s*\d{1,3}\s*[:.\-–]?\s*/i, '').replace(/\s+gói\s+thầu\s+[A-Za-zĐđ]{1,4}\s*\d{1,3}.*$/i, '').replace(/[“”"«»]/g, ' ').replace(/\s+/g, ' ').trim(); };
-  const khoanPhuHop = function (t) { const n = boDau(tenSach(t)); if (/tư vấn|giám sát|lập|thẩm tra|thẩm định|khảo sát|kiểm định|kiểm tra|kiểm toán|quản lý dự án|bảo hiểm/.test(n)) return ['TV', 'QLDA', 'KHAC']; if (/thi công|xây lắp|xây dựng|cung cấp|lắp đặt|thiết bị/.test(n)) return ['XD', 'TB']; return null; };
+  const khoanPhuHop = function (t) { const n = boDau(tenSach(t)); if (tinhChat(n).tv) return ['TV', 'QLDA', 'KHAC']; if (/tư vấn|giám sát|lập|thẩm tra|thẩm định|khảo sát|kiểm định|kiểm tra|kiểm toán|quản lý dự án|bảo hiểm/.test(n)) return ['TV', 'QLDA', 'KHAC']; if (/thi công|xây lắp|xây dựng|cung cấp|lắp đặt|thiết bị/.test(n)) return ['XD', 'TB']; return null; };
   // Cùng mã gói nhưng tên khác hẳn thì là gói khác (KHLCNT có thể đánh số gói dịch vụ trùng số gói chính); gói chưa có tên thì nhận tên mới
+  // hai gói khác việc chính (giám sát khảo sát với khảo sát) là hai gói khác nhau dù tên gần giống (người dùng chốt 08/12/2026)
+  const khacViec = function (a, b) { const va = tinhChat(a).viec, vb = tinhChat(b).viec; return !!(va && vb && va !== vb); };
   const timGoi = function (ma, ten) {
-    const g0 = goi.filter(function (g) { return (ma !== null && g.ma === ma && (!has(g.ten) || !has(ten) || giongDX(tenSach(g.ten), tenSach(ten)) >= 0.5)) || (ma === null && g.ma === null && giongDX(tenSach(g.ten), tenSach(ten)) >= 0.8 && String(soNhacG(g.ten)) === String(soNhacG(ten))); })[0];
+    const g0 = goi.filter(function (g) { if (has(g.ten) && has(ten) && khacViec(g.ten, ten)) return false; return (ma !== null && g.ma === ma && (!has(g.ten) || !has(ten) || giongDX(tenSach(g.ten), tenSach(ten)) >= 0.5)) || (ma === null && g.ma === null && giongDX(tenSach(g.ten), tenSach(ten)) >= 0.8 && String(soNhacG(g.ten)) === String(soNhacG(ten))); })[0];
     if (g0 && !has(g0.ten) && has(ten)) g0.ten = ten;
     return g0;
   };
+  timTenGoiNhac = function (s) { const m = String(s || '').match(/gói(?:\s*thầu)?\s*(?:số)?\s*:?\s*([A-Za-zĐđ]{0,4}\s*-?\s*\d{1,3})\b/i); if (!m) return null; const ma = maGoi(m[1], ''); const g = goi.filter(function (x) { return x.ma === ma && has(x.ten) && !RE_DT.test(boDau(x.ten)); })[0]; return g ? tenSach(g.ten) : null; };
   const soNhacG = function (s) { const o = []; boDau(s).replace(/gói(?:\s*thầu)?\s*(?:số)?\s*0*(\d{1,2})\b/g, function (m, n) { if (o.indexOf(+n) < 0) o.push(+n); return m; }); return o.sort(); };
   docs.forEach(function (x) {
     const ds = (x.d.lcnt && Array.isArray(x.d.lcnt.goi_thau)) ? x.d.lcnt.goi_thau : [];
@@ -311,8 +395,38 @@ if (cpDoc) {
   const hdGoc = docs.filter(function (x) { return x.d.hop_dong && !x.d.hop_dong.la_phu_luc; });
   const phuLuc = docs.filter(function (x) { return x.d.hop_dong && x.d.hop_dong.la_phu_luc; });
   const coCau = function (h) { const c = h && h.co_cau_gia; if (!c || typeof c !== 'object') return null; const tb = Number(c.thiet_bi_vnd) || 0, xd = (Number(c.xay_dung_vnd) || 0) + (Number(c.khac_vnd) || 0); return tb > 0 ? { xd: xd, tb: tb } : null; };
-  const ccGoi = function (g) { let xd = 0, tb = 0, co = false; g.hd.forEach(function (c) { const gc = c.pl || c.gia || 0; if (c.cc) { co = true; tb += c.cc.tb; xd += c.cc.xd > 0 ? c.cc.xd : Math.max(gc - c.cc.tb, 0); } else { xd += gc; } }); return co && xd + tb > 0 ? { xd: xd, tb: tb } : null; };
   const chuanSo = function (s) { return String(s || '').toUpperCase().replace(/\s+/g, '').replace(/\/+/g, '/'); };
+  // Gói thi công gộp mà hợp đồng không ghi tách cơ cấu giá (người dùng chốt 08/12/2026): phần thiết bị = tổng các dòng thuộc MỤC LỚN (số La Mã) có tên
+  // chứa "thiết bị" ở cuối bảng giá hợp đồng (ví dụ "Cung cấp, lắp đặt thiết bị"); các dòng ghi thiết bị nằm trong các hạng mục thi công vẫn là chi phí xây dựng.
+  // Bảng giá bóc đủ (tổng các dòng từ giá hợp đồng/1,12 đến giá hợp đồng) thì quy theo tỷ lệ về giá hợp đồng (thuế, làm tròn); chưa đủ thì giữ tổng các dòng và cảnh báo.
+  const khoaSo = function (s) { return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/gi, 'D').toUpperCase().replace(/[^A-Z0-9/]/g, ''); };
+  const cungSo = function (a, b) { a = khoaSo(a); b = khoaSo(b); if (!a || !b) return false; if (a === b) return true; const ng = a.length < b.length ? a : b, dai = a.length < b.length ? b : a; return ng.length >= 5 && dai.indexOf(ng) === 0; };
+  const laMucLon = function (stt, ten) { const st = String(stt === null || stt === undefined ? '' : stt).trim().toUpperCase(); if (st) return /^[IVXL]+$/.test(st); return /^[IVXL]+\s+\S/.test(String(ten || '').trim()); };
+  const ccBang = function (soHD, gia) {
+    if (!soHD || !(gia > 0)) return null;
+    const bang = [];
+    docs.forEach(function (x) { [x.d.kl].concat(Array.isArray(x.d.kl_ds) ? x.d.kl_ds : []).forEach(function (k) { if (k && k.loai === 'hop_dong' && Array.isArray(k.rows) && k.rows.length && Array.isArray(k.cot) && cungSo(k.so_hop_dong || (x.d.hop_dong || {}).so_hop_dong || x.d.so_van_ban, soHD)) bang.push({ x: x, k: k }); }); });
+    // bảng bị cắt đã được đọc lại theo cửa sổ trang (thay_ref): dùng bản đọc lại
+    const thay = {}; bang.forEach(function (b) { if (b.x.d.thay_ref) thay[b.x.d.thay_ref] = 1; });
+    const ds = bang.filter(function (b) { return !thay[b.x.ref]; }).sort(function (a, b) { return b.k.rows.length - a.k.rows.length; });
+    if (!ds.length) return null;
+    const k = ds[0].k, iS = k.cot.indexOf('stt'), iT = k.cot.indexOf('ten'), iV = k.cot.indexOf('thanh_tien'), iL = k.cot.indexOf('loai');
+    let muc = null, tong = 0; const mucs = [];
+    k.rows.forEach(function (row) {
+      if (!Array.isArray(row)) return;
+      const loai = String(row[iL] || ''), v = row[iV];
+      if (loai === 'nhom' && laMucLon(row[iS], row[iT])) { muc = { ten: ((has(row[iS]) ? String(row[iS]).trim() + ' ' : '') + String(row[iT] || '').trim()).trim(), s: 0 }; mucs.push(muc); return; }
+      if (loai === 'nhom' || loai === 'tong' || typeof v !== 'number' || !isFinite(v)) return;
+      tong += v; if (muc) muc.s += v;
+    });
+    const mTB = mucs.filter(function (m) { return /thiết bị/i.test(m.ten) && m.s > 0; }).pop();
+    if (!mTB) return null;
+    const du = tong >= gia / 1.12 && tong <= gia * 1.02;
+    const vTB = du ? Math.round(mTB.s * gia / tong) : Math.round(mTB.s);
+    if (!(vTB > 0 && vTB < gia)) return null;
+    return { xd: gia - vTB, tb: vTB, du: du, nguon: 'tổng các dòng thuộc mục "' + mTB.ten + '" của bảng giá hợp đồng ' + soHD + (du ? ' (' + Math.round(mTB.s) + ' đồng, quy theo tỷ lệ giá hợp đồng ' + gia + ' / tổng bảng giá ' + Math.round(tong) + ')' : ''), tong: Math.round(tong), muc: mTB.ten, s: Math.round(mTB.s) };
+  };
+  const ccGoi = function (g) { let xd = 0, tb = 0, co = false, nguon = '', luuY = '', canh = []; g.hd.forEach(function (c) { const gc = c.pl || c.gia || 0; if (!c.cc && c.cc_bang === undefined) c.cc_bang = ccBang(c.so, c.gia); const cc = c.cc || c.cc_bang; if (cc) { co = true; tb += cc.tb; xd += cc.xd > 0 ? cc.xd : Math.max(gc - cc.tb, 0); if (!c.cc) { nguon = nguon || cc.nguon; if (!cc.du) luuY = 'bảng giá bóc được ' + cc.tong + ' đồng, chưa đủ so với giá hợp đồng ' + c.gia + ' đồng (thiếu dòng hoặc chưa gồm thuế), chuyên viên kiểm tra lại phần thiết bị theo hợp đồng'; if (!cc.du) canh.push('Goi ' + (g.ma || '') + ' ' + tenSach(g.ten) + ': phan thiet bi tam lay ' + cc.tb + ' = tong cac dong muc "' + cc.muc + '" cua bang gia hop dong ' + c.so + '; bang gia boc duoc ' + cc.tong + ' chua du so voi gia hop dong ' + c.gia + ' (thieu dong hoac chua gom thue): chuyen vien kiem tra phan thiet bi theo hop dong'); } } else { xd += gc; } }); if (!(co && xd + tb > 0)) return null; return { xd: xd, tb: tb, nguon: nguon, luu_y: luuY, canh: canh }; };
   // Cùng một hợp đồng có thể nằm ở nhiều file (bản hợp đồng, thông báo tiến độ, bản sao): gộp theo số hợp đồng, không cộng giá hai lần.
   // Văn bản có giá nhưng không có số (biên bản thương thảo, dự thảo, HSĐXTC) chỉ dùng khi gói chưa có hợp đồng có số. Xét file hợp đồng chính trước.
   const laFileHD = function (x) { return x.d.loai_ho_so === 'hop_dong' && /hợp đồng/i.test(String(x.src || '')) && !/dự thảo|thương thảo|thông báo|hsđx|hsdt/i.test(String(x.src || '')) ? 0 : 1; };
@@ -367,12 +481,12 @@ if (cpDoc) {
     const plDs = []; g.hd.forEach(function (c) { (c.pl_ds || []).forEach(function (p) { if (p && plDs.indexOf(p) < 0) plDs.push(p); }); });
     g.gia = gia; g.nguon = nguon;
     if (!gia && g.ggt) {
-      const dg = timDong(g.so, tenSach(g.ten), khoanPhuHop(g.ten));
+      const dg = timDong(g.so, tenSach(g.ten), khoanPhuHop(g.ten), g.ten, g.ggt);
       pb.canh_bao.push(dg.length ? 'Goi ' + (g.ma || '') + ' ' + tenSach(g.ten) + ': chi co gia goi thau ' + g.ggt + ' theo ' + g.ggt_qd + ', chua co QD ket qua lua chon nha thau/hop dong; gia trung thau de trong' : 'Goi ' + (g.ma || '') + ' ' + tenSach(g.ten) + ' co trong ' + g.ggt_qd + ' (gia goi thau ' + g.ggt + ') nhung khong co dong chi phi tuong ung trong bao cao quyet toan');
       return;
     }
     if (!gia) return;
-    const dong = timDong(g.so, tenSach(g.ten), khoanPhuHop(g.ten));
+    const dong = timDong(g.so, tenSach(g.ten), khoanPhuHop(g.ten), g.ten, gia);
     if (!dong.length) { pb.canh_bao.push('Goi thau ' + (g.so !== null ? 'so ' + g.so + ' ' : '') + g.ten + ' (' + gia + ') chua gan duoc voi dong chi phi nao'); return; }
     if (dong.every(function (d) { return pb.rows[d.k] && pb.rows[d.k].gt; })) { pb.canh_bao.push('Goi ' + (g.ma || '') + ' ' + tenSach(g.ten) + ' (' + gia + ', ' + nguon + '): cac dong chi phi tuong ung da co gia tu goi khac, khong cong them'); return; }
     const dongMoi = dong.filter(function (d) { return !(pb.rows[d.k] && pb.rows[d.k].gt); });
@@ -384,7 +498,7 @@ if (cpDoc) {
     if (hdCuoi) chiaGoi(dongMoi, hdCuoi, 'hdc', cc);
     const coTB = dongMoi.some(function (d) { return d.cat === 'TB'; }), coXD = dongMoi.some(function (d) { return d.cat !== 'TB'; });
     if (coTB && coXD) {
-      if (cc) pb.cc.push({ goi: g.ma || '', ten: tenSach(g.ten), hop_dong: g.hd.map(function (c) { return c.so; }).filter(Boolean).join(', '), xd: cc.xd, tb: cc.tb, dong_xd: dongMoi.filter(function (d) { return d.cat !== 'TB'; }).map(function (d) { return d.k; }), dong_tb: dongMoi.filter(function (d) { return d.cat === 'TB'; }).map(function (d) { return d.k; }) });
+      if (cc) { (cc.canh || []).forEach(function (c) { pb.canh_bao.push(c); }); pb.cc.push({ nguon: cc.nguon || '', luu_y: cc.luu_y || '', goi: g.ma || '', ten: tenSach(g.ten), hop_dong: g.hd.map(function (c) { return c.so; }).filter(Boolean).join(', '), xd: cc.xd, tb: cc.tb, dong_xd: dongMoi.filter(function (d) { return d.cat !== 'TB'; }).map(function (d) { return d.k; }), dong_tb: dongMoi.filter(function (d) { return d.cat === 'TB'; }).map(function (d) { return d.k; }) }); }
       else pb.canh_bao.push('Goi ' + (g.ma || '') + ' ' + tenSach(g.ten) + ': goi gom ca xay dung va thiet bi (hai khoan muc rieng cua TMDT) nhung chua doc duoc co cau gia hop dong (phan xay dung, phan thiet bi); gia ' + gia + ' tam chia theo gia tri de nghi; chuyen vien doi chieu bang gia hop dong de phan bo gia tri quyet toan');
     }
     if (!(cc && coTB && coXD) && dong.filter(function (d) { return d.cdt > 0; }).length > 1) pb.canh_bao.push('Goi thau ' + (g.so !== null ? 'so ' + g.so + ' ' : '') + g.ten + ': gia ' + gia + ' da chia tam cho ' + dong.length + ' dong theo ty le gia tri de nghi (' + dong.map(function (d) { return d.r.name; }).join('; ') + '), can tach lai theo quyet dinh/hop dong');
@@ -415,7 +529,7 @@ if (cpDoc) {
         return;
       }
       const cat = catOf(c.nhom) || catOf(c.noi_dung);
-      const dong = timDong(soGoi(c.noi_dung), c.noi_dung, cat ? [cat] : null);
+      const dong = timDong(soGoi(c.noi_dung), c.noi_dung, cat ? [cat] : null, null, Number(c.da_giai_ngan_vnd) || 0);
       if (!dong.length) { pb.canh_bao.push('Mau 07: dong ' + c.ma + ' ' + c.noi_dung + ' (da giai ngan ' + c.da_giai_ngan_vnd + ') chua gan duoc voi dong chi phi'); return; }
       chia(dong, c.da_giai_ngan_vnd, 'tt');
       dong.forEach(function (d) { const o = pb.rows[d.k]; o.don_vi = c.don_vi; o.hop_dong = c.so_hop_dong; });

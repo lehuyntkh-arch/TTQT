@@ -21,5 +21,7 @@ jobs:
         run: node test/chay.js
       - name: Thu quy tac WF-B tren du lieu tu dung
         run: node test/thu_quy_tac.js
+      - name: Thu ghep goi thau WF-0 tren du lieu tu dung
+        run: node test/thu_ghep_goi.js
       - name: Thu cac node dung thu vien (Doi_Xls, Mau_Bang, Giai_Nen_Mau, Nen_File)
         run: node test/thu_thu_vien.js

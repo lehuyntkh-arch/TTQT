@@ -28,7 +28,7 @@ Bot TTQT phải chạy đúng với BẤT KỲ hồ sơ thẩm tra quyết toán
 - Khung pháp lý cố định: NĐ 193/2026/NĐ-CP và TT 73/2026/TT-BTC.
 - Chỉ sửa node liên quan. Không publish workflow, không chạy hồ sơ thật (chỉ TEST-…) khi chưa được người dùng đồng ý.
 - Trước khi sửa node: so `updatedAt` của workflow trên n8n với `workflows/`; khác thì đồng bộ về trước.
-- Sau khi sửa node trên n8n: `python3 scripts/dong_bo.py <kết quả get_workflow_details>`, `npm run kiem` (cú pháp, cấu trúc, hồi quy TEST-DS06, thử quy tắc WF-B trên dữ liệu tự dựng, thư viện), commit. Thêm quy tắc mới vào WF-B thì thêm ca thử vào `test/thu_quy_tac.js` (dữ liệu tự dựng, không lấy số của một hồ sơ).
+- Sau khi sửa node trên n8n: `python3 scripts/dong_bo.py <kết quả get_workflow_details>`, `npm run kiem` (cú pháp, cấu trúc, hồi quy TEST-DS06, thử quy tắc WF-B và ghép gói WF-0 trên dữ liệu tự dựng, thư viện), commit. Thêm quy tắc mới vào WF-B thì thêm ca thử vào `test/thu_quy_tac.js`; quy tắc ghép gói thầu, dòng chi phí của WF-0 thì vào `test/thu_ghep_goi.js` (dữ liệu tự dựng, không lấy số của một hồ sơ).
 - renameNode trên n8n không sửa `$('Tên cũ')` trong code: `test/kiem_cau_truc.js` bắt lỗi này.
 - Doi_Xls, Giai_Nen_Mau, Nen_File cần image ttqt-n8n (docker/). Sửa docker/Dockerfile hoặc dung_image.yml sẽ dựng lại image: hỏi người dùng trước.
 - Credentials chỉ dùng: GSheets_TTQT, GDrive_TTQT, Gemini_TTQT, Gemini_TTQT_Free. Không bao giờ ghi khóa API hay mật khẩu vào kho.

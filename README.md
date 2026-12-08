@@ -39,11 +39,12 @@ Phiên bản thư viện trong `package.json` (bộ thử) phải khớp `docker
 
 ```bash
 npm ci                        # một lần: thư viện cho bộ thử
-npm run kiem                  # chạy cả năm bước dưới
+npm run kiem                  # chạy cả sáu bước dưới
 node test/kiem_cu_phap.js     # cú pháp mọi code node, JSON workflow
 node test/kiem_cau_truc.js    # $('Tên node') đúng tên, nodes/ khớp workflows/, chỉ 4 credentials TTQT, không pinData
 node test/chay.js             # chuỗi WF-0 → WF-B trên hồ sơ TEST, so với test/ket_qua_mau/
 node test/thu_quy_tac.js      # quy tắc WF-B (R14…) trên dữ liệu tự dựng, đúng cho mọi hồ sơ
+node test/thu_ghep_goi.js      # ghép gói thầu với dòng chi phí (WF-0), tách phần thiết bị gói gộp, trên dữ liệu tự dựng
 node test/thu_thu_vien.js     # Doi_Xls → Mau_Bang (.xls), Giai_Nen_Mau, Nen_File trên dữ liệu tự dựng
 node test/chay.js --cap-nhat  # ghi lại kết quả mẫu khi thay đổi đã được kiểm là đúng
 ```

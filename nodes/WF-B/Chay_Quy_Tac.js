@@ -69,7 +69,8 @@ const cuFl = {};
 rows('Doc_Findings_Cu').forEach(function (r) { if (r.finding_id) { cuFl[String(r.finding_id)] = r; } });
 const khoaKM = function (r) { return String(r.code || '') + '-' + String(r.name || '').slice(0, 30); };
 const capNhatRaw = [];
-// R12: gói thi công gộp xây dựng và thiết bị (hai khoản mục riêng của TMĐT). WF-0 ghi pb.cc khi hợp đồng ghi tách cơ cấu giá.
+// R12: gói thi công gộp xây dựng và thiết bị (hai khoản mục riêng của TMĐT). WF-0 ghi pb.cc khi hợp đồng ghi tách cơ cấu giá, hoặc (người dùng chốt 08/12/2026)
+// khi tính được phần thiết bị từ mục lớn "thiết bị" cuối bảng giá hợp đồng (g.nguon, g.luu_y nếu bảng giá bóc chưa đủ).
 // Số đề xuất: tổng giá trị CĐT đề nghị của các dòng thuộc gói chia lại theo tỷ lệ phần xây dựng/phần thiết bị của hợp đồng (tổng không đổi).
 const deXuatR12 = {}, nhomR12 = [];
 const chiaTL = function (rs, tong) { let w = rs.map(function (r) { return z(r.cdt_settlement_vnd); }); let s = w.reduce(function (a, b) { return a + b; }, 0); if (s === 0) { w = rs.map(function (r) { return z(r.approved_budget_vnd); }); s = w.reduce(function (a, b) { return a + b; }, 0); } if (s === 0) { w = rs.map(function () { return 1; }); s = rs.length; } let con = tong; return rs.map(function (r, i) { const v = i === rs.length - 1 ? con : Math.round(tong * w[i] / s); con -= v; return v; }); };
@@ -226,7 +227,7 @@ nhomR12.forEach(function (n) {
   const g = n.g;
   n.rows.forEach(function (r) {
     const dx = deXuatR12[kDong(r)], ver = vf(r); if (dx === undefined || dx === ver) { return; }
-    add('R12', 'Trung bình', kDong(r), 'Gói ' + (g.goi || '') + ' "' + g.ten + '" (hợp đồng ' + (g.hop_dong || '') + ') gộp xây dựng và thiết bị, hai khoản mục riêng trong tổng mức đầu tư. Hợp đồng ghi phần xây dựng ' + fmt(Number(g.xd)) + ' đồng, phần thiết bị ' + fmt(Number(g.tb)) + ' đồng. Phân bổ ' + fmt(n.T) + ' đồng chủ đầu tư đề nghị của gói theo cơ cấu này thì khoản mục "' + r.name + '" là ' + fmt(dx) + ' đồng; đang ghi ' + fmt(ver) + ' đồng (lệch ' + fmt(dx - ver) + ', tổng gói không đổi).', dx - ver, r.ref_id);
+    add('R12', 'Trung bình', kDong(r), 'Gói ' + (g.goi || '') + ' "' + g.ten + '" (hợp đồng ' + (g.hop_dong || '') + ') gộp xây dựng và thiết bị, hai khoản mục riêng trong tổng mức đầu tư. ' + (g.nguon ? 'Hợp đồng không ghi tách cơ cấu giá; phần thiết bị lấy theo ' + g.nguon + (g.luu_y ? ' (' + g.luu_y + ')' : '') + ': phần xây dựng ' : 'Hợp đồng ghi phần xây dựng ') + fmt(Number(g.xd)) + ' đồng, phần thiết bị ' + fmt(Number(g.tb)) + ' đồng. Phân bổ ' + fmt(n.T) + ' đồng chủ đầu tư đề nghị của gói theo cơ cấu này thì khoản mục "' + r.name + '" là ' + fmt(dx) + ' đồng; đang ghi ' + fmt(ver) + ' đồng (lệch ' + fmt(dx - ver) + ', tổng gói không đổi).', dx - ver, r.ref_id);
   });
 });
 // R14 (người dùng chốt 08/12/2026): cột Tổng dự toán được duyệt lấy theo Mẫu 04/QTDA của chủ đầu tư (Raw_Chi_Phi_CDT.approved_budget_vnd);

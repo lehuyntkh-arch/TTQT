@@ -1,0 +1,64 @@
+// Thử quy tắc ghép gói thầu với dòng chi phí của WF-0 Tong_Hop_Thong_Tin trên dữ liệu tự dựng (không gắn hồ sơ thật nào).
+// Quy tắc người dùng chốt 08/12/2026: xác định tính chất công việc (gói tư vấn hay thi công) TRƯỚC, rồi mới xét đối tượng, giai đoạn;
+// gói thi công gộp xây dựng và thiết bị mà hợp đồng không ghi tách cơ cấu giá: phần thiết bị = các dòng của mục lớn "thiết bị" cuối bảng giá hợp đồng.
+const fs = require('fs'), path = require('path');
+const doc = function (p) { return fs.readFileSync(path.join(__dirname, '..', p), 'utf8'); };
+let loi = 0;
+const kiem = function (dk, ten) { console.log((dk ? 'OK   ' : 'LỖI  ') + ten); if (!dk) loi++; };
+const DID = 'TEST-THU';
+const mk = function (m) { return function (n) { const a = (m[n] || []).map(function (j) { return { json: j }; }); return { all: function () { return a; }, first: function () { return a[0] || { json: {} }; } }; }; };
+const chay = function (f, m, inp) { inp = inp || []; return new Function('$', '$input', doc(f))(mk(m), { all: function () { return inp; }, first: function () { return inp[0] || { json: {} }; } }); };
+
+// Mẫu 04 giả lập (tên chung chung, số tròn)
+const r = function (code, parent, name, cdt, nhom) { return { code: code, parent_code: parent, name: name, is_summary_group: !!nhom, cdt_settlement_vnd: cdt, approved_budget_vnd: null }; };
+const rows = [
+  r('', '', 'Tổng số', 3000000000, true),
+  r('II', '', 'Xây dựng và thiết bị', 2000000000), r('III', '', 'Thiết bị', 0), r('IV', '', 'Quản lý dự án', 50000000),
+  r('V', '', 'Tư vấn', 700000000, true),
+  r('1', 'V', 'Khảo sát địa chất lập báo cáo nghiên cứu khả thi', 40000000),
+  r('2', 'V', 'Khảo sát địa chất lập thiết kế bản vẽ thi công', 60000000),
+  r('3', 'V', 'Thẩm định giá thiết bị', 10000000),
+  r('4', 'V', 'Lập thiết kế bản vẽ thi công và dự toán', 300000000),
+  r('5', 'V', 'Tư vấn đấu thầu xây lắp', 20000000),
+  r('6', 'V', 'Giám sát công tác khảo sát', 5000000),
+  r('7', 'V', 'Giám sát', 250000000)
+];
+const hd = function (so, ten, gia, them) { return Object.assign({ doc_group: 'HOP_DONG', loai_ho_so: 'hop_dong', so_van_ban: so, trich_yeu: 'Hợp đồng ' + ten, hop_dong: { so_goi_thau: null, ten_goi_thau: ten, nha_thau: 'Nhà thầu thử', so_hop_dong: so, ngay_hop_dong: '2025-01-01', gia_tri_hop_dong_vnd: gia, la_phu_luc: false } }, them || {}); };
+const COT = ['stt', 'ma_hieu', 'ten', 'don_vi', 'kl', 'don_gia', 'thanh_tien', 'kl_truoc', 'kl_ky_nay', 'kl_luy_ke', 'tt_luy_ke', 'thay_doi', 'loai', 'nhom'];
+const kl = function (stt, ten, tt, loai) { return [stt, null, ten, null, null, null, tt, null, null, null, null, null, loai, null]; };
+// bảng giá hợp đồng thi công: dòng "thiết bị" trong hạng mục thi công vẫn là xây dựng; mục lớn cuối "Cung cấp, lắp đặt thiết bị" là thiết bị; tổng bảng chưa thuế = giá/1,1
+const bang = [kl('I', 'NHÀ LÀM VIỆC', null, 'nhom'), kl('1', 'Bê tông móng', 1300000000, 'xl'), kl('2', 'Thiết bị vệ sinh', 100000000, 'tb'), kl('II', 'SÂN ĐƯỜNG', null, 'nhom'), kl('1', 'Đường bê tông', 200000000, 'xl'), kl('III', 'CUNG CẤP, LẮP ĐẶT THIẾT BỊ', null, 'nhom'), kl('1', 'Máy phát điện', 200000000, 'tb'), kl('', 'TỔNG CỘNG', 1800000000, 'tong')];
+const docs = [
+  { doc_group: 'CHI_PHI', loai_ho_so: 'mau_04_qtda', rows: rows },
+  hd('01/HĐ-XL', 'Gói thầu XL01: Thi công xây dựng và lắp đặt thiết bị công trình', 1980000000, { kl: { loai: 'hop_dong', so_hop_dong: '01/HĐ-XL', cot: COT, rows: bang } }),
+  hd('02/HĐ-TĐG', 'Thẩm định giá thiết bị', 10000000),
+  hd('03/HĐ-TK', 'Thiết kế bản vẽ thi công', 300000000),
+  hd('04/HĐ-GS', 'Giám sát thi công xây dựng', 252000000),
+  hd('05/HĐ-ĐT', 'Lập HSMT, đánh giá HSDT gói thầu XL01', 20000000),
+  hd('06/HĐ-KS', 'Khảo sát địa chất giai đoạn thiết kế bản vẽ thi công', 60000000),
+  hd('07/HĐ-GSKS', 'Giám sát khảo sát địa chất', 5000000),
+  hd('08/HĐ-KS', 'Khảo sát địa chất', 41000000)
+];
+const ex = docs.map(function (d, i) { return { dossier_id: DID, ref_id: 'HD-THU' + i, store_type: 'exact', chunk_no: 1, chunk_total: 1, payload_json: JSON.stringify(d), source_file: 'Hop dong ' + i + '.pdf' }; });
+const exR = chay('nodes/WF-0/Doc_Exact_Store.js', { Doc_Exact_Store_Tho: ex }).map(function (i) { return i.json; });
+const out = chay('nodes/WF-0/Tong_Hop_Thong_Tin.js', { Gop_Config: [{ dossier_id: DID }], Doc_Raw_Chi_Phi_CDT: [], Doc_TTDA_Cu: [], Gom_File: [{ dossier_id: DID, _liet_ke: [] }], Loc_Doc_Them: [], Doc_Exact_Store: exR });
+const tt = {}; out.forEach(function (i) { if (i.json.key) tt[i.json.key] = i.json.value; });
+let pbS = tt.phan_bo_json || ''; for (let n = 2; n <= 8; n++) pbS += tt['phan_bo_json__' + n] || '';
+const pb = JSON.parse(pbS);
+const dongCua = function (so) { const g = pb.goi.filter(function (x) { return String(x.hop_dong).indexOf(so) >= 0; })[0]; return g ? g.dong.map(function (k) { return k.split('|')[2]; }) : []; };
+const la = function (so, ten) { const d = dongCua(so); return d.length === 1 && d[0] === ten.slice(0, 40); };
+
+kiem(la('02/HĐ-TĐG', 'Thẩm định giá thiết bị'), 'Gói tư vấn thẩm định giá thiết bị vào dòng tư vấn, không vào khoản mục Thiết bị');
+kiem(la('03/HĐ-TK', 'Lập thiết kế bản vẽ thi công và dự toán'), 'Gói tư vấn thiết kế là lập thiết kế bản vẽ thi công và dự toán (chữ "thiết kế" không ghép với "thiết bị")');
+kiem(la('04/HĐ-GS', 'Giám sát'), 'Gói giám sát thi công xây dựng vào dòng giám sát, không vào tư vấn đấu thầu xây lắp');
+kiem(la('05/HĐ-ĐT', 'Tư vấn đấu thầu xây lắp'), 'Gói lập HSMT, đánh giá HSDT gói XL01 vào dòng tư vấn đấu thầu xây lắp (theo gói được nhắc)');
+kiem(la('06/HĐ-KS', 'Khảo sát địa chất lập thiết kế bản vẽ thi công'), 'Gói khảo sát giai đoạn thiết kế bản vẽ thi công không vào dòng khảo sát giai đoạn nghiên cứu khả thi');
+kiem(la('07/HĐ-GSKS', 'Giám sát công tác khảo sát'), 'Gói giám sát khảo sát vào dòng giám sát công tác khảo sát, không vào dòng giám sát thi công');
+kiem(la('08/HĐ-KS', 'Khảo sát địa chất lập báo cáo nghiên cứu khả thi'), 'Gói khảo sát không ghi giai đoạn: vào dòng khảo sát còn lại chưa có giá');
+const xl = dongCua('01/HĐ-XL');
+kiem(xl.length === 2 && xl.indexOf('Xây dựng và thiết bị') >= 0 && xl.indexOf('Thiết bị') >= 0, 'Gói thi công gộp xây dựng và thiết bị gắn cả dòng xây dựng và dòng thiết bị');
+const cc = (pb.cc || [])[0] || {};
+kiem(cc.tb === 220000000 && cc.xd === 1760000000 && /CUNG CẤP, LẮP ĐẶT THIẾT BỊ/.test(cc.nguon || ''), 'Phần thiết bị = mục lớn "thiết bị" cuối bảng giá, quy theo giá hợp đồng (200 tr × 1.980/1.800 = 220 tr); dòng thiết bị trong hạng mục thi công tính vào xây dựng');
+
+console.log(loi ? 'Thử ghép gói WF-0: ' + loi + ' lỗi' : 'Thử ghép gói WF-0: không lỗi');
+process.exit(loi ? 1 : 0);
