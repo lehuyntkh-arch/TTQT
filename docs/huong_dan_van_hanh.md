@@ -76,6 +76,8 @@ WF-C chọn bộ mẫu theo thẩm quyền (QĐ 2475/QĐ-UBND), điền vào m�
 
 Sheet *Phát hiện (nội bộ)* chỉ để chuyên viên dùng, xóa trước khi gửi phụ lục kèm hồ sơ trình.
 
+WF-C dùng bộ mẫu Word, Excel Phòng thống nhất trong 03_Mau_bieu. File phụ lục Excel được điền vào chính file mẫu của Phòng; các sheet BC-… được dán sẵn vào cuối báo cáo, các sheet QĐ-… vào cuối dự thảo quyết định (trang nằm ngang), thay cho dòng "[COPY …]" của mẫu. Sửa số trên file Excel thì phải sửa cả bảng đã dán trong Word (hoặc chạy lại WF-C).
+
 ## Bước 4 – Sửa và chạy lại
 
 | Đã thay đổi gì | Chạy lại |

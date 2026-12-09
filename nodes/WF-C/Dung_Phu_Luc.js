@@ -1,9 +1,14 @@
-// Dung_Phu_Luc (WF-C, 28/11/2026): dựng lại file phụ lục .xlsx theo mẫu của Sở ("Các biểu mẫu đính kèm.xlsx").
+// Dung_Phu_Luc (WF-C, 28/11/2026; điền vào mẫu Phòng 09/12/2026): dựng file phụ lục .xlsx.
+// Người dùng chốt 09/12/2026: khi Config có mẫu phụ lục Excel của Phòng (MAU_PL_STC / MAU_PL_UBND, Chon_Mau tải, Soan_File chuyển vào binary "mau"),
+// điền số liệu vào chính file mẫu đó, giữ định dạng của mẫu: mỗi sheet nhận diện theo chữ tiêu đề cột (văn bản pháp lý, thẩm tra chi tiết, phân bổ tài sản,
+// công nợ, tài sản ngắn hạn, chi phí không tạo tài sản); giữ các dòng đầu sheet (thay tên dự án), thay vùng dữ liệu, dời dòng "(Ghi chú" xuống cuối,
+// mẫu không có sheet loại cần mà có dữ liệu thì thêm sheet; công thức tính lại khi mở (fullCalcOnLoad). Không có mẫu: dựng file theo bố cục cũ của Sở.
 // Đầu vào: các file Soan_File dựng (.docx đi qua nguyên vẹn). Bảng thẩm tra chi tiết và phát hiện nội bộ đọc lại từ file .xlsx Soan_File dựng,
 // danh mục văn bản, phân bổ giá, tài sản đọc từ Thong_Tin_Du_An (WF-0 tổng hợp). Mọi phép tính số tiền làm trong code; số nguyên, đồng.
 // Phụ lục 01 Văn bản pháp lý: 7 nhóm phần I (mỗi nhóm xếp theo ngày); phần II theo gói thầu (hồ sơ cha, tên theo KHLCNT), gói xếp theo ngày hợp đồng, văn bản con trong gói xếp theo ngày; bản cũ: mỗi hợp đồng kèm BB thỏa thuận liên danh, BB thương thảo, phụ lục HĐ, BB nghiệm thu khối lượng hoàn thành, BB thanh lý;
 //   thiếu thành phần bắt buộc thì ghi "Không có trong hồ sơ – đề nghị kiểm tra hồ sơ giấy" và đưa vào sheet phát hiện (R09); đối chiếu Mẫu số 02/QTDA (TT 73/2026/TT-BTC).
 // Phụ lục 02: giữ số Soan_File tính; giá trúng thầu, thanh toán để trống khi không có nguồn; cột 8 theo kết quả kiểm toán/thanh tra từng khoản mục.
+// Phụ lục công nợ: mỗi dòng chi phí thẩm tra − thanh toán ≠ 0 thành một dòng phải trả (dương) / phải thu (âm).
 // Phụ lục 03, 01b, 01c theo mẫu Sở; chi phí liên quan trực tiếp xây dựng/thiết bị cộng thẳng, chi phí chung phân bổ theo tỷ lệ xây dựng : thiết bị; tài sản theo Mẫu số 05/QTDA.
 // Lỗi bất kỳ: giữ file Soan_File (đã sửa cấu trúc để Excel mở được) và ghi cảnh báo.
 var CT = [];
@@ -421,14 +426,14 @@ function pl03(p2, ctx) {
   var XD = G.XD || 0, TB = G.TB || 0;
   var reXD = /(thi công|xây lắp|xây dựng(?! và thiết bị))/, reTB = /(thiết bị|mua sắm)/;
   var reLCNT = /(hsmt|hồ sơ mời thầu|e-?hsmt|hsyc|hồ sơ yêu cầu|e-?hsyc|hsdt|hsđx|hồ sơ (dự thầu|đề xuất)|đánh giá|lựa chọn nhà thầu|kqlcnt|chỉ định thầu)/;
-  var gtXD = 0, gtTB = 0, chung = 0, dsXD = [], dsTB = [], dsChung = [];
+  var gtXD = 0, gtTB = 0, chung = 0, dsXD = [], dsTB = [], dsChung = [], chungKM = { QLDA: 0, TV: 0, KHAC: 0 };
   chiTiet.forEach(function (d) {
     if (!/^(QLDA|TV|KHAC)$/.test(d.cat) || !d.v) return;
     var n = boDau(d.ten), loai = 'chung';
     if (/nhà tạm|lán trại|phòng chống mối|chống mối|mối mọt|rà phá bom|bom mìn/.test(n)) loai = 'XD';
     else if (/kiểm định|thẩm định giá|giám sát lắp đặt( thiết bị)?|chạy thử|vận hành thử|đào tạo chuyển giao/.test(n)) loai = 'TB';
     else if (reLCNT.test(n) || /giám sát thi công/.test(n)) { var x = reXD.test(n), t = reTB.test(n); if (x && !t) loai = 'XD'; else if (t && !x) loai = 'TB'; }
-    if (loai === 'XD' && XD) { gtXD += d.v; dsXD.push(d.ten); } else if (loai === 'TB' && TB) { gtTB += d.v; dsTB.push(d.ten); } else { chung += d.v; dsChung.push(d.ten); }
+    if (loai === 'XD' && XD) { gtXD += d.v; dsXD.push(d.ten); } else if (loai === 'TB' && TB) { gtTB += d.v; dsTB.push(d.ten); } else { chung += d.v; chungKM[d.cat] += d.v; dsChung.push(d.ten); }
   });
   var ckt = num(ctx.ckt);
   var chungTS = Math.max(chung - ckt, 0);
@@ -455,7 +460,7 @@ function pl03(p2, ctx) {
   r.push([T('I'), T('Chi phí xây dựng' + (BT ? ' (gồm chi phí bồi thường, hỗ trợ, tái định cư ' + String(BT).replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ' đồng)' : '')), T(''), T(''), N(XD + BT), T(''), N(gtXD), N(hC[0]), { v: 0, f: 'E17+G17+H17', s: 2 }, T(''), T(''), T('')]);
   r.push([T('II'), T('Chi phí thiết bị'), T(''), T(''), N(TB), N(TB), N(gtTB), N(hC[1]), { v: 0, f: 'F18+G18+H18', s: 2 }, T(''), T(''), T('')]);
   var tsB = XD + BT + gtXD + hC[0] + TB + gtTB + hC[1];
-  var dsNH = [];
+  var dsNH = [], dsTS = [], tsTuM05 = false; // dsTS: danh mục tài sản cho bảng theo mẫu của Phòng
   var nts = ntTaiSan(ctx.nt);
   var giongTS = function (a, b) { var A = boDau(a).split(/[^0-9a-zà-ỹđ]+/).filter(Boolean), B = boDau(b).split(/[^0-9a-zà-ỹđ]+/).filter(Boolean); if (!A.length || !B.length) return 0; var bb = B.slice(), n = 0; A.forEach(function (w) { var k = bb.indexOf(w); if (k >= 0) { n++; bb.splice(k, 1); } }); return 2 * n / (A.length + B.length); };
   if (nts.tb.length || nts.xl.length) {
@@ -476,6 +481,7 @@ function pl03(p2, ctx) {
         var e = cuoiTB ? conE : Math.round(TB * w), gg = cuoiTB ? conG : Math.round(gtTB * w), h = cuoiTB ? conH : Math.round(hC[1] * w), v = e + gg + h;
         conE -= e; conG -= gg; conH -= h; conTB -= v;
         var n = r.length + 1, m = nganHan(g.ten), nh = !!(m && m.ngan_han);
+        dsTS.push({ ten: g.ten + (g.nhom ? ' (' + g.nhom + ')' : ''), dvt: g.dvt, q: g.q, gt: e + gg, chung: h, tong: v, dvtn: m && m.don_vi_tiep_nhan });
         r.push([T(++stt, 9), T(g.ten + (g.nhom ? ' (' + g.nhom + ')' : '')), T(g.dvt, 9), g.q ? { v: g.q, s: 2 } : T(''), N(e), N(e), N(gg), N(h), { v: v, s: 2 }, g.q ? { v: 0, f: 'ROUND(I' + n + '/D' + n + ',0)', s: 2 } : T(''), nh ? T('') : { v: 0, f: 'I' + n, s: 2 }, nh ? { v: 0, f: 'I' + n, s: 2 } : T('')]);
         if (nh) dsNH.push({ t: { ten: g.ten, dvt: g.dvt, so_luong: g.q, nguyen_gia_vnd: g.t, ngay_su_dung: m.ngay_su_dung, don_vi_tiep_nhan: m.don_vi_tiep_nhan }, v: v });
       });
@@ -501,6 +507,7 @@ function pl03(p2, ctx) {
     ts.ds.forEach(function (t, i) {
       var v = i === ts.ds.length - 1 ? con : (tongM05 ? Math.round(tsB * num(t.nguyen_gia_vnd) / tongM05) : 0); con -= v;
       var n = r.length + 1, sl = num(t.so_luong);
+      dsTS.push({ ten: t.ten + (t.nhom ? ' (' + t.nhom + ')' : ''), dvt: t.dvt || '', q: sl, gt: '', chung: '', tong: v, ngay: t.ngay_su_dung, dvtn: t.don_vi_tiep_nhan }); tsTuM05 = true;
       r.push([T(i + 1, 9), T(t.ten + (t.nhom ? ' (' + t.nhom + ')' : '')), T(t.dvt || '', 9), sl ? { v: sl, s: 2 } : T(''), N(t.nguyen_gia_vnd), T(''), T(''), T(''), { v: v, s: 2 }, sl ? { v: 0, f: 'ROUND(I' + n + '/D' + n + ',0)', s: 2 } : T(''), t.ngan_han ? T('') : { v: 0, f: 'I' + n, s: 2 }, t.ngan_han ? { v: 0, f: 'I' + n, s: 2 } : T('')]);
       if (t.ngan_han) dsNH.push({ t: t, v: v });
     });
@@ -531,7 +538,382 @@ function pl03(p2, ctx) {
     [T('TỔNG CỘNG', 6), T('', 6), T('', 6), T('', 6), { v: 0, f: 'SUM(E8:E8)', s: 3 }, T(''), T('')],
     [T(''), T(/cải tạo|sửa chữa|bảo dưỡng/i.test(String(ctx.htdt || '') + ' ' + ten) ? '[ĐIỀN TAY: tài sản hiện có được cải tạo, sửa chữa]' : 'Không có', 8), T(''), T(''), T(''), T(''), T('')]];
   var sc = { name: 'CPCT', rows: rc, widths: [6, 44, 8, 10, 18, 14, 26], merge: ['A1:G1', 'A2:G2', 'A3:G3', 'A5:A6', 'B5:B6', 'C5:C6', 'D5:D6', 'E5:E6', 'F5:F6', 'G5:G6', 'A7:D7'] };
-  return [s3, sb, sc];
+  sb.trong = !dsNH.length;
+  sc.trong = !/cải tạo|sửa chữa|bảo dưỡng/i.test(String(ctx.htdt || '') + ' ' + ten);
+  // Bảng theo mẫu phụ lục của Phòng: Giá trị = chi phí xây dựng/thiết bị + chi phí phân bổ trực tiếp; cột chi phí phân bổ chung; tổng giá trị; ngày đưa vào sử dụng; đơn vị tiếp nhận
+  var ht = ctx.ht, dv = ctx.dvtn || '';
+  var tsXD2 = XD + BT + gtXD + hC[0], tsTB2 = TB + gtTB + hC[1];
+  var dongM = function (stt, tenD, s, dvt, q, gt, c, tg, ngay, dvn) { return [T(stt, s === 6 ? 6 : 9), T(tenD, s), T(dvt || '', 9), q ? { v: q, s: 2 } : T(''), gt === '' ? T('') : { v: gt, s: s === 6 ? 3 : 2 }, c === '' ? T('') : { v: c, s: s === 6 ? 3 : 2 }, tg === '' ? T('') : { v: tg, s: s === 6 ? 3 : 2 }, ngay ? D(ngay) : T(''), T(dvn || '')]; };
+  var rm = [H(['STT', 'Danh mục tài sản', 'ĐVT', 'Số lượng', 'Giá trị', 'Chi phí phân bổ chung', 'Tổng giá trị', 'Ngày đưa vào sử dụng', 'Đơn vị tiếp nhận'])];
+  rm.push(dongM('', 'TỔNG CỘNG', 6, '', 0, XD + BT + gtXD + TB + gtTB, hK[0] + hK[1] + hC[0] + hC[1], hK[0] + hK[1] + tsXD2 + tsTB2));
+  rm.push(dongM('A', 'Chi phí đầu tư không tính vào giá trị tài sản', 6, '', 0, 0, hK[0] + hK[1], hK[0] + hK[1]));
+  rm.push(dongM('I', 'Chi phí xây dựng', 4, '', 0, 0, hK[0], hK[0]));
+  rm.push(dongM('II', 'Chi phí thiết bị', 4, '', 0, 0, hK[1], hK[1]));
+  rm.push(dongM('B', 'Tài sản hình thành qua đầu tư', 6, '', 0, XD + BT + gtXD + TB + gtTB, hC[0] + hC[1], tsXD2 + tsTB2));
+  var coCT = tsXD2 && !tsTuM05;
+  rm.push(dongM('I', 'Chi phí xây dựng' + (BT ? ' (gồm chi phí bồi thường, hỗ trợ, tái định cư ' + String(BT).replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ' đồng)' : ''), 4, coCT ? 'Công trình' : '', coCT ? 1 : 0, XD + BT + gtXD, hC[0], tsXD2, coCT ? ht : '', coCT ? dv : ''));
+  rm.push(dongM('II', 'Chi phí thiết bị', 4, '', 0, TB + gtTB, hC[1], tsTB2));
+  if (!tsTuM05) dsTS.forEach(function (t, i) { rm.push(dongM(i + 1, t.ten, 4, t.dvt, t.q, t.gt, t.chung, t.tong, ht, t.dvtn || dv)); });
+  else { rm.push(dongM('C', 'Danh mục tài sản (theo Mẫu số 05/QTDA, giá trị phân bổ theo tỷ lệ nguyên giá)', 6, '', 0, '', '', '')); dsTS.forEach(function (t, i) { rm.push(dongM(i + 1, t.ten, 4, t.dvt, t.q, '', '', t.tong, t.ngay || ht, t.dvtn || dv)); }); }
+  var tien = function (v) { return String(Math.round(v)).replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ' đồng'; };
+  var gcM = '(Ghi chú: Chi phí chung gồm chi phí quản lý dự án ' + tien(chungKM.QLDA) + ', chi phí tư vấn đầu tư xây dựng ' + tien(chungKM.TV) + ', chi phí khác ' + tien(chungKM.KHAC) + ' (phân bổ theo tỷ trọng chi phí xây dựng và chi phí thiết bị)' + (ckt ? '; trong đó ' + tien(Math.min(ckt, chung)) + ' không tính vào giá trị tài sản' : '') + '. Chi phí phân bổ trực tiếp vào chi phí xây dựng: ' + (dsXD.join('; ') || 'không có') + '; vào chi phí thiết bị: ' + (dsTB.join('; ') || 'không có') + '.)';
+  var s3m = { name: 'Phân bổ TS (mẫu)', rows: rm, ghiChu: gcM, widths: [6, 46, 10, 9, 18, 18, 18, 14, 26] };
+  return [s3, sb, sc, s3m];
+}
+
+// ================= Phụ lục Công nợ (cột 10 Phụ lục 02 từng dòng: phải trả (+), phải thu (-)) =================
+function congNo(p2, ctx) {
+  var rows = p2.rows, dsPB = Object.keys(ctx.pb.rows || {}).map(function (k) { return ctx.pb.rows[k]; });
+  var timPB = function (name) { var n = boDau(name); var a = dsPB.filter(function (p) { return boDau(p.ten) === n; }); if (!a.length) a = dsPB.filter(function (p) { return n.indexOf(boDau(p.ten).slice(0, 40)) === 0; }); return a.length === 1 ? a[0] : null; };
+  var coTT = dsPB.some(function (p) { return p.tt !== undefined; });
+  var ds = [];
+  p2.nhom.forEach(function (g) { (p2.con[g].length ? p2.con[g] : [g]).forEach(function (j) {
+    var r = rows[j], ten = String(r[1] && r[1].v || '').trim(), c = num(r[5] && r[5].v) - num(r[8] && r[8].v);
+    if (!ten || !c) return;
+    var p = timPB(ten), dv = p && p.don_vi ? p.don_vi : (/thẩm tra,? (phê duyệt )?quyết toán/i.test(ten) ? 'Sở Tài chính Khánh Hòa' : '');
+    ds.push({ dv: dv, nd: /^(chi )?phí(\s|,|$)/i.test(ten) ? ten.charAt(0).toUpperCase() + ten.slice(1) : 'Chi phí ' + ten.charAt(0).toLowerCase() + ten.slice(1), c: c });
+  }); });
+  var thu = ds.reduce(function (a, d) { return a + Math.max(-d.c, 0); }, 0), tra = ds.reduce(function (a, d) { return a + Math.max(d.c, 0); }, 0);
+  var r = [H(['STT', 'Đơn vị, cá nhân', 'Nội dung', 'Số phải thu', 'Số phải trả', 'Ghi chú'])];
+  r.push([T('', 6), T('', 6), T('TỔNG CỘNG', 6), { v: thu, s: 3 }, { v: tra, s: 3 }, T('')]);
+  if (!coTT) r.push([T(''), T('[ĐIỀN TAY: chi tiết theo Mẫu số 07/QTDA]', 8), T(''), T(''), T(''), T('')]);
+  else if (!ds.length) r.push([T(''), T('Không có', 8), T(''), T(''), T(''), T('')]);
+  ds.forEach(function (d, i) { r.push([T(i + 1, 9), T(d.dv || '[CẦN BỔ SUNG: đơn vị]'), T(d.nd), d.c < 0 ? { v: -d.c, s: 2 } : T(''), d.c > 0 ? { v: d.c, s: 2 } : T(''), T('')]); });
+  return { name: 'Công nợ', rows: r, widths: [6, 36, 40, 18, 18, 20] };
+}
+
+// ================= Điền vào file mẫu phụ lục Excel của Phòng (người dùng chốt 09/12/2026) =================
+// Giữ nguyên tiêu đề, cột, định dạng, ghi chú cuối của từng sheet mẫu; thay phần dòng dữ liệu bằng số liệu đã dựng.
+// Nhận sheet theo chữ ở dòng tiêu đề cột (không theo tên sheet), nên dùng được cho mọi bộ mẫu cùng cấu trúc.
+function xmlTxt(s) { return xun(String(s || '').replace(/<[^>]+>/g, '')); }
+function tachKhoi(x, tag) { var re = new RegExp('<' + tag + '\\b[^>]*?(?:/>|>[\\s\\S]*?</' + tag + '>)', 'g'); return x.match(re) || []; }
+function thuocTinh(a, k) { var m = a.match(new RegExp('\\s' + k + '="([^"]*)"')); return m ? m[1] : null; }
+function datTT(tag, k, v) { // đặt/thay thuộc tính trong thẻ mở
+  var m = tag.match(/^<[^\s>/]+/)[0];
+  var rest = tag.slice(m.length).replace(new RegExp('\\s' + k + '="[^"]*"'), '');
+  return v === null ? m + rest : m + ' ' + k + '="' + v + '"' + rest;
+}
+function colN(s) { var n = 0; for (var i = 0; i < s.length; i++) n = n * 26 + (s.charCodeAt(i) - 64); return n - 1; }
+// ---- styles.xml: nhân bản kiểu ô theo kiểu của ô mẫu, đổi đậm/nghiêng/định dạng số/canh lề/màu nền ----
+function Kieu(x) {
+  var khoi = function (tag) { var m = x.match(new RegExp('<' + tag + 's\\b[^>]*?(?:/>|>([\\s\\S]*?)</' + tag + 's>)')); return m ? tachKhoi(m[1] || '', tag) : []; };
+  this.x = x; this.fonts = khoi('font'); this.fills = khoi('fill');
+  var mx = x.match(/<cellXfs\b[^>]*>([\s\S]*?)<\/cellXfs>/); this.xfs = mx ? tachKhoi(mx[1], 'xf') : ['<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'];
+  var mn = x.match(/<numFmts\b[^>]*>([\s\S]*?)<\/numFmts>/); this.nf = mn ? tachKhoi(mn[1], 'numFmt') : [];
+  this.cache = {};
+}
+Kieu.prototype.them = function (ds, s) { var i = ds.indexOf(s); if (i >= 0) return i; ds.push(s); return ds.length - 1; };
+Kieu.prototype.maNgay = function () {
+  for (var i = 0; i < this.nf.length; i++) if (/formatCode="dd\/mm\/yyyy"/.test(this.nf[i])) return +thuocTinh(this.nf[i], 'numFmtId');
+  var id = 163; this.nf.forEach(function (n) { id = Math.max(id, +thuocTinh(n, 'numFmtId')); }); id++;
+  this.nf.push('<numFmt numFmtId="' + id + '" formatCode="dd/mm/yyyy"/>'); return id;
+};
+// m: { dam: true/false, nghieng, co, so: 'so'|'ngay'|null, canh: 'left'|'right'|'center', vang }
+Kieu.prototype.bien = function (goc, m) {
+  goc = this.xfs[goc] ? goc : 0;
+  var k = goc + '|' + JSON.stringify(m); if (this.cache[k] !== undefined) return this.cache[k];
+  var xf = this.xfs[goc], mo = xf.match(/^<xf\b[^>]*?\/?>/)[0], tuDong = /\/>$/.test(mo);
+  var con = tuDong ? '' : xf.slice(mo.length, xf.length - 5);
+  if (tuDong) mo = mo.replace(/\s*\/>$/, '>');
+  var font = this.fonts[+thuocTinh(mo, 'fontId') || 0] || '<font/>';
+  if (m.dam !== undefined || m.nghieng !== undefined || m.co) {
+    var f = font === '<font/>' ? '<font></font>' : font.replace(/^<font\b[^>]*\/>$/, '<font></font>');
+    if (m.dam !== undefined) f = f.replace(/<b\b[^>]*\/>/g, '');
+    if (m.nghieng !== undefined) f = f.replace(/<i\b[^>]*\/>/g, '');
+    if (m.co) f = f.replace(/<sz\b[^>]*\/>/, '<sz val="' + m.co + '"/>');
+    var dau = (m.dam ? '<b/>' : '') + (m.nghieng ? '<i/>' : '');
+    f = f.replace(/^(<font\b[^>]*>)/, '$1' + dau);
+    mo = datTT(datTT(mo, 'fontId', String(this.them(this.fonts, f))), 'applyFont', '1');
+  }
+  if (m.vang) { mo = datTT(datTT(mo, 'fillId', String(this.them(this.fills, '<fill><patternFill patternType="solid"><fgColor rgb="FFFFFF00"/><bgColor indexed="64"/></patternFill></fill>'))), 'applyFill', '1'); }
+  if (m.so === 'so' && !(+thuocTinh(mo, 'numFmtId') > 0 && +thuocTinh(mo, 'numFmtId') !== 49)) mo = datTT(datTT(mo, 'numFmtId', '3'), 'applyNumberFormat', '1');
+  if (m.so === 'ngay') mo = datTT(datTT(mo, 'numFmtId', String(this.maNgay())), 'applyNumberFormat', '1');
+  if (m.so === 'chu') mo = datTT(mo, 'numFmtId', '0');
+  if (m.canh) {
+    var al = (con.match(/<alignment\b[^>]*\/>/) || ['<alignment/>'])[0];
+    var al2 = datTT(datTT(datTT(al.replace(/\s*\/>$/, '>'), 'horizontal', m.canh), 'vertical', 'center'), 'wrapText', '1').replace(/>$/, '/>');
+    con = /<alignment\b/.test(con) ? con.replace(/<alignment\b[^>]*\/>/, al2) : al2 + con;
+    mo = datTT(mo, 'applyAlignment', '1');
+  }
+  var moi = mo + con + '</xf>';
+  this.xfs.push(moi); this.cache[k] = this.xfs.length - 1; return this.xfs.length - 1;
+};
+Kieu.prototype.xml = function () {
+  var x = this.x, self = this;
+  var thay = function (x, tag, ds) {
+    var re = new RegExp('<' + tag + 's\\b[^>]*?(?:/>|>[\\s\\S]*?</' + tag + 's>)');
+    var moi = '<' + tag + 's count="' + ds.length + '">' + ds.join('') + '</' + tag + 's>';
+    return re.test(x) ? x.replace(re, moi) : x;
+  };
+  x = thay(x, 'font', this.fonts); x = thay(x, 'fill', this.fills);
+  x = x.replace(/<cellXfs\b[^>]*>[\s\S]*?<\/cellXfs>/, '<cellXfs count="' + this.xfs.length + '">' + this.xfs.join('') + '</cellXfs>');
+  if (this.nf.length) {
+    var nf = '<numFmts count="' + this.nf.length + '">' + this.nf.join('') + '</numFmts>';
+    x = /<numFmts\b/.test(x) ? x.replace(/<numFmts\b[^>]*?(?:\/>|>[\s\S]*?<\/numFmts>)/, nf) : x.replace(/(<styleSheet\b[^>]*>)/, '$1' + nf);
+  }
+  return x;
+};
+// kiểu nghĩa của bảng dựng sẵn (0..12) → thay đổi trên kiểu ô mẫu
+function kieuNghia(s, laSo) {
+  var m = { dam: false, nghieng: false, canh: laSo ? 'right' : 'left', so: laSo ? 'so' : 'chu' };
+  if (s === 3 || s === 6 || s === 11 || s === 1 || s === 5 || s === 10) m.dam = true;
+  if (s === 8) m.nghieng = true;
+  if (s === 9 || s === 1 || s === 10 || s === 5) m.canh = 'center';
+  if (s === 7) m.vang = true;
+  if (s === 12) { m.so = 'ngay'; m.canh = 'center'; }
+  if (s === 5) m.co = 14;
+  return m;
+}
+// ---- đọc sheet mẫu ----
+function docMau(x, ss) {
+  var mm = x.match(/<sheetData\b[^>]*?(?:\/>|>([\s\S]*?)<\/sheetData>)/);
+  var rows = [];
+  ((mm && mm[1]) || '').replace(/<row\b([^>]*?)(?:\/>|>([\s\S]*?)<\/row>)/g, function (a, at, inner) {
+    var r = { r: +thuocTinh(at, 'r'), at: at, cells: [] };
+    (inner || '').replace(/<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g, function (b, ca, ci) {
+      var ref = thuocTinh(ca, 'r'), t = thuocTinh(ca, 't'), v = (ci || '').match(/<v>([\s\S]*?)<\/v>/), text = '';
+      if (t === 's' && v) text = ss[+v[1]] || ''; else if (t === 'inlineStr') text = xmlTxt((ci.match(/<is>([\s\S]*?)<\/is>/) || ['', ''])[1]); else if (v) text = xun(v[1]);
+      r.cells.push({ col: colN(ref.match(/^[A-Z]+/)[0]), s: thuocTinh(ca, 's'), xml: b, text: String(text).trim() });
+    });
+    rows.push(r);
+  });
+  var merges = (x.match(/<mergeCell ref="[^"]+"\/>/g) || []).map(function (m) { return m.match(/ref="([^"]+)"/)[1]; });
+  var widths = {};
+  (x.match(/<col\b[^>]*\/>/g) || []).forEach(function (c) { for (var i = +thuocTinh(c, 'min'); i <= Math.min(+thuocTinh(c, 'max'), 60); i++) widths[i - 1] = +thuocTinh(c, 'width'); });
+  return { x: x, rows: rows, merges: merges, widths: widths };
+}
+function loaiSheet(rows) {
+  var t = rows.filter(function (r) { return r.r <= 12; }).map(function (r) { return r.cells.map(function (c) { return c.text; }).join(' | '); }).join(' || ');
+  if (/NỘI DUNG VĂN BẢN/i.test(t)) return 'VB';
+  if (/Khoản mục chi phí/i.test(t)) return 'TT';
+  if (/Đơn vị, cá nhân/i.test(t)) return 'CN';
+  if (/Nguyên giá/i.test(t)) return 'NH';
+  if (/Giá đơn vị/i.test(t)) return 'CP';
+  if (/Danh mục tài sản/i.test(t)) return 'PB';
+  return '';
+}
+var laSTT = function (t) { return /^(STT|TT)$/i.test(String(t == null ? '' : t).trim()); };
+var laDongSo = function (ds) { var a = ds.filter(function (t) { return String(t).trim() !== ''; }); return a.length >= 3 && a.every(function (t) { return /^\d+(\s*=.*)?$/.test(String(t).trim()); }); };
+// ---- tính công thức (SUM, ROUND, ABS, MAX, MIN, + - * /) để có giá trị khi dán sang Word ----
+function tinhCT(luoi) {
+  var dang = {}, kq = {};
+  var gia = function (ref) {
+    if (kq[ref] !== undefined) return kq[ref];
+    var c = luoi[ref]; if (!c) return 0;
+    if (!c.f) return typeof c.v === 'number' ? c.v : num(c.v);
+    if (dang[ref]) return 0; dang[ref] = true;
+    var v = 0; try { v = bieuThuc(c.f); } catch (e) { v = typeof c.v === 'number' ? c.v : 0; }
+    kq[ref] = v; return v;
+  };
+  var vung = function (a, b) {
+    var ma = a.replace(/\$/g, '').match(/^([A-Z]+)(\d+)$/), mb = b.replace(/\$/g, '').match(/^([A-Z]+)(\d+)$/), ds = [];
+    for (var r = Math.min(+ma[2], +mb[2]); r <= Math.max(+ma[2], +mb[2]); r++) for (var c = Math.min(colN(ma[1]), colN(mb[1])); c <= Math.max(colN(ma[1]), colN(mb[1])); c++) ds.push(gia(colL(c) + r));
+    return ds;
+  };
+  function bieuThuc(f) {
+    var tk = String(f).replace(/^=/, '').match(/\$?[A-Z]{1,3}\$?\d+(?::\$?[A-Z]{1,3}\$?\d+)?|[A-Z]+(?=\()|\d+(?:\.\d+)?|[-+*/(),]/g) || [], p = 0;
+    var cong = function () { var v = nhan(); while (tk[p] === '+' || tk[p] === '-') { var o = tk[p++], w = nhan(); v = o === '+' ? v + w : v - w; } return v; };
+    var nhan = function () { var v = don(); while (tk[p] === '*' || tk[p] === '/') { var o = tk[p++], w = don(); v = o === '*' ? v * w : (w ? v / w : 0); } return v; };
+    var thamSo = function () { var a = []; p++; if (tk[p] === ')') { p++; return a; } while (true) { if (/:/.test(tk[p] || '')) { var q = tk[p++].split(':'); a.push(vung(q[0], q[1])); } else a.push(cong()); if (tk[p] === ',') { p++; continue; } p++; break; } return a; };
+    var phang = function (a) { return a.reduce(function (s, x) { return s.concat(x); }, []); };
+    var don = function () {
+      var t = tk[p];
+      if (t === '-') { p++; return -don(); }
+      if (t === '+') { p++; return don(); }
+      if (t === '(') { p++; var v = cong(); p++; return v; }
+      if (/^[A-Z]+$/.test(t) && tk[p + 1] === '(') {
+        p++; var a = thamSo(), ds = phang(a);
+        if (t === 'SUM') return ds.reduce(function (s, x) { return s + x; }, 0);
+        if (t === 'ROUND') { var k = Math.pow(10, a[1] === undefined ? 0 : a[1]); return Math.round(a[0] * k) / k; }
+        if (t === 'ABS') return Math.abs(ds[0] || 0);
+        if (t === 'MAX') return Math.max.apply(null, ds);
+        if (t === 'MIN') return Math.min.apply(null, ds);
+        return 0;
+      }
+      if (/^\$?[A-Z]/.test(t)) { p++; return gia(t.replace(/\$/g, '')); }
+      p++; return Number(t) || 0;
+    };
+    return cong();
+  }
+  Object.keys(luoi).forEach(function (ref) { if (luoi[ref].f) luoi[ref].v = Math.round(gia(ref) * 1e6) / 1e6; });
+}
+// dời tham chiếu ô trong công thức: hàng theo dh (chỉ hàng >= tu), cột theo dc
+function doiCT(f, dh, dc, tu) {
+  return String(f).replace(/(\$?)([A-Z]{1,3})(\$?)(\d+)(?![\d(])/g, function (a, d1, c, d2, r) { var rr = +r >= tu ? +r + dh : +r; return d1 + colL(colN(c) + dc) + d2 + rr; });
+}
+function oXml(ref, s, c) {
+  if (!c || c.v === '' || c.v === null || c.v === undefined) return c && c.f ? '<c r="' + ref + '" s="' + s + '"><f>' + esc(c.f) + '</f><v>0</v></c>' : '<c r="' + ref + '" s="' + s + '"/>';
+  if (c.f) return '<c r="' + ref + '" s="' + s + '"><f>' + esc(c.f) + '</f><v>' + c.v + '</v></c>';
+  if (typeof c.v === 'number') return '<c r="' + ref + '" s="' + s + '"><v>' + c.v + '</v></c>';
+  return '<c r="' + ref + '" s="' + s + '" t="inlineStr"><is><t xml:space="preserve">' + esc(c.v) + '</t></is></c>';
+}
+// Ghi số liệu của một bảng đã dựng (sh: {rows, merge, ghiChu}) vào một sheet mẫu
+function dienSheet(m, sh, K, ten) {
+  var rows = m.rows;
+  var h = -1; rows.forEach(function (r, i) { if (h < 0 && r.cells.some(function (c) { return laSTT(c.text); })) h = i; });
+  if (h < 0) return null;
+  var hb = rows[h].r;
+  m.merges.forEach(function (g) { var a = g.split(':'); if (a.length === 2 && +a[0].match(/\d+/)[0] === rows[h].r) hb = Math.max(hb, +a[1].match(/\d+/)[0]); });
+  var sau = rows.filter(function (r) { return r.r === hb + 1; })[0];
+  if (sau && laDongSo(sau.cells.map(function (c) { return c.text; }))) hb++;
+  var cotSTT = rows[h].cells.filter(function (c) { return laSTT(c.text); })[0].col;
+  var dau = rows.filter(function (r) { return r.r <= hb; });
+  var duLieu = rows.filter(function (r) { return r.r > hb; });
+  var cuoi = []; var batDauCuoi = false;
+  duLieu.forEach(function (r) { var t = (r.cells.filter(function (c) { return c.text; })[0] || {}).text || ''; if (/^\(?\s*Ghi chú/i.test(t)) batDauCuoi = true; if (batDauCuoi) cuoi.push(r); });
+  // kiểu gốc từng cột: ô đầu tiên có kiểu trong các dòng dữ liệu mẫu, không có thì ô tiêu đề cột
+  var goc = {};
+  duLieu.filter(function (r) { return cuoi.indexOf(r) < 0; }).forEach(function (r) { r.cells.forEach(function (c) { if (goc[c.col] === undefined && c.s !== null) goc[c.col] = +c.s; }); });
+  rows[h].cells.forEach(function (c) { if (goc[c.col] === undefined && c.s !== null) goc[c.col] = +c.s; });
+  var gocCot = function (c) { return goc[c] !== undefined ? goc[c] : (goc[cotSTT + 1] !== undefined ? goc[cotSTT + 1] : 0); };
+  // bảng đã dựng: dòng tiêu đề (có STT), các dòng tiêu đề phụ, rồi dữ liệu tới dòng trống đầu tiên
+  var br = sh.rows, bh = -1;
+  for (var i = 0; i < br.length; i++) { if ((br[i] || []).some(function (c) { return c && laSTT(c.v); })) { bh = i; break; } }
+  if (bh < 0) return null;
+  var bSTT = 0; br[bh].forEach(function (c, j) { if (c && laSTT(c.v)) bSTT = j; });
+  var bd = bh + 1;
+  while (bd < br.length && br[bd] && br[bd].length && (br[bd].every(function (c) { return !c || c.s === 1; }) || laDongSo(br[bd].map(function (c) { return c ? c.v : ''; })))) bd++;
+  var bk = bd; while (bk < br.length && br[bk] && br[bk].some(function (c) { return c && c.v !== '' && c.v !== null && c.v !== undefined; })) bk++;
+  var dc = cotSTT - bSTT, dh = (hb + 1) - (bd + 1);
+  // lưới để tính công thức
+  var luoi = {}, dong = [];
+  for (var j = bd; j < bk; j++) {
+    var rn = hb + 1 + (j - bd), o = [];
+    (br[j] || []).forEach(function (c, k) {
+      if (!c) return; var cc = { v: c.v, s: c.s, f: c.f ? doiCT(c.f, dh, dc, bd + 1) : null };
+      luoi[colL(k + dc) + rn] = cc; o.push({ col: k + dc, c: cc });
+    });
+    dong.push({ r: rn, o: o });
+  }
+  tinhCT(luoi);
+  var xmlDong = [];
+  dau.forEach(function (r) {
+    var x = r.cells.map(function (c) {
+      if (/^Dự án\s*:?\s*(\[[^\]]*\])?\s*$/i.test(c.text) || /\[Tên dự án\]/.test(c.text)) {
+        var moi = /\[Tên dự án\]/.test(c.text) ? c.text.replace(/\[Tên dự án\]/, ten) : 'Dự án: ' + ten;
+        return '<c r="' + colL(c.col) + r.r + '"' + (c.s !== null ? ' s="' + c.s + '"' : '') + ' t="inlineStr"><is><t xml:space="preserve">' + esc(moi) + '</t></is></c>';
+      }
+      return c.xml;
+    }).join('');
+    xmlDong.push('<row' + r.at + '>' + x + '</row>');
+  });
+  var hang = hb, rongSo = {};
+  dong.forEach(function (d) {
+    hang = d.r; var cao = 1;
+    var x = d.o.map(function (q) {
+      var c = q.c, laSo = typeof c.v === 'number' || !!c.f;
+      if (laSo && c.s !== 12 && c.s !== 9) { var dd = String(Math.round(Math.abs(num(c.v)))).replace(/\B(?=(\d{3})+(?!\d))/g, ',').length + 2; rongSo[q.col] = Math.max(rongSo[q.col] || 0, dd); }
+      var md = kieuNghia(c.s, laSo); if (c.s === 9) md.so = 'chu';
+      var s = K.bien(gocCot(q.col), md);
+      if (!laSo && c.v) { var w = m.widths[q.col] || 9; cao = Math.max(cao, String(c.v).split(/\n/).reduce(function (a, d) { return a + Math.max(1, Math.ceil(d.length / Math.max(w * 0.8, 3))); }, 0)); }
+      return oXml(colL(q.col) + d.r, s, c);
+    }).join('');
+    xmlDong.push('<row r="' + d.r + '"' + (cao > 1 ? ' ht="' + (cao * 16.5 + 2) + '" customHeight="1"' : '') + '>' + x + '</row>');
+  });
+  // ghi chú cuối của mẫu (dời xuống sau dữ liệu, cách một dòng)
+  var lech = cuoi.length ? (hang + 2) - cuoi[0].r : 0, mgCuoi = [];
+  cuoi.forEach(function (r, i) {
+    var rn = r.r + lech;
+    var x = r.cells.map(function (c) {
+      var ref = colL(c.col) + rn;
+      if (i === 0 && sh.ghiChu && c.text) return '<c r="' + ref + '"' + (c.s !== null ? ' s="' + c.s + '"' : '') + ' t="inlineStr"><is><t xml:space="preserve">' + esc(sh.ghiChu) + '</t></is></c>';
+      return c.xml.replace(/\sr="[A-Z]+\d+"/, ' r="' + ref + '"').replace(/<f>[\s\S]*?<\/f>/, '');
+    }).join('');
+    xmlDong.push('<row' + datTT('<x' + r.at + '>', 'r', String(rn)).slice(2, -1) + '>' + x + '</row>');
+    hang = rn;
+  });
+  var mg = m.merges.filter(function (g) { return +g.split(':')[0].match(/\d+/)[0] <= hb; });
+  m.merges.forEach(function (g) { var a = g.split(':'), r0 = +a[0].match(/\d+/)[0]; if (cuoi.some(function (r) { return r.r === r0; })) mg.push(g.replace(/\d+/g, function (n) { return String(+n + lech); })); });
+  (sh.merge || []).forEach(function (g) {
+    var a = g.split(':'), r0 = +a[0].match(/\d+/)[0], r1 = +(a[1] || a[0]).match(/\d+/)[0];
+    if (r0 >= bd + 1 && r1 <= bk) mg.push(g.replace(/([A-Z]+)(\d+)/g, function (x, c, n) { return colL(colN(c) + dc) + (+n + dh); }));
+  });
+  var maxC = 0; xmlDong.join('').replace(/<c r="([A-Z]+)\d+"/g, function (a, c) { maxC = Math.max(maxC, colN(c)); });
+  var x = m.x.replace(/<sheetData\b[^>]*?(?:\/>|>[\s\S]*?<\/sheetData>)/, '<sheetData>' + xmlDong.join('') + '</sheetData>');
+  // cột số hẹp hơn số dài nhất (in đậm): nới cột (chỉ cột khai báo riêng trong mẫu)
+  x = x.replace(/<col\b[^>]*\/>/g, function (t) {
+    var a = +thuocTinh(t, 'min') - 1, can = rongSo[a] ? rongSo[a] * 1.2 + 1 : 0;
+    if (thuocTinh(t, 'min') !== thuocTinh(t, 'max') || !can || +thuocTinh(t, 'width') >= can) return t;
+    return datTT(datTT(t.replace(/\s*\/>$/, '>'), 'width', String(Math.round(can * 100) / 100)), 'customWidth', '1').replace(/>$/, '/>');
+  });
+  x = x.replace(/<dimension ref="[^"]*"\/>/, '<dimension ref="A1:' + colL(maxC) + hang + '"/>');
+  x = x.replace(/<mergeCells\b[^>]*>[\s\S]*?<\/mergeCells>/, '');
+  if (mg.length) x = x.replace(/(<\/sheetData>)/, '$1<mergeCells count="' + mg.length + '">' + mg.map(function (g) { return '<mergeCell ref="' + g + '"/>'; }).join('') + '</mergeCells>');
+  x = x.replace(/<conditionalFormatting\b[\s\S]*?<\/conditionalFormatting>/g, '').replace(/<autoFilter\b[^>]*?(?:\/>|>[\s\S]*?<\/autoFilter>)/g, '');
+  return { x: x, cuoi: hang, cotCuoi: maxC };
+}
+// sheet không có trong mẫu (Phát hiện nội bộ; 01b, 01c của bộ mẫu không có): ghi theo kiểu nghĩa trên kiểu mặc định của mẫu
+function sheetMoi(sh, K) {
+  var luoi = {};
+  sh.rows.forEach(function (r, i) { (r || []).forEach(function (c, j) { if (c) luoi[colL(j) + (i + 1)] = { v: c.v, s: c.s, f: c.f || null }; }); });
+  tinhCT(luoi);
+  var d = sh.rows.map(function (r, i) {
+    return '<row r="' + (i + 1) + '">' + (r || []).map(function (c, j) {
+      if (!c) return ''; var q = luoi[colL(j) + (i + 1)], laSo = typeof q.v === 'number' || !!q.f;
+      var md = kieuNghia(c.s, laSo); if (c.s === 1) md.canh = 'center';
+      return oXml(colL(j) + (i + 1), K.bien(0, md), q);
+    }).join('') + '</row>';
+  }).join('');
+  var cols = (sh.widths || []).map(function (w, i) { return '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + w + '" customWidth="1"/>'; }).join('');
+  var mg = (sh.merge || []).length ? '<mergeCells count="' + sh.merge.length + '">' + sh.merge.map(function (g) { return '<mergeCell ref="' + g + '"/>'; }).join('') + '</mergeCells>' : '';
+  return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheetViews><sheetView workbookViewId="0"/></sheetViews><sheetFormatPr defaultRowHeight="15"/>' + (cols ? '<cols>' + cols + '</cols>' : '') + '<sheetData>' + d + '</sheetData>' + mg + '<pageMargins left="0.5" right="0.3" top="0.5" bottom="0.5" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="landscape"/></worksheet>';
+}
+// files: các phần của file mẫu (unzipStore); bang: { VB, TT, PB, CN, NH, CP } đã dựng; them: sheet thêm cuối
+function vaoMau(files, bang, them, ten) {
+  var F = {}; files.forEach(function (f) { F[f.name] = f; });
+  var doc = function (n) { return F[n] ? F[n].data.toString('utf8') : ''; };
+  var ghi = function (n, s) { if (F[n]) F[n].data = Buffer.from(s, 'utf8'); else { var f = { name: n, data: Buffer.from(s, 'utf8') }; files.push(f); F[n] = f; } };
+  var ss = tachKhoi(doc('xl/sharedStrings.xml'), 'si').map(function (si) { return xmlTxt((si.match(/<t\b[^>]*>[\s\S]*?<\/t>/g) || []).join('')); });
+  var K = new Kieu(doc('xl/styles.xml'));
+  var wb = doc('xl/workbook.xml'), rel = doc('xl/_rels/workbook.xml.rels');
+  var dich = {}; (rel.match(/<Relationship\b[^>]*\/>/g) || []).forEach(function (r) { dich[thuocTinh(r, 'Id')] = thuocTinh(r, 'Target'); });
+  var sheets = (wb.match(/<sheet\b[^>]*\/>/g) || []).map(function (s) { return { tag: s, ten: xun(thuocTinh(s, 'name')), rid: thuocTinh(s, 'r:id') }; });
+  var vung = {}, daDung = {};
+  sheets.forEach(function (s, idx) {
+    var p = 'xl/' + String(dich[s.rid] || '').replace(/^\/?xl\//, '');
+    var x = doc(p); if (!x) return;
+    var m = docMau(x, ss), loai = loaiSheet(m.rows), sh = bang[loai];
+    if (!loai) return;
+    daDung[loai] = true;
+    if (!sh || sh.trong) return; // 01b, 01c không có số liệu: giữ nguyên mẫu (đang ẩn)
+    var kq = dienSheet(m, sh, K, ten); if (!kq) return;
+    ghi(p, kq.x); vung[idx] = kq;
+    if (/state="hidden"/.test(s.tag)) wb = wb.replace(s.tag, s.tag.replace(/\s*state="hidden"/, ''));
+  });
+  // 01b, 01c có số liệu mà bộ mẫu không có sheet: thêm vào cuối
+  them = (them || []).slice();
+  ['CP', 'NH'].forEach(function (k) { if (bang[k] && !bang[k].trong && !daDung[k]) them.unshift(bang[k]); });
+  // vùng in theo số dòng mới; bỏ vùng lọc cũ
+  wb = wb.replace(/<definedName\b[^>]*name="_xlnm\._FilterDatabase"[^>]*>[\s\S]*?<\/definedName>/g, '');
+  wb = wb.replace(/(<definedName\b([^>]*)>)([^<]*)(<\/definedName>)/g, function (a, mo, at, t, dong) {
+    if (thuocTinh(at, 'name') !== '_xlnm.Print_Area') return a;
+    var kq = vung[+thuocTinh(at, 'localSheetId')];
+    return kq ? mo + t.replace(/\$(\d+)$/, '$' + kq.cuoi) + dong : a;
+  });
+  wb = wb.replace(/<definedNames>\s*<\/definedNames>/, '');
+  // sheet thêm (không có trong mẫu)
+  var ct = doc('[Content_Types].xml'), soMax = 0, ridMax = 0, idMax = 0;
+  files.forEach(function (f) { var q = f.name.match(/^xl\/worksheets\/sheet(\d+)\.xml$/); if (q) soMax = Math.max(soMax, +q[1]); });
+  Object.keys(dich).forEach(function (r) { var q = r.match(/(\d+)$/); if (q) ridMax = Math.max(ridMax, +q[1]); });
+  (wb.match(/sheetId="(\d+)"/g) || []).forEach(function (q) { idMax = Math.max(idMax, +q.match(/\d+/)[0]); });
+  (them || []).forEach(function (sh) {
+    if (!sh) return;
+    var n = ++soMax, rid = 'rId' + (++ridMax), sid = ++idMax;
+    ghi('xl/worksheets/sheet' + n + '.xml', sheetMoi(sh, K));
+    rel = rel.replace('</Relationships>', '<Relationship Id="' + rid + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet' + n + '.xml"/></Relationships>');
+    ct = ct.replace('</Types>', '<Override PartName="/xl/worksheets/sheet' + n + '.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>');
+    wb = wb.replace('</sheets>', '<sheet name="' + esc(sh.name) + '" sheetId="' + sid + '" r:id="' + rid + '"/></sheets>');
+  });
+  // bỏ calcChain (công thức đã đổi chỗ), Excel tính lại khi mở
+  rel = rel.replace(/<Relationship\b[^>]*calcChain[^>]*\/>/g, '');
+  ct = ct.replace(/<Override\b[^>]*calcChain[^>]*\/>/g, '');
+  var con = files.filter(function (f) { return f.name !== 'xl/calcChain.xml'; });
+  wb = /<calcPr\b/.test(wb) ? wb.replace(/<calcPr\b([^>]*?)\s*\/>/, function (a, at) { return '<calcPr' + at.replace(/\sfullCalcOnLoad="[^"]*"/, '') + ' fullCalcOnLoad="1"/>'; }) : wb.replace('</workbook>', '<calcPr fullCalcOnLoad="1"/></workbook>');
+  wb = wb.replace(/(<workbookView\b[^>]*?)\sactiveTab="\d+"/, '$1').replace(/(<workbookView\b[^>]*?)\sfirstSheet="\d+"/, '$1');
+  ghi('xl/workbook.xml', wb); ghi('xl/_rels/workbook.xml.rels', rel); ghi('[Content_Types].xml', ct); ghi('xl/styles.xml', K.xml());
+  // bỏ dấu "đang chọn" ở các sheet để Excel mở sheet đầu
+  con.forEach(function (f) { if (/^xl\/worksheets\/sheet\d+\.xml$/.test(f.name)) { var s = f.data.toString('utf8'); if (/tabSelected="1"/.test(s)) f.data = Buffer.from(s.replace(/\stabSelected="1"/g, ''), 'utf8'); } });
+  return { files: con.filter(function (f) { return F[f.name] === f; }), daDung: daDung };
 }
 
 // ================= Chạy =================
@@ -554,10 +936,11 @@ for (let i = 0; i < items.length; i++) {
     const dmJ = J('danh_muc_vb_json', { ds: [] }); const dm = (dmJ.ds || []).map(function (v, k) { v.__k = k; return v; });
     const ts = J('tai_san_json', null);
     const ctx = { goi: Array.isArray(dmJ.goi) ? dmJ.goi : [], ten: String(da.ten_du_an || '[CẦN BỔ SUNG]'), cdt: String(da.chu_dau_tu || ''), htdt: da.hinh_thuc_dau_tu, dvtn: da.don_vi_tiep_nhan, pb: pb, dm: dm, ts: ts, thieu: [], canhTS: (ts && ts.canh_bao) ? ts.canh_bao.slice() : [],
-      ckt: num(da.ckt_bat_kha_khang_vnd) + num(da.ckt_khong_tao_ts_vnd), nt: rowsOf('Doc_Nghiem_Thu'), nguonVon: rowsOf('Doc_Nguon_Von').map(function (r) { return r.nguon_von; }).filter(has).join('; ') };
+      ckt: num(da.ckt_bat_kha_khang_vnd) + num(da.ckt_khong_tao_ts_vnd), ht: has(da.ngay_hoan_thanh) ? da.ngay_hoan_thanh : da.hoan_thanh, nt: rowsOf('Doc_Nghiem_Thu'), nguonVon: rowsOf('Doc_Nguon_Von').map(function (r) { return r.nguon_von; }).filter(has).join('; ') };
     const cu = docWb(files);
     const p2 = pl02(cu['Thẩm tra chi tiết'] || [], ctx);
-    const sh = [pl01(ctx), p2.sheet].concat(pl03(p2, ctx));
+    const p3 = pl03(p2, ctx), cn = congNo(p2, ctx);
+    const sh = [pl01(ctx), p2.sheet].concat(p3.slice(0, 3));
     // Phát hiện nội bộ: giữ của Soan_File, thêm thành phần hồ sơ còn thiếu (R09) và cảnh báo tài sản
     const ph = (cu['Phát hiện (nội bộ)'] || []).map(function (r) { return r.slice(); });
     let stt = ph.filter(function (r) { return r[0] && typeof r[0].v === 'number'; }).length;
@@ -565,14 +948,21 @@ for (let i = 0; i < items.length; i++) {
     ctx.thieu.forEach(function (t) { ph.push([T(++stt), T('R09'), T('Trung bình'), T('THIẾU HỒ SƠ: ' + t.muc + ' của hợp đồng ' + t.hd + ' không có trong hồ sơ điện tử; đề nghị kiểm tra hồ sơ giấy, yêu cầu chủ đầu tư bổ sung'), T(''), T('Mới'), T('Phụ lục 01', 4)]); });
     ctx.canhTS.concat(pb.canh_bao ? [] : []).forEach(function (c) { ph.push([T(++stt), T('R09'), T('Thấp'), T('PHỤ LỤC 03: ' + c), T(''), T('Mới'), T('')]); });
     sh.push({ name: 'Phát hiện (nội bộ)', rows: ph, widths: [6, 10, 12, 80, 18, 14, 30] });
-    buf = xlsx(sh);
+    const mau = it.binary.mau ? unzipStore(await this.helpers.getBinaryDataBuffer(i, 'mau')) : null;
+    if (mau) {
+      // Điền vào file mẫu phụ lục của Phòng; sheet Phát hiện (nội bộ) thêm cuối
+      const kq = vaoMau(mau, { VB: sh[0], TT: sh[1], PB: p3[3], CN: cn, NH: p3[1], CP: p3[2] }, [sh[sh.length - 1]], ctx.ten);
+      buf = zipStore(kq.files);
+      ['VB', 'TT', 'PB', 'CN'].forEach(function (k) { if (!kq.daDung[k]) canh.push('Mau phu luc khong co sheet ' + k + ': khong dien'); });
+    } else buf = xlsx(sh.concat([cn]));
     if (ctx.thieu.length) canh.push('Phu luc 01: thieu ' + ctx.thieu.length + ' thanh phan ho so hop dong (xem sheet Phat hien)');
   } catch (e) {
     buf = zipStore(suaCu(files));
     canh.push('Dung_Phu_Luc loi (' + String(e.message || e).slice(0, 150) + '): giu phu luc cua Soan_File');
   }
   const j = Object.assign({}, it.json);
+  delete j.mau;
   if (canh.length) j.canh_bao = [j.canh_bao, canh.join('; ')].filter(Boolean).join(' | ');
-  out.push({ json: j, binary: { data: await this.helpers.prepareBinaryData(buf, ten, XLSX) } });
+  out.push({ json: j, binary: { data: await this.helpers.prepareBinaryData(buf, ten, XLSX) } }); // bỏ binary "mau" 
 }
 return out;

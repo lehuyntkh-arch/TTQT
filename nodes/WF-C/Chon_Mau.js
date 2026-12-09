@@ -31,4 +31,7 @@ if (pd === 'UBND') {
     { file_id: can('MAU_QD_STC'), vai_tro: 'QD', ten_xuat: 'DuThao_QD_STC' }
   ];
 }
+// Mẫu phụ lục Excel của Phòng (sheet BC-*, QĐ-*): Dung_Phu_Luc điền số liệu vào chính file mẫu; chưa có khóa thì dựng phụ lục như trước
+const khoaPL = pd === 'UBND' ? 'MAU_PL_UBND' : 'MAU_PL_STC';
+if (cfg[khoaPL]) ds.push({ file_id: String(cfg[khoaPL]).trim(), vai_tro: 'PL', ten_xuat: 'PhuLuc' });
 return ds.map(function (x) { return { json: Object.assign({}, chung, x) }; });

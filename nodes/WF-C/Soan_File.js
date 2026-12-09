@@ -314,10 +314,96 @@ function tinhKhoan(cp) {
   });
   return { K: K, detail: detail, nhom: nhom };
 }
+// ---- Mẫu Word thống nhất của Phòng (12/2026): chỗ chờ điền ghi [..], ………, (hoặc ...), hướng dẫn trong ngoặc vuông.
+// Đưa về dạng mẫu cũ (nhãn trống, "Cán bộ thẩm tra tự nhận xét.", "Ví dụ:") để phần điền phía sau dùng chung; mẫu cũ (có "VD:", "Ví dụ:") giữ nguyên.
+function thayTrongRun(px, fn) { return px.replace(/(<w:t(?:\s[^>]*)?>)([^<]*)(<\/w:t>)/g, function (m, a, s, c) { return a + xesc(fn(xunesc(s))) + c; }); }
+function chuanHoaMau(bl, S) {
+  // mẫu mới nhận theo dòng "[COPY sheet …]" (chỗ dán phụ lục) hoặc chỗ chờ "[Tên dự án]", "[Tên chủ đầu tư]"
+  S.kieuMoi = bl.some(function (b) { return b.t === 'w:p' && /^\s*\[COPY\s|\[Tên dự án|\[Tên [Cc]hủ đầu tư\]/.test(pText(b.x)); });
+  S.cauKhongKT = ''; S.mau23 = [];
+  if (!S.kieuMoi) return bl;
+  var CHU = /[A-Za-zÀ-ỹĐđ]{3,}/;
+  var boNgoac = function (s) { return String(s).replace(/\[[^\]\)]*[\]\)]/g, '').replace(/\([^)]*\)/g, ''); };
+  // phần sau nhãn chỉ là chỗ chờ điền (không có dữ liệu thật): có […]/[..] hoặc "(hoặc ...)", bỏ đi thì không còn chữ
+  var laCho = function (r) {
+    if (/[\d….]\s*đồng/.test(r)) return false; // chỗ chờ số tiền "… đồng": để phần điền số tiền xử lý
+    if (/\(hoặc\s/.test(r)) return true;
+    if (!/[…\[]/.test(r)) return false;
+    return !CHU.test(boNgoac(r).replace(/khởi công|hoàn thành|ngày|tháng|năm/gi, ''));
+  };
+  var dvTN = has(S.da.don_vi_tiep_nhan) ? String(S.da.don_vi_tiep_nhan).trim() : '';
+  var thay = function (s) {
+    return s.replace(/\[Tên dự án[^\]]*\]/g, S.G('ten_du_an')).replace(/\[Tên [Cc]hủ đầu tư\]/g, S.G('chu_dau_tu'))
+      .replace(/\[đơn vị tiếp nhận( tài sản)?\]/g, dvTN || '[CẦN BỔ SUNG: đơn vị tiếp nhận tài sản]')
+      .replace(/\s*\(Bằng chữ:[\s….]*\)/g, '').replace(/\s*\(hoặc:?\s[^)]*\)/g, '');
+  };
+  var CHO_THAY = /\[Tên dự án|\[Tên [Cc]hủ đầu tư\]|\[đơn vị tiếp nhận|\(Bằng chữ:[\s….]*\)|\(hoặc:?\s/;
+  var MUC8 = /chấp hành quy định về quản lý đầu tư công|quản lý chi phí đầu tư|quản lý tài sản đầu tư|trách nhiệm của từng cấp|Kết quả thực hiện của dự án/;
+  var coKL = bl.some(function (b) { return b.t === 'w:p' && /^Căn cứ Kết lu[ậa][tn]/i.test(pText(b.x).trim()); });
+  var out = [], cur = '', viDu = null, nx12 = false;
+  var push = function (b, text) { out.push(text === undefined ? b : { t: 'w:p', x: setPText(b.x, text) }); };
+  for (var i = 0; i < bl.length; i++) {
+    var b = bl[i];
+    if (b.t !== 'w:p') { out.push(b); continue; }
+    var t = pText(b.x), tt = t.trim(), m;
+    var hm = tt.match(/^(\d+(?:\.\d+)*)\.?\s/) || tt.match(/^([IVX]+)\.\s/);
+    if (hm || /^Bảng tổng hợp/.test(tt)) {
+      // hết mục 1.2, 2.3: chèn "Ví dụ:" để phần sau sinh nhận xét tự động (danh mục, công nợ Mẫu 03…)
+      if (((cur === '1.2' && nx12) || cur === '2.3') && viDu) { out.push({ t: 'w:p', x: setPText(viDu.x, 'Ví dụ:') }); }
+      viDu = null; cur = hm ? hm[1] : 'TH'; nx12 = cur === '1.2' && /Nhận xét/.test(tt);
+    }
+    if (/^\(áp dụng khi thẩm tra[^)]*\)\.?$/.test(tt)) continue;
+    // đoạn hướng dẫn cả đoạn trong ngoặc vuông ("[Trường hợp …]", "[nêu …]"): bỏ
+    if (/^\[(Trường hợp|[Nn]êu|[Gg]hi)[^\]]*\]\.?$/.test(tt)) continue;
+    if ((m = tt.match(/^Trường hợp dự án không kiểm toán, thanh tra thì nêu:\s*(.+)$/))) { S.cauKhongKT = m[1].trim(); continue; }
+    if (/^Nhận xét cụ thể các nội dung sau:?$/.test(tt)) continue;
+    if (cur === '1.2' && /^- /.test(tt)) viDu = b;
+    if (cur === '2.3' && /^- /.test(tt)) { viDu = b; S.mau23.push(tt); continue; }
+    if (cur === '2.3' && /^\* Nhận xét:?$/.test(tt)) viDu = b;
+    // "* Nhận xét:" của mục 3.x: các đoạn hướng dẫn phía sau (đến tiêu đề, bảng, ĐVT) thay bằng nhận xét tự động
+    if (/^3\./.test(cur) && /^\* Nhận xét:?$/.test(tt)) {
+      var j = i + 1;
+      while (j < bl.length && bl[j].t === 'w:p') { var u = pText(bl[j].x).trim(); if (/^(\d+(\.\d+)*\.?\s|[IVX]+\.\s|Bảng tổng hợp|ĐVT|Đơn vị tính|\(Chi tiết)/.test(u)) break; j++; }
+      push(b, '* Nhận xét: Cán bộ thẩm tra tự nhận xét.'); i = j - 1; continue;
+    }
+    if (/^Căn cứ Nghị quyết số\s*…/.test(tt) && /chủ trương đầu tư/.test(tt)) { if (has(S.da.qd_chu_truong)) { push(b, 'Căn cứ Nghị quyết (Quyết định) phê duyệt chủ trương đầu tư;'); continue; } }
+    if (/^Căn cứ Quyết định số\s*…/.test(tt) && /phê duyệt Dự án/i.test(tt)) {
+      if (/thông tin chính của dự án/.test(tt)) { if (S.qdDA) { push(b, 'Căn cứ Quyết định số ... ngày ... của ... về việc phê duyệt, điều chỉnh dự án; thông tin chính của dự án như sau:'); continue; } }
+      else {
+        if (has(S.da.qd_phe_duyet_du_an)) push(b, 'Căn cứ các Quyết định phê duyệt, điều chỉnh dự án;'); else push(b, thay(t));
+        // mẫu không có dòng căn cứ kết luận thanh tra, kiểm toán: hồ sơ có kết luận thì thêm (người dùng chốt 09/12/2026)
+        if (!coKL && has(S.da.ket_luan_thanh_tra)) push(b, 'Căn cứ ' + String(S.da.ket_luan_thanh_tra).trim().replace(/;?$/, ';'));
+        continue;
+      }
+    }
+    if (/^- Nhóm dự án:\s*Nhóm\s*\[/.test(tt)) { push(b, '- Nhóm dự án: Nhóm ...'); continue; }
+    // dòng chi tiết công nợ (mục 6.1 báo cáo): liệt kê từng khoản theo cột 10 Phụ lục 02
+    if (/^\(+\s*chi tiết:/i.test(tt) && /phụ lục\s*\d+/i.test(tt)) {
+      var soPL = tt.match(/phụ lục\s*(\d+)/i)[1];
+      var ds = S.congNo.map(function (c) { return (c.so > 0 ? 'thanh toán chi phí ' : 'thu hồi chi phí ') + c.ten.replace(/^(chi )?phí\s+/i, '') + (c.don_vi ? (c.so > 0 ? lienTu(c.don_vi) : ' của ') + c.don_vi : '') + ': ' + fmt(Math.abs(c.so)) + ' đồng'; });
+      if (ds.length) push(b, '(Chi tiết: ' + ds.join('; ') + ') theo Phụ lục ' + soPL + ' đính kèm.');
+      else if (S.no_tra || S.no_thu) push(b, '(Chi tiết theo Phụ lục ' + soPL + ' đính kèm.) [ĐIỀN TAY: từng khoản nợ phải trả, phải thu theo Mẫu số 07/QTDA]');
+      continue;
+    }
+    if ((m = tt.match(/^([^:\[…]{2,160}?):\s*(.*)$/)) && laCho(m[2])) {
+      var nh = m[1] + ':';
+      if (/tồn đọng|quy đổi/.test(m[1])) nh += ' … đồng.';
+      else if (MUC8.test(m[1])) nh += ' VD:';
+      push(b, nh); continue;
+    }
+    if (CHO_THAY.test(t)) {
+      var x2 = thayTrongRun(b.x, thay);
+      if (CHO_THAY.test(pText(x2))) { var dau = (tt.match(/^Điều \d+\.\s*/) || [''])[0]; x2 = dau ? setPTwo(b.x, dau, thay(tt.slice(dau.length))) : setPText(b.x, thay(t)); }
+      out.push({ t: 'w:p', x: x2 }); continue;
+    }
+    out.push(b);
+  }
+  return out;
+}
 // ---- Điền một văn bản mẫu ----
 function dienMau(xml, S) {
   var bs = xml.indexOf('<w:body>') + 8, be = xml.lastIndexOf('</w:body>');
-  var bl = splitBlocks(xml.slice(bs, be), ['w:p', 'w:tbl', 'w:sectPr']);
+  var bl = chuanHoaMau(splitBlocks(xml.slice(bs, be), ['w:p', 'w:tbl', 'w:sectPr']), S);
   var sec = '', bo = false, out = [];
   var giaTri = function (lab) {
     var l = lab.toLowerCase();
@@ -351,7 +437,8 @@ function dienMau(xml, S) {
   ];
   var catSec = { '3.1': 'BT', '3.2': 'XD', '3.3': 'TB', '3.4': 'QLDA', '3.5': 'TV', '3.6': 'KHAC' };
   var phan = '', boII = false, bo7 = false, bo3 = false, n3 = 0, boQD = null;
-  var mauSTC = bl.some(function (b) { return b.t === 'w:p' && /kính trình Lãnh đạo Sở Tài chính/i.test(pText(b.x)); });
+  // mẫu mới: giữ đúng câu kết, mục 8 theo mẫu (không chèn 8.1/8.2)
+  var mauSTC = !S.kieuMoi && bl.some(function (b) { return b.t === 'w:p' && /kính trình Lãnh đạo Sở Tài chính/i.test(pText(b.x)); });
   var gtTien = function (v) { return fmt(v) + ' đồng'; };
   bl.forEach(function (b) {
     if (b.t === 'w:tbl') { bo = false; if (boII || bo3) return; out.push({ t: b.t, x: dienBang(b.x, S, catSec[sec]) }); return; }
@@ -367,7 +454,7 @@ function dienMau(xml, S) {
     // Dự thảo QĐ Điều 2 mục 4: giá trị tài sản (thực tế, quy đổi)
     if (/^4\. Giá trị tài sản hình thành:.*phụ lục/.test(tt)) { var ts4 = S.ts === null ? S.tTT : S.ts; out.push({ t: 'w:p', x: setPTwo(x, '4. Giá trị tài sản hình thành là kết quả của quá trình thực hiện dự án: ', gtTien(ts4) + '.') }, { t: 'w:p', x: setPText(x, '4.1. Giá trị thực tế: ' + gtTien(ts4) + '.', { noBold: true }) }, { t: 'w:p', x: setPText(x, '4.2. Giá trị quy đổi (nếu có): Không có.', { noBold: true }) }); return; }
     // Dự thảo QĐ Điều 3 mục 1.2: công nợ liệt kê từng khoản như báo cáo thẩm tra
-    if (/^1\.2\. Các khoản công nợ tính đến ngày/.test(tt)) {
+    if (!S.kieuMoi && /^1\.2\. Các khoản công nợ tính đến ngày/.test(tt)) {
       var dsN = S.congNo.filter(function (c) { return c.so > 0; }), dsT = S.congNo.filter(function (c) { return c.so < 0; });
       out.push({ t: 'w:p', x: setPText(x, '1.2. Tổng các khoản công nợ còn phải thanh toán: ' + gtTien(Math.abs(S.cn)) + ', bao gồm:', { noBold: true }) });
       out.push({ t: 'w:p', x: setPText(x, '+ Tổng nợ phải trả: ' + gtTien(S.no_tra) + (dsN.length ? ';' : '.'), { noBold: true }) });
@@ -376,8 +463,8 @@ function dienMau(xml, S) {
       dsT.forEach(function (c) { out.push({ t: 'w:p', x: setPText(x, '* Thu hồi chi phí ' + c.ten.replace(/^(chi )?phí\s+/i, '') + (c.don_vi ? ' của ' + c.don_vi : '') + ' với số tiền: ' + gtTien(-c.so) + '.', { noBold: true }) }); });
       boQD = /^(- Tổng nợ phải (thu|trả):|Các khoản phải thu, phải trả của từng đơn vị)/; return;
     }
-    if (/^2\. Trách nhiệm của đơn vị tiếp nhận tài sản:\s*$/.test(tt)) { out.push({ t: 'w:p', x: appendPText(x, (/\s$/.test(t) ? '' : ' ') + 'được phép ghi tăng tài sản ' + gtTien(S.ts === null ? S.tTT : S.ts) + ' và mở sổ sách theo dõi quản lý theo quy định hiện hành.') }); boQD = /^Có trách nhiệm phối hợp với chủ đầu tư nhận bàn giao/; return; }
-    if (/^3\. Trách nhiệm của các cơ quan, đơn vị có liên quan:\s*$/.test(tt)) { out.push({ t: 'w:p', x: setPTwo(x, '3. Trách nhiệm của Kho bạc Nhà nước Khu vực XIV: ', 'tiếp tục thanh toán các khoản nợ phải trả khi có kế hoạch vốn đầu tư công.') }); boQD = /^- (Sở Tài chính|Kho bạc Nhà nước Khu vực XIV|Các cơ quan, đơn vị khác):/; return; }
+    if (!S.kieuMoi && /^2\. Trách nhiệm của đơn vị tiếp nhận tài sản:\s*$/.test(tt)) { out.push({ t: 'w:p', x: appendPText(x, (/\s$/.test(t) ? '' : ' ') + 'được phép ghi tăng tài sản ' + gtTien(S.ts === null ? S.tTT : S.ts) + ' và mở sổ sách theo dõi quản lý theo quy định hiện hành.') }); boQD = /^Có trách nhiệm phối hợp với chủ đầu tư nhận bàn giao/; return; }
+    if (!S.kieuMoi && /^3\. Trách nhiệm của các cơ quan, đơn vị có liên quan:\s*$/.test(tt)) { out.push({ t: 'w:p', x: setPTwo(x, '3. Trách nhiệm của Kho bạc Nhà nước Khu vực XIV: ', 'tiếp tục thanh toán các khoản nợ phải trả khi có kế hoạch vốn đầu tư công.') }); boQD = /^- (Sở Tài chính|Kho bạc Nhà nước Khu vực XIV|Các cơ quan, đơn vị khác):/; return; }
     // Mẫu QĐ UBND (nhóm A, B): bỏ căn cứ dự án dừng thực hiện; Điều 3 mục 1.3, 2 ghi đơn vị tiếp nhận; Điều 4 điền đủ thành phần
     if (/^Căn cứ văn bản của cấp có thẩm quyền về việc cho phép quyết toán dự án dừng thực hiện/.test(tt)) return;
     var dvTN = has(S.da.don_vi_tiep_nhan) ? String(S.da.don_vi_tiep_nhan).trim() : '';
@@ -392,6 +479,7 @@ function dienMau(xml, S) {
     if (hm || /^Bảng tổng hợp/.test(tt)) { sec = hm ? hm[1] : 'TH'; bo = false; bo7 = false; bo3 = false; }
     if (bo) { if (tt === '' || !(hm || /^\* /.test(tt))) return; bo = false; }
     // Mục II: dự án không kiểm toán, thanh tra -> ghi "Không có" như các báo cáo đã ban hành
+    if (laMa && phan === 'II' && !S.coKT && S.cauKhongKT) { boII = true; out.push({ t: 'w:p', x: setPText(x, tt.replace(/\s*\(áp dụng[^)]*\)\s*$/, '').replace(/[:.]?\s*$/, ':')) }); out.push({ t: 'w:p', x: setPText(x, S.cauKhongKT, { noBold: true }) }); return; }
     if (laMa && phan === 'II' && !S.coKT) { boII = true; out.push({ t: 'w:p', x: setPTwo(x, tt.replace(/\s*\(áp dụng[^)]*\)\s*$/, '').replace(/[:.]?\s*$/, '') + ': ', 'Không có.') }); return; }
     // Mục 3.x: bỏ khoản mục không có dự toán và không phát sinh, đánh lại số thứ tự
     var m3 = tt.match(/^3\.(\d+)\.?\s/);
@@ -452,7 +540,8 @@ function dienMau(xml, S) {
     if (/^Căn cứ Nghị quyết \(Quyết định\) phê duyệt chủ trương đầu tư;?$/.test(tt)) { if (!has(S.da.qd_chu_truong)) { out.push({ t: 'w:p', x: setPText(x, tt.replace(/;?$/, ' [CẦN BỔ SUNG: qd_chu_truong];')) }); return; } moi = 'Căn cứ ' + S.da.qd_chu_truong + ';'; }
     if (/^Căn cứ các Quyết định (về việc )?phê duyệt, điều chỉnh dự án;?$/.test(tt)) { if (!has(S.da.qd_phe_duyet_du_an)) { out.push({ t: 'w:p', x: setPText(x, tt.replace(/;?$/, ' [CẦN BỔ SUNG: qd_phe_duyet_du_an];')) }); return; } moi = 'Căn cứ ' + S.qdDA + ';'; }
     if (/^Căn cứ Kết lu[ậa][tn] Thanh tra/i.test(tt)) { if (!has(S.da.ket_luan_thanh_tra)) return; moi = 'Căn cứ ' + S.da.ket_luan_thanh_tra + ';'; }
-    if (has(S.da.to_trinh)) moi = moi.replace(/Tờ trình số\s*…+\.?\s*ngày\s*…+\.?\s*của\s*…+\.?/, 'Tờ trình số ' + String(S.da.to_trinh).replace(/^\s*(Tờ trình\s*)?(số\s*)?/i, ''));
+    if (!has(S.da.to_trinh)) moi = moi.replace(/(Tờ trình số\s*[…\/]+\.?\s*ngày\s*[…\/\d]+\.?\s*của\s*(?:…+\.?|[^;…]+(?=;)))/, '$1 [CẦN BỔ SUNG: to_trinh]');
+    if (has(S.da.to_trinh)) moi = moi.replace(/Tờ trình số\s*[…\/]+\.?\s*ngày\s*[…\/\d]+\.?\s*của\s*(?:…+\.?|[^;…]+(?=;))/, 'Tờ trình số ' + String(S.da.to_trinh).replace(/^\s*(Tờ trình\s*)?(số\s*)?/i, ''));
     if (/VD:/.test(moi)) {
       moi = moi.replace(/\s*\(VD:[\s\S]*?\)\.?|\s*VD:[\s\S]*$/, ' ' + S.nhanXet8(tt));
     }
@@ -484,7 +573,10 @@ function gridCells(rx) {
   return rowCells(rx).map(function (c) {
     if (c.t !== 'w:tc') return { b: c };
     var gs = c.x.match(/<w:gridSpan w:val="(\d+)"\/>/), span = gs ? +gs[1] : 1;
-    var o = { b: c, c0: col, c1: col + span - 1, text: cellText(c.x).trim() }; col += span; return o;
+    var o = { b: c, c0: col, c1: col + span - 1, text: cellText(c.x).trim() }; col += span;
+    // ô chờ điền của mẫu ("…", "...") coi như ô trống; ô không điền được xóa ở bước cuối
+    if (/[…]|\.{2,}/.test(o.text) && /^[\s….]*$/.test(o.text)) { o.text = ''; o.ph = true; }
+    return o;
   });
 }
 function cotNghia(h) {
@@ -497,6 +589,11 @@ function cotNghia(h) {
   if (/được phê duyệt|số tiền/.test(s)) return 'TT';
   if (/kế hoạch/.test(s)) return 'KH';
   return null;
+}
+function xoaCho(rx) {
+  if (!/<w:tr[\s>]/.test(rx)) return rx;
+  var open = rx.match(/^<w:tr(?:\s[^>]*)?>/)[0];
+  return open + gridCells(rx.slice(open.length, rx.length - 7)).map(function (c) { return c.ph ? setCell(c.b.x, '') : c.b.x; }).join('') + '</w:tr>';
 }
 function dienBang(tx, S, catMacDinh) {
   var rows = tblRows(tx);
@@ -529,7 +626,12 @@ function dienBang(tx, S, catMacDinh) {
   };
   var rebuild = function (rx, inner) { var open = rx.match(/^<w:tr(?:\s[^>]*)?>/)[0]; return open + inner + '</w:tr>'; };
   var stripRow = function (rx) { return rx.slice(rx.match(/^<w:tr(?:\s[^>]*)?>/)[0].length, rx.length - 7); };
-  var outRows = [];
+  var outRows = [], daMoRong = false;
+  // dòng mẫu: không phải dòng tổng, mọi ô số liệu trống hoặc chờ điền
+  var dongMau = function (rx) {
+    var cs = gridCells(rx).filter(function (c) { return c.c0 !== undefined; });
+    return cs.every(function (c) { var n = nghia.filter(function (h) { return c.c0 >= h.c0 && c.c0 <= h.c1; })[0]; return !(n && n.k) || c.text === ''; });
+  };
   rows.forEach(function (r, idx) {
     if (r.t !== 'w:tr' || r === trs[0]) { outRows.push(r.x); return; }
     var lab = gridCells(r.x).map(function (c) { return c.text || ''; }).join(' ').trim();
@@ -537,7 +639,9 @@ function dienBang(tx, S, catMacDinh) {
       if (/^Tổng cộng/.test(lab)) { var tN = S.vn.reduce(function (a, v) { return a + num(v.von_thanh_toan_vnd); }, 0); outRows.push(rebuild(r.x, ghiDong(stripRow(r.x), { KH: S.vn.reduce(function (a, v) { return a + num(v.von_bo_tri_vnd); }, 0), CDT: tN, TT: tN, CL: 0 }))); return; }
       // dòng tên nguồn vốn trong bảng 2.3: báo cáo đã ban hành không có
       if (/^Nguồn vốn/.test(lab)) { return; }
-      if (/^…|^\.\.\./.test(lab) || lab === '') {
+      if (/^…|^\.\.\./.test(lab) || lab === '' || /^Năm\s*(20)?\s*[….]+$/.test(lab)) {
+        if (daMoRong) return;
+        daMoRong = true;
         if (S.vn.length === 0) { outRows.push(r.x); return; }
         S.vn.forEach(function (v) { outRows.push(rebuild(r.x, ghiDong(setLabel(stripRow(r.x), String(v.nam)), { KH: num(v.von_bo_tri_vnd), CDT: num(v.von_thanh_toan_vnd), TT: num(v.von_thanh_toan_vnd), CL: 0 }))); });
         return;
@@ -546,7 +650,9 @@ function dienBang(tx, S, catMacDinh) {
     }
     if (laNguon) {
       if (/^Tổng cộng/.test(lab)) { outRows.push(rebuild(r.x, ghiDong(stripRow(r.x), giaTriDong('TONG')))); return; }
-      if (lab === '') {
+      if (lab === '' || (!/^Tổng/.test(lab) && dongMau(r.x))) {
+        if (daMoRong) return;
+        daMoRong = true;
         if (S.nv.length === 1) { outRows.push(rebuild(r.x, ghiDong(setLabel(stripRow(r.x), S.nv[0].nguon_von), giaTriDong('TONG')))); return; }
         if (S.nv.length === 0) { outRows.push(r.x); return; }
         S.nv.forEach(function (v) { outRows.push(rebuild(r.x, setLabel(stripRow(r.x), v.nguon_von + ' (vốn cấp ' + fmt(v.amount_vnd) + ' đồng) [ĐIỀN TAY số liệu theo nguồn]'))); });
@@ -576,6 +682,15 @@ function dienBang(tx, S, catMacDinh) {
         });
         return;
       }
+      // mẫu tách riêng dòng "- Vốn ngân sách trung ương", "- Vốn ngân sách địa phương (…)": điền theo loại vốn, nhiều nguồn cùng loại thì thêm dòng "+ tên nguồn"
+      var mLoai = lab.match(/^-\s*Vốn ngân sách (trung ương|địa phương)/);
+      if (mLoai) {
+        var dsL = S.nv.filter(function (v) { return S.loaiVon(v) === (mLoai[1] === 'trung ương' ? 'nstw' : 'nsdp'); });
+        if (!dsL.length) { outRows.push(r.x); return; }
+        outRows.push(rebuild(r.x, ghiDong(stripRow(r.x), tongLoai(dsL))));
+        if (dsL.length > 1) dsL.forEach(function (v) { outRows.push(rebuild(r.x, ghiDong(oNhan(stripRow(r.x), '+ ' + v.nguon_von + (mot ? '' : ' [ĐIỀN TAY giá trị quyết toán theo nguồn]')), giaTriNguon(v)))); });
+        return;
+      }
       if (/^(1\s+)?Vốn đầu tư công$|^(1\.1\s+)?Vốn Ngân sách nhà nước$/i.test(lab)) { var t1 = tongLoai(NS); outRows.push(t1 ? rebuild(r.x, ghiDong(stripRow(r.x), t1)) : r.x); return; }
       if (/^(4\s+)?Vốn khác/i.test(lab)) {
         var dk = S.nv.filter(function (v) { return S.loaiVon(v) === 'khac'; });
@@ -590,7 +705,7 @@ function dienBang(tx, S, catMacDinh) {
     if (!cat) { outRows.push(r.x); return; }
     outRows.push(rebuild(r.x, ghiDong(stripRow(r.x), giaTriDong(cat))));
   });
-  return outRows.join('');
+  return outRows.map(xoaCho).join('');
 }
 function setLabel(inner, text) {
   var cells = rowCells(inner), done = false;
@@ -622,7 +737,8 @@ function chuanBi(d) {
   // Công nợ theo từng dòng (cột 10 Phụ lục 02) khi WF-0 đã tách được số thanh toán theo Mẫu 07/QTDA
   S.congNo = [];
   if (d.coTTDong) {
-    kh.detail.forEach(function (r) { var c = num(r.verified_settlement_vnd) - num(r.paid_amount_vnd); if (c !== 0) S.congNo.push({ ten: String(r.name || '').replace(/^\s*[-+]\s*/, ''), don_vi: r._don_vi || '', so: c }); });
+    kh.detail.forEach(function (r) { var c = num(r.verified_settlement_vnd) - num(r.paid_amount_vnd); if (c === 0) return; var ten = String(r.name || '').replace(/^\s*[-+]\s*/, ''); S.congNo.push({ ten: ten, don_vi: r._don_vi || (/thẩm tra,? (phê duyệt )?quyết toán/i.test(ten) ? 'Sở Tài chính Khánh Hòa' : ''), so: c }); });
+  // phí thẩm tra, phê duyệt quyết toán nộp cơ quan thẩm tra (Sở Tài chính) khi Mẫu 07 không ghi đơn vị
     S.no_tra = has(lock.no_phai_tra_total) ? num(lock.no_phai_tra_total) : S.congNo.reduce(function (a, c) { return a + Math.max(c.so, 0); }, 0);
     S.no_thu = has(lock.no_phai_thu_total) ? num(lock.no_phai_thu_total) : S.congNo.reduce(function (a, c) { return a + Math.max(-c.so, 0); }, 0);
   }
@@ -697,8 +813,16 @@ function chuanBi(d) {
     if (sec === '2.3') {
       var tn = vn.reduce(function (a, v) { return a + num(v.von_thanh_toan_vnd); }, 0);
       var giaiNgan = has(da.da_giai_ngan_vnd) ? num(da.da_giai_ngan_vnd) : (vn.length ? tn : null);
-      var r = ['- Việc quản lý và sử dụng vốn đầu tư công của dự án đảm bảo đúng mục đích, đúng đối tượng và trong phạm vi kế hoạch vốn được giao. Công tác thanh toán vốn đầu tư được thực hiện thông qua cơ quan kiểm soát thanh toán theo đúng trình tự, hồ sơ quy định tại Nghị định số 193/2026/NĐ-CP. Số liệu thanh toán tại các kỳ niên độ và số liệu lũy kế từ khởi công đến khi hoàn thành đã được đối chiếu, xác nhận khớp đúng với cơ quan kiểm soát thanh toán.',
-        '- Theo Mẫu số 03/QTDA (Thông tư số 73/2026/TT-BTC), chủ đầu tư đối chiếu số liệu với Kho bạc Nhà nước, số vốn đã giải ngân là ' + (giaiNgan === null ? '[CẦN BỔ SUNG: Mẫu 03/QTDA]' : fmt(giaiNgan) + ' đồng') + ', trong đó tạm ứng là ' + (has(da.tam_ung_vnd) ? fmt(num(da.tam_ung_vnd)) + ' đồng' : '[CẦN BỔ SUNG: tam_ung_vnd]') + '.'];
+      var tamUng = has(da.tam_ung_vnd) ? fmt(num(da.tam_ung_vnd)) + ' đồng' : '[CẦN BỔ SUNG: tam_ung_vnd]';
+      var soGN = giaiNgan === null ? '[CẦN BỔ SUNG: Mẫu 03/QTDA]' : fmt(giaiNgan) + ' đồng';
+      // mẫu mới: dùng chính các câu nhận xét của mẫu, điền số và đổi ý theo số liệu
+      var r = (S.mau23 || []).map(function (t) {
+        if (/không vượt tổng mức đầu tư/.test(t) && S.tTT > S.tTMDT) return t.replace(/giá trị quyết toán sau thẩm tra không vượt tổng mức đầu tư được duyệt\.?/, 'giá trị quyết toán sau thẩm tra (' + fmt(S.tTT) + ' đồng) vượt tổng mức đầu tư được duyệt (' + fmt(S.tTMDT) + ' đồng).' + KT);
+        if (/Mẫu số 03/.test(t)) return t.replace(/(?:…|\.{2,})[….\s]*đồng/, soGN).replace(/;?\s*\[[^\]]*tạm ứng[^\]]*\]\.?/, '; trong đó tạm ứng là ' + tamUng + '.');
+        return /^-\s*\[[^\]]*\]\.?$/.test(t) ? null : t; // gạch đầu dòng chỉ có hướng dẫn: bỏ
+      }).filter(Boolean);
+      if (!r.length) r = ['- Việc quản lý và sử dụng vốn đầu tư công của dự án đảm bảo đúng mục đích, đúng đối tượng và trong phạm vi kế hoạch vốn được giao. Công tác thanh toán vốn đầu tư được thực hiện thông qua cơ quan kiểm soát thanh toán theo đúng trình tự, hồ sơ quy định tại Nghị định số 193/2026/NĐ-CP. Số liệu thanh toán tại các kỳ niên độ và số liệu lũy kế từ khởi công đến khi hoàn thành đã được đối chiếu, xác nhận khớp đúng với cơ quan kiểm soát thanh toán.',
+        '- Theo Mẫu số 03/QTDA (Thông tư số 73/2026/TT-BTC), chủ đầu tư đối chiếu số liệu với Kho bạc Nhà nước, số vốn đã giải ngân là ' + (giaiNgan === null ? '[CẦN BỔ SUNG: Mẫu 03/QTDA]' : fmt(giaiNgan) + ' đồng') + ', trong đó tạm ứng là ' + tamUng + '.'];
       if (giaiNgan !== null && giaiNgan !== S.tPaid) r.push('- Số đã thanh toán theo bảng chi phí (' + fmt(S.tPaid) + ' đồng) khác số giải ngân theo Mẫu số 03/QTDA (' + fmt(giaiNgan) + ' đồng), chênh lệch ' + fmt(S.tPaid - giaiNgan) + ' đồng.' + KT);
       return r.concat(dongFl(theoMa(/^R05$/)));
     }
@@ -774,11 +898,13 @@ function chuanBi(d) {
     var vePL = theoMa(/^R(08|09|11)$/).length;
     if (/chấp hành quy định về quản lý đầu tư công/.test(tt)) return 'Dự án tuân thủ trình tự, thủ tục theo quy định của Luật Đầu tư công, Luật Xây dựng và Luật Đấu thầu' + (vePL ? ', trừ các nội dung nêu tại mục 1.2 phần III báo cáo này' : '') + '. Công tác lựa chọn nhà thầu (kể cả các gói thầu chuẩn bị đầu tư) thực hiện theo đúng kế hoạch lựa chọn nhà thầu được duyệt, đúng thẩm quyền theo quy định.' + '';
     if (/quản lý chi phí/.test(tt)) return 'Dự án áp dụng đơn giá, định mức và lập dự toán các hạng mục đảm bảo đúng quy định tại thời điểm thực hiện. Các chi phí phát sinh được thẩm định và phê duyệt đúng quy định, không làm vượt tổng mức đầu tư.' + (cao ? ' [CẦN KIỂM TRA: còn ' + cao + ' phát hiện mức Cao chưa xử lý, xem sheet Phát hiện (nội bộ) của Phụ lục]' : '');
-    if (/quản lý tài sản/.test(tt)) return 'Chủ đầu tư đã thực hiện công tác quản lý tài sản hình thành sau đầu tư. Việc phân loại tài sản cố định và công cụ dụng cụ được thực hiện theo quy định hiện hành.' + '';
+    if (/quản lý tài sản/.test(tt)) return 'Chủ đầu tư đã thực hiện công tác quản lý tài sản hình thành sau đầu tư. Việc phân loại tài sản cố định và công cụ dụng cụ được thực hiện theo quy định hiện hành.' + (has(da.don_vi_tiep_nhan) ? ' Tài sản hình thành sau đầu tư bàn giao cho ' + String(da.don_vi_tiep_nhan).trim().replace(/[.;]\s*$/, '') + ' quản lý, sử dụng.' : '');
+    // mẫu gộp một dòng "trách nhiệm của từng cấp (cấp quyết định đầu tư; chủ đầu tư; các đơn vị tư vấn, nhà thầu)"
+    if (/trách nhiệm của từng cấp/.test(tt)) return 'Cấp quyết định đầu tư đã thực hiện đúng thẩm quyền phê duyệt. Chủ đầu tư có trách nhiệm trong việc quản lý trực tiếp dự án, tuân thủ đúng các cam kết hợp đồng và quy định về quản lý tài chính; chịu trách nhiệm hoàn toàn về tính chính xác của khối lượng và giá trị đề nghị quyết toán. Các đơn vị tư vấn, nhà thầu đã thực hiện đúng nghĩa vụ theo hợp đồng ký kết, chịu trách nhiệm về chất lượng công trình và tính xác thực của hồ sơ hoàn công, nghiệm thu.';
     if (/Cấp Quyết định đầu tư/.test(tt)) return 'Đã thực hiện đúng thẩm quyền phê duyệt.' + '';
     if (/Chủ đầu tư/.test(tt)) return 'Có trách nhiệm trong việc quản lý trực tiếp dự án, tuân thủ đúng các cam kết hợp đồng và quy định về quản lý tài chính; chịu trách nhiệm hoàn toàn về tính chính xác của khối lượng và giá trị đề nghị quyết toán.' + '';
     if (/tư vấn, nhà thầu/.test(tt)) return 'Đã thực hiện đúng nghĩa vụ theo hợp đồng ký kết, chịu trách nhiệm về chất lượng công trình và tính xác thực của hồ sơ hoàn công, nghiệm thu.' + '';
-    if (/Kết quả thực hiện/.test(tt)) return 'Dự án đạt yêu cầu so với mục tiêu đề ra.' + '';
+    if (/Kết quả thực hiện/.test(tt)) { var ht = has(da.ngay_hoan_thanh) ? da.ngay_hoan_thanh : da.hoan_thanh; return (has(ht) ? 'Dự án đã hoàn thành, đưa vào sử dụng từ ngày ' + fmtDate(ht) + '; ' : '') + 'Dự án đạt yêu cầu so với mục tiêu đề ra.'; }
     return '[CẦN KIỂM TRA: chuyên viên nhận xét]';
   };
   return S;
@@ -954,15 +1080,20 @@ const out = [];
 const DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 const XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 const items = $input.all();
+let mauPL = null;
 for (let i = 0; i < items.length; i++) {
   const meta = mau[items[i].json.id] || mau[items[i].json.file_id];
   if (!meta) { throw new Error('Khong xac dinh duoc vai tro cua file mau ' + (items[i].json.name || items[i].json.id)); }
   const buf = await this.helpers.getBinaryDataBuffer(i, 'data');
+  // mẫu phụ lục Excel: không điền ở đây, chuyền sang Dung_Phu_Luc (binary "mau" của file PhuLuc)
+  if (meta.vai_tro === 'PL') { mauPL = buf; continue; }
   const files = unzip(buf);
   files.forEach(function (f) { if (f.name === 'word/document.xml') { f.data = Buffer.from(dienMau(f.data.toString('utf8'), S), 'utf8'); } });
   const ten = meta.ten_xuat + '_' + did + '_' + tg + '.docx';
-  out.push({ json: { ten_file: ten, dossier_id: did, folder_id: tq.xuat_folder_id, cap_phe_duyet: tq.cap_phe_duyet, canh_bao: tq.canh_bao, gia_tri_tham_tra: S.tTT }, binary: { data: await this.helpers.prepareBinaryData(zipStore(files), ten, DOCX) } });
+  out.push({ json: { ten_file: ten, vai_tro: meta.vai_tro, dossier_id: did, folder_id: tq.xuat_folder_id, cap_phe_duyet: tq.cap_phe_duyet, canh_bao: tq.canh_bao, gia_tri_tham_tra: S.tTT }, binary: { data: await this.helpers.prepareBinaryData(zipStore(files), ten, DOCX) } });
 }
 const tenPL = 'PhuLuc_' + did + '_' + tg + '.xlsx';
-out.push({ json: { ten_file: tenPL, dossier_id: did, folder_id: tq.xuat_folder_id, cap_phe_duyet: tq.cap_phe_duyet, canh_bao: tq.canh_bao, gia_tri_tham_tra: S.tTT }, binary: { data: await this.helpers.prepareBinaryData(phuLuc(S, d), tenPL, XLSX) } });
+const binPL = { data: await this.helpers.prepareBinaryData(phuLuc(S, d), tenPL, XLSX) };
+if (mauPL) binPL.mau = await this.helpers.prepareBinaryData(mauPL, 'MauPhuLuc.xlsx', XLSX);
+out.push({ json: { ten_file: tenPL, vai_tro: 'PL', dossier_id: did, folder_id: tq.xuat_folder_id, cap_phe_duyet: tq.cap_phe_duyet, canh_bao: tq.canh_bao, gia_tri_tham_tra: S.tTT }, binary: binPL });
 return out;
