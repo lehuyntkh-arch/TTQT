@@ -1,8 +1,3 @@
----
-name: "ttqt-tham-tra-quyet-toan"
-description: "Dùng khi làm việc với hệ thống TTQT (thẩm tra quyết toán vốn đầu tư trên n8n + Gemini + Google Sheets): sửa, thử, dựng workflow, cập nhật tài liệu thiết kế."
----
-
 # Hệ thống TTQT: thẩm tra quyết toán vốn đầu tư (Sở Tài chính Khánh Hòa)
 
 Lập dự thảo báo cáo thẩm tra, dự thảo quyết định và phụ lục Excel cho MỘT hồ sơ quyết toán tại một thời điểm. Chuyên viên rà soát, sửa tay trên file xuất, ký và chịu trách nhiệm. Người dùng không viết code, đã quen n8n (Docker trên Google Cloud), không cần hướng dẫn cài đặt. Trả lời bằng tiếng Việt.
