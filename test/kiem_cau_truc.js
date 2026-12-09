@@ -2,6 +2,7 @@
 // 1. $('Tên node') trong code và biểu thức phải trỏ tới node có thật (renameNode trên n8n không sửa tham chiếu trong code)
 // 2. nodes/<WF>/*.js, *.txt khớp đúng code, prompt trong workflows/ (quên chạy scripts/tach_workflow.py thì báo)
 // 3. Chỉ dùng 4 credentials của TTQT; không lưu pinData; không node tắt; mọi node (trừ trigger, ghi chú) có đầu vào
+// 4. Khối chọn bảng chi phí giống hệt ở WF-B và WF-C; 5. docs/ban_do_node.md khớp workflows/ (quên chạy scripts/ban_do.js thì báo)
 const fs = require('fs'), path = require('path');
 const GOC = path.join(__dirname, '..');
 const CRED = ['GSheets_TTQT', 'GDrive_TTQT', 'Gemini_TTQT', 'Gemini_TTQT_Free'];
@@ -46,6 +47,11 @@ fs.readdirSync(path.join(GOC, 'workflows')).filter(function (f) { return /\.json
   const b = khoi('WF-B/Chay_Quy_Tac.js'), c = khoi('WF-C/Doc_Raw_Chi_Phi_CDT.js');
   if (b === null || c === null) loi.push('thiếu khối <chon-bang> ở WF-B Chay_Quy_Tac hoặc WF-C Doc_Raw_Chi_Phi_CDT');
   else if (b !== c) loi.push('khối chọn bảng chi phí ở WF-B Chay_Quy_Tac và WF-C Doc_Raw_Chi_Phi_CDT khác nhau: sửa cả hai');
+})();
+// 5. Bản đồ node tự sinh khớp workflows/
+(function () {
+  const bd = require('../scripts/ban_do');
+  if (!fs.existsSync(bd.FILE) || fs.readFileSync(bd.FILE, 'utf8') !== bd.noiDung()) loi.push('docs/ban_do_node.md không khớp workflows/: chạy node scripts/ban_do.js');
 })();
 loi.forEach(function (x) { console.log('LỖI ' + x); });
 console.log('Kiểm cấu trúc workflow: ' + (loi.length ? loi.length + ' lỗi' : 'không lỗi'));

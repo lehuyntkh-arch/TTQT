@@ -5,10 +5,11 @@ Người dùng không viết code, đã quen n8n. Luôn trả lời bằng tiế
 
 ## Đọc trước khi làm
 
-1. `README.md`: cấu trúc kho, kiểm thử, quy trình sửa.
-2. `docs/thiet_ke_quy_trinh.md`: **tài liệu thiết kế, nguồn sự thật** (nguyên tắc, ID, luồng, từng workflow, quy tắc WF-B, số liệu đã chốt, bẫy, nhật ký).
-3. `docs/ai_skill_ttqt.md`: bản đồ hệ thống (ID workflow, thư mục Drive, credentials), quy tắc bắt buộc, bẫy đã gặp, bài học từ hồ sơ thật.
-4. `docs/huong_dan_van_hanh.md`: cách chuyên viên chạy một hồ sơ (WF-0 → WF-B → WF-C → WF-X).
+1. `CLAUDE.md`: bản đồ kiến trúc gọn (workflow, ID, luồng dữ liệu, "sửa X mở file Y", hàm chép ở nhiều node). Đọc trước tiên, thay cho việc mở `workflows/*.json`; node nào nối với gì xem `docs/ban_do_node.md` (tự sinh).
+2. `README.md`: cấu trúc kho, kiểm thử, quy trình sửa.
+3. `docs/thiet_ke_quy_trinh.md`: **tài liệu thiết kế, nguồn sự thật** (nguyên tắc, ID, luồng, từng workflow, quy tắc WF-B, số liệu đã chốt, bẫy, nhật ký).
+4. `docs/ai_skill_ttqt.md`: bài học từ hồ sơ đã thẩm tra (lối viết báo cáo, phụ lục, lỗi CĐT hay gặp), hướng phát triển.
+5. `docs/huong_dan_van_hanh.md`: cách chuyên viên chạy một hồ sơ (WF-0 → WF-B → WF-C → WF-X).
 
 ## Nguyên tắc số 1: quy tắc người dùng đưa ra là quy tắc CHUNG cho mọi hồ sơ (người dùng chốt 08/12/2026)
 
@@ -32,7 +33,7 @@ Bot TTQT phải chạy đúng với BẤT KỲ hồ sơ thẩm tra quyết toán
 - renameNode trên n8n không sửa `$('Tên cũ')` trong code: `test/kiem_cau_truc.js` bắt lỗi này.
 - Doi_Xls, Giai_Nen_Mau, Nen_File cần image ttqt-n8n (docker/). Sửa docker/Dockerfile hoặc dung_image.yml sẽ dựng lại image: hỏi người dùng trước.
 - Credentials chỉ dùng: GSheets_TTQT, GDrive_TTQT, Gemini_TTQT, Gemini_TTQT_Free. Không bao giờ ghi khóa API hay mật khẩu vào kho.
-- Sau mỗi thay đổi: sửa mục liên quan trong `docs/thiet_ke_quy_trinh.md` và thêm một dòng vào Nhật ký (mục 8), commit cùng lúc với code.
+- Sau mỗi thay đổi: sửa mục liên quan trong `docs/thiet_ke_quy_trinh.md` và thêm một dòng vào Nhật ký (mục 8, giữ 10 dòng gần nhất, dòng cũ chuyển sang `docs/nhat_ky.md`), commit cùng lúc với code. Thêm, bỏ, đổi vai trò workflow hoặc node quan trọng thì sửa `CLAUDE.md`.
 
 ## Kết nối cần có
 
