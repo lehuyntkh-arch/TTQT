@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Tách workflow n8n (JSON) thành từng file: Code node -> nodes/<WF>/<node>.js, prompt Gemini -> nodes/<WF>/<node>.txt.
 File của node đã xóa hoặc đổi tên trên n8n bị xóa khỏi nodes/<WF>/ (giữ nodes/ khớp đúng workflows/).
+Sau khi tách, sinh lại docs/ban_do_node.md (scripts/ban_do.js).
 Dùng: python3 scripts/tach_workflow.py workflows/*.json"""
-import json, os, sys, re
+import json, os, sys, re, subprocess
 
 
 def ghi(p, s):
@@ -45,6 +46,12 @@ def tach(path):
     print(path, '->', thu_muc, '(%d file)' % len(giu))
 
 
+def ban_do():
+    """Sinh lại bản đồ node docs/ban_do_node.md từ toàn bộ workflows/."""
+    subprocess.run(['node', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'ban_do.js')], check=True)
+
+
 if __name__ == '__main__':
     for path in sys.argv[1:]:
         tach(path)
+    ban_do()

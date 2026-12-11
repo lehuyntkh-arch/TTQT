@@ -17,17 +17,10 @@ Hệ thống lập dự thảo báo cáo thẩm tra, dự thảo quyết định
 | `nodes/<WF>/<node>.txt` | Prompt Gemini của từng node |
 | `test/` | Bộ thử cục bộ: chạy code node với dữ liệu hồ sơ TEST, so với kết quả mẫu |
 | `docker/` | Image n8n có thêm thư viện JS cho Code node, file compose và hướng dẫn chuyển image trên máy ảo |
-| `scripts/` | `dong_bo.py` lấy workflow từ n8n về `workflows/` và tách; `tach_workflow.py` tách code, prompt ra `nodes/` |
+| `scripts/` | `dong_bo.py` lấy workflow từ n8n về `workflows/` và tách; `tach_workflow.py` tách code, prompt ra `nodes/`; `ban_do.js` sinh `docs/ban_do_node.md` |
+| `docs/` | `thiet_ke_quy_trinh.md` (nguồn sự thật), `nhat_ky.md` (nhật ký cũ), `ban_do_node.md` (bản đồ node tự sinh), `huong_dan_van_hanh.md`, `ai_skill_ttqt.md` |
 
-| Workflow | ID | Vai trò |
-| --- | --- | --- |
-| WF-0_Chay_Tron_Goi | czqPrXmPS1j2QtWM | Quét Ho_So, gọi SW-File từng file, tổng hợp Thong_Tin_Du_An, phân nhóm hồ sơ |
-| SW-File_Boc_Tach | viain8livEBq0Q6N | Bóc tách một file (Excel bằng code, PDF/DOCX bằng Gemini) |
-| WF-B_Quy_Tac_Doi_Chieu | XzhYzZdTaZnYRyQ9 | Quy tắc đối chiếu → Findings, Locked_Numbers |
-| WF-R_Ra_Soat_Y_Kien | jTKQftoUX2oBAd50 | AI rà ý kiến chuyên viên trên Findings |
-| WF-C_Soan_Bao_Cao | d8yfSNKryWlEPoIw | Soạn báo cáo, quyết định (Word) và phụ lục (Excel) |
-| WF-X_Don_Dep | qKd1ghqkFR5ufohC | Dọn dữ liệu một hồ sơ |
-| WF-L_Nap_Phap_Luat | Z0IdUlqh5fdnUrg8 | Nạp văn bản pháp luật vào Legal_Store |
+Danh sách workflow, ID, luồng dữ liệu và "sửa X mở file nào": [CLAUDE.md](CLAUDE.md). Từng node: [docs/ban_do_node.md](docs/ban_do_node.md).
 
 ## Phụ thuộc image ttqt-n8n
 
