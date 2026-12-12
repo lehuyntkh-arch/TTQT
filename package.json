@@ -2,8 +2,15 @@
   "name": "ttqt",
   "private": true,
   "description": "Bộ thử cục bộ cho các workflow n8n của hệ thống TTQT. Phiên bản thư viện khớp docker/Dockerfile.",
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
-    "kiem": "node test/kiem_cu_phap.js && node test/kiem_cau_truc.js && node test/chay.js && node test/thu_quy_tac.js && node test/thu_ghep_goi.js && node test/thu_thu_vien.js"
+    "kiem": "node test/kiem_cu_phap.js && node test/kiem_cau_truc.js && node test/chay.js && node test/thu_quy_tac.js && node test/thu_ghep_goi.js && node test/thu_thu_vien.js",
+    "dong-bo": "node scripts/dong_bo.js",
+    "tach": "node scripts/tach_workflow.js",
+    "ban-do": "node scripts/ban_do.js",
+    "thu-wfc": "node test/chay_wfc.js"
   },
   "devDependencies": {
     "docxtemplater": "^3",

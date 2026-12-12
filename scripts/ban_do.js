@@ -1,20 +1,12 @@
 // Sinh docs/ban_do_node.md từ workflows/*.json: mỗi workflow một bảng node (loại, file code/prompt, tab Sheets, node kế tiếp, $() đọc).
-// Dùng: node scripts/ban_do.js        ghi lại docs/ban_do_node.md (dong_bo.py, tach_workflow.py tự gọi)
+// Dùng: node scripts/ban_do.js        ghi lại docs/ban_do_node.md (dong_bo.js, tach_workflow.js tự gọi)
 //       require('./ban_do').noiDung()  trả nội dung để test/kiem_cau_truc.js so với file đã commit
 const fs = require('fs'), path = require('path');
-const GOC = path.join(__dirname, '..');
+const { GOC, tenFile, promptCua } = require('./chung');
 const FILE = path.join(GOC, 'docs', 'ban_do_node.md');
 
-const tenFile = function (n) { return n.replace(/[^\w.-]/gu, '_'); };
 const rl = function (v) { if (v && typeof v === 'object') return v.cachedResultName || v.value || ''; return v === undefined || v === null ? '' : String(v); };
 const ngan = function (s, n) { s = String(s).replace(/\s+/g, ' ').replace(/\|/g, '\\|'); return s.length > n ? s.slice(0, n - 1) + '…' : s; };
-const promptCua = function (p) {
-  let txt = p.text || (p.options || {}).systemMessage;
-  const msgs = ((p.messages || {}).values) || [];
-  if (!txt && msgs.length) txt = msgs.map(function (m) { return String(m.content === undefined ? '' : m.content); }).join('\n\n---\n\n');
-  return typeof txt === 'string' && txt.length > 200 && txt.indexOf('={{') !== 0 ? txt : null;
-};
-
 const chiTiet = function (wf, n) {
   const p = n.parameters || {}, t = n.type.split('.').pop(), ct = [];
   if (p.jsCode) ct.push('`nodes/' + wf + '/' + tenFile(n.name) + '.js` (' + p.jsCode.split('\n').length + ' dòng)');

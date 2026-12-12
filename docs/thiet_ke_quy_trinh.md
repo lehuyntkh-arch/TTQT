@@ -164,13 +164,13 @@ Người ký và thể thức lấy từ file mẫu Word của Sở, không vi�
 
 ## 7. Bẫy kỹ thuật và quy trình sửa
 
-**Quy trình sửa một node:**
+**Quy trình sửa một node** (đã đóng gói thành lệnh `/sua-node`; quy tắc mới: `/them-quy-tac`; đồng bộ: `/dong-bo`, ở `.claude/commands/`):
 
 1. get\_user\_preferences; đọc code hiện hành bằng get\_workflow\_details (không tin code nhớ từ phiên trước); so updatedAt với `workflows/` của kho GitHub, file `nodes/` dùng để đọc nhanh.
 2. Sửa trên máy, chạy thử bằng node với `$`/`$input` giả lập (WF-C thêm `this.helpers.prepareBinaryData`) và dữ liệu xuất từ TTQT\_BoNho (Drive download\_file\_content, exportMimeType xlsx, mở bằng openpyxl); file .docx/.xlsx xuất ra mở bằng python-docx/openpyxl hoặc LibreOffice.
 3. update\_workflow setNodeParameter "/jsCode" (toàn bộ code) kèm versionName/versionDescription tiếng Việt; node mới: addNode kèm credentials đúng tên. Code lớn: cắt chuỗi JSON đã escape thành phần \~13–16 KB, sau khi ghi so lại với file cục bộ (hoặc so kết quả chạy).
 4. Thử: test\_workflow với pinData cho trigger và mọi node có credentials; hoặc chạy thật mã TEST-… rồi báo các dòng đã ghi.
-5. Đồng bộ kho GitHub: get\_workflow\_details → `python3 scripts/dong_bo.py`, `npm run kiem` (gồm bộ thử hồi quy test/chay.js và thử quy tắc test/thu\_quy\_tac.js), commit; thêm một dòng nhật ký mục 8. Không tải lên TTQT\_Code nữa (từ 05/12/2026).
+5. Đồng bộ kho GitHub: get\_workflow\_details → `npm run dong-bo -- <file>`, `npm run kiem` (gồm bộ thử hồi quy test/chay.js và thử quy tắc test/thu\_quy\_tac.js), commit; thêm một dòng nhật ký mục 8. Không tải lên TTQT\_Code nữa (từ 05/12/2026).
 
 **Bẫy đã gặp:**
 
@@ -210,6 +210,7 @@ Người ký và thể thức lấy từ file mẫu Word của Sở, không vi�
 
 | Ngày | Thay đổi |
 | --- | --- |
+| 12/12/2026 | Kho chạy trên mọi máy chỉ cần Git + Node 22 (không đổi workflow trên n8n): scripts Python dong\_bo, tach\_workflow viết lại bằng JS (`npm run dong-bo`, `npm run tach`), quy tắc tên file và nhận prompt chung ở scripts/chung.js; .nvmrc, engines; docs/cai\_dat\_may\_moi.md; .claude/settings.json và lệnh /sua-node, /them-quy-tac, /dong-bo; kiem\_cau\_truc.js thêm kiểm điều kiện theo một hồ sơ ngoài chú thích và chuỗi giống khóa API. |
 | 09/12/2026 (2) | Gọn kho cho trợ lý AI (không đổi workflow trên n8n): CLAUDE.md thành bản đồ kiến trúc; docs/ban\_do\_node.md tự sinh từ workflows/ (scripts/ban\_do.js, dong\_bo.py tự gọi, kiem\_cau\_truc.js báo khi lệch); nhật ký cũ chuyển sang docs/nhat\_ky.md (ở đây giữ 10 dòng); ai\_skill\_ttqt.md chỉ giữ bài học từ hồ sơ, bẫy riêng đưa vào mục 7, bỏ câu cũ "approved\_budget\_vnd theo Mẫu 04" mâu thuẫn quy tắc 08/12/2026 chiều. |
 | 09/12/2026 | Người dùng chốt bộ mẫu Word, Excel Phòng thống nhất: Config MAU\_\* trỏ bộ mẫu mới, thêm MAU\_PL\_STC, MAU\_PL\_UBND (WF-S13, đã archive); WF-C Chon\_Mau tải mẫu phụ lục, Soan\_File điền mẫu Word mới (thêm căn cứ kết luận thanh tra, kiểm toán khi có), Dung\_Phu\_Luc điền vào chính file mẫu phụ lục, node mới Dan\_Phu\_Luc\_Word dán sheet BC-\*/QĐ-\* vào Word tại "\[COPY …]" (trang ngang). Thêm test/chay\_wfc.js. Ví dụ TEST-DS08 (dữ liệu thu gọn, test\_workflow không ghi): 3 file trên n8n khớp kích thước từng byte bản chạy cục bộ; chạy thật dừng ở Doc\_Findings vì còn 14 dòng Findings "Mới". |
 | 08/12/2026 (8) | Dat\_Du\_Toan\_Raw: Tong\_Hop\_Thong\_Tin chỉ xuất khóa có giá trị đổi nên lần chạy lại không có phan\_bo\_json; nay lấy bản đã lưu ở Doc\_TTDA\_Cu (ghép mảnh). Đã publish WF-B (d5f09853), chạy lại TEST-DS08: Raw ghi số QĐ 4790 vào approved\_budget\_vnd, Mẫu 04 vào du\_toan\_mau04\_vnd; R02 Quản lý dự án hết, R02 Xây dựng và thiết bị vượt 1.597.161.071 (chờ R12), R14 còn. |
@@ -219,4 +220,3 @@ Người ký và thể thức lấy từ file mẫu Word của Sở, không vi�
 | 08/12/2026 (4) | Người dùng chốt: R13, R14 chỉ ở Findings và sheet Phát hiện, không đưa vào thân báo cáo (bỏ khỏi Việc mở). Sửa chú thích cột 4 PL02 vẫn để lần sửa Dung\_Phu\_Luc tới. |
 | 08/12/2026 (3) | Rà soát, tối ưu toàn kho trước khi publish WF-B: thêm `test/thu_quy_tac.js` (5 ca R14 trên dữ liệu tự dựng) vào `npm run kiem` và CI; WF-B Chay\_Quy\_Tac giới hạn message ≤ 45.000 ký tự, R14 liệt kê tối đa 20 dòng chi tiết, hướng dẫn R14 ghi đúng là WF-C mới in ở sheet Phát hiện; tài liệu bỏ TTQT\_Code (code lưu ở GitHub); đồng bộ metadata WF-X. Đã publish WF-B (phiên bản f93515e1). |
 | 08/12/2026 (2) | Người dùng chốt: mọi quy tắc người dùng đưa ra là quy tắc chung cho mọi hồ sơ, không chỉnh theo một hồ sơ (AGENTS.md, mục 1, ai\_skill). Rà lại tài liệu: thêm bảng quy tắc nghiệp vụ đã chốt (mục 1), sửa các chỗ còn ghi quy tắc cũ (giá trúng thầu = giá HĐ đầu tiên, cột Findings và status từ 30/11, R12, WF-R). Còn lệch chưa sửa code: chú thích nguồn số liệu dưới PL02 (WF-C Dung\_Phu\_Luc) vẫn ghi cột 4 "theo hợp đồng, phụ lục hợp đồng cuối cùng" (xem Việc mở). |
-| 08/12/2026 | Cột 3 Tổng dự toán được duyệt PL02 lấy theo Mẫu 04/QTDA của CĐT (người dùng chốt, thay cách lấy theo hồ sơ dự toán 02/12/2026; WF-C Dung\_Phu\_Luc thôi thêm dòng chỉ có cột 3); WF-B R14 (Cao) khi Mẫu 04 khác quyết định dự toán scan mới nhất (TEST-DS08: Mẫu 04 lệch QĐ 4790/QĐ-CAT ở XD, QLDA, TV, KHAC, DP). Chưa publish WF-B. |

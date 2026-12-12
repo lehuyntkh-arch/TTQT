@@ -6,7 +6,7 @@ Người dùng không viết code, đã quen n8n. Luôn trả lời bằng tiế
 ## Đọc trước khi làm
 
 1. `CLAUDE.md`: bản đồ kiến trúc gọn (workflow, ID, luồng dữ liệu, "sửa X mở file Y", hàm chép ở nhiều node). Đọc trước tiên, thay cho việc mở `workflows/*.json`; node nào nối với gì xem `docs/ban_do_node.md` (tự sinh).
-2. `README.md`: cấu trúc kho, kiểm thử, quy trình sửa.
+2. `README.md`: cấu trúc kho, kiểm thử, quy trình sửa. Máy mới: `docs/cai_dat_may_moi.md` (chỉ cần Git, Node 22). Quy trình có sẵn dạng lệnh: `/sua-node`, `/them-quy-tac`, `/dong-bo`.
 3. `docs/thiet_ke_quy_trinh.md`: **tài liệu thiết kế, nguồn sự thật** (nguyên tắc, ID, luồng, từng workflow, quy tắc WF-B, số liệu đã chốt, bẫy, nhật ký).
 4. `docs/ai_skill_ttqt.md`: bài học từ hồ sơ đã thẩm tra (lối viết báo cáo, phụ lục, lỗi CĐT hay gặp), hướng phát triển.
 5. `docs/huong_dan_van_hanh.md`: cách chuyên viên chạy một hồ sơ (WF-0 → WF-B → WF-C → WF-X).
@@ -29,7 +29,7 @@ Bot TTQT phải chạy đúng với BẤT KỲ hồ sơ thẩm tra quyết toán
 - Khung pháp lý cố định: NĐ 193/2026/NĐ-CP và TT 73/2026/TT-BTC.
 - Chỉ sửa node liên quan. Không publish workflow, không chạy hồ sơ thật (chỉ TEST-…) khi chưa được người dùng đồng ý.
 - Trước khi sửa node: so `updatedAt` của workflow trên n8n với `workflows/`; khác thì đồng bộ về trước.
-- Sau khi sửa node trên n8n: `python3 scripts/dong_bo.py <kết quả get_workflow_details>`, `npm run kiem` (cú pháp, cấu trúc, hồi quy TEST-DS06, thử quy tắc WF-B và ghép gói WF-0 trên dữ liệu tự dựng, thư viện), commit. Thêm quy tắc mới vào WF-B thì thêm ca thử vào `test/thu_quy_tac.js`; quy tắc ghép gói thầu, dòng chi phí của WF-0 thì vào `test/thu_ghep_goi.js` (dữ liệu tự dựng, không lấy số của một hồ sơ).
+- Sau khi sửa node trên n8n: `npm run dong-bo -- <kết quả get_workflow_details>`, `npm run kiem` (cú pháp, cấu trúc, hồi quy TEST-DS06, thử quy tắc WF-B và ghép gói WF-0 trên dữ liệu tự dựng, thư viện), commit. Thêm quy tắc mới vào WF-B thì thêm ca thử vào `test/thu_quy_tac.js`; quy tắc ghép gói thầu, dòng chi phí của WF-0 thì vào `test/thu_ghep_goi.js` (dữ liệu tự dựng, không lấy số của một hồ sơ).
 - renameNode trên n8n không sửa `$('Tên cũ')` trong code: `test/kiem_cau_truc.js` bắt lỗi này.
 - Doi_Xls, Giai_Nen_Mau, Nen_File cần image ttqt-n8n (docker/). Sửa docker/Dockerfile hoặc dung_image.yml sẽ dựng lại image: hỏi người dùng trước.
 - Credentials chỉ dùng: GSheets_TTQT, GDrive_TTQT, Gemini_TTQT, Gemini_TTQT_Free. Không bao giờ ghi khóa API hay mật khẩu vào kho.

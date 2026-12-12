@@ -79,5 +79,6 @@ Sửa một bản thì xem các bản còn lại. Các bản KHÔNG giống hệ
 
 ## Kho và kiểm thử
 
-- `scripts/dong_bo.py <kết quả get_workflow_details>`: ghi `workflows/`, tách `nodes/`, sinh lại `docs/ban_do_node.md`. Chỉ tách lại: `python3 scripts/tach_workflow.py workflows/*.json`.
-- `npm run kiem`: cú pháp; cấu trúc (`$()` đúng tên, nodes/ và bản đồ khớp workflows/, 4 credentials, khối chon-bang); hồi quy TEST-DS06 (`test/chay.js`, `--cap-nhat` ghi lại mẫu); quy tắc WF-B (`test/thu_quy_tac.js`); ghép gói WF-0 (`test/thu_ghep_goi.js`); thư viện (`test/thu_thu_vien.js`). WF-C chạy cục bộ: `node test/chay_wfc.js <dữ liệu.json> <thư mục mẫu> <thư mục ra> [dossier_id]`.
+- Chỉ cần Node 22 (`.nvmrc`), không cần Python; cài máy mới: `docs/cai_dat_may_moi.md`. Lệnh slash: `/sua-node`, `/them-quy-tac`, `/dong-bo` (`.claude/commands/`).
+- `npm run dong-bo -- <kết quả get_workflow_details>`: ghi `workflows/`, tách `nodes/`, sinh lại `docs/ban_do_node.md`. Chỉ tách lại: `npm run tach`. Tên file node, cách nhận prompt: `scripts/chung.js` (một nơi).
+- `npm run kiem`: cú pháp; cấu trúc (`$()` đúng tên, nodes/ và bản đồ khớp workflows/, 4 credentials, khối chon-bang, không điều kiện theo một hồ sơ ngoài chú thích, không chuỗi giống khóa API); hồi quy TEST-DS06 (`test/chay.js`, `--cap-nhat` ghi lại mẫu); quy tắc WF-B (`test/thu_quy_tac.js`); ghép gói WF-0 (`test/thu_ghep_goi.js`); thư viện (`test/thu_thu_vien.js`). WF-C chạy cục bộ: `node test/chay_wfc.js <dữ liệu.json> <thư mục mẫu> <thư mục ra> [dossier_id]`.
