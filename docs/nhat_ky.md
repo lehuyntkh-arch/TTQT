@@ -4,6 +4,7 @@ Các dòng cũ chuyển từ mục 8 [thiet_ke_quy_trinh.md](thiet_ke_quy_trinh.
 
 | Ngày | Thay đổi |
 | --- | --- |
+| 08/12/2026 | Cột 3 Tổng dự toán được duyệt PL02 lấy theo Mẫu 04/QTDA của CĐT (người dùng chốt, thay cách lấy theo hồ sơ dự toán 02/12/2026; WF-C Dung\_Phu\_Luc thôi thêm dòng chỉ có cột 3); WF-B R14 (Cao) khi Mẫu 04 khác quyết định dự toán scan mới nhất (TEST-DS08: Mẫu 04 lệch QĐ 4790/QĐ-CAT ở XD, QLDA, TV, KHAC, DP). Chưa publish WF-B. |
 | 07/12/2026 (5) | R13 bỏ dòng nghiệm thu chép trùng giữa biên bản các thành viên liên danh (người dùng xác nhận phần PCCC TEST-DS08 trùng); chạy cục bộ: bỏ 141 dòng, vượt 189 → 49 dòng, chênh −4,97 → −3,85 tỷ. Đã publish WF-B. |
 | 07/12/2026 (4) | R13 ghép dòng theo khối lượng HĐ ghi trong biên bản (kl\_hd) và sửa khối lượng đọc nhầm gấp 1000; Dung\_Khoi\_Luong không thêm dòng phụ lục trùng dòng HĐ (tên scan lệch chữ) và bỏ bảng phát sinh tăng/giảm. TEST-DS08 chạy thử cục bộ: Khoi\_Luong 1992 → 1643 dòng, dòng NT ngoài HĐ 1022 → 184, dòng HĐ lệch 1417 → 410. Đã publish WF-B. |
 | 07/12/2026 (3) | Liên danh (TEST-DS08): mỗi thành viên có biên bản nghiệm thu KLHT quyết toán riêng; SW-NT, WF-0 Dung\_Khoi\_Luong chọn một biên bản cuối cho mỗi thành viên (QT trước ngày), WF-B R13 cộng lũy kế các biên bản đó. |
