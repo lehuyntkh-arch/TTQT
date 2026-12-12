@@ -41,7 +41,8 @@ WF-B chạy các quy tắc đối chiếu bằng code, tính lại chi phí th�
 2. Mở tab **Findings**, đọc mức Cao trước. Đặt cột `status` là *Chấp nhận* hoặc *Bỏ qua*. Có ý kiến riêng hoặc số khác thì ghi vào cột `y_kien_cv` (ô vàng): status tự thành *Ý kiến riêng*, WF-R (AI) rà trong vài phút, ghi số anh/chị nêu vào Raw_Chi_Phi_CDT và soạn đoạn đưa vào báo cáo. Lần chạy sau WF-B giữ nguyên status và ý kiến; phát hiện không còn thì bỏ, trừ dòng đã có ý kiến.
 3. Khoản nào số thẩm tra khác số chủ đầu tư thì nhập vào cột `verified_settlement_vnd` của tab **Raw_Chi_Phi_CDT** (số nguyên, đơn vị đồng). Ô trống nghĩa là chấp nhận số chủ đầu tư. Dòng chi phí thẩm tra, phê duyệt quyết toán để trống thì hệ thống lấy số tính lại.
 4. Sửa xong thì chạy lại WF-B để cập nhật Locked_Numbers.
-5. Nếu Raw_Chi_Phi_CDT có nhiều bảng chi phí (ví dụ Mẫu 04 trong tờ trình và Mẫu 04 trong file Excel), Findings có mỗi bảng một dòng R09 `bang-chi-phi|<ref_id>`, ghi số dòng, tổng và vài dòng đầu; dòng ghi ĐANG DÙNG là bảng hệ thống tự chọn. Đặt *Chấp nhận* ở đúng một dòng (bảng muốn dùng), *Bỏ qua* ở các dòng còn lại. Nếu đổi sang bảng khác bảng ĐANG DÙNG thì chạy lại WF-B trước khi chạy WF-C. WF-C dừng và báo lỗi khi chưa chọn bảng, chọn nhiều bảng, hoặc chọn bảng khác mà chưa chạy lại WF-B.
+5. Dòng R15 `nghi-dinh-thanh-toan`: đặt *Chấp nhận* để giữ Nghị định số 254/2025/NĐ-CP như mẫu; muốn ghi Nghị định số 193/2026/NĐ-CP thì gõ `193` vào cột `y_kien_cv` (dòng này không gửi AI, WF-C đọc thẳng). Để *Mới* thì WF-C dừng như các dòng Mới khác.
+6. Nếu Raw_Chi_Phi_CDT có nhiều bảng chi phí (ví dụ Mẫu 04 trong tờ trình và Mẫu 04 trong file Excel), Findings có mỗi bảng một dòng R09 `bang-chi-phi|<ref_id>`, ghi số dòng, tổng và vài dòng đầu; dòng ghi ĐANG DÙNG là bảng hệ thống tự chọn. Đặt *Chấp nhận* ở đúng một dòng (bảng muốn dùng), *Bỏ qua* ở các dòng còn lại. Nếu đổi sang bảng khác bảng ĐANG DÙNG thì chạy lại WF-B trước khi chạy WF-C. WF-C dừng và báo lỗi khi chưa chọn bảng, chọn nhiều bảng, hoặc chọn bảng khác mà chưa chạy lại WF-B.
 
 | Mã | Kiểm tra gì |
 | --- | --- |
@@ -50,12 +51,13 @@ WF-B chạy các quy tắc đối chiếu bằng code, tính lại chi phí th�
 | R02, R03 | Vượt giá trị được duyệt (khoản mục, nhóm, tổng) |
 | R04 | Chi phí thẩm tra, phê duyệt quyết toán (Điều 20) |
 | R05 | Thanh toán thừa, nguồn vốn, vốn theo năm |
-| R06 | Quyết toán khác giá trúng thầu (giá hợp đồng đầu tiên) hoặc giá hợp đồng sau phụ lục cuối |
+| R06 | Quyết toán khác giá trúng thầu (giá theo QĐ kết quả lựa chọn nhà thầu, chỉ định thầu) hoặc giá hợp đồng sau phụ lục cuối |
 | R09 | Thiếu dữ liệu, văn bản khác dự án, cảnh báo Mẫu 07 |
 | R11 | Thời hạn lập hồ sơ quyết toán (Điều 21) |
-| R12 | Gói gộp xây dựng và thiết bị: đề xuất chia theo cơ cấu giá hợp đồng |
+| R12 | Gói gộp xây dựng và thiết bị: đề xuất thiết bị = phần thiết bị của giá hợp đồng, xây dựng = phần còn lại |
 | R13 | Khối lượng nghiệm thu (biên bản KLHT cuối) khác hợp đồng, thiếu biên bản |
 | R14 | Tổng dự toán Mẫu 04 của chủ đầu tư khác quyết định dự toán mới nhất (mức Cao) |
+| R15 | Chọn nghị định ghi trong câu "thanh toán qua Kho bạc Nhà nước theo quy định tại …" (mục III.2.3 báo cáo) |
 
 ## Bước 3 – Soạn báo cáo (WF-C)
 
@@ -76,7 +78,7 @@ WF-C chọn bộ mẫu theo thẩm quyền (QĐ 2475/QĐ-UBND), điền vào m�
 
 Sheet *Phát hiện (nội bộ)* chỉ để chuyên viên dùng, xóa trước khi gửi phụ lục kèm hồ sơ trình.
 
-WF-C dùng bộ mẫu Word, Excel Phòng thống nhất trong 03_Mau_bieu. File phụ lục Excel được điền vào chính file mẫu của Phòng; các sheet BC-… được dán sẵn vào cuối báo cáo, các sheet QĐ-… vào cuối dự thảo quyết định (trang nằm ngang), thay cho dòng "[COPY …]" của mẫu. Sửa số trên file Excel thì phải sửa cả bảng đã dán trong Word (hoặc chạy lại WF-C).
+WF-C dùng bộ mẫu Word, Excel Phòng thống nhất trong 03_Mau_bieu, tìm theo tên file: "Nhóm C - Báo cáo…", "Nhóm C - Quyết định…" (.docx), "Nhóm C - Phụ lục…" (.xlsx) và tương tự "Nhóm A,B - …"; có nhiều file cùng loại thì dùng file mới nhất. Muốn đổi mẫu chỉ cần chép file mới đúng tên vào 03_Mau_bieu. Cột Giá trúng thầu luôn là giá theo QĐ kết quả lựa chọn nhà thầu hoặc chỉ định thầu; phụ lục hợp đồng tăng giá chỉ nêu trong nhận xét. File phụ lục Excel được điền vào chính file mẫu của Phòng; các sheet BC-… được dán sẵn vào cuối báo cáo, các sheet QĐ-… vào cuối dự thảo quyết định (trang nằm ngang), thay cho dòng "[COPY …]" của mẫu. Sửa số trên file Excel thì phải sửa cả bảng đã dán trong Word (hoặc chạy lại WF-C).
 
 ## Bước 4 – Sửa và chạy lại
 

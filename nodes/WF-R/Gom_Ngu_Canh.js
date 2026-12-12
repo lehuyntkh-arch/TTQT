@@ -32,7 +32,8 @@ const km = {}, dsKM = [];
 cp.filter(function (r) { return String(r.is_summary_group).toLowerCase() !== 'true' && !laTongR(r); }).forEach(function (r) { const k = khoaKM(r); km[k] = { rn: r.row_number, ten: String(r.name || '') }; dsKM.push({ id: k, nhom: r.parent_code, ten: r.name, du_toan_vnd: r.approved_budget_vnd, cdt_de_nghi_vnd: r.cdt_settlement_vnd, tham_tra_vnd: r.verified_settlement_vnd, da_thanh_toan_vnd: r.paid_amount_vnd, gia_trung_thau_vnd: r.winning_bid_or_contract_vnd }); });
 // Tự động (lịch mỗi phút): bỏ qua dòng AI đã lỗi với đúng ý kiến này (ai_da_ra = LOI|ý kiến), chạy bằng form thì thử lại
 const tuDong = !!$('Form_Nhap_Ma').first().json.tu_dong;
-const viec = rows('Doc_Findings').filter(function (f) { const y = String(f.y_kien_cv || '').trim(), a = String(f.ai_da_ra || '').trim(); return y && y !== a && !(tuDong && a === 'LOI|' + y); });
+// dòng R15 (chọn nghị định thanh toán, ghi 254/193): WF-C đọc thẳng, không gửi AI (chốt 12/12/2026)
+const viec = rows('Doc_Findings').filter(function (f) { if (/\|R15\|/.test(String(f.finding_id))) { return false; } const y = String(f.y_kien_cv || '').trim(), a = String(f.ai_da_ra || '').trim(); return y && y !== a && !(tuDong && a === 'LOI|' + y); });
 const out = viec.slice(0, 10).map(function (f) {
   const id = String(f.finding_id), p = id.split('|'), rule = p[1] || '', kk = p.slice(2).join('|');
   const msg = String(f.message || '') + ' ' + String(f.y_kien_cv || '');

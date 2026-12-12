@@ -71,14 +71,15 @@ const khoaKM = function (r) { return String(r.code || '') + '-' + String(r.name 
 const capNhatRaw = [];
 // R12: gói thi công gộp xây dựng và thiết bị (hai khoản mục riêng của TMĐT). WF-0 ghi pb.cc khi hợp đồng ghi tách cơ cấu giá, hoặc (người dùng chốt 08/12/2026)
 // khi tính được phần thiết bị từ mục lớn "thiết bị" cuối bảng giá hợp đồng (g.nguon, g.luu_y nếu bảng giá bóc chưa đủ).
-// Số đề xuất: tổng giá trị CĐT đề nghị của các dòng thuộc gói chia lại theo tỷ lệ phần xây dựng/phần thiết bị của hợp đồng (tổng không đổi).
+// Số đề xuất (người dùng chốt 10/12/2026, thay cách chia theo tỷ lệ ngày 30/11/2026): khoản mục thiết bị = phần thiết bị của giá hợp đồng (g.tb, WF-0 đã tách),
+// không quá tổng giá trị CĐT đề nghị của gói; khoản mục xây dựng = phần còn lại (tổng gói không đổi). Áp dụng cả khi CĐT gộp hết vào chi phí xây dựng (thiết bị bằng 0).
 const deXuatR12 = {}, nhomR12 = [];
 const chiaTL = function (rs, tong) { let w = rs.map(function (r) { return z(r.cdt_settlement_vnd); }); let s = w.reduce(function (a, b) { return a + b; }, 0); if (s === 0) { w = rs.map(function (r) { return z(r.approved_budget_vnd); }); s = w.reduce(function (a, b) { return a + b; }, 0); } if (s === 0) { w = rs.map(function () { return 1; }); s = rs.length; } let con = tong; return rs.map(function (r, i) { const v = i === rs.length - 1 ? con : Math.round(tong * w[i] / s); con -= v; return v; }); };
 (pb.cc || []).forEach(function (g) {
   const rx = detail.filter(function (r) { return (g.dong_xd || []).indexOf(khoaDong(r)) >= 0; }), rt = detail.filter(function (r) { return (g.dong_tb || []).indexOf(khoaDong(r)) >= 0; });
   if (!rx.length || !rt.length || !(Number(g.xd) + Number(g.tb) > 0)) { return; }
   const T = rx.concat(rt).reduce(function (a, r) { return a + z(r.cdt_settlement_vnd); }, 0);
-  const tTB = Math.round(T * Number(g.tb) / (Number(g.xd) + Number(g.tb)));
+  const tTB = Math.min(T, Math.max(0, Math.round(Number(g.tb))));
   const vx = chiaTL(rx, T - tTB), vt = chiaTL(rt, tTB);
   rx.forEach(function (r, i) { deXuatR12[khoaKM(r)] = vx[i]; }); rt.forEach(function (r, i) { deXuatR12[khoaKM(r)] = vt[i]; });
   nhomR12.push({ g: g, rows: rx.concat(rt), T: T });
@@ -198,7 +199,8 @@ if (cp.length > 0) {
   else if (num(dongPhi.verified_settlement_vnd) !== phiTinh) { add('R04', 'Trung bình', kDong(dongPhi), 'Chi phí thẩm tra, phê duyệt quyết toán chuyên viên nhập ' + fmt(num(dongPhi.verified_settlement_vnd)) + ' đồng, khác số tính lại ' + fmt(phiTinh) + ' đồng. ' + moTa, num(dongPhi.verified_settlement_vnd) - phiTinh, dongPhi.ref_id); }
 }
 if (dongPhi && num(dongPhi.paid_amount_vnd) !== null && num(dongPhi.paid_amount_vnd) > vf(dongPhi)) { add('R04', 'Trung bình', 'phi-tra-vuot', 'Chủ đầu tư đã thanh toán chi phí thẩm tra, phê duyệt quyết toán ' + fmt(num(dongPhi.paid_amount_vnd)) + ' đồng, vượt mức được hưởng ' + fmt(vf(dongPhi)) + ' đồng là ' + fmt(num(dongPhi.paid_amount_vnd) - vf(dongPhi)) + ' đồng: cơ quan chủ trì thẩm tra chuyển trả chủ đầu tư số vượt để giảm trừ giá trị quyết toán (điểm a khoản 2 Điều 20 NĐ 193/2026/NĐ-CP).', num(dongPhi.paid_amount_vnd) - vf(dongPhi), dongPhi.ref_id); }
-// R06 (người dùng chốt 02/12/2026): cột giá trúng thầu = giá hợp đồng đầu tiên. Giá trị đề nghị quyết toán khác giá trúng thầu thì:
+// R06 (người dùng chốt 02/12/2026; cột giá trúng thầu theo quy tắc ngày 12/12/2026 thay quy tắc ngày 02/12/2026: giá theo QĐ kết quả lựa chọn nhà thầu
+// hoặc chỉ định thầu, không có QĐ thì giá hợp đồng đầu tiên). Giá trị đề nghị quyết toán khác giá trúng thầu thì:
 // (i) bằng giá hợp đồng sau phụ lục cuối cùng: chấp nhận, giá trị thẩm tra = giá trị đề nghị (ghi vào Raw_Chi_Phi_CDT); WF-C thuyết minh do giá trúng thầu đã được điều chỉnh tại các phụ lục;
 // (ii) khác giá hợp đồng sau phụ lục cuối cùng (hoặc không có phụ lục điều chỉnh giá): cảnh báo để chuyên viên rà soát, chốt trong Findings.
 const ghiChuGT = [];
@@ -227,7 +229,7 @@ nhomR12.forEach(function (n) {
   const g = n.g;
   n.rows.forEach(function (r) {
     const dx = deXuatR12[kDong(r)], ver = vf(r); if (dx === undefined || dx === ver) { return; }
-    add('R12', 'Trung bình', kDong(r), 'Gói ' + (g.goi || '') + ' "' + g.ten + '" (hợp đồng ' + (g.hop_dong || '') + ') gộp xây dựng và thiết bị, hai khoản mục riêng trong tổng mức đầu tư. ' + (g.nguon ? 'Hợp đồng không ghi tách cơ cấu giá; phần thiết bị lấy theo ' + g.nguon + (g.luu_y ? ' (' + g.luu_y + ')' : '') + ': phần xây dựng ' : 'Hợp đồng ghi phần xây dựng ') + fmt(Number(g.xd)) + ' đồng, phần thiết bị ' + fmt(Number(g.tb)) + ' đồng. Phân bổ ' + fmt(n.T) + ' đồng chủ đầu tư đề nghị của gói theo cơ cấu này thì khoản mục "' + r.name + '" là ' + fmt(dx) + ' đồng; đang ghi ' + fmt(ver) + ' đồng (lệch ' + fmt(dx - ver) + ', tổng gói không đổi).', dx - ver, r.ref_id);
+    add('R12', 'Trung bình', kDong(r), 'Gói ' + (g.goi || '') + ' "' + g.ten + '" (hợp đồng ' + (g.hop_dong || '') + ') gộp xây dựng và thiết bị, hai khoản mục riêng trong tổng mức đầu tư. ' + (g.nguon ? 'Hợp đồng không ghi tách cơ cấu giá; phần thiết bị lấy theo ' + g.nguon + (g.luu_y ? ' (' + g.luu_y + ')' : '') + ': phần xây dựng ' : 'Hợp đồng ghi phần xây dựng ') + fmt(Number(g.xd)) + ' đồng, phần thiết bị ' + fmt(Number(g.tb)) + ' đồng. Thẩm tra tách phần thiết bị của giá hợp đồng sang khoản mục thiết bị, phần còn lại của ' + fmt(n.T) + ' đồng chủ đầu tư đề nghị cho gói là chi phí xây dựng: khoản mục "' + r.name + '" là ' + fmt(dx) + ' đồng; đang ghi ' + fmt(ver) + ' đồng (lệch ' + fmt(dx - ver) + ', tổng gói không đổi; số đã thanh toán của gói chuyển theo).', dx - ver, r.ref_id);
   });
 });
 // R14 (người dùng chốt 08/12/2026, thay quy tắc "cột dự toán theo Mẫu 04" cùng ngày): cột Tổng dự toán được duyệt (approved_budget_vnd) lấy theo hồ sơ,
@@ -318,6 +320,9 @@ if (m !== null && gh[nhom] !== undefined) {
   if (gh[nhom] === undefined) { thieuR11.push('nhóm dự án (nhom_du_an: A, B hoặc C)'); }
   add('R11', da.ngay_hoan_thanh ? 'Thấp' : 'Trung bình', 'thieu-ngay', 'Chưa kiểm tra được thời hạn lập hồ sơ quyết toán theo Điều 21 Nghị định 193/2026/NĐ-CP: thiếu ' + thieuR11.join('; ') + '. Đề nghị chủ đầu tư bổ sung hoặc chuyên viên nhập vào Thong_Tin_Du_An.', null, '');
 }
+// R15 (người dùng chốt 12/12/2026, G4): mẫu báo cáo 12/2026 mục III.2.3 ghi "thanh toán qua Kho bạc Nhà nước theo quy định tại Nghị định số 254/2025/NĐ-CP";
+// chuyên viên chọn giữ Nghị định 254/2025 (▼ Chấp nhận) hay dùng Nghị định 193/2026 (ghi 193 vào y_kien_cv). Dòng R15 không gửi AI rà soát (WF-R bỏ qua), WF-C đọc lựa chọn.
+add('R15', 'Thấp', 'nghi-dinh-thanh-toan', 'Nhận xét mục III.2.3 báo cáo thẩm tra (mẫu 12/2026) ghi: vốn đầu tư thanh toán qua Kho bạc Nhà nước theo quy định tại Nghị định số 254/2025/NĐ-CP ngày 26/9/2025 của Chính phủ. Chọn nghị định đưa vào báo cáo: Nghị định số 254/2025/NĐ-CP hoặc Nghị định số 193/2026/NĐ-CP ngày 01/6/2026 của Chính phủ.', null, '');
 // Ghi chú kỹ thuật (không cần chuyên viên quyết): lệch ngày/giá trị giữa bản gốc và dẫn chiếu, ghi chú ghép giá gói thầu, thanh toán,
 // tổng nhóm không vượt dự toán, chưa nhập số thẩm tra. Chuyển sang Run_Log; Findings chỉ giữ dòng cần quyết.
 const laKyThuat = function (f) {
@@ -338,9 +343,10 @@ const CHON = '▼ Chấp nhận: đưa vào báo cáo. Bỏ qua: không nêu. Ý
 const hoi = function (f) {
   const r = f.rule_id, m = String(f.message || ''), id = String(f.finding_id);
   if (/\|bang-chi-phi\|/.test(id)) { return '▼ Chấp nhận: dùng bảng chi phí này (chỉ Chấp nhận một bảng; chạy lại WF-B sau khi đổi). Bỏ qua: không dùng bảng này.'; }
+  if (r === 'R15') { return '▼ Chấp nhận: giữ Nghị định số 254/2025/NĐ-CP như mẫu. Dùng Nghị định số 193/2026/NĐ-CP: ghi 193 vào y_kien_cv (dòng này không gửi AI rà soát).'; }
   if (r === 'R04') { return '▼ Chấp nhận chi phí thẩm tra, phê duyệt quyết toán tính lại ' + fmt(phiTinh) + ' đồng? Không đồng ý: ghi số chốt và căn cứ vào y_kien_cv.'; }
   if (r === 'R05' && /đã thanh toán/.test(m)) { return '▼ Chấp nhận: số đã thanh toán đúng, phần vượt thành khoản phải thu. Số đã thanh toán khác: ghi số đúng và căn cứ vào y_kien_cv.'; }
-  if (r === 'R12') { return '▼ Chấp nhận: giá trị thẩm tra khoản mục lấy theo số đề xuất (phân bổ theo cơ cấu giá hợp đồng), số đã thanh toán của gói chia theo cùng tỷ lệ. Bỏ qua: giữ phân bổ của chủ đầu tư. Số khác: ghi vào y_kien_cv.'; }
+  if (r === 'R12') { return '▼ Chấp nhận: khoản mục thiết bị = phần thiết bị của giá hợp đồng, khoản mục xây dựng = phần còn lại của gói; số đã thanh toán của gói chia theo giá trị thẩm tra (chuyển theo). Bỏ qua: giữ phân bổ của chủ đầu tư. Số khác: ghi vào y_kien_cv.'; }
   if (r === 'R06' && /khác giá trúng thầu \(giá hợp đồng đầu tiên\)/.test(m)) { return '▼ Chấp nhận: giá trị thẩm tra bằng giá trị đề nghị quyết toán; báo cáo nêu chênh lệch so với giá trúng thầu và kiến nghị chủ đầu tư giải trình. Bỏ qua: không nêu. Số thẩm tra khác hoặc nguyên nhân chênh lệch: ghi vào y_kien_cv.'; }
   if (/\|du-toan-chua-co-qd$/.test(id)) { return '▼ Chấp nhận: kiến nghị chủ đầu tư bổ sung quyết định phê duyệt (điều chỉnh) dự toán; dự toán tạm theo Mẫu 04. Bỏ qua: số Mẫu 04 đúng (đã đối chiếu quyết định trên hồ sơ giấy). Số dự toán khác: ghi vào y_kien_cv.'; }
   if (r === 'R14') { return '▼ Chấp nhận: kiến nghị chủ đầu tư lập lại Mẫu 04 theo quyết định dự toán (WF-C ghi ở sheet Phát hiện của phụ lục, chưa tự đưa vào thân báo cáo). Bỏ qua: không nêu. Quyết định đọc sai (số dự toán đúng khác): ghi số đúng và căn cứ vào y_kien_cv.'; }
@@ -380,7 +386,7 @@ Object.keys(cuFl).forEach(function (id) {
   const apR12 = daApR12[id.split('|').slice(2).join('|')] && o.rule_id === 'R12';
   if (!String(o.y_kien_cv || '').trim() && !apR12) { return; }
   const cotAI = {}; COT_AI.forEach(function (k) { cotAI[k] = o[k] === undefined || o[k] === null ? '' : o[k]; });
-  canQuyet.push(Object.assign(cotAI, { finding_id: id, dossier_id: did, package_id: o.package_id || 'CHUNG', rule_id: o.rule_id || '', severity: o.severity || '', message: o.message || '', evidence_refs: o.evidence_refs || '', amount_vnd: o.amount_vnd === undefined ? '' : o.amount_vnd, status: apR12 ? o.status : 'Ý kiến riêng', can_quyet: apR12 ? 'Đã áp dụng: giá trị thẩm tra và số đã thanh toán của khoản mục đã phân bổ theo cơ cấu giá hợp đồng (ghi vào Raw_Chi_Phi_CDT).' : 'Phát hiện không còn sau khi áp ý kiến chuyên viên (số liệu đã đổi); giữ lại để đưa nội dung ai_noi_dung_bc vào báo cáo.' }));
+  canQuyet.push(Object.assign(cotAI, { finding_id: id, dossier_id: did, package_id: o.package_id || 'CHUNG', rule_id: o.rule_id || '', severity: o.severity || '', message: o.message || '', evidence_refs: o.evidence_refs || '', amount_vnd: o.amount_vnd === undefined ? '' : o.amount_vnd, status: apR12 ? o.status : 'Ý kiến riêng', can_quyet: apR12 ? 'Đã áp dụng: giá trị thẩm tra khoản mục thiết bị theo phần thiết bị của giá hợp đồng, xây dựng là phần còn lại; số đã thanh toán chuyển theo (ghi vào Raw_Chi_Phi_CDT).' : 'Phát hiện không còn sau khi áp ý kiến chuyên viên (số liệu đã đổi); giữ lại để đưa nội dung ai_noi_dung_bc vào báo cáo.' }));
 });
 // Thứ tự hiển thị: mức Cao trước
 const BAC = { 'Cao': 0, 'Trung bình': 1, 'Thấp': 2 };

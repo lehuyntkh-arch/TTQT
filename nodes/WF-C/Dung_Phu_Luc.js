@@ -71,7 +71,8 @@ function suaCu(files) {
   return files.slice().sort(function (a, b) { return thuTu(a.name) - thuTu(b.name) || a.name.localeCompare(b.name); });
 }
 // ---- Đọc lại sheet do Soan_File dựng ----
-function xun(s) { return String(s).replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&'); }
+// File mẫu lưu bằng công cụ khác ghi chữ dạng mã số ("&#7909;" = "ụ", "&#x1EE5;"): giải mã cả hai dạng (người dùng đưa mẫu 12/2026)
+function xun(s) { return String(s).replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&#x([0-9a-fA-F]+);/g, function (a, h) { return String.fromCodePoint(parseInt(h, 16)); }).replace(/&#(\d+);/g, function (a, d) { return String.fromCodePoint(+d); }).replace(/&amp;/g, '&'); }
 function colIdx(ref) { var m = ref.match(/^([A-Z]+)/), n = 0; for (var i = 0; i < m[1].length; i++) n = n * 26 + (m[1].charCodeAt(i) - 64); return n - 1; }
 function docSheet(x) {
   var rows = [], rr = /<row\s[^>]*?r="(\d+)"[^>]*?(?:\/>|>([\s\S]*?)<\/row>)/g, m;
@@ -176,117 +177,230 @@ var T = function (v, s) { return { v: v === null || v === undefined ? '' : v, s:
 // Ngày dạng YYYY-MM-DD ghi thành ngày thật của Excel, hiển thị dd/mm/yyyy (kiểu 12); không đọc được thì ghi chữ
 var D = function (v) { var m = String(v || '').match(/^(\d{4})-(\d{2})-(\d{2})/); if (!m) return T(ngayVN(v), 9); return { v: Math.round((Date.UTC(+m[1], +m[2] - 1, +m[3]) - Date.UTC(1899, 11, 30)) / 86400000), s: 12 }; };
 var N = function (v, s) { return has(v) ? { v: num(v), s: s || 2 } : { v: '', s: s || 2 }; };
-var KHONG_CO = 'Không có trong hồ sơ – đề nghị kiểm tra hồ sơ giấy';
+// Tên cơ quan, đơn vị viết hoa toàn bộ → chữ thường giữ chữ viết tắt; tách số và ngày ghi kèm số hiệu (cùng cách với Soan_File)
+var VIET_TAT = { TNHH: 1, MTV: 1, CP: 1, TM: 1, DV: 1, 'TM&DV': 1, XD: 1, QLDA: 1, 'HĐND': 1, UBND: 1, KBNN: 1, BQL: 1, PCCC: 1, CNTT: 1, XNK: 1, 'ĐTXD': 1, VN: 1, II: 1, III: 1, IV: 1, VI: 1 };
+var TU_GHEP = ['tư vấn', 'thiết kế', 'xây dựng', 'đầu tư', 'thương mại', 'dịch vụ', 'kiểm toán', 'định giá', 'quản lý', 'bảo hiểm', 'cổ phần', 'công ty', 'công an', 'dự án', 'kỹ thuật', 'phát triển', 'môi trường', 'giao thông', 'sản xuất', 'xuất nhập', 'nhập khẩu', 'tài chính', 'kế hoạch', 'cảnh sát', 'cơ động', 'nông nghiệp', 'hạ tầng', 'đô thị', 'điện lực', 'viễn thông', 'công nghệ', 'thẩm định', 'địa chất', 'địa hình', 'khảo sát', 'kiến trúc', 'tổng hợp', 'nhân dân', 'thành phố', 'thị xã', 'thị trấn'];
+var TU_THUONG = { 'tỉnh': 1, 'huyện': 1, 'xã': 1, 'phường': 1, 'và': 1, 'của': 1, 'với': 1 };
+function chuThuong(s) {
+  s = String(s == null ? '' : s).replace(/HỘI ĐỒNG NHÂN DÂN/g, 'HĐND').replace(/(ỦY|UỶ) BAN NHÂN DÂN/g, 'UBND');
+  var tk = s.split(/(\s+)/), laHoa = function (w) { return /\p{L}/u.test(w) && !/\d/.test(w) && w === w.toUpperCase(); };
+  // chữ viết tắt: có trong danh sách hoặc không có nguyên âm (TNHH, HSMT, KBNN…); tiếng Việt từ nào cũng có nguyên âm
+  var vietTat = function (w) { var c = w.replace(/[^\p{L}&]/gu, ''); return !!VIET_TAT[c] || !/[AEIOUY]/.test(c.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/Đ/g, 'D')); };
+  var i = 0;
+  while (i < tk.length) {
+    if (!laHoa(tk[i])) { i++; continue; }
+    var j = i, dem = 0, tong = 0; while (j < tk.length && (laHoa(tk[j]) || /^\s+$/.test(tk[j]))) { if (laHoa(tk[j])) { tong++; if (!vietTat(tk[j])) dem++; } j++; }
+    if (dem >= 1 && tong >= 2) {
+      var tu = [], k;
+      for (k = i; k < j; k++) if (laHoa(tk[k])) tu.push(k);
+      tu.forEach(function (p, n) {
+        var w = tk[p]; if (vietTat(w)) return;
+        var lw = w.toLowerCase(), truoc = n > 0 ? tk[tu[n - 1]].toLowerCase() : '';
+        if (n > 0 && (TU_THUONG[lw] || TU_GHEP.indexOf(truoc + ' ' + lw) >= 0)) tk[p] = lw;
+        else tk[p] = lw.charAt(0).toUpperCase() + lw.slice(1);
+      });
+    }
+    i = j;
+  }
+  return dauMoi(tk.join(''));
+}
+// Bỏ dấu kiểu cũ ở vần cuối từ (Hoà → Hòa, Thuỷ → Thủy) để tên cơ quan ghi một kiểu, gộp được trùng
+function dauMoi(s) {
+  var M = { 'à': 'ò', 'á': 'ó', 'ả': 'ỏ', 'ã': 'õ', 'ạ': 'ọ', 'À': 'Ò', 'Á': 'Ó', 'Ả': 'Ỏ', 'Ã': 'Õ', 'Ạ': 'Ọ' }, U = { 'ỳ': 'ù', 'ý': 'ú', 'ỷ': 'ủ', 'ỹ': 'ũ', 'ỵ': 'ụ' };
+  return String(s == null ? '' : s).normalize('NFC')
+    .replace(/([oO])([àáảãạÀÁẢÃẠ])(?!\p{L})/gu, function (m, o, a) { return (o === 'o' ? M[a] : M[a].toUpperCase()) + (a === a.toLowerCase() ? 'a' : 'A'); })
+    .replace(/([uU])([ỳýỷỹỵ])(?!\p{L})/gu, function (m, u, y) { return (u === 'u' ? U[y] : U[y].toUpperCase()) + 'y'; });
+}
+// Số văn bản ghi kèm ngày ("308/QĐ-UBND ngày 10/02/2025", hay gặp ở Mẫu số 02/QTDA): tách riêng số và ngày
+var NAM = new Date(Date.now() + 7 * 3600000).getUTCFullYear();
+function tachSo(so) { var s = String(so == null ? '' : so).trim(), m = s.match(/^(.*?)[,;]?\s+ngày\s+(\d{1,2}\/\d{1,2}\/\d{4})\.?\s*$/i); return m ? { so: m[1].trim(), ngay: m[2] } : { so: s, ngay: '' }; }
 
 // ================= Phụ lục 01: Văn bản pháp lý =================
+// Người dùng chốt 10/12/2026 (thay quy tắc ngày 28/11/2026 và 01/12/2026 về phần II theo gói thầu và ghi chú trong phụ lục):
+// - Văn bản trùng số hiệu (sau khi tách ngày ghi kèm số, như "308/QĐ-UBND ngày 10/02/2025" ở Mẫu số 02/QTDA và bản gốc "308/QĐ-UBND") chỉ ghi một dòng.
+// - Ngày văn bản: ngày đọc từ bản gốc; không có hoặc không hợp lệ thì ngày ghi kèm số hiệu; sau cùng cột ngày của Mẫu số 02/QTDA.
+//   Các nguồn ghi ngày khác nhau thì ghi vào sheet Phát hiện (nội bộ). Cột Số chỉ ghi số hiệu; tên cơ quan viết hoa toàn bộ thì đổi về chữ thường (giữ chữ viết tắt).
+// - Phần I: toàn bộ văn bản (trừ văn bản của hợp đồng ở phần II và tờ trình đề nghị quyết toán), mỗi nhóm xếp theo ngày ban hành.
+// - Phần II: mỗi hợp đồng một mục (gộp trùng số), xếp theo ngày ký; dưới hợp đồng xếp theo ngày: BB thỏa thuận liên danh, BB thương thảo,
+//   từng phụ lục hợp đồng (số, ngày, giá), BB nghiệm thu khối lượng hoàn thành, BB thanh lý.
+// - Ghi chú "không có bản gốc", "chỉ có trong Mẫu số 02/QTDA", "chưa kê trong Mẫu số 02/QTDA" và thành phần hồ sơ hợp đồng còn thiếu
+//   không ghi trong phụ lục mà chuyển sang sheet Phát hiện (nội bộ) (ctx.phVB, ctx.thieu).
 function pl01(ctx) {
-  var dm = ctx.dm, ten = ctx.ten, thieu = ctx.thieu;
-  var coM02 = dm.some(function (v) { return /Mau 02/.test(String(v.nguon || '') + ' ' + String(v.nguon_khac || '')); });
-  var ghiChu = function (v) {
-    var g = [];
-    if (v.ghi_chu_so) g.push(v.ghi_chu_so);
-    if (!has(v.ban_goc)) g.push(/Mau 02/.test(v.nguon) && !v.nguon_khac ? 'Chỉ có trong Mẫu số 02/QTDA, không có bản gốc trong hồ sơ' : (v.ghi_chu || 'Không có bản gốc trong hồ sơ'));
-    else if (coM02 && /^(chu_truong|phe_duyet_du_an|quyet_dinh_du_an|dieu_chinh_du_an|ke_hoach_lcnt|ket_qua_lcnt|du_toan|hop_dong|phu_luc_hop_dong)$/.test(v.loai) && !/Mau 02/.test(String(v.nguon_khac || ''))) g.push('Chưa kê trong Mẫu số 02/QTDA');
-    return g.join('; ');
-  };
-  var dong = function (stt, nd, v, style) {
-    var gc = ghiChu(v);
-    return [null, T(stt, 9), T(nd), T(v.so || ''), D(v.ngay), T(v.co_quan || ''), N(v.gia_tri_vnd), T(gc, /Không có bản gốc|Chỉ có trong Mẫu/.test(gc) ? 7 : 4)];
-  };
+  var ten = ctx.ten, thieu = ctx.thieu, ghiPH = ctx.phVB;
+  var ngayHL = function (s) { var m = String(s || '').match(/^(\d{4})-(\d{1,2})-(\d{1,2})/); if (!m) return ''; var dt = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])); if (dt.getUTCDate() !== +m[3] || dt.getUTCMonth() !== +m[2] - 1) return ''; return m[1] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[3]).slice(-2); };
+  var ngayChu = function (t) { var p = String(t || '').split('/'); return p.length === 3 ? ngayHL(p[2] + '-' + p[1] + '-' + p[0]) : ''; };
+  var laM02 = function (v) { return /Mau 02/.test(String(v.nguon || '')) && !has(v.ban_goc); };
+  var coM02 = ctx.dm.some(function (v) { return /Mau 02/.test(String(v.nguon || '') + ' ' + String(v.nguon_khac || '')); });
+  // gộp văn bản trùng số hiệu
+  var theoSo = {}, ds = [];
+  ctx.dm.forEach(function (v) {
+    var k = chuanSo(tachSo(v.so).so);
+    if (k.length >= 3 && theoSo[k]) { theoSo[k].ds.push(v); return; }
+    var m = { ds: [v], k: k }; if (k.length >= 3) theoSo[k] = m; ds.push(m);
+  });
+  // Hợp đồng ghi số hơi khác nhau giữa Mẫu số 02/QTDA và bản gốc ("09/2024/HĐ-TTrBCNCKT" / "09/2024/HĐTV-TTrBCNCKT"): cùng số đầu, cùng năm,
+  // cùng giá hoặc cùng bên nhận thầu, chỉ một bên có bản gốc → một hợp đồng (số theo bản gốc; ghi vào sheet Phát hiện)
+  var soDau = function (x) { var a = String(tachSo(x).so).match(/^\s*0*(\d+(?:\.\d+)*[A-Z]?)/i); return a ? a[1] : ''; };
+  var namSo = function (x) { var a = String(tachSo(x).so).match(/(?:^|\/)((?:19|20)\d{2})(?=\/|$)/); return a ? a[1] : ''; };
+  var benNhan = function (v) { var a = String(v.co_quan || '').match(/\s(?:và|với)\s+(.+)$/); return a ? boDau(chuThuong(a[1])) : ''; };
+  var coBan = function (m) { return m.ds.some(function (v) { return has(v.ban_goc); }); };
+  var hdG = ds.filter(function (m) { return m.ds[0].loai === 'hop_dong'; });
+  hdG.forEach(function (a) {
+    if (a.gop || !coBan(a)) return;
+    hdG.forEach(function (b) {
+      if (b === a || b.gop || coBan(b) || soDau(a.ds[0].so) !== soDau(b.ds[0].so) || !soDau(a.ds[0].so) || namSo(a.ds[0].so) !== namSo(b.ds[0].so)) return;
+      var giaA = a.ds.map(function (v) { return num(v.gia_tri_vnd); }).filter(Boolean), cungGia = b.ds.some(function (v) { return num(v.gia_tri_vnd) && giaA.indexOf(num(v.gia_tri_vnd)) >= 0; });
+      var benA = a.ds.map(benNhan).filter(Boolean), cungBen = b.ds.some(function (v) { var x = benNhan(v); return x && benA.indexOf(x) >= 0; });
+      if (!cungGia && !cungBen) return;
+      b.gop = true; a.ds = a.ds.concat(b.ds); a.soKhac = (a.soKhac || []).concat(b.ds.map(function (v) { return tachSo(v.so).so; }));
+    });
+  });
+  ds = ds.filter(function (m) { return !m.gop; });
+  ds.forEach(function (m) {
+    var ban = m.ds.filter(function (v) { return has(v.ban_goc); })[0] || null, m2 = m.ds.filter(laM02)[0] || null, v0 = ban || m2 || m.ds[0];
+    m.v = v0; m.ban = ban; m.m02 = m2; m.loai = v0.loai; m.loai_con = v0.loai_con; m.so = tachSo(v0.so).so;
+    var nBan = ban ? ngayHL(ban.ngay) : '', nSo = '', nM02 = '', nKhac = '';
+    m.ds.forEach(function (v) { if (!nSo) nSo = ngayChu(tachSo(v.so).ngay); if (!has(v.ban_goc)) { if (laM02(v)) { if (!nM02) nM02 = ngayHL(v.ngay); } else if (!nKhac) nKhac = ngayHL(v.ngay); } });
+    m.ngay = nBan || nSo || nM02 || nKhac || '';
+    var cq2 = m.ds.map(function (v) { return String(v.co_quan || '').trim(); }).filter(function (c) { return /\s(và|với)\s/i.test(c); })[0] || '';
+    m.cqBen = cq2 ? chuThuong(cq2.replace(/\s+với\s+/i, ' và ')) : '';
+    m.cq = chuThuong(String((ban && ban.co_quan) || v0.co_quan || cq2 || '').trim());
+    m.ty = String((ban && ban.trich_yeu) || v0.trich_yeu || '').replace(/\s+/g, ' ').trim();
+    var g = m.ds.map(function (v) { return v.gia_tri_vnd; }).filter(function (x) { return num(x) > 0; });
+    m.gia = ban && num(ban.gia_tri_vnd) > 0 ? ban.gia_tri_vnd : (g[0] || '');
+    // ghi chú → sheet Phát hiện (nội bộ)
+    var gc = [];
+    (ban ? [ban] : m.ds).forEach(function (v) { if (v.ghi_chu_so && gc.indexOf(v.ghi_chu_so) < 0) gc.push(v.ghi_chu_so); });
+    if (m.soKhac) gc.push('số hợp đồng ghi khác nhau giữa các nguồn: ' + m.soKhac.join(', ') + ' (Mẫu số 02/QTDA hoặc văn bản dẫn chiếu) và ' + m.so + ' (bản gốc); phụ lục ghi theo bản gốc');
+    if (!ban) gc.push(m2 ? 'chỉ có trong Mẫu số 02/QTDA, không có bản gốc trong hồ sơ' : 'không có bản gốc trong hồ sơ (dẫn chiếu từ văn bản khác)');
+    else if (coM02 && !m2 && /^(chu_truong|phe_duyet_du_an|quyet_dinh_du_an|dieu_chinh_du_an|ke_hoach_lcnt|ket_qua_lcnt|du_toan|hop_dong|phu_luc_hop_dong)$/.test(m.loai) && !m.ds.some(function (v) { return /Mau 02/.test(String(v.nguon_khac || '')); })) gc.push('chưa kê trong Mẫu số 02/QTDA');
+    var cac = [], khac = {};
+    [['bản gốc', nBan], ['số hiệu ghi kèm ngày', nSo], ['Mẫu số 02/QTDA', nM02], ['văn bản dẫn chiếu', nKhac]].forEach(function (p) { if (p[1]) { cac.push(p[0] + ' ghi ngày ' + ngayVN(p[1])); khac[p[1]] = 1; } });
+    if (ban && has(ban.ngay) && !nBan) { cac.unshift('bản gốc đọc ra ngày không hợp lệ (' + ban.ngay + ')'); khac['x'] = 1; }
+    if (Object.keys(khac).length > 1) gc.push('ngày văn bản khác nhau giữa các nguồn: ' + cac.join('; ') + '; phụ lục ghi ngày ' + (m.ngay ? ngayVN(m.ngay) : '(trống)') + ' (ưu tiên bản gốc, rồi ngày ghi kèm số hiệu, rồi Mẫu số 02/QTDA)');
+    m.gc = gc;
+  });
+  var tenVB = function (m) { return (m.so ? 'văn bản số ' + m.so : '"' + m.ty.slice(0, 80) + '"') + (m.ngay ? ' ngày ' + ngayVN(m.ngay) : ''); };
+  var ghiChu = function (m) { if (m.gc.length) ghiPH.push(tenVB(m) + ': ' + m.gc.join('; ')); };
+  var dong = function (stt, nd, m, cq, gia) { ghiChu(m); return [null, T(stt, 9), T(nd), T(m.so || ''), D(m.ngay), T(cq === undefined ? m.cq : cq), gia === null ? T('') : N(gia === undefined ? m.gia : gia), T('')]; };
   var r = [[null, { v: 'Phụ lục 01', s: 11 }], [null, { v: 'VĂN BẢN PHÁP LÝ', s: 10 }], [null, { v: 'Dự án: ' + ten, s: 11 }], [],
-    [null, { v: 'STT', s: 1 }, { v: 'NỘI DUNG VĂN BẢN', s: 1 }, { v: 'Văn bản', s: 1 }, { v: '', s: 1 }, { v: 'Cơ quan ban hành', s: 1 }, { v: 'Số tiền', s: 1 }, { v: 'Ghi chú', s: 1 }],
+    [null, { v: 'STT', s: 1 }, { v: 'Tên văn bản', s: 1 }, { v: 'Số, ngày, tháng, năm ban hành', s: 1 }, { v: '', s: 1 }, { v: 'Cơ quan ban hành', s: 1 }, { v: 'Số tiền', s: 1 }, { v: 'Ghi chú', s: 1 }],
     [null, { v: '', s: 1 }, { v: '', s: 1 }, { v: 'Số', s: 1 }, { v: 'Ngày', s: 1 }, { v: '', s: 1 }, { v: '', s: 1 }, { v: '', s: 1 }]];
   var merge = ['B1:H1', 'B2:H2', 'B3:H3', 'B5:B6', 'C5:C6', 'D5:E5', 'F5:F6', 'G5:G6', 'H5:H6'];
-  var theoNgay = function (a, b) { return String(a.ngay || '9999').localeCompare(String(b.ngay || '9999')); };
-  var ngayDA = (dm.filter(function (v) { return /^(phe_duyet_du_an|quyet_dinh_du_an)$/.test(v.loai) && v.ngay; }).sort(theoNgay)[0] || {}).ngay || '';
-  var tyc = function (v) { return boDau(v.trich_yeu); };
-  var laHDNhom = function (v) { return /^(hop_dong|phu_luc_hop_dong|bien_ban_thuong_thao|thoa_thuan_lien_danh|thanh_ly)$/.test(v.loai) || (v.loai === 'nghiem_thu' && !/^hoan_thanh_(dua_vao_su_dung|ky_thuat)$/.test(v.loai_con || '')); };
-  var nhom = [[], [], [], [], [], [], []], hd = [], phu = [];
-  dm.forEach(function (v) {
-    if (v.loai === 'to_trinh' || /báo cáo kiểm toán|kiểm toán độc lập/.test(tyc(v))) return;
-    if (laHDNhom(v)) { (v.loai === 'hop_dong' ? hd : phu).push(v); return; }
-    var l = v.loai, t = tyc(v);
-    if (l === 'chu_truong') nhom[0].push(v);
-    else if (/kế hoạch (đầu tư công|vốn)|giao (kế hoạch )?vốn|phân bổ (kế hoạch )?vốn|bố trí vốn/.test(t)) nhom[4].push(v);
-    else if (l === 'nghiem_thu' || /kết quả (kiểm tra công tác )?nghiệm thu|chấp thuận kết quả nghiệm thu/.test(t)) nhom[6].push(v);
-    else if (/^(ke_hoach_lcnt|ket_qua_lcnt)$/.test(l) || /lựa chọn nhà thầu|chỉ định thầu|hồ sơ mời thầu|hồ sơ yêu cầu/.test(t)) nhom[ngayDA && v.ngay && v.ngay <= ngayDA ? 2 : 5].push(v);
-    else if (/^(phe_duyet_du_an|quyet_dinh_du_an)$/.test(l) || (ngayDA && v.ngay && v.ngay < ngayDA)) nhom[1].push(v);
-    else nhom[3].push(v);
+  var theoNgay = function (a, b) { return String(a.ngay || '9999').localeCompare(String(b.ngay || '9999')) || String(a.so || '').localeCompare(String(b.so || '')); };
+  // Mẫu 12/2026 (người dùng chốt 12/12/2026 theo bộ Diên Sơn): phần I một danh sách đánh số 1, 2, 3… xếp theo ngày ban hành (không chia nhóm);
+  // phần II mỗi gói thầu một mục "Gói thầu: <tên> (<mã>)", dưới đó các văn bản của gói xếp theo ngày: BB thương thảo, QĐ phê duyệt kết quả
+  // lựa chọn nhà thầu/chỉ định thầu (số tiền = giá trúng thầu), hợp đồng (giá hợp đồng), BB liên danh, từng phụ lục (giá sau phụ lục),
+  // BB nghiệm thu, Bảng 03.a/TT, 03.c/QT, BB thanh lý (giá trị thanh lý). QĐ KQLCNT không xác định được gói thì ở phần I.
+  var la03 = function (m) { var t = boDau(m.ty) + ' ' + boDau(m.so); return /03\.?c\b|giá trị quyết toán hợp đồng/.test(t) ? '03c' : (/03\.?a\b|xác định giá trị khối lượng/.test(t) ? '03a' : ''); };
+  var laCon = function (m) { return /^(phu_luc_hop_dong|bien_ban_thuong_thao|thoa_thuan_lien_danh|thanh_ly|ket_qua_lcnt|nghiem_thu)$/.test(m.loai) || !!la03(m); };
+  var vbI = [], hd = [], con = [];
+  ds.forEach(function (m) {
+    var l = m.loai, t = boDau(m.ty);
+    if (l === 'to_trinh' && /quyết toán/.test(t)) return; // tờ trình đề nghị quyết toán: hồ sơ trình, không phải văn bản pháp lý của dự án
+    if (l === 'hop_dong') { hd.push(m); return; }
+    if (laCon(m)) { con.push(m); return; }
+    vbI.push(m);
   });
-  var TEN_NHOM = ['Nghị quyết phê duyệt chủ trương đầu tư', 'Các văn bản, quyết định giai đoạn chuẩn bị đầu tư', 'Các nội dung về lựa chọn nhà thầu giai đoạn chuẩn bị đầu tư', 'Các văn bản, quyết định giai đoạn thực hiện dự án', 'Các quyết định giao kế hoạch vốn', 'Các nội dung về lựa chọn nhà thầu giai đoạn thực hiện dự án', 'Thông báo kết quả nghiệm thu'];
-  r.push([null, T('I', 6), T('Văn bản pháp lý', 6), T(''), T(''), T(''), T(''), T('')]);
-  nhom.forEach(function (ds, i) {
-    r.push([null, T(i + 1, 6), T(TEN_NHOM[i], 6), T(''), T(''), T(''), T(''), T(ds.length ? '' : 'Không có trong hồ sơ', ds.length ? 4 : 8)]);
-    ds.sort(theoNgay).forEach(function (v) { r.push(dong('-', v.trich_yeu || v.so, v)); });
-  });
-  // Phần II: hợp đồng và các thành phần
-  r.push([null, T('II', 6), T('Các hợp đồng kinh tế', 6), T(''), T(''), T(''), T(''), T('')]);
-  var daDung = {};
-  // Hồ sơ cha là gói thầu do WF-0 dựng (danh_muc_vb_json.goi: tên theo KHLCNT; thiếu KHLCNT thì Mẫu 02, QĐ KQLCNT, hợp đồng); hồ sơ con đã gắn goi_key.
-  // Gói xếp theo ngày hợp đồng, văn bản trong gói xếp theo ngày ban hành (người dùng chốt 01/12/2026). Dữ liệu cũ chưa có goi thì dựng theo hợp đồng như trước.
-  var goiDS = (ctx.goi || []).filter(function (g) { return !g.huy; });
-  if (goiDS.length) {
-    goiDS = goiDS.slice().sort(function (a, b) { return (a.hd_ngay ? 0 : 1) - (b.hd_ngay ? 0 : 1) || String(a.hd_ngay || '').localeCompare(String(b.hd_ngay || '')) || (Number(a.stt) || 999) - (Number(b.stt) || 999); });
-    var tenGoiHien = function (g) { var t = String(g.ten || '').trim(); if (/^gói/i.test(t)) return t; return 'Gói thầu ' + (g.so_hien && t.toUpperCase().indexOf(String(g.so_hien).toUpperCase()) < 0 ? g.so_hien + ': ' : '') + t; };
-    var BAT_BUOC = [['hop_dong', 'Hợp đồng'], ['bien_ban_thuong_thao', 'BB thương thảo hợp đồng'], ['nghiem_thu', 'BB nghiệm thu khối lượng hoàn thành'], ['thanh_ly', 'BB thanh lý hợp đồng']];
-    goiDS.forEach(function (g, i) {
-      r.push([null, T(i + 1, 6), T(tenGoiHien(g), 6), T(''), T('', 9), T(''), T(''), T(g.ghi_chu || '', g.ghi_chu ? 8 : 4)]);
-      var ds = dm.filter(function (v) { return v.goi_key === g.key && laHDNhom(v) && !daDung[v.__k]; }).sort(theoNgay);
-      var soHD = ds.filter(function (v) { return v.loai === 'hop_dong'; }).map(function (v) { return v.so; }).join(', ');
-      ds.forEach(function (v) { daDung[v.__k] = 1; r.push(dong('-', String(v.trich_yeu || '').trim() || v.loai, v)); });
-      BAT_BUOC.forEach(function (p) {
-        if (ds.some(function (v) { return v.loai === p[0]; })) return;
-        r.push([null, T(''), T(p[1]), T(''), T('', 9), T(''), T(''), T(KHONG_CO, 7)]);
-        thieu.push({ muc: p[1], hd: (soHD || 'chưa có số') + ' (gói ' + tenGoiHien(g).replace(/^Gói thầu\s*/i, '') + ')' });
-      });
-    });
-    var le2 = dm.filter(function (v) { return laHDNhom(v) && !daDung[v.__k]; });
-    if (le2.length) {
-      r.push([null, T(goiDS.length + 1, 6), T('Văn bản thuộc hợp đồng nhưng chưa xác định được gói thầu', 6), T(''), T(''), T(''), T(''), T('Chuyên viên kiểm tra, xếp vào gói thầu tương ứng', 7)]);
-      le2.sort(theoNgay).forEach(function (v) { r.push(dong('-', (v.trich_yeu || v.loai) + (v.hop_dong_so ? ' (ghi HĐ ' + v.hop_dong_so + ')' : ''), v)); });
-    }
-  } else {
-  var thuoc = function (v, h) {
-    var hs = chuanSo(h.so), vs = chuanSo(v.hop_dong_so);
-    if (vs && hs && (vs === hs || vs.indexOf(hs) >= 0 || hs.indexOf(vs) >= 0)) return 3;
-    var so = chuanSo(v.so); if (so && hs && hs.length > 4 && so.indexOf(hs) === 0) return 2;
-    if (has(v.goi) && has(h.goi) && giong(v.goi, h.goi) >= 0.8) return 1;
-    return 0;
+  // tên văn bản phần I: loại văn bản theo số hiệu + trích yếu ("Nghị quyết phê duyệt chủ trương…", "Quyết định phê duyệt…")
+  var tenVBI = function (m) {
+    var t = String(m.ty || '').replace(/\s+/g, ' ').trim(), so = String(m.so || '').toUpperCase(), lo = '';
+    if (/\/NQ\b|NQ-/.test(so)) lo = 'Nghị quyết'; else if (/\/QĐ\b|QĐ-/.test(so)) lo = 'Quyết định'; else if (/\/TB\b|TB-/.test(so)) lo = 'Thông báo'; else if (/\/BC\b|BC-/.test(so)) lo = 'Báo cáo';
+    if (!t) return lo || m.so || '';
+    if (!lo || boDau(t).indexOf(boDau(lo)) === 0 || /^(văn bản|công văn|thông báo|biên bản|báo cáo|tờ trình|kết luận)/i.test(t)) return t.charAt(0).toUpperCase() + t.slice(1);
+    return lo + ' ' + t.charAt(0).toLowerCase() + t.slice(1);
   };
-  hd.sort(theoNgay).forEach(function (h, i) {
-    r.push([null, T(i + 1, 6), T('Hợp đồng ' + (h.goi ? 'gói thầu ' + h.goi : (h.trich_yeu || '')), 6), T(h.so || '', 6), D(h.ngay), T(h.co_quan || ''), N(h.gia_tri_vnd, 3), T(ghiChu(h), has(h.ban_goc) ? 4 : 7)]);
-    var cua = function (loai) {
-      return phu.filter(function (v) {
-        if (daDung[v.__k] || v.loai !== loai) return false;
-        var s = thuoc(v, h); if (!s) return false;
-        return !hd.some(function (hh) { return hh !== h && thuoc(v, hh) > s; });
-      }).map(function (v) { daDung[v.__k] = 1; return v; }).sort(theoNgay);
-    };
-    var PHAN = [['BB thỏa thuận liên danh (nếu có)', 'thoa_thuan_lien_danh', null, false], ['BB thương thảo hợp đồng', 'bien_ban_thuong_thao', null, true], ['Phụ lục hợp đồng (nếu có)', 'phu_luc_hop_dong', null, false], ['BB nghiệm thu khối lượng hoàn thành', 'nghiem_thu', null, true], ['BB thanh lý hợp đồng', 'thanh_ly', null, true]];
-    PHAN.forEach(function (p) {
-      var ds = cua(p[1]);
-      if (!ds.length) {
-        r.push([null, T(''), T(p[0]), T(''), T('', 9), T(''), T(''), p[3] ? T(KHONG_CO, 7) : T('Không có', 8)]);
-        if (p[3]) thieu.push({ muc: p[0], hd: (h.so || '') + (h.goi ? ' (gói ' + h.goi + ')' : '') });
-        return;
-      }
-      ds.forEach(function (v, j) { r.push(dong('', p[0].replace(' (nếu có)', '') + (ds.length > 1 ? ' lần ' + (j + 1) : '') + (v.trich_yeu && boDau(v.trich_yeu) !== boDau(p[0]) ? ': ' + v.trich_yeu : ''), v)); });
+  // Phần II
+  var pbG = (ctx.pb && ctx.pb.goi) || [];
+  var goiPB = function (m) { return pbG.filter(function (g) { return g.hop_dong && String(g.hop_dong).split(/\s*,\s*/).some(function (x) { return chuanSo(tachSo(x).so) === m.k; }); })[0] || null; };
+  var tGoi = function (t) { return boDau(t).replace(/^(quyết định phê duyệt (kết quả lựa chọn nhà thầu|chỉ định thầu)|phê duyệt (kết quả lựa chọn nhà thầu|chỉ định thầu)|phụ lục hợp đồng|phụ lục|hợp đồng|biên bản (thương thảo|nghiệm thu|thanh lý)( hợp đồng)?)\s*/, '').trim(); };
+  var so0 = function (s) { var x = String(tachSo(s).so).match(/^\s*(\d+(?:\.\d+)*)/); return x ? x[1].replace(/^0+(\d)/, '$1') : ''; };
+  var kyHieu = function (s) { var o = {}; String(tachSo(s).so).toUpperCase().replace(/^\s*\d+(\.\d+)*[A-Z]?/, '').split(/[^A-ZĐ]+/).forEach(function (w) { w = w.replace(/^PL/, '').replace(/^HĐ/, ''); if (w.length >= 2) o[w] = 1; }); return Object.keys(o); };
+  var dsKhoa = function (m) { var o = {}; m.ds.forEach(function (v) { if (v.goi_key) o[v.goi_key] = 1; }); return Object.keys(o); };
+  var demKhoa = {}; hd.forEach(function (h) { dsKhoa(h).forEach(function (k) { demKhoa[k] = (demKhoa[k] || 0) + 1; }); });
+  var demGoi = {}; hd.forEach(function (h) { var o = {}; h.ds.forEach(function (v) { var t = tGoi(v.trich_yeu); if (t.length >= 10) o[t] = 1; }); Object.keys(o).forEach(function (t) { demGoi[t] = (demGoi[t] || 0) + 1; }); });
+  var diem = function (c, h) {
+    var d = 0;
+    if (c.ds.some(function (v) { return has(v.hop_dong_so) && chuanSo(tachSo(v.hop_dong_so).so) === h.k; })) d = Math.max(d, 5);
+    c.ds.forEach(function (v) { var t = tGoi(v.trich_yeu); if (t.length >= 10 && demGoi[t] === 1 && h.ds.some(function (w) { return tGoi(w.trich_yeu) === t; })) d = Math.max(d, 4); });
+    if (c.loai !== 'ket_qua_lcnt') { var a = so0(c.so); if (a && a === so0(h.so)) { var kc = kyHieu(c.so), kh = kyHieu(h.so); if (kc.some(function (w) { return kh.indexOf(w) >= 0; })) d = Math.max(d, 3); } }
+    var kh2 = dsKhoa(h); if (dsKhoa(c).some(function (k) { return demKhoa[k] === 1 && kh2.indexOf(k) >= 0; })) d = Math.max(d, 2);
+    if (num(c.gia) > 0 && h.ds.some(function (v) { return num(v.gia_tri_vnd) === num(c.gia); }) && hd.filter(function (x) { return x.ds.some(function (v) { return num(v.gia_tri_vnd) === num(c.gia); }); }).length === 1) d = Math.max(d, 1);
+    return d;
+  };
+  hd.forEach(function (h) { h.con = []; });
+  var chua = [];
+  con.forEach(function (c) {
+    var best = 0, ai = [];
+    hd.forEach(function (h) { var d = diem(c, h); if (d > best) { best = d; ai = [h]; } else if (d && d === best) ai.push(h); });
+    if (best && ai.length === 1) ai[0].con.push(c);
+    else if (c.loai === 'ket_qua_lcnt' && best >= 2 && ai.length > 1) ai.forEach(function (h) { h.con.push(c); }); // một QĐ phê duyệt kết quả cho nhiều gói
+    else if (c.loai === 'ket_qua_lcnt' || (c.loai === 'nghiem_thu' && /^hoan_thanh_(dua_vao_su_dung|ky_thuat)$/.test(c.loai_con || ''))) vbI.push(c); // không xác định được gói: phần I
+    else chua.push(c);
+  });
+  r.push([null, T('I', 6), T('Các văn bản pháp lý', 6), T(''), T(''), T(''), T(''), T('')]);
+  vbI.sort(theoNgay).forEach(function (m, i) { r.push(dong(i + 1, tenVBI(m), m)); });
+  r.push([null, T('II', 6), T('Hợp đồng, phụ lục hợp đồng (nếu có), hợp đồng bổ sung (nếu có)', 6), T(''), T(''), T(''), T(''), T('')]);
+  // biên bản nghiệm thu, thanh lý WF-0 đọc được ở phân bổ gói (ket_thuc) mà danh mục chưa có
+  hd.forEach(function (h) {
+    var g = goiPB(h); if (!g) return;
+    (g.ket_thuc || []).forEach(function (e) {
+      if (!/^(nghiem_thu|thanh_ly)$/.test(e.loai)) return;
+      var ks = chuanSo(e.so || '');
+      if (h.con.some(function (c) { return c.loai === e.loai && ((ks && c.k === ks) || (e.ngay && c.ngay === ngayHL(e.ngay))); })) return;
+      h.con.push({ ds: [], k: ks, loai: e.loai, so: e.so || '', ngay: ngayHL(e.ngay), cq: '', cqBen: '', ty: '', gia: e.gia || '', gc: [] });
     });
   });
-  var le = phu.filter(function (v) { return !daDung[v.__k]; });
-  if (le.length) {
-    r.push([null, T(hd.length + 1, 6), T('Văn bản thuộc hợp đồng nhưng chưa xác định được hợp đồng', 6), T(''), T(''), T(''), T(''), T('Chuyên viên kiểm tra, xếp vào hợp đồng tương ứng', 7)]);
-    le.sort(theoNgay).forEach(function (v) { r.push(dong('-', (v.trich_yeu || v.loai) + (v.hop_dong_so ? ' (ghi HĐ ' + v.hop_dong_so + ')' : ''), v)); });
+  var NHAN = { thoa_thuan_lien_danh: 'Biên bản thỏa thuận liên danh', bien_ban_thuong_thao: 'Biên bản thương thảo hợp đồng', phu_luc_hop_dong: 'Phụ lục hợp đồng', nghiem_thu: 'Biên bản nghiệm thu khối lượng hoàn thành', thanh_ly: 'Biên bản thanh lý hợp đồng', ket_qua_lcnt: 'QĐ phê duyệt kết quả lựa chọn nhà thầu', hop_dong: 'Hợp đồng', '03a': 'Bảng xác định giá trị khối lượng công việc hoàn thành', '03c': 'Bảng tính giá trị quyết toán hợp đồng giữa chủ đầu tư và nhà thầu' };
+  var THU = { bien_ban_thuong_thao: 0, ket_qua_lcnt: 1, hop_dong: 2, thoa_thuan_lien_danh: 3, phu_luc_hop_dong: 4, nghiem_thu: 5, '03a': 6, '03c': 7, thanh_ly: 8 };
+  var loaiCon = function (c) { return la03(c) || c.loai; };
+  var nhanCon = function (c) {
+    var l = loaiCon(c), n = NHAN[l] || 'Văn bản', t = c.ty;
+    if (l === 'ket_qua_lcnt' && /chỉ định thầu/i.test(t)) n = 'QĐ phê duyệt chỉ định thầu';
+    if (l === 'ket_qua_lcnt' && /\/TB[-\/(]/i.test(String(c.so || ''))) n = 'Thông báo kết quả lựa chọn nhà thầu'; // số hiệu thông báo (…/TB-…), không phải quyết định
+    if (l === 'nghiem_thu') { if (c.loai_con === 'hoan_thanh_dua_vao_su_dung') n = 'Biên bản nghiệm thu hoàn thành đưa vào sử dụng'; else if (c.loai_con === 'hoan_thanh_ky_thuat') n = 'Biên bản nghiệm thu hoàn thành kỹ thuật công trình'; else { var d = boDau(t).match(/đợt\s*\d+/); if (d) n += ' ' + d[0]; } }
+    return n;
+  };
+  var tenGoi = function (h) {
+    var t = (h.m02 && /gói thầu/i.test(h.m02.trich_yeu || '') ? String(h.m02.trich_yeu) : (h.ds.map(function (v) { return String(v.trich_yeu || ''); }).filter(function (x) { return /gói thầu/i.test(x); })[0] || h.ty)).replace(/\s+/g, ' ').trim();
+    var ks = dsKhoa(h).filter(function (k) { return demKhoa[k] === 1; }), g = ks.length === 1 ? (ctx.goi || []).filter(function (x) { return x.key === ks[0]; })[0] : null, gp = goiPB(h);
+    if (!/gói thầu/i.test(t) && g && g.ten) t = String(g.ten).trim();
+    t = t.replace(/^hợp đồng\s*(kinh tế|thi công( xây dựng)?|tư vấn|xây dựng)?\s*(số\s*\S+\s*)?(về việc\s*)?/i, '').replace(/^(thực hiện\s*)?gói thầu\s*(số\s*)?/i, '').replace(/^[:\-–\s]+/, '');
+    var ma = (gp && gp.ma) || (g && g.ma) || '';
+    var mm = t.match(/^([A-ZĐ]{1,4}\s*-?\s*0*\d+[A-Z]?)\s*[:\-–.]\s*(.+)$/); if (mm) { if (!ma) ma = mm[1]; t = mm[2]; }
+    if (ma && boDau(t).replace(/\s/g, '').indexOf(boDau(ma).replace(/\s/g, '')) < 0) t += ' (' + String(ma).replace(/\s+/g, '') + ')';
+    return 'Gói thầu: ' + (t ? t.charAt(0).toUpperCase() + t.slice(1) : '[CẦN BỔ SUNG: tên gói thầu]');
+  };
+  var BAT_BUOC = ['bien_ban_thuong_thao', 'nghiem_thu', 'thanh_ly'];
+  var DAI_DIEN = 'Đại diện: Chủ đầu tư, Nhà thầu';
+  hd.sort(theoNgay).forEach(function (h, i) {
+    var g = goiPB(h), cq = h.cqBen || (h.cq + (g && g.nha_thau && boDau(h.cq).indexOf(boDau(g.nha_thau)) < 0 ? ' và ' + chuThuong(g.nha_thau) : ''));
+    var gia = h.ban && num(h.ban.gia_tri_vnd) > 0 ? h.ban.gia_tri_vnd : h.gia;
+    r.push([null, T(i + 1, 6), T(tenGoi(h), 6), T(''), T(''), T(''), T(''), T('')]);
+    var cac = h.con.concat([h]);
+    cac.sort(function (a, b) { return theoNgay(a, b) || (THU[loaiCon(a)] - THU[loaiCon(b)]); }).forEach(function (c) {
+      var l = loaiCon(c);
+      if (c === h) { r.push(dong('', 'Hợp đồng', h, cq, gia)); return; }
+      var cqc = c.cqBen || (l === 'phu_luc_hop_dong' ? cq : '') || (l === 'ket_qua_lcnt' ? c.cq : '') || (/^(bien_ban_thuong_thao)$/.test(l) ? cq : '') || (/^(nghiem_thu|thanh_ly|03a|03c)$/.test(l) ? DAI_DIEN : '') || c.cq;
+      var row = dong('', nhanCon(c), c, cqc, /^(phu_luc_hop_dong|thanh_ly|ket_qua_lcnt|03a|03c)$/.test(l) ? c.gia : null);
+      if (l === '03a' || l === '03c') row[3] = T(l === '03a' ? '03.a/TT' : '03.c/QT');
+      r.push(row);
+    });
+    BAT_BUOC.forEach(function (l) { if (!h.con.some(function (c) { return c.loai === l; })) thieu.push({ muc: NHAN[l], hd: (h.so || 'chưa có số') + ' (' + tenGoi(h).replace(/^Gói thầu:\s*/i, '') + ')' }); });
+  });
+  if (chua.length) {
+    r.push([null, T(hd.length + 1, 6), T('Văn bản thuộc hợp đồng chưa xác định được gói thầu', 6), T(''), T(''), T(''), T(''), T('')]);
+    ghiPH.push('Phần II có ' + chua.length + ' văn bản thuộc hợp đồng chưa xác định được gói thầu (mục ' + (hd.length + 1) + '): chuyên viên kiểm tra, xếp vào gói tương ứng');
+    chua.sort(theoNgay).forEach(function (c) { r.push(dong('', nhanCon(c) + (c.ty && c.loai === 'phu_luc_hop_dong' ? ': ' + c.ty : ''), c, c.cqBen || c.cq, /^(phu_luc_hop_dong|thanh_ly|ket_qua_lcnt)$/.test(c.loai) ? c.gia : null)); });
   }
-  if (!hd.length) r.push([null, T(''), T('Không có hợp đồng trong hồ sơ'), T(''), T(''), T(''), T(''), T(KHONG_CO, 7)]);
-  }
-  r.push([]); r.push([null, null, { v: 'Ghi chú: danh mục lập từ file trong hồ sơ, văn bản được dẫn chiếu và Mẫu số 02/QTDA (Thông tư số 73/2026/TT-BTC); dòng tô vàng là văn bản chưa có bản gốc hoặc thành phần hồ sơ còn thiếu.', s: 8 }]);
+  if (!hd.length) ghiPH.push('Hồ sơ không có hợp đồng kinh tế nào (phần II Phụ lục 01 trống)');
+  r.push([]); r.push([null, null, { v: 'Ghi chú: danh mục lập từ file trong hồ sơ, văn bản được dẫn chiếu và Mẫu số 02/QTDA (Thông tư số 73/2026/TT-BTC).', s: 8 }]);
   merge.push('C' + r.length + ':H' + r.length);
   return { name: 'Văn bản pháp lý', rows: r, widths: [2, 6, 60, 24, 12, 30, 18, 36], freeze: 6, merge: merge };
 }
 
 // Dựng lại bảng Phụ lục 02: cột 3 (Tổng dự toán được duyệt) giữ số Mẫu 04/QTDA của chủ đầu tư do Soan_File ghi (người dùng chốt 08/12/2026, thay cách lấy theo hồ sơ dự toán
-// của 02/12/2026; Mẫu 04 khác quyết định dự toán scan thì WF-B cảnh báo R14), bỏ khoản mục toàn số 0 (giữ số thứ tự theo mẫu), tính lại công thức cột 7, 10, dòng nhóm và dòng tổng.
+// của 02/12/2026; Mẫu 04 khác quyết định dự toán scan thì WF-B cảnh báo R14), giữ đủ 7 khoản mục (kể cả khoản mục toàn số 0), tính lại công thức cột 7, 10, dòng nhóm và dòng tổng.
 function dungBang02(out, dau, pb) {
   var CAT = ['BT', 'XD', 'TB', 'QLDA', 'TV', 'KHAC', 'DP'], L = 'ABCDEFGHIJ';
   var dtj = null; // 08/12/2026: không lấy cột 3 theo hồ sơ dự toán (pb.du_toan)
@@ -318,7 +432,7 @@ function dungBang02(out, dau, pb) {
       }
     }
     var rong = function (i) { var c = g.r[i]; return !c || (!c.f && num(c.v) === 0); };
-    if (!g.con.length && [2, 3, 4, 5, 8].every(rong) && !(dtj && dtj.nhom && dtj.nhom[cat])) return; // khoản mục không có: bỏ
+    // giữ đủ 7 khoản mục theo mẫu, kể cả khoản mục toàn số 0 (người dùng chốt 10/12/2026, thay cách bỏ khoản mục không có)
     giu.push(g);
   });
   // ghép lại, tính công thức
@@ -378,6 +492,7 @@ function pl02(rows, ctx) {
     nhomDong.forEach(function (g) { var a = con[g]; out[g][7] = a.length ? { v: 0, f: 'SUM(H' + (a[0] + 1) + ':H' + (a[a.length - 1] + 1) + ')', s: 3 } : { v: '', s: 3 }; });
     var tong = dau + 1; if (out[tong]) out[tong][7] = { v: 0, f: nhomDong.map(function (g) { return 'H' + (g + 1); }).join('+'), s: 3 };
   }
+  if (out[dau + 1] && out[dau + 1][1]) out[dau + 1][1] = { v: 'Tổng cộng (làm tròn)', s: out[dau + 1][1].s };
   // tiêu đề theo mẫu
   out[0] = [{ v: 'Phụ lục 02', s: 11 }]; out[1] = [{ v: 'BẢNG THẨM TRA CHI TIẾT', s: 10 }]; out[2] = [{ v: 'Dự án: ' + ten, s: 11 }];
   out[dau - 1] = ['TT', 'Khoản mục chi phí', 'Tổng dự toán được duyệt', 'Giá trúng thầu', 'Giá trị quyết toán của CĐT', 'Giá trị thẩm tra', 'Chênh lệch TT/TH (-) giảm; (+) tăng', 'Kết quả thực hiện theo Kết luận TT, KT, KTNN (nếu có)', 'Thanh toán', 'Còn phải thanh toán (10=6-9); phải trả (+), thu hồi (-)'].map(function (t) { return { v: t, s: 1 }; });
@@ -387,6 +502,63 @@ function pl02(rows, ctx) {
   var merge = ['A1:J1', 'A2:J2', 'A3:J3'];
   ghi.forEach(function (g) { out.push([{ v: g, s: 8 }]); merge.push('A' + out.length + ':J' + out.length); });
   return { sheet: { name: 'Thẩm tra chi tiết', rows: out, widths: [7, 50, 18, 18, 18, 18, 18, 22, 18, 20], freeze: dau + 1, merge: merge }, dau: dau, nhom: nhomDong, con: con, rows: out };
+}
+
+// Dòng nhóm không có dòng con (vd "Chi phí xây dựng"): tìm dòng phân bổ cấp 1 (khóa bắt đầu "|") cùng khoản mục: trùng tên trước, rồi chứa tên (duy nhất)
+function timPBNhom(ten, pb) {
+  var n = boDau(ten).replace(/^chi phí\s*/, ''); if (!n) return null;
+  var ds = Object.keys((pb && pb.rows) || {}).filter(function (k) { return k.charAt(0) === '|'; }).map(function (k) { return Object.assign({ _k: k }, pb.rows[k]); });
+  var a = ds.filter(function (p) { return boDau(p.ten) === n; });
+  if (!a.length) a = ds.filter(function (p) { var t = boDau(p.ten); return t.indexOf(n) >= 0 || n.indexOf(t) >= 0; });
+  return a.length === 1 ? a[0] : null;
+}
+
+// ================= Phụ lục 02 theo mẫu 12/2026 (9 cột, người dùng chốt 12/12/2026 theo bộ Diên Sơn) =================
+// Cột: STT | Nội dung chi phí | Tổng mức đầu tư (dự toán khoản mục, Mẫu 04) | Giá đấu thầu, chỉ định thầu (giá theo QĐ kết quả lựa chọn nhà thầu)
+//      | Giá trị quyết toán CĐT | Giá trị sau thẩm tra | 7=6-5 | Thanh toán | 9=6-8. Khoản mục không có (toàn số 0) thì bỏ, đánh lại số La Mã.
+// Một hợp đồng ứng với nhiều dòng dự toán liền nhau (chủ đầu tư chỉ ghi giá trị ở một dòng) → ghi tổng ở dòng đầu, gộp ô cột 4, 5, 6, 8.
+function pl02Mau(p2, ctx) {
+  var rows = p2.rows, LM = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX'];
+  var dsPB = Object.keys(ctx.pb.rows || {}).map(function (k) { return Object.assign({ _k: k }, ctx.pb.rows[k]); });
+  var timPB = function (name) { var n = boDau(name); var a = dsPB.filter(function (p) { return boDau(p.ten) === n; }); if (!a.length) a = dsPB.filter(function (p) { return n.indexOf(boDau(p.ten).slice(0, 40)) === 0; }); return a.length === 1 ? a[0] : null; };
+  var goiCua = function (k) { var a = ((ctx.pb && ctx.pb.goi) || []).filter(function (g) { return (g.dong || []).indexOf(k) >= 0; }); return a.length === 1 ? a[0] : null; };
+  var v = function (r, i) { return num(r[i] && r[i].v); };
+  var out = [H(['STT', 'Nội dung chi phí', 'Tổng mức đầu tư', 'Giá đấu thầu, chỉ định thầu', 'Gtrị QTCĐT', 'Gtrị sau Ttra', 'CLTT/QT', 'Thanh toán', 'Còn phải thanh toán (+) phải trả (-) thu hồi']),
+    H(['1', '2', '3', '4', '5', '6', '7=6-5', '8', '9=6-8'])];
+  var merge = [], nhomHang = [], so = 0;
+  var o = function (x, s) { return { v: x, s: s === undefined ? 2 : s }; };
+  p2.nhom.forEach(function (g) {
+    var con = p2.con[g] || [], tat = [g].concat(con);
+    if (tat.every(function (j) { return !v(rows[j], 2) && !v(rows[j], 3) && !v(rows[j], 4) && !v(rows[j], 5) && !v(rows[j], 8); })) return;
+    var hg = out.length + 1; nhomHang.push(hg);
+    var tenN = String(rows[g][1] && rows[g][1].v || '').replace(/^chi phí\s*/i, 'Chi phí ');
+    out.push([T(LM[so++], 6), T(tenN, 6)]);
+    var a = hg + 1, ds = [];
+    con.forEach(function (j, i) { var p = timPB(rows[j][1] && rows[j][1].v); ds.push({ j: j, g: p ? goiCua(p._k) : null, d: [v(rows[j], 2), v(rows[j], 3), v(rows[j], 4), v(rows[j], 5), v(rows[j], 8)] }); });
+    // gộp: dòng liền nhau cùng một gói, chủ đầu tư ghi giá trị quyết toán ở không quá một dòng
+    for (var i = 0; i < ds.length; i++) {
+      if (!ds[i].g || ds[i].gop) continue;
+      var k = i; while (k + 1 < ds.length && ds[k + 1].g === ds[i].g) k++;
+      if (k === i || ds.slice(i, k + 1).filter(function (x) { return x.d[2]; }).length > 1) continue;
+      [1, 2, 3, 4].forEach(function (c) { ds[i].d[c] = ds.slice(i, k + 1).reduce(function (s0, x) { return s0 + x.d[c]; }, 0); });
+      for (var q = i + 1; q <= k; q++) { ds[q].gop = true; ds[q].d[1] = ds[q].d[2] = ds[q].d[3] = ds[q].d[4] = null; }
+      ds[i].den = k - i;
+    }
+    ds.forEach(function (x, i) {
+      var h = out.length + 1, ten = String(rows[x.j][1] && rows[x.j][1].v || '').trim();
+      var c = function (n) { return x.d[n] === null ? T('') : o(x.d[n]); };
+      out.push([T(i + 1, 9), T(ten), o(x.d[0]), c(1), c(2), c(3), { v: 0, f: 'F' + h + '-E' + h, s: 2 }, c(4), { v: 0, f: 'F' + h + '-H' + h, s: 2 }]);
+      if (x.den) ['D', 'E', 'F', 'H'].forEach(function (L) { merge.push(L + h + ':' + L + (h + x.den)); });
+    });
+    var r = out[hg - 1], b = out.length;
+    if (ds.length) ['C', 'D', 'E', 'F', 'H'].forEach(function (L, n) { r[[2, 3, 4, 5, 7][n]] = { v: 0, f: 'SUM(' + L + a + ':' + L + b + ')', s: 3 }; });
+    if (ds.length && ds.reduce(function (s0, x) { return s0 + x.d[0]; }, 0) !== v(rows[g], 2)) r[2] = o(v(rows[g], 2), 3); // dự toán chỉ có ở dòng nhóm
+    else [2, 3, 4, 5].forEach(function (n) { r[n] = o(v(rows[g], n), 3); }), r[7] = o(v(rows[g], 8), 3);
+    r[6] = { v: 0, f: 'F' + hg + '-E' + hg, s: 3 }; r[8] = { v: 0, f: 'F' + hg + '-H' + hg, s: 3 };
+  });
+  var ht = out.length + 1, sum = function (L) { return nhomHang.length ? nhomHang.map(function (h) { return L + h; }).join('+') : '0'; };
+  out.push([T('', 6), T('Tổng cộng (làm tròn)', 6), { v: 0, f: sum('C'), s: 3 }, { v: 0, f: sum('D'), s: 3 }, { v: 0, f: sum('E'), s: 3 }, { v: 0, f: sum('F'), s: 3 }, { v: 0, f: 'F' + ht + '-E' + ht, s: 3 }, { v: 0, f: sum('H'), s: 3 }, { v: 0, f: 'F' + ht + '-H' + ht, s: 3 }]);
+  return { name: 'Thẩm tra chi tiết', rows: out, merge: merge, widths: [7, 50, 18, 18, 18, 18, 18, 18, 20] };
 }
 
 // Khối lượng nghiệm thu từng dòng (tab Nghiem_Thu do WF-0 dựng): mỗi hợp đồng, biên bản cuối có cột lũy kế thì lấy lũy kế, không thì cộng kỳ này các đợt (như R13 của WF-B)
@@ -541,37 +713,62 @@ function pl03(p2, ctx) {
   sb.trong = !dsNH.length;
   sc.trong = !/cải tạo|sửa chữa|bảo dưỡng/i.test(String(ctx.htdt || '') + ' ' + ten);
   // Bảng theo mẫu phụ lục của Phòng: Giá trị = chi phí xây dựng/thiết bị + chi phí phân bổ trực tiếp; cột chi phí phân bổ chung; tổng giá trị; ngày đưa vào sử dụng; đơn vị tiếp nhận
+  // Bảng theo mẫu 12/2026 (người dùng chốt 12/12/2026 theo bộ Diên Sơn): STT | Tên tài sản | ĐVT | Số lượng | Chi phí xây dựng | Chi phí thiết bị
+  // | Chi phí chung | Tổng giá trị tài sản | Ngày đưa vào sử dụng | Đơn vị tiếp nhận. Chi phí chung = toàn bộ chi phí QLDA, tư vấn, khác sau thẩm tra
+  // (không phân bổ trực tiếp), chia cho xây dựng và thiết bị theo tỷ lệ chi phí xây dựng : thiết bị; phần không tính vào tài sản ở mục A.
   var ht = ctx.ht, dv = ctx.dvtn || '';
-  var tsXD2 = XD + BT + gtXD + hC[0], tsTB2 = TB + gtTB + hC[1];
-  var dongM = function (stt, tenD, s, dvt, q, gt, c, tg, ngay, dvn) { return [T(stt, s === 6 ? 6 : 9), T(tenD, s), T(dvt || '', 9), q ? { v: q, s: 2 } : T(''), gt === '' ? T('') : { v: gt, s: s === 6 ? 3 : 2 }, c === '' ? T('') : { v: c, s: s === 6 ? 3 : 2 }, tg === '' ? T('') : { v: tg, s: s === 6 ? 3 : 2 }, ngay ? D(ngay) : T(''), T(dvn || '')]; };
-  var rm = [H(['STT', 'Danh mục tài sản', 'ĐVT', 'Số lượng', 'Giá trị', 'Chi phí phân bổ chung', 'Tổng giá trị', 'Ngày đưa vào sử dụng', 'Đơn vị tiếp nhận'])];
-  rm.push(dongM('', 'TỔNG CỘNG', 6, '', 0, XD + BT + gtXD + TB + gtTB, hK[0] + hK[1] + hC[0] + hC[1], hK[0] + hK[1] + tsXD2 + tsTB2));
-  rm.push(dongM('A', 'Chi phí đầu tư không tính vào giá trị tài sản', 6, '', 0, 0, hK[0] + hK[1], hK[0] + hK[1]));
-  rm.push(dongM('I', 'Chi phí xây dựng', 4, '', 0, 0, hK[0], hK[0]));
-  rm.push(dongM('II', 'Chi phí thiết bị', 4, '', 0, 0, hK[1], hK[1]));
-  rm.push(dongM('B', 'Tài sản hình thành qua đầu tư', 6, '', 0, XD + BT + gtXD + TB + gtTB, hC[0] + hC[1], tsXD2 + tsTB2));
-  var coCT = tsXD2 && !tsTuM05;
-  rm.push(dongM('I', 'Chi phí xây dựng' + (BT ? ' (gồm chi phí bồi thường, hỗ trợ, tái định cư ' + String(BT).replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ' đồng)' : ''), 4, coCT ? 'Công trình' : '', coCT ? 1 : 0, XD + BT + gtXD, hC[0], tsXD2, coCT ? ht : '', coCT ? dv : ''));
-  rm.push(dongM('II', 'Chi phí thiết bị', 4, '', 0, TB + gtTB, hC[1], tsTB2));
-  if (!tsTuM05) dsTS.forEach(function (t, i) { rm.push(dongM(i + 1, t.ten, 4, t.dvt, t.q, t.gt, t.chung, t.tong, ht, t.dvtn || dv)); });
-  else { rm.push(dongM('C', 'Danh mục tài sản (theo Mẫu số 05/QTDA, giá trị phân bổ theo tỷ lệ nguyên giá)', 6, '', 0, '', '', '')); dsTS.forEach(function (t, i) { rm.push(dongM(i + 1, t.ten, 4, t.dvt, t.q, '', '', t.tong, t.ngay || ht, t.dvtn || dv)); }); }
+  var chM = { QLDA: G.QLDA || 0, TV: G.TV || 0, KHAC: G.KHAC || 0 }, chungM = chM.QLDA + chM.TV + chM.KHAC;
+  var kM = chia(Math.min(ckt, chungM)), cM = chia(Math.max(chungM - ckt, 0));
+  if (!tong && chungM) cM = [chungM - Math.min(ckt, chungM), 0];
+  var ngayM = has(ht) ? D(ht) : T('[CẦN BỔ SUNG: ngày đưa vào sử dụng]', 9), dvM = T(dv || '[CẦN BỔ SUNG: đơn vị tiếp nhận sử dụng]');
+  var o = function (v, s) { return { v: v, s: s }; }, F = function (f, s) { return { v: 0, f: f, s: s || 3 }; };
+  var rm = [H(['STT', 'Tên tài sản', 'ĐVT', 'Số lượng', 'Chi phí xây dựng', 'Chi phí thiết bị', 'Chi phí chung', 'Tổng giá trị tài sản', 'Ngày đưa vào sử dụng', 'Đơn vị tiếp nhận sử dụng'])];
+  rm.push([T('', 6), T('TỔNG CỘNG', 6), T(''), T(''), F('E3+E6'), F('F3+F6'), F('G3+G6'), F('H3+H6'), T(''), T('')]);
+  rm.push([T('A', 6), T('Chi phí đầu tư không hình thành tài sản', 6), T(''), T(''), F('E4+E5'), F('F4+F5'), F('G4+G5'), F('H4+H5'), T(''), T('')]);
+  rm.push([T(1, 9), T('Xây dựng'), T(''), T(''), o(0, 2), o(0, 2), o(kM[0], 2), F('E4+F4+G4', 2), T(''), T('')]);
+  rm.push([T(2, 9), T('Thiết bị'), T(''), T(''), o(0, 2), o(0, 2), o(kM[1], 2), F('E5+F5+G5', 2), T(''), T('')]);
+  rm.push([T('B', 6), T('Tài sản hình thành qua đầu tư', 6), T(''), T(''), F('E7+E8'), F('F7+F8'), F('G7+G8'), F('H7+H8'), ngayM, dvM]);
+  var coXD = !!(XD + BT), coTB = !!TB;
+  rm.push([T('I', 9), T('Xây dựng' + (BT ? ' (gồm chi phí bồi thường, hỗ trợ, tái định cư ' + String(BT).replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ' đồng)' : '')), T(coXD ? 'CT' : '', 9), coXD ? o(1, 2) : T(''), o(XD + BT, 2), o(0, 2), o(cM[0], 2), F('E7+F7+G7', 2), coXD ? ngayM : T(''), coXD ? dvM : T('')]);
+  rm.push([T('II', 9), T('Thiết bị'), T(coTB ? 'Gói' : '', 9), coTB ? o(1, 2) : T(''), o(0, 2), o(TB, 2), o(cM[1], 2), F('E8+F8+G8', 2), coTB ? ngayM : T(''), coTB ? dvM : T('')]);
   var tien = function (v) { return String(Math.round(v)).replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ' đồng'; };
-  var gcM = '(Ghi chú: Chi phí chung gồm chi phí quản lý dự án ' + tien(chungKM.QLDA) + ', chi phí tư vấn đầu tư xây dựng ' + tien(chungKM.TV) + ', chi phí khác ' + tien(chungKM.KHAC) + ' (phân bổ theo tỷ trọng chi phí xây dựng và chi phí thiết bị)' + (ckt ? '; trong đó ' + tien(Math.min(ckt, chung)) + ' không tính vào giá trị tài sản' : '') + '. Chi phí phân bổ trực tiếp vào chi phí xây dựng: ' + (dsXD.join('; ') || 'không có') + '; vào chi phí thiết bị: ' + (dsTB.join('; ') || 'không có') + '.)';
-  var s3m = { name: 'Phân bổ TS (mẫu)', rows: rm, ghiChu: gcM, widths: [6, 46, 10, 9, 18, 18, 18, 14, 26] };
+  var gcM = 'Ghi chú: Chi phí chung gồm chi phí quản lý dự án ' + tien(chM.QLDA) + ', chi phí tư vấn đầu tư xây dựng ' + tien(chM.TV) + ', chi phí khác ' + tien(chM.KHAC) + '.' + (ckt ? ' Trong đó ' + tien(Math.min(ckt, chungM)) + ' không hình thành tài sản (mục A).' : '');
+  if (!tong && chungM) canh.push('Phu luc 03 (mau): khong co chi phi xay dung, thiet bi sau tham tra, chi phi chung ghi vao dong Xay dung, chuyen vien kiem tra');
+  if (nts.tb.length > 1 || (ts && Array.isArray(ts.ds) && ts.ds.length > 2)) canh.push('Phu luc 03 (mau) chi ghi hai dong Xay dung, Thiet bi; danh muc tai san chi tiet o sheet noi bo khi khong dung mau');
+  var s3m = { name: 'Phân bổ TS (mẫu)', rows: rm, ghiChu: gcM, widths: [6, 46, 8, 9, 18, 18, 18, 18, 14, 26] };
   return [s3, sb, sc, s3m];
 }
 
 // ================= Phụ lục Công nợ (cột 10 Phụ lục 02 từng dòng: phải trả (+), phải thu (-)) =================
+// Đơn vị (người dùng chốt 10/12/2026, cùng cách với mục 6.1 báo cáo ở Soan_File): nhà thầu của gói có dòng chi phí (bên B hợp đồng trong danh mục,
+// không có thì tên nhà thầu ở phân bổ gói) → hợp đồng có tên gói giống tên dòng (≥ 0,8, duy nhất) → đơn vị WF-0 ghi ở dòng → dòng phí thẩm tra, phê duyệt
+// quyết toán: Sở Tài chính tỉnh Khánh Hòa. Nội dung ghi "Chi phí …" (dòng phí thẩm tra ghi "Chi phí thẩm tra, phê duyệt quyết toán").
 function congNo(p2, ctx) {
-  var rows = p2.rows, dsPB = Object.keys(ctx.pb.rows || {}).map(function (k) { return ctx.pb.rows[k]; });
+  var rows = p2.rows, dsPB = Object.keys(ctx.pb.rows || {}).map(function (k) { return Object.assign({ _k: k }, ctx.pb.rows[k]); });
   var timPB = function (name) { var n = boDau(name); var a = dsPB.filter(function (p) { return boDau(p.ten) === n; }); if (!a.length) a = dsPB.filter(function (p) { return n.indexOf(boDau(p.ten).slice(0, 40)) === 0; }); return a.length === 1 ? a[0] : null; };
   var coTT = dsPB.some(function (p) { return p.tt !== undefined; });
+  var benB = function (cq) { var m = String(cq || '').match(/\s(?:và|với)\s+(.+)$/); return m ? chuThuong(m[1].trim()) : ''; };
+  var tuTen = function (t) { return String(t || '').toLowerCase().replace(/chi phí|gói thầu|tư vấn|dự án|công trình/g, ' ').split(/[^\p{L}\p{N}]+/u).filter(function (w) { return w.length > 1; }); };
+  var giongTen = function (a, b) { var A = tuTen(a), B = tuTen(b); if (!A.length || !B.length) return 0; return A.filter(function (w) { return B.indexOf(w) >= 0; }).length / Math.min(A.length, B.length); };
+  var hdDM = (ctx.dm || []).filter(function (v) { return /^hop_dong/.test(String(v.loai)) && benB(v.co_quan); });
+  var benCuaHD = function (so) { var k = chuanSo(tachSo(so).so); var v = hdDM.filter(function (x) { return chuanSo(tachSo(x.so).so) === k; })[0]; return v ? benB(v.co_quan) : ''; };
+  var LA_PHI = /thẩm tra,? (và )?phê duyệt quyết toán|thẩm tra phê duyệt quyết toán|phí thẩm tra quyết toán/i;
+  var donVi = function (ten, p) {
+    var gs = p ? ((ctx.pb && ctx.pb.goi) || []).filter(function (g) { return (g.dong || []).indexOf(p._k) >= 0; }) : [];
+    if (gs.length === 1) { var b = gs[0].hop_dong ? benCuaHD(gs[0].hop_dong) : ''; if (b) return b; if (gs[0].nha_thau) return chuThuong(gs[0].nha_thau); }
+    var best = null, diem = 0, trung = false;
+    // dòng phí, lệ phí (nộp cơ quan nhà nước) không ghép với hợp đồng tư vấn theo tên
+    if (!/^(chi\s+)?(lệ\s+)?phí\s/i.test(String(ten).trim()) || LA_PHI.test(ten)) hdDM.forEach(function (v) { var d = giongTen(ten, v.goi || v.trich_yeu); if (d > diem) { diem = d; best = v; trung = false; } else if (d === diem && best && benB(best.co_quan) !== benB(v.co_quan)) trung = true; });
+    if (best && diem >= 0.8 && !trung) return benB(best.co_quan);
+    if (p && p.don_vi) return chuThuong(p.don_vi);
+    return LA_PHI.test(ten) ? 'Sở Tài chính Khánh Hòa' : '';
+  };
   var ds = [];
   p2.nhom.forEach(function (g) { (p2.con[g].length ? p2.con[g] : [g]).forEach(function (j) {
     var r = rows[j], ten = String(r[1] && r[1].v || '').trim(), c = num(r[5] && r[5].v) - num(r[8] && r[8].v);
     if (!ten || !c) return;
-    var p = timPB(ten), dv = p && p.don_vi ? p.don_vi : (/thẩm tra,? (phê duyệt )?quyết toán/i.test(ten) ? 'Sở Tài chính Khánh Hòa' : '');
-    ds.push({ dv: dv, nd: /^(chi )?phí(\s|,|$)/i.test(ten) ? ten.charAt(0).toUpperCase() + ten.slice(1) : 'Chi phí ' + ten.charAt(0).toLowerCase() + ten.slice(1), c: c });
+    var p = timPB(ten), t = ten.replace(/^(chi )?phí\s*/i, '');
+    ds.push({ dv: donVi(ten, p), nd: LA_PHI.test(ten) ? 'Chi phí thẩm tra, phê duyệt quyết toán' : 'Chi phí ' + (/^\p{Lu}\p{Ll}/u.test(t) ? t.charAt(0).toLowerCase() + t.slice(1) : t), c: c });
   }); });
   var thu = ds.reduce(function (a, d) { return a + Math.max(-d.c, 0); }, 0), tra = ds.reduce(function (a, d) { return a + Math.max(d.c, 0); }, 0);
   var r = [H(['STT', 'Đơn vị, cá nhân', 'Nội dung', 'Số phải thu', 'Số phải trả', 'Ghi chú'])];
@@ -579,7 +776,39 @@ function congNo(p2, ctx) {
   if (!coTT) r.push([T(''), T('[ĐIỀN TAY: chi tiết theo Mẫu số 07/QTDA]', 8), T(''), T(''), T(''), T('')]);
   else if (!ds.length) r.push([T(''), T('Không có', 8), T(''), T(''), T(''), T('')]);
   ds.forEach(function (d, i) { r.push([T(i + 1, 9), T(d.dv || '[CẦN BỔ SUNG: đơn vị]'), T(d.nd), d.c < 0 ? { v: -d.c, s: 2 } : T(''), d.c > 0 ? { v: d.c, s: 2 } : T(''), T('')]); });
-  return { name: 'Công nợ', rows: r, widths: [6, 36, 40, 18, 18, 20] };
+  var kq = { name: 'Công nợ', rows: r, widths: [6, 36, 40, 18, 18, 20] };
+  // Mẫu 12/2026 (người dùng chốt 12/12/2026 theo bộ Diên Sơn): mỗi hợp đồng (gói thầu) một dòng, dòng xây dựng và thiết bị của cùng gói gộp một dòng;
+  // liệt kê mọi đơn vị có giá trị thẩm tra hoặc đã thanh toán (kể cả công nợ bằng 0); Sở Tài chính (phí thẩm tra, phê duyệt quyết toán) ở dòng cuối.
+  // Kèm báo cáo: STT | đơn vị | nội dung | nợ phải trả | nợ phải thu. Kèm quyết định: thêm giá trị quyết toán được phê duyệt, đã thanh toán; F, G = MAX(0, …).
+  var nhom = [], theoKhoa = {}, phi = null;
+  var tenGoiCN = function (g) { var t = String(g.ten || '').replace(/^\s*(hợp đồng|gói thầu)\s*(số)?\s*[:.]?\s*/i, '').replace(/^[A-ZĐ]{1,4}\s*-?\s*0*\d+\s*[:.\-–]\s*/, '').replace(/^\s*(số\s*)?\d+\s*[:.\-–]\s*/i, '').trim(); var q = boDau(t).indexOf(boDau(ctx.ten)); if (ctx.ten && q > 0) t = t.slice(0, q).replace(/\s+(thuộc\s+)?(dự án|công trình)?\s*(thuộc\s+)?(dự án|công trình)?\s*$/i, '').trim(); t = t.replace(/\s+công trình\s*$/i, ''); return t ? t.charAt(0).toUpperCase() + t.slice(1) : ''; };
+  p2.nhom.forEach(function (g) { (p2.con[g].length ? p2.con[g] : [g]).forEach(function (j) {
+    var r0 = rows[j], ten = String(r0[1] && r0[1].v || '').trim(), tt = num(r0[5] && r0[5].v), da = num(r0[8] && r0[8].v);
+    if (!ten || (!tt && !da)) return;
+    var p = timPB(ten) || (j === g ? timPBNhom(ten, ctx.pb) : null), gs = p ? ((ctx.pb && ctx.pb.goi) || []).filter(function (x) { return (x.dong || []).indexOf(p._k) >= 0; }) : [], goi = gs.length === 1 ? gs[0] : null;
+    var t = ten.replace(/^(chi )?phí\s*/i, ''), nd = LA_PHI.test(ten) ? 'Chi phí thẩm tra, phê duyệt quyết toán' : ((goi && tenGoiCN(goi)) || (/^(lệ\s+)?phí\s/i.test(ten) ? ten : t.charAt(0).toUpperCase() + t.slice(1)));
+    var dv = donVi(ten, p) || (LA_PHI.test(ten) ? 'Sở Tài chính Khánh Hòa' : '');
+    if (LA_PHI.test(ten)) { phi = phi || { dv: dv || 'Sở Tài chính Khánh Hòa', nd: nd, tt: 0, da: 0 }; phi.tt += tt; phi.da += da; return; }
+    var k = goi ? 'g|' + (goi.ma || goi.so || goi.ten) + '|' + (goi.hop_dong || '') : 'd|' + boDau(dv) + '|' + boDau(ten);
+    if (!theoKhoa[k]) { theoKhoa[k] = { dv: dv, nd: nd, tt: 0, da: 0 }; nhom.push(theoKhoa[k]); }
+    theoKhoa[k].tt += tt; theoKhoa[k].da += da;
+  }); });
+  if (phi) nhom.push(phi);
+  var n = nhom.length, cuoi = 2 + Math.max(n, 1);
+  var bc = [H(['STT', 'Tên đơn vị, cá nhân', 'Nội dung', 'Nợ phải trả', 'Nợ phải thu'])];
+  bc.push([T('', 6), T('Tổng cộng', 6), T(''), { v: 0, f: 'SUM(D3:D' + cuoi + ')', s: 3 }, { v: 0, f: 'SUM(E3:E' + cuoi + ')', s: 3 }]);
+  var qd = [H(['STT', 'Tên đơn vị, cá nhân', 'Nội dung', 'Giá trị quyết toán được phê duyệt', 'Đã thanh toán', 'Nợ phải trả', 'Nợ phải thu'])];
+  qd.push([T('', 6), T('Tổng cộng', 6), T('')].concat(['D', 'E', 'F', 'G'].map(function (L) { return { v: 0, f: 'SUM(' + L + '3:' + L + cuoi + ')', s: 3 }; })));
+  nhom.forEach(function (d, i) {
+    var h = i + 3, ten = d.dv || '[CẦN BỔ SUNG: đơn vị]';
+    bc.push([T(i + 1, 9), T(ten), T(d.nd), { v: Math.max(d.tt - d.da, 0), s: 2 }, { v: Math.max(d.da - d.tt, 0), s: 2 }]);
+    qd.push([T(i + 1, 9), T(ten), T(d.nd), { v: d.tt, s: 2 }, { v: d.da, s: 2 }, { v: 0, f: 'MAX(0,D' + h + '-E' + h + ')', s: 2 }, { v: 0, f: 'MAX(0,E' + h + '-D' + h + ')', s: 2 }]);
+  });
+  if (!n) { bc.push([T(''), T('Không có', 8), T(''), T(''), T('')]); qd.push([T(''), T('Không có', 8), T(''), T(''), T(''), T(''), T('')]); }
+  kq.bc = { name: 'Công nợ (mẫu BC)', rows: bc, widths: [6, 40, 40, 18, 18] };
+  kq.qd = { name: 'Công nợ (mẫu QĐ)', rows: qd, widths: [6, 40, 40, 18, 18, 18, 18] };
+  if (!coTT) ctx.canhTS.push('Chua co so da thanh toan tung dong (Mau 07/QTDA): cot da thanh toan/no o Phu luc cong no can kiem tra');
+  return kq;
 }
 
 // ================= Điền vào file mẫu phụ lục Excel của Phòng (người dùng chốt 09/12/2026) =================
@@ -684,12 +913,13 @@ function docMau(x, ss) {
 }
 function loaiSheet(rows) {
   var t = rows.filter(function (r) { return r.r <= 12; }).map(function (r) { return r.cells.map(function (c) { return c.text; }).join(' | '); }).join(' || ');
-  if (/NỘI DUNG VĂN BẢN/i.test(t)) return 'VB';
-  if (/Khoản mục chi phí/i.test(t)) return 'TT';
-  if (/Đơn vị, cá nhân/i.test(t)) return 'CN';
+  // mẫu 12/2026: "Tên văn bản", "Nội dung chi phí", "Tên tài sản"; công nợ kèm quyết định có cột "Giá trị quyết toán được phê duyệt" (7 cột)
+  if (/NỘI DUNG VĂN BẢN|Tên văn bản/i.test(t)) return 'VB';
+  if (/Khoản mục chi phí|Nội dung chi phí/i.test(t)) return 'TT';
+  if (/Đơn vị, cá nhân/i.test(t)) return /Giá trị quyết toán được phê duyệt|Đã thanh toán/i.test(t) ? 'CNQ' : 'CN';
   if (/Nguyên giá/i.test(t)) return 'NH';
   if (/Giá đơn vị/i.test(t)) return 'CP';
-  if (/Danh mục tài sản/i.test(t)) return 'PB';
+  if (/Danh mục tài sản|Tên tài sản/i.test(t)) return 'PB';
   return '';
 }
 var laSTT = function (t) { return /^(STT|TT)$/i.test(String(t == null ? '' : t).trim()); };
@@ -748,6 +978,15 @@ function oXml(ref, s, c) {
   return '<c r="' + ref + '" s="' + s + '" t="inlineStr"><is><t xml:space="preserve">' + esc(c.v) + '</t></is></c>';
 }
 // Ghi số liệu của một bảng đã dựng (sh: {rows, merge, ghiChu}) vào một sheet mẫu
+// Chữ ở phần đầu sheet mẫu: tên dự án; ngày chờ điền "…/…/20…" ghi sẵn năm hiện hành; cột 10 Phụ lục 02 = cột 6 − cột 9
+// (người dùng chốt 10/12/2026: bot tự sửa chữ của mẫu "10=9-6" thành "10=6-9")
+function suaDau(t, ten) {
+  if (!t) return t;
+  if (/^Dự án\s*:?\s*(\[[^\]]*\])?\s*$/i.test(t) || /\[Tên dự án\]/.test(t)) return /\[Tên dự án\]/.test(t) ? t.replace(/\[Tên dự án\]/, ten) : 'Dự án: ' + ten;
+  if (/^\s*10\s*=\s*9\s*-\s*6\s*$/.test(t)) return '10=6-9';
+  if (/^\s*Còn phải thanh toán/i.test(t) && /phải trả|thu hồi/i.test(t) && /10\s*=/.test(t)) return 'Còn phải thanh toán (10=6-9); phải trả (+), thu hồi (-)';
+  return t.replace(/…\/…\/20…+/g, '…/…/' + NAM);
+}
 function dienSheet(m, sh, K, ten) {
   var rows = m.rows;
   var h = -1; rows.forEach(function (r, i) { if (h < 0 && r.cells.some(function (c) { return laSTT(c.text); })) h = i; });
@@ -789,10 +1028,8 @@ function dienSheet(m, sh, K, ten) {
   var xmlDong = [];
   dau.forEach(function (r) {
     var x = r.cells.map(function (c) {
-      if (/^Dự án\s*:?\s*(\[[^\]]*\])?\s*$/i.test(c.text) || /\[Tên dự án\]/.test(c.text)) {
-        var moi = /\[Tên dự án\]/.test(c.text) ? c.text.replace(/\[Tên dự án\]/, ten) : 'Dự án: ' + ten;
-        return '<c r="' + colL(c.col) + r.r + '"' + (c.s !== null ? ' s="' + c.s + '"' : '') + ' t="inlineStr"><is><t xml:space="preserve">' + esc(moi) + '</t></is></c>';
-      }
+      var moi = suaDau(c.text, ten);
+      if (moi !== c.text) return '<c r="' + colL(c.col) + r.r + '"' + (c.s !== null ? ' s="' + c.s + '"' : '') + ' t="inlineStr"><is><t xml:space="preserve">' + esc(moi) + '</t></is></c>';
       return c.xml;
     }).join('');
     xmlDong.push('<row' + r.at + '>' + x + '</row>');
@@ -902,7 +1139,9 @@ function vaoMau(files, bang, them, ten) {
     ghi('xl/worksheets/sheet' + n + '.xml', sheetMoi(sh, K));
     rel = rel.replace('</Relationships>', '<Relationship Id="' + rid + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet' + n + '.xml"/></Relationships>');
     ct = ct.replace('</Types>', '<Override PartName="/xl/worksheets/sheet' + n + '.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>');
-    wb = wb.replace('</sheets>', '<sheet name="' + esc(sh.name) + '" sheetId="' + sid + '" r:id="' + rid + '"/></sheets>');
+    // mẫu lưu bằng công cụ khác khai báo xmlns:r trên từng thẻ sheet (không ở thẻ workbook): thẻ thêm cũng phải khai báo
+    var nsR = /<workbook\b[^>]*\sxmlns:r=/.test(wb) ? '' : ' xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"';
+    wb = wb.replace('</sheets>', '<sheet' + nsR + ' name="' + esc(sh.name) + '" sheetId="' + sid + '" r:id="' + rid + '"/></sheets>');
   });
   // bỏ calcChain (công thức đã đổi chỗ), Excel tính lại khi mở
   rel = rel.replace(/<Relationship\b[^>]*calcChain[^>]*\/>/g, '');
@@ -935,7 +1174,7 @@ for (let i = 0; i < items.length; i++) {
     const pb = J('phan_bo_json', { rows: {} }); pb.rows = pb.rows || {};
     const dmJ = J('danh_muc_vb_json', { ds: [] }); const dm = (dmJ.ds || []).map(function (v, k) { v.__k = k; return v; });
     const ts = J('tai_san_json', null);
-    const ctx = { goi: Array.isArray(dmJ.goi) ? dmJ.goi : [], ten: String(da.ten_du_an || '[CẦN BỔ SUNG]'), cdt: String(da.chu_dau_tu || ''), htdt: da.hinh_thuc_dau_tu, dvtn: da.don_vi_tiep_nhan, pb: pb, dm: dm, ts: ts, thieu: [], canhTS: (ts && ts.canh_bao) ? ts.canh_bao.slice() : [],
+    const ctx = { goi: Array.isArray(dmJ.goi) ? dmJ.goi : [], ten: String(da.ten_du_an || '[CẦN BỔ SUNG]'), cdt: String(da.chu_dau_tu || ''), htdt: da.hinh_thuc_dau_tu, dvtn: da.don_vi_tiep_nhan, pb: pb, dm: dm, ts: ts, thieu: [], phVB: [], canhTS: (ts && ts.canh_bao) ? ts.canh_bao.slice() : [],
       ckt: num(da.ckt_bat_kha_khang_vnd) + num(da.ckt_khong_tao_ts_vnd), ht: has(da.ngay_hoan_thanh) ? da.ngay_hoan_thanh : da.hoan_thanh, nt: rowsOf('Doc_Nghiem_Thu'), nguonVon: rowsOf('Doc_Nguon_Von').map(function (r) { return r.nguon_von; }).filter(has).join('; ') };
     const cu = docWb(files);
     const p2 = pl02(cu['Thẩm tra chi tiết'] || [], ctx);
@@ -946,12 +1185,14 @@ for (let i = 0; i < items.length; i++) {
     let stt = ph.filter(function (r) { return r[0] && typeof r[0].v === 'number'; }).length;
     if (!ph.length) ph.push([{ v: 'PHÁT HIỆN KHI ĐỐI CHIẾU (nội bộ, không kèm hồ sơ trình)', s: 5 }], [{ v: 'Dự án: ' + ctx.ten }], [], H(['STT', 'Quy tắc', 'Mức độ', 'Nội dung', 'Số tiền', 'Trạng thái', 'Ghi chú']));
     ctx.thieu.forEach(function (t) { ph.push([T(++stt), T('R09'), T('Trung bình'), T('THIẾU HỒ SƠ: ' + t.muc + ' của hợp đồng ' + t.hd + ' không có trong hồ sơ điện tử; đề nghị kiểm tra hồ sơ giấy, yêu cầu chủ đầu tư bổ sung'), T(''), T('Mới'), T('Phụ lục 01', 4)]); });
+    ctx.phVB.forEach(function (t) { ph.push([T(++stt), T('R09'), T('Thấp'), T('PHỤ LỤC 01 – ' + t), T(''), T('Mới'), T('Phụ lục 01', 4)]); });
     ctx.canhTS.concat(pb.canh_bao ? [] : []).forEach(function (c) { ph.push([T(++stt), T('R09'), T('Thấp'), T('PHỤ LỤC 03: ' + c), T(''), T('Mới'), T('')]); });
     sh.push({ name: 'Phát hiện (nội bộ)', rows: ph, widths: [6, 10, 12, 80, 18, 14, 30] });
     const mau = it.binary.mau ? unzipStore(await this.helpers.getBinaryDataBuffer(i, 'mau')) : null;
     if (mau) {
       // Điền vào file mẫu phụ lục của Phòng; sheet Phát hiện (nội bộ) thêm cuối
-      const kq = vaoMau(mau, { VB: sh[0], TT: sh[1], PB: p3[3], CN: cn, NH: p3[1], CP: p3[2] }, [sh[sh.length - 1]], ctx.ten);
+      // mẫu 12/2026: Phụ lục 02 chín cột (pl02Mau), Phụ lục 03 phần A/B, công nợ kèm báo cáo (CN) và kèm quyết định (CNQ)
+      const kq = vaoMau(mau, { VB: sh[0], TT: pl02Mau(p2, ctx), PB: p3[3], CN: cn.bc, CNQ: cn.qd, NH: p3[1], CP: p3[2] }, [sh[sh.length - 1]], ctx.ten);
       buf = zipStore(kq.files);
       ['VB', 'TT', 'PB', 'CN'].forEach(function (k) { if (!kq.daDung[k]) canh.push('Mau phu luc khong co sheet ' + k + ': khong dien'); });
     } else buf = xlsx(sh.concat([cn]));

@@ -43,5 +43,45 @@ const r09dt = function (kq) { return kq.filter(function (f) { return f._dich ===
 kiem(r09dt(chay(mau04(900000000, 200000000, 50000000, 130000000), null)).length === 1, 'R09: hồ sơ không có quyết định dự toán thì cảnh báo cột dự toán đang theo Mẫu 04');
 kiem(r09dt(chay(mau04(900000000, 200000000, 50000000, 130000000), qdThu)).length === 0, 'R09: có quyết định dự toán thì không cảnh báo thiếu');
 
+// R12 (người dùng chốt 10/12/2026): gói thi công gộp xây dựng và thiết bị, CĐT đề nghị gộp hết vào chi phí xây dựng (thiết bị bằng 0) mà dự toán có thiết bị.
+// Thẩm tra: khoản mục thiết bị = phần thiết bị của giá hợp đồng (pb.cc.tb), xây dựng = phần còn lại; tổng gói không đổi; số đã thanh toán chuyển theo.
+const chayR12 = function (xdCDT, tbCDT, gtXD, gtTB, daTT, status) {
+  const raw = [dong('', 'Tổng số', 0, xdCDT + tbCDT + 50000000, true), dong('I', 'Chi phí xây dựng', 900000000, xdCDT, false), dong('II', 'Chi phí thiết bị', 150000000, tbCDT, false), dong('III', 'Chi phí quản lý dự án', 60000000, 50000000, false)];
+  raw.forEach(function (r, i) { r.row_number = i + 2; });
+  const pb = { rows: { '|I|Chi phí xây dựng': { gt: gtXD + gtTB, tt: daTT }, '|II|Chi phí thiết bị': { gt: gtTB, tt: 0 }, '|III|Chi phí quản lý dự án': { gt: 50000000, tt: 50000000 } }, canh_bao: [],
+    cc: [{ goi: 'XL-THU', ten: 'Thi công xây dựng và lắp đặt thiết bị', hop_dong: 'HĐ-THU', xd: gtXD, tb: gtTB, nguon: 'mục thiết bị của bảng giá hợp đồng', dong_xd: ['|I|Chi phí xây dựng'], dong_tb: ['|II|Chi phí thiết bị'] }] };
+  const fdCu = status ? ['I-Chi phí xây dựng', 'II-Chi phí thiết bị'].map(function (k) { return { dossier_id: 'TEST-THU', finding_id: 'TEST-THU|R12|' + k, rule_id: 'R12', status: status }; }) : [];
+  const data = { Form_Ma_Ho_So: [{ dossier_id: 'TEST-THU' }], Doc_Thong_Tin_Du_An: [{ dossier_id: 'TEST-THU', key: 'phan_bo_json', value: JSON.stringify(pb) }, { dossier_id: 'TEST-THU', key: 'nhom_du_an', value: 'C' }],
+    Doc_Raw_Chi_Phi_CDT: raw, Doc_Nguon_Von: [], Doc_Von_Theo_Nam: [], Doc_Findings_Cu: fdCu };
+  const $ = function (n) { return { first: function () { return { json: (data[n] || [{}])[0] || {} }; }, all: function () { if (!(n in data)) { throw new Error('khong co ' + n); } return data[n].map(function (j) { return { json: j }; }); } }; };
+  return new Function('$', 'return (function(){' + code + '})()')($).map(function (i) { return i.json; });
+};
+const ghiRaw = function (kq, rn, truong) { const u = kq.filter(function (f) { return f._dich === 'raw' && f.row_number === rn && f[truong] !== undefined; }); return u.length ? u[u.length - 1][truong] : null; };
+const r12a = chayR12(1000000000, 0, 880000000, 120000000, 1000000000, null).filter(function (f) { return f._dich === 'finding' && f.rule_id === 'R12'; });
+kiem(r12a.length === 2 && r12a.some(function (f) { return /Chi phí thiết bị" là 120\.000\.000/.test(f.message); }) && r12a.some(function (f) { return /Chi phí xây dựng" là 880\.000\.000/.test(f.message); }), 'R12: CĐT gộp hết vào xây dựng thì đề xuất thiết bị = phần thiết bị giá hợp đồng, xây dựng = phần còn lại');
+// Giá trị đề nghị của gói nhỏ hơn giá hợp đồng: thiết bị vẫn = phần thiết bị giá hợp đồng (không chia tỷ lệ)
+const r12b = chayR12(990000000, 0, 880000000, 120000000, 990000000, null).filter(function (f) { return f._dich === 'finding' && f.rule_id === 'R12'; });
+kiem(r12b.some(function (f) { return /Chi phí thiết bị" là 120\.000\.000/.test(f.message); }) && r12b.some(function (f) { return /Chi phí xây dựng" là 870\.000\.000/.test(f.message); }), 'R12: tổng gói khác giá hợp đồng thì thiết bị vẫn theo giá hợp đồng, xây dựng nhận phần chênh');
+const r12c = chayR12(1000000000, 0, 880000000, 120000000, 1000000000, 'Chấp nhận');
+kiem(ghiRaw(r12c, 3, 'verified_settlement_vnd') === 880000000 && ghiRaw(r12c, 4, 'verified_settlement_vnd') === 120000000, 'R12 Chấp nhận: ghi giá trị thẩm tra xây dựng 880.000.000, thiết bị 120.000.000 vào Raw');
+kiem(ghiRaw(r12c, 3, 'paid_amount_vnd') === 880000000 && ghiRaw(r12c, 4, 'paid_amount_vnd') === 120000000, 'R12 Chấp nhận: số đã thanh toán của gói chuyển theo (không sinh công nợ ảo)');
+const lk12 = r12c.filter(function (f) { return f._dich === 'lock' && f.key === 'verified_total'; })[0];
+kiem(lk12 && lk12.value_vnd === 1050000000, 'R12 Chấp nhận: tổng giá trị thẩm tra không đổi');
+const r12d = chayR12(1000000000, 0, 880000000, 120000000, 1000000000, 'Bỏ qua');
+kiem(ghiRaw(r12d, 4, 'verified_settlement_vnd') === null, 'R12 Bỏ qua: giữ phân bổ của chủ đầu tư, không ghi Raw');
+
+// R15 (chốt 12/12/2026): mỗi hồ sơ một dòng chọn nghị định thanh toán qua Kho bạc; lựa chọn (y_kien_cv) giữ qua các lần chạy
+const r15 = function (kq) { return kq.filter(function (f) { return f._dich === 'finding' && f.rule_id === 'R15'; }); };
+const k15 = r15(chay(mau04(1000000000, 200000000, 50000000, 30000000), null));
+kiem(k15.length === 1 && k15[0].finding_id === 'TEST-THU|R15|nghi-dinh-thanh-toan' && k15[0].status === 'Mới' && /ghi 193 vào y_kien_cv/.test(k15[0].can_quyet), 'R15: một dòng chọn nghị định, status Mới, câu hỏi hướng dẫn ghi 193');
+const chayCu = function (cu) { const raw = mau04(1000000000, 200000000, 50000000, 30000000); const pb = { rows: {}, canh_bao: [], du_toan: null };
+  const data = { Form_Ma_Ho_So: [{ dossier_id: 'TEST-THU' }], Doc_Thong_Tin_Du_An: [{ dossier_id: 'TEST-THU', key: 'phan_bo_json', value: JSON.stringify(pb) }, { dossier_id: 'TEST-THU', key: 'nhom_du_an', value: 'C' }], Doc_Raw_Chi_Phi_CDT: raw, Doc_Nguon_Von: [], Doc_Von_Theo_Nam: [], Doc_Findings_Cu: cu };
+  const $ = function (n) { return { first: function () { return { json: (data[n] || [{}])[0] || {} }; }, all: function () { if (!(n in data)) { throw new Error('khong co ' + n); } return data[n].map(function (j) { return { json: j }; }); } }; };
+  return new Function('$', 'return (function(){' + code + '})()')($).map(function (i) { return i.json; }); };
+const k15b = r15(chayCu([{ finding_id: 'TEST-THU|R15|nghi-dinh-thanh-toan', dossier_id: 'TEST-THU', rule_id: 'R15', status: 'Ý kiến riêng', y_kien_cv: '193' }]));
+kiem(k15b.length === 1 && k15b[0].y_kien_cv === '193' && k15b[0].status === 'Ý kiến riêng', 'R15: chạy lại giữ lựa chọn 193 ở y_kien_cv');
+const k15c = r15(chayCu([{ finding_id: 'TEST-THU|R15|nghi-dinh-thanh-toan', dossier_id: 'TEST-THU', rule_id: 'R15', status: 'Chấp nhận', y_kien_cv: '' }]));
+kiem(k15c.length === 1 && k15c[0].status === 'Chấp nhận', 'R15: chạy lại giữ Chấp nhận (Nghị định 254/2025)');
+
 console.log(loi ? 'Thử quy tắc WF-B: ' + loi + ' lỗi' : 'Thử quy tắc WF-B: không lỗi');
 process.exit(loi ? 1 : 0);

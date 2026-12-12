@@ -9,7 +9,8 @@ const doi = fl.some(function (f) { const y = String(f.y_kien_cv || '').trim(); r
 if (doi || !mt || now - mt < CHO) { return []; }
 // Dòng đang được một lần chạy khác rà (ai_luc = "Đang rà soát từ YYYY-MM-DD HH:mm", giờ VN) trong 15 phút: không gửi lại
 const dangRa = function (f) { const m = String(f.ai_luc || '').match(/^Đang rà soát từ (\d{4}-\d{2}-\d{2}) (\d{2}:\d{2})/); return m ? now - Date.parse(m[1] + 'T' + m[2] + ':00+07:00') < 15 * 60000 : false; };
-const cho = fl.filter(function (f) { const y = String(f.y_kien_cv || '').trim(), a = String(f.ai_da_ra || '').trim(); return f.finding_id && y && y !== a && a !== 'LOI|' + y && !dangRa(f); });
+// dòng R15 (chọn nghị định thanh toán, ghi 254/193): WF-C đọc thẳng, không gửi AI (chốt 12/12/2026)
+const cho = fl.filter(function (f) { if (/\|R15\|/.test(String(f.finding_id))) { return false; } const y = String(f.y_kien_cv || '').trim(), a = String(f.ai_da_ra || '').trim(); return f.finding_id && y && y !== a && a !== 'LOI|' + y && !dangRa(f); });
 if (!cho.length) { return []; }
 const did = String(cho[0].dossier_id || '').trim();
 return cho.filter(function (f) { return String(f.dossier_id || '').trim() === did; }).map(function (f) { return { json: { finding_id: f.finding_id, dossier_id: did, ai_luc: 'Đang rà soát từ ' + new Date(now + 7 * 3600000).toISOString().replace('T', ' ').slice(0, 16), tu_dong: true } }; });

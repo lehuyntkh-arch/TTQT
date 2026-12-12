@@ -190,7 +190,7 @@ if (m01) {
 if (m03 && m03.luy_ke) { dat('da_giai_ngan_vnd', m03.luy_ke.da_giai_ngan_vnd, 'Mau 03/QTDA'); dat('tam_ung_vnd', m03.luy_ke.tam_ung_vnd, 'Mau 03/QTDA'); }
 else if (m01) dat('da_giai_ngan_vnd', m01.tong_giai_ngan_vnd, 'Mau 01/QTDA');
 // ---- Giá trúng thầu và số đã thanh toán theo từng dòng chi phí (Phụ lục 02 cột 4 và cột 9) ----
-// Giá trúng thầu (cột 4): giá hợp đồng đầu tiên của gói (không có file hợp đồng thì giá trúng thầu theo QĐ KQLCNT); giá hợp đồng sau phụ lục cuối cùng ghi riêng (hdc) để WF-B đối chiếu giá trị đề nghị quyết toán.
+// Giá trúng thầu (cột 4, quy tắc ngày 12/12/2026 thay quy tắc ngày 02/12/2026): giá theo QĐ KQLCNT/chỉ định thầu (không có QĐ thì giá hợp đồng đầu tiên của gói); giá hợp đồng sau phụ lục cuối cùng ghi riêng (hdc) để WF-B đối chiếu giá trị đề nghị quyết toán.
 // Đã thanh toán: theo Mẫu 07/QTDA (số vốn đã giải ngân từng hợp đồng). Công nợ từng dòng = giá trị thẩm tra - đã thanh toán (WF-B, WF-C tính).
 const boDau = function (s) { return String(s || '').toLowerCase().replace(/\s+/g, ' ').trim(); };
 const VIET_TAT = [[/\bktkt\b/g, 'kinh tế kỹ thuật'], [/\bhsmt\b/g, 'hồ sơ mời thầu'], [/\bhsdt\b/g, 'hồ sơ dự thầu'], [/\bđg\b/g, 'đánh giá'], [/\bkqlcnt\b/g, 'kết quả lựa chọn nhà thầu'], [/\bkq\b/g, 'kết quả'], [/\blcnt\b/g, 'lựa chọn nhà thầu'], [/\btkbvtc\b/g, 'thiết kế bản vẽ thi công'], [/\bbvtc\b/g, 'bản vẽ thi công'], [/\btvgs\b/g, 'tư vấn giám sát'], [/\bđtxd\b/g, 'đầu tư xây dựng'], [/\bxd\b/g, 'xây dựng'], [/\btb\b/g, 'thiết bị']];
@@ -471,12 +471,13 @@ if (cpDoc) {
     const thieuGia = g.hd.length > 0 && g.hd.some(function (c) { return !c.gia && !c.pl; });
     const plCuoi = g.hd.some(function (c) { return c.pl; }) ? cong(function (c) { return c.pl || c.gia || 0; }) : null;
     let gia = null, nguon = '';
-    // Quy tắc (người dùng chốt 02/12/2026 lần 2, thay các quy tắc trước): cột giá trúng thầu lấy giá hợp đồng ĐẦU TIÊN (chưa tính phụ lục);
+    // Quy tắc (người dùng chốt 12/12/2026, thay quy tắc ngày 02/12/2026): cột giá trúng thầu luôn lấy giá theo QĐ phê duyệt kết quả lựa chọn
+    // nhà thầu hoặc chỉ định thầu; không có QĐ thì giá hợp đồng ĐẦU TIÊN (chưa tính phụ lục). Phụ lục tăng/giảm giá chỉ nêu trong nhận xét:
     // giá hợp đồng sau phụ lục cuối cùng (giaCuoi) và danh sách phụ lục điều chỉnh giá ghi riêng để WF-B, WF-C đối chiếu, thuyết minh
-    if (base && !thieuGia) { gia = base; nguon = 'giá hợp đồng ' + g.hd.map(function (c) { return c.so; }).filter(Boolean).join(', '); }
-    else if (g.gtt) { gia = g.gtt; nguon = 'QĐ KQLCNT ' + (g.qd || '') + (g.hd.length ? ' (file hợp đồng không đọc được giá)' : ' (chưa thấy file hợp đồng)'); if (thieuGia) pb.canh_bao.push('Goi ' + (g.ma || '') + ' ' + tenSach(g.ten) + ': co hop dong nhung khong doc duoc gia, tam dung gia trung thau ' + g.gtt); }
+    if (g.gtt) { gia = g.gtt; nguon = 'QĐ KQLCNT ' + (g.qd || '') + (!g.hd.length ? ' (chưa thấy file hợp đồng)' : ''); if (thieuGia && !base) pb.canh_bao.push('Goi ' + (g.ma || '') + ' ' + tenSach(g.ten) + ': co hop dong nhung khong doc duoc gia, dung gia trung thau ' + g.gtt); }
+    else if (base && !thieuGia) { gia = base; nguon = 'giá hợp đồng ' + g.hd.map(function (c) { return c.so; }).filter(Boolean).join(', '); }
     else if (base || plCuoi) { gia = base || plCuoi; nguon = 'giá hợp đồng (thiếu giá một số hợp đồng của gói)'; pb.canh_bao.push('Goi ' + (g.ma || '') + ' ' + tenSach(g.ten) + ': co hop dong khong doc duoc gia, gia ap dung ' + gia + ' co the thieu'); }
-    if (g.gtt && base && !thieuGia && base !== g.gtt) pb.canh_bao.push('Goi ' + (g.ma || '') + ' ' + tenSach(g.ten) + ': gia hop dong ' + base + ' khac gia trung thau ' + g.gtt + ' theo QD ' + (g.qd || '') + ' (dung gia hop dong' + (plCuoi ? ', gia sau phu luc ' + plCuoi : '') + ')');
+    if (g.gtt && base && !thieuGia && base !== g.gtt) pb.canh_bao.push('Goi ' + (g.ma || '') + ' ' + tenSach(g.ten) + ': gia hop dong ' + base + ' khac gia trung thau ' + g.gtt + ' theo QD ' + (g.qd || '') + ' (cot gia trung thau dung gia theo QD; gia hop dong' + (plCuoi ? ', gia sau phu luc ' + plCuoi : '') + ' neu trong nhan xet)');
     const giaCuoi = plCuoi && !thieuGia ? plCuoi : gia;
     const plDs = []; g.hd.forEach(function (c) { (c.pl_ds || []).forEach(function (p) { if (p && plDs.indexOf(p) < 0) plDs.push(p); }); });
     g.gia = gia; g.nguon = nguon;

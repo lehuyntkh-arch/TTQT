@@ -11,6 +11,7 @@ FINDING TEST-DS06|R09|thieu-von-theo-nam | Trung bình | Chưa có dữ liệu v
 FINDING TEST-DS06|R11|lap-ho-so | Trung bình | Thời hạn lập hồ sơ quyết toán 6.6 tháng, quá hạn 4 tháng theo Điều 21 Nghị định 193/2026/NĐ-CP (cần đối chiếu văn bản chính thức).
 FINDING TEST-DS06|R09|phan-bo-1 | Thấp | Phân bổ giá trúng thầu/thanh toán: Goi XL1 Thi công xây dựng và lắp đặt thiết bị công trình: goi gom ca xay dung va thiet bi (hai khoan muc rieng cua TMDT) nhung chua doc duoc co cau gia hop dong (phan xay dung, phan thiet bi); gia 4963956000 tam chia theo gia tri de nghi; chuyen vien doi chieu bang gia hop dong de phan bo gia tri quyet toan
 FINDING TEST-DS06|R09|phan-bo-6 | Thấp | Phân bổ giá trúng thầu/thanh toán: Mau 07: dong 10 ghi ten don vi (Trung tâm Quy hoạch và Kiểm định xây dựng Khánh Hòa) vao cot noi dung cong viec; tam ghep voi dong chi phi con lai duy nhat chua co so thanh toan: Kiểm tra công tác nghiệm thu (da giai ngan 28572390); CDT can ghi lai noi dung
+FINDING TEST-DS06|R15|nghi-dinh-thanh-toan | Thấp | Nhận xét mục III.2.3 báo cáo thẩm tra (mẫu 12/2026) ghi: vốn đầu tư thanh toán qua Kho bạc Nhà nước theo quy định tại Nghị định số 254/2025/NĐ-CP ngày 26/9/2025 của Chính phủ. Chọn nghị định đưa vào báo cáo: Nghị định số 254/2025/NĐ-CP hoặc Nghị định số 193/2026/NĐ-CP ngày 01/6/2026 của Chính phủ.
 LOCK tmdt_total = 6066429518
 LOCK cdt_total = 5522360701
 LOCK verified_total = 5536662701

@@ -1,4 +1,8 @@
 // Chọn bộ mẫu theo thẩm quyền phê duyệt (QĐ 2475/QĐ-UBND về ủy quyền phê duyệt quyết toán)
+// Mẫu Word/Excel lấy theo TÊN FILE trong thư mục 03_Mau_bieu (node Liet_Ke_Mau, MAU_BIEU_FOLDER_ID), file mới nhất cho từng vai trò;
+// không tìm thấy thì dùng ID trong Config_He_Thong (MAU_*). Quy ước tên (bỏ dấu, không phân biệt hoa thường):
+//   "Nhóm C - Bao cao…" (.docx) → MAU_BC_PHONG; "Nhóm C - Quyet dinh…" → MAU_QD_STC; "Nhóm C - Phụ lục…" (.xlsx) → MAU_PL_STC;
+//   "Nhóm A,B - Bao cao…" → MAU_BC_TO_THAM_TRA; "Nhóm A,B - Quyet dinh…" → MAU_QD_UBND; "Nhóm A,B - Phụ lục…" → MAU_PL_UBND.
 const did = String($('Form_Ma_Ho_So').first().json.dossier_id || '').trim();
 const cfg = {};
 try { $('Doc_Config').all().forEach(function (i) { if (i.json.key) { cfg[String(i.json.key)] = i.json.value; } }); } catch (e) { }
@@ -16,22 +20,55 @@ else if (nhom === 'C') {
   if (cap === 'xa') canhBao.push('Du an cap xa quan ly: khong thuoc pham vi uy quyen QD 2475. Kiem tra lai tham quyen; tam dung mau So Tai chinh.');
 } else if (nhom === 'A' || nhom === 'B') { pd = 'UBND'; }
 else { pd = 'STC'; canhBao.push('Chua co nhom_du_an (A/B/C): tam dung mau So Tai chinh phe duyet. Can bo sung truoc khi trinh.'); }
-const can = function (k) { if (!cfg[k]) { throw new Error('Thieu khoa ' + k + ' trong Config_He_Thong (ID file mau trong 03_Mau_bieu).'); } return String(cfg[k]).trim(); };
-const chung = { dossier_id: did, cap_phe_duyet: pd, canh_bao: canhBao.join(' '), xuat_folder_id: cfg.XUAT_FOLDER_ID || 'root' };
+
+// Tìm mẫu theo tên file trong 03_Mau_bieu
+const boDau = function (s) { return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[đĐ]/g, 'd').toLowerCase(); };
+const KHOA = { C: { BC: 'MAU_BC_PHONG', QD: 'MAU_QD_STC', PL: 'MAU_PL_STC' }, AB: { BC: 'MAU_BC_TO_THAM_TRA', QD: 'MAU_QD_UBND', PL: 'MAU_PL_UBND' } };
+const timThay = {}, trung = {};
+let dsFile = [];
+try { dsFile = $('Liet_Ke_Mau').all().map(function (i) { return i.json || {}; }); } catch (e) { }
+dsFile.forEach(function (f) {
+  if (!f.id || !f.name || f.trashed === true) return;
+  const t = boDau(f.name).replace(/\s+/g, ' ').trim();
+  const m = t.match(/^nhom\s*(c|a\s*[,&\-–\/ ]?\s*(?:va\s*)?b)\b/);
+  if (!m) return;
+  const nh = m[1] === 'c' ? 'C' : 'AB';
+  const duoi = (t.match(/\.([a-z0-9]+)$/) || [])[1] || '';
+  let vt = '';
+  if (/bao cao/.test(t) && duoi === 'docx') vt = 'BC';
+  else if (/quyet dinh/.test(t) && duoi === 'docx') vt = 'QD';
+  else if (/phu luc/.test(t) && duoi === 'xlsx') vt = 'PL';
+  if (!vt) return;
+  const k = KHOA[nh][vt];
+  const tg = [f.modifiedTime, f.createdTime].map(function (x) { return Date.parse(x || '') || 0; }).reduce(function (a, b) { return Math.max(a, b); }, 0);
+  if (timThay[k]) { trung[k] = (trung[k] || [timThay[k].name]).concat([f.name]); if (tg <= timThay[k].tg) return; }
+  timThay[k] = { id: String(f.id), name: String(f.name), tg: tg };
+});
+Object.keys(trung).forEach(function (k) { canhBao.push('03_Mau_bieu co nhieu file cho ' + k + ' (' + trung[k].join('; ') + '): dung file moi nhat ' + timThay[k].name + '.'); });
+const nguonMau = [];
+const lay = function (k, batBuoc) {
+  if (timThay[k]) { nguonMau.push(k + '=' + timThay[k].name); return timThay[k].id; }
+  if (cfg[k]) { nguonMau.push(k + '=Config'); if (dsFile.length) canhBao.push('Khong thay file mau ' + k + ' theo ten trong 03_Mau_bieu: dung ID trong Config_He_Thong.'); return String(cfg[k]).trim(); }
+  if (batBuoc) throw new Error('Khong tim thay mau ' + k + ': dat file dung quy uoc ten vao 03_Mau_bieu (vi du "Nhom C - Bao cao ….docx") hoac ghi ID vao Config_He_Thong.');
+  return '';
+};
+const chung = { dossier_id: did, cap_phe_duyet: pd, canh_bao: '', xuat_folder_id: cfg.XUAT_FOLDER_ID || 'root' };
 let ds;
 if (pd === 'UBND') {
   ds = [
-    { file_id: can('MAU_BC_TO_THAM_TRA'), vai_tro: 'BC_TO', ten_xuat: 'BaoCao_ToThamTra' },
-    { file_id: can('MAU_BC_PHONG'), vai_tro: 'BC_PHONG', ten_xuat: 'BaoCao_Phong_NoiBo' },
-    { file_id: can('MAU_QD_UBND'), vai_tro: 'QD', ten_xuat: 'DuThao_QD_UBND' }
+    { file_id: lay('MAU_BC_TO_THAM_TRA', true), vai_tro: 'BC_TO', ten_xuat: 'BaoCao_ToThamTra' },
+    { file_id: lay('MAU_BC_PHONG', true), vai_tro: 'BC_PHONG', ten_xuat: 'BaoCao_Phong_NoiBo' },
+    { file_id: lay('MAU_QD_UBND', true), vai_tro: 'QD', ten_xuat: 'DuThao_QD_UBND' }
   ];
 } else {
   ds = [
-    { file_id: can('MAU_BC_PHONG'), vai_tro: 'BC_PHONG', ten_xuat: 'BaoCao_Phong' },
-    { file_id: can('MAU_QD_STC'), vai_tro: 'QD', ten_xuat: 'DuThao_QD_STC' }
+    { file_id: lay('MAU_BC_PHONG', true), vai_tro: 'BC_PHONG', ten_xuat: 'BaoCao_Phong' },
+    { file_id: lay('MAU_QD_STC', true), vai_tro: 'QD', ten_xuat: 'DuThao_QD_STC' }
   ];
 }
-// Mẫu phụ lục Excel của Phòng (sheet BC-*, QĐ-*): Dung_Phu_Luc điền số liệu vào chính file mẫu; chưa có khóa thì dựng phụ lục như trước
-const khoaPL = pd === 'UBND' ? 'MAU_PL_UBND' : 'MAU_PL_STC';
-if (cfg[khoaPL]) ds.push({ file_id: String(cfg[khoaPL]).trim(), vai_tro: 'PL', ten_xuat: 'PhuLuc' });
+// Mẫu phụ lục Excel của Phòng (sheet BC-*, QĐ-*): Dung_Phu_Luc điền số liệu vào chính file mẫu; không có mẫu thì dựng phụ lục như trước
+const idPL = lay(pd === 'UBND' ? 'MAU_PL_UBND' : 'MAU_PL_STC', false);
+if (idPL) ds.push({ file_id: idPL, vai_tro: 'PL', ten_xuat: 'PhuLuc' });
+canhBao.push('Mau: ' + nguonMau.join('; '));
+chung.canh_bao = canhBao.join(' ');
 return ds.map(function (x) { return { json: Object.assign({}, chung, x) }; });
