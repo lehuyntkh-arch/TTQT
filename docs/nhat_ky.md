@@ -4,6 +4,7 @@ Các dòng cũ chuyển từ mục 8 [thiet_ke_quy_trinh.md](thiet_ke_quy_trinh.
 
 | Ngày | Thay đổi |
 | --- | --- |
+| 08/12/2026 (4) | Người dùng chốt: R13, R14 chỉ ở Findings và sheet Phát hiện, không đưa vào thân báo cáo (bỏ khỏi Việc mở). Sửa chú thích cột 4 PL02 vẫn để lần sửa Dung\_Phu\_Luc tới. |
 | 08/12/2026 (3) | Rà soát, tối ưu toàn kho trước khi publish WF-B: thêm `test/thu_quy_tac.js` (5 ca R14 trên dữ liệu tự dựng) vào `npm run kiem` và CI; WF-B Chay\_Quy\_Tac giới hạn message ≤ 45.000 ký tự, R14 liệt kê tối đa 20 dòng chi tiết, hướng dẫn R14 ghi đúng là WF-C mới in ở sheet Phát hiện; tài liệu bỏ TTQT\_Code (code lưu ở GitHub); đồng bộ metadata WF-X. Đã publish WF-B (phiên bản f93515e1). |
 | 08/12/2026 (2) | Người dùng chốt: mọi quy tắc người dùng đưa ra là quy tắc chung cho mọi hồ sơ, không chỉnh theo một hồ sơ (AGENTS.md, mục 1, ai\_skill). Rà lại tài liệu: thêm bảng quy tắc nghiệp vụ đã chốt (mục 1), sửa các chỗ còn ghi quy tắc cũ (giá trúng thầu = giá HĐ đầu tiên, cột Findings và status từ 30/11, R12, WF-R). Còn lệch chưa sửa code: chú thích nguồn số liệu dưới PL02 (WF-C Dung\_Phu\_Luc) vẫn ghi cột 4 "theo hợp đồng, phụ lục hợp đồng cuối cùng" (xem Việc mở). |
 | 08/12/2026 | Cột 3 Tổng dự toán được duyệt PL02 lấy theo Mẫu 04/QTDA của CĐT (người dùng chốt, thay cách lấy theo hồ sơ dự toán 02/12/2026; WF-C Dung\_Phu\_Luc thôi thêm dòng chỉ có cột 3); WF-B R14 (Cao) khi Mẫu 04 khác quyết định dự toán scan mới nhất (TEST-DS08: Mẫu 04 lệch QĐ 4790/QĐ-CAT ở XD, QLDA, TV, KHAC, DP). Chưa publish WF-B. |
