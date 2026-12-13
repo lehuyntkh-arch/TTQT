@@ -332,7 +332,7 @@ TTQT: rà soát nhanh bằng AI các dòng Findings có ý kiến chuyên viên 
 
 ## WF-X_Don_Dep (`qKd1ghqkFR5ufohC`, 18 node)
 
-TTQT: form gõ lại mã hồ sơ; xóa mọi dòng của dossier_id trong 13 tab TTQT_BoNho (giữ Legal_Store, Run_Log, Config); tùy chọn xóa vĩnh viễn file trong Ho_So, giữ Ket_Qua; ghi Run_Log.
+TTQT: form gõ lại mã hồ sơ; xóa mọi dòng của dossier_id trong 11 tab TTQT_BoNho (giữ Legal_Store, Run_Log, Config); tùy chọn xóa vĩnh viễn file trong Ho_So, giữ Ket_Qua; ghi Run_Log.
 
 | Node | Loại | Chi tiết | → Tiếp |
 | --- | --- | --- | --- |

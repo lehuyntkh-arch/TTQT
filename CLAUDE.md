@@ -24,7 +24,7 @@ Quy tắc làm việc chung cho mọi trợ lý AI nằm trong AGENTS.md (dùng 
 | WF-B_Quy_Tac_Doi_Chieu | XzhYzZdTaZnYRyQ9 | Form; Tu_WF0 (Execute) | Quy tắc R_CHK, R01–R15 → Findings, Locked_Numbers | Có (hỏi trước) |
 | WF-R_Ra_Soat_Y_Kien | jTKQftoUX2oBAd50 | Form; lịch 5 phút | AI rà y_kien_cv trên Findings (bỏ dòng R15), áp số chuyên viên, gọi lại WF-B | Có (hỏi trước) |
 | WF-C_Soan_Bao_Cao | d8yfSNKryWlEPoIw | Form dossier_id | Soạn Word (báo cáo, dự thảo QĐ) + phụ lục Excel vào Ket_Qua | Không |
-| WF-X_Don_Dep | qKd1ghqkFR5ufohC | Form (gõ lại mã, chi_ref_id) | Xóa dữ liệu một hồ sơ/một file ở 13 tab, tùy chọn xóa file Ho_So | Không |
+| WF-X_Don_Dep | qKd1ghqkFR5ufohC | Form (gõ lại mã, chi_ref_id) | Xóa dữ liệu một hồ sơ/một file ở 11 tab, tùy chọn xóa file Ho_So | Không |
 | WF-L_Nap_Phap_Luat | Z0IdUlqh5fdnUrg8 | Manual | Nạp Phap_Luat → Legal_Store. Không sửa, không chạy lại | Không |
 
 Sheets TTQT_BoNho, thư mục Drive, credentials, khóa Config_He_Thong: mục 2 tài liệu thiết kế.

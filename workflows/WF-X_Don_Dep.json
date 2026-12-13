@@ -1,7 +1,7 @@
 {
   "id": "qKd1ghqkFR5ufohC",
   "name": "WF-X_Don_Dep",
-  "description": "TTQT: form gõ lại mã hồ sơ; xóa mọi dòng của dossier_id trong 13 tab TTQT_BoNho (giữ Legal_Store, Run_Log, Config); tùy chọn xóa vĩnh viễn file trong Ho_So, giữ Ket_Qua; ghi Run_Log.",
+  "description": "TTQT: form gõ lại mã hồ sơ; xóa mọi dòng của dossier_id trong 11 tab TTQT_BoNho (giữ Legal_Store, Run_Log, Config); tùy chọn xóa vĩnh viễn file trong Ho_So, giữ Ket_Qua; ghi Run_Log.",
   "nodes": [
     {
       "parameters": {
@@ -83,7 +83,7 @@
     },
     {
       "parameters": {
-        "jsCode": "// Kiểm tra xác nhận: mã hồ sơ gõ hai lần phải trùng nhau; đọc Folder ID từ Config_He_Thong\nconst f = $('Form_Xac_Nhan').first().json;\nconst did = String(f.dossier_id || '').trim();\nconst lai = String(f.nhap_lai_dossier_id || '').trim();\nif (!did) { throw new Error('Chua nhap ma ho so'); }\nif (did !== lai) { throw new Error('Ma ho so nhap lai (' + lai + ') khong trung voi ma ho so (' + did + '). Khong xoa gi.'); }\nconst cfg = {};\n$('Doc_Config').all().forEach(function (i) { if (i.json.key) { cfg[String(i.json.key)] = String(i.json.value || '').trim(); } });\nif (!cfg.HO_SO_FOLDER_ID || !cfg.XUAT_FOLDER_ID) { throw new Error('Thieu HO_SO_FOLDER_ID hoac XUAT_FOLDER_ID trong Config_He_Thong'); }\n// chi_ref_id: chỉ xóa các dòng của một file (để WF-0 đọc lại file đó), không xóa file trong Ho_So\nconst ref = String(f.chi_ref_id || '').trim();\nconst xoaFile = !ref && /^Có/.test(String(f.xoa_file_ho_so || ''));\n// Các tab có dữ liệu theo hồ sơ; giữ Legal_Store, Run_Log, Config_*. Khoi_Luong, Nghiem_Thu thêm 05/12/2026 (WF-0 dựng, WF-B tô đỏ dòng lệch)\nconst TABS = ref ? ['Index_Manifest', 'Exact_Store', 'Raw_Phap_Ly', 'Raw_Hop_Dong', 'Raw_Chi_Phi_CDT', 'Raw_KBNN_Cong_No_Tai_San', 'Review_Flags', 'Khoi_Luong', 'Nghiem_Thu'] : ['Index_Manifest', 'Exact_Store', 'File_Queue', 'Raw_Phap_Ly', 'Raw_Hop_Dong', 'Raw_Chi_Phi_CDT', 'Raw_KBNN_Cong_No_Tai_San', 'Review_Flags', 'Findings', 'Locked_Numbers', 'Thong_Tin_Du_An', 'Nguon_Von', 'Von_Theo_Nam', 'Khoi_Luong', 'Nghiem_Thu'];\nreturn TABS.map(function (t) { return { json: { tab: t, dossier_id: did, ref_id: ref, xoa_file: xoaFile, ho_so: cfg.HO_SO_FOLDER_ID, ket_qua: cfg.XUAT_FOLDER_ID } }; });\n"
+        "jsCode": "// Kiểm tra xác nhận: mã hồ sơ gõ hai lần phải trùng nhau; đọc Folder ID từ Config_He_Thong\nconst f = $('Form_Xac_Nhan').first().json;\nconst did = String(f.dossier_id || '').trim();\nconst lai = String(f.nhap_lai_dossier_id || '').trim();\nif (!did) { throw new Error('Chua nhap ma ho so'); }\nif (did !== lai) { throw new Error('Ma ho so nhap lai (' + lai + ') khong trung voi ma ho so (' + did + '). Khong xoa gi.'); }\nconst cfg = {};\n$('Doc_Config').all().forEach(function (i) { if (i.json.key) { cfg[String(i.json.key)] = String(i.json.value || '').trim(); } });\nif (!cfg.HO_SO_FOLDER_ID || !cfg.XUAT_FOLDER_ID) { throw new Error('Thieu HO_SO_FOLDER_ID hoac XUAT_FOLDER_ID trong Config_He_Thong'); }\n// chi_ref_id: chỉ xóa các dòng của một file (để WF-0 đọc lại file đó), không xóa file trong Ho_So\nconst ref = String(f.chi_ref_id || '').trim();\nconst xoaFile = !ref && /^Có/.test(String(f.xoa_file_ho_so || ''));\n// Các tab có dữ liệu theo hồ sơ; giữ Legal_Store, Run_Log, Config_*. Khoi_Luong, Nghiem_Thu thêm 05/12/2026 (WF-0 dựng, WF-B tô đỏ dòng lệch).\n// Bỏ File_Queue, Raw_KBNN_Cong_No_Tai_San 13/12/2026: hai tab không workflow nào ghi, đã xóa khỏi TTQT_BoNho\nconst TABS = ref ? ['Index_Manifest', 'Exact_Store', 'Raw_Phap_Ly', 'Raw_Hop_Dong', 'Raw_Chi_Phi_CDT', 'Review_Flags', 'Khoi_Luong', 'Nghiem_Thu'] : ['Index_Manifest', 'Exact_Store', 'Raw_Phap_Ly', 'Raw_Hop_Dong', 'Raw_Chi_Phi_CDT', 'Review_Flags', 'Findings', 'Locked_Numbers', 'Thong_Tin_Du_An', 'Nguon_Von', 'Von_Theo_Nam', 'Khoi_Luong', 'Nghiem_Thu'];\nreturn TABS.map(function (t) { return { json: { tab: t, dossier_id: did, ref_id: ref, xoa_file: xoaFile, ho_so: cfg.HO_SO_FOLDER_ID, ket_qua: cfg.XUAT_FOLDER_ID } }; });"
       },
       "id": "1f42824a-a91a-4247-84ae-5b40c78f54fb",
       "name": "Kiem_Xac_Nhan",
@@ -589,17 +589,6 @@
         ]
       ]
     },
-    "Tinh_Dong_Xoa": {
-      "main": [
-        [
-          {
-            "node": "Het_Tab",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
     "Co_Dong_Xoa": {
       "main": [
         [
@@ -658,6 +647,17 @@
         ]
       ]
     },
+    "Tinh_Dong_Xoa": {
+      "main": [
+        [
+          {
+            "node": "Het_Tab",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
     "Het_Tab": {
       "main": [
         [
@@ -693,6 +693,6 @@
     "availableInMCP": true,
     "binaryMode": "separate"
   },
-  "versionId": "c5524e82-323d-4c74-acbc-53ad81e1a682",
-  "updatedAt": "2026-12-06T02:11:01.686Z"
+  "versionId": "2341786a-7eee-40b8-ac85-82f2c35ea8fc",
+  "updatedAt": "2026-12-13T12:11:09.233Z"
 }

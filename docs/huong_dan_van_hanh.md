@@ -105,7 +105,7 @@ Chạy WF-X khi hồ sơ đã trình xong và trước khi làm hồ sơ mới. 
 
 | Bị xóa (chỉ dòng của mã hồ sơ đó) | Giữ lại |
 | --- | --- |
-| Index_Manifest, Exact_Store, File_Queue, Raw_Phap_Ly, Raw_Hop_Dong, Raw_Chi_Phi_CDT, Raw_KBNN_Cong_No_Tai_San, Review_Flags, Findings, Locked_Numbers, Thong_Tin_Du_An, Nguon_Von, Von_Theo_Nam | Legal_Store, Run_Log, Config_He_Thong, Config_Tham_Quyen, Config_Dinh_Muc |
+| Index_Manifest, Exact_Store, Raw_Phap_Ly, Raw_Hop_Dong, Raw_Chi_Phi_CDT, Review_Flags, Findings, Locked_Numbers, Thong_Tin_Du_An, Nguon_Von, Von_Theo_Nam, Khoi_Luong, Nghiem_Thu | Legal_Store, Run_Log, Config_He_Thong, Config_Tham_Quyen |
 | File và thư mục con trong Ho_So (khi chọn *Có*) | Thư mục Ho_So/Ket_Qua và các file báo cáo đã xuất |
 
 Dòng của mã hồ sơ khác không bị đụng tới. Tab Thong_Tin_Du_An và Locked_Numbers khớp dòng theo khóa, nên dọn trước khi làm hồ sơ mới để không lẫn số liệu.
