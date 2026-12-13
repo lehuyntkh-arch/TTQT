@@ -38,4 +38,4 @@ Bot TTQT phải chạy đúng với BẤT KỲ hồ sơ thẩm tra quyết toán
 ## Kết nối cần có
 
 - MCP server của n8n (đọc/sửa workflow).
-- Google Sheets/Drive (TTQT_BoNho, thư mục Ho_So, Ket_Qua, Phap_Luat). ID xem mục 2 `docs/thiet_ke_quy_trinh.md`. Code lưu ở kho GitHub này (không dùng Drive TTQT_Code nữa).
+- Google Sheets/Drive (TTQT_BoNho, thư mục Ho_So, Ket_Qua, Phap_Luat). ID xem mục 2 `docs/thiet_ke_quy_trinh.md`. Code lưu ở kho GitHub này (thư mục Drive TTQT_Code đã bỏ; tài liệu bản 2 ở `docs/luu_tru/`).

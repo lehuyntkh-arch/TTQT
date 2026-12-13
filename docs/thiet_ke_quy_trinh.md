@@ -2,7 +2,7 @@
 
 Nov 23, 2026 · @Huy Le
 
-Hệ thống lập dự thảo báo cáo thẩm tra, dự thảo quyết định và phụ lục Excel cho MỘT hồ sơ quyết toán tại một thời điểm; chuyên viên rà soát, sửa tay trên file xuất, ký và chịu trách nhiệm. Tài liệu này chỉ ghi trạng thái hiện hành (cập nhật 08/12/2026). Bản 2 đầy đủ (chi tiết từng lần sửa 21–29/11) lưu ở TTQT\_Code: Thiet\_ke\_ban2\_luu\_20261129.md; code từng node ở kho GitHub: `nodes/<WF>/<node>.js`, bản đồ kiến trúc ở `CLAUDE.md`, bản đồ node tự sinh ở `docs/ban_do_node.md`.
+Hệ thống lập dự thảo báo cáo thẩm tra, dự thảo quyết định và phụ lục Excel cho MỘT hồ sơ quyết toán tại một thời điểm; chuyên viên rà soát, sửa tay trên file xuất, ký và chịu trách nhiệm. Tài liệu này chỉ ghi trạng thái hiện hành (cập nhật 08/12/2026). Bản 2 đầy đủ (chi tiết từng lần sửa 21–29/11) lưu ở `docs/luu_tru/thiet_ke_ban2_20261129.md` (chỉ mở khi cần tra một lần sửa cũ); code từng node ở kho GitHub: `nodes/<WF>/<node>.js`, bản đồ kiến trúc ở `CLAUDE.md`, bản đồ node tự sinh ở `docs/ban_do_node.md`.
 
 ## 1. Nguyên tắc bắt buộc
 
@@ -60,7 +60,6 @@ Hệ thống lập dự thảo báo cáo thẩm tra, dự thảo quyết định
 | TTQT\_BoNho (Sheets) | 1Htk\_KZfZyaXvKmpX4T9lSmkW3WW-eih47nNRcv\_KA6Q | Bộ nhớ; tab HUONG\_DAN đầu file |
 | Ho\_So / Ket\_Qua | 1mSb2XN\_yZgkYMH6pITgRE9znblOSLk8S / 18phy64rnB7rqAcXu5umeXv9Q5ctR1FdM | File xuất kèm \_YYYYMMDD-HHmm, không ghi đè |
 | Phap\_Luat / 03\_Mau\_bieu / 04\_Van\_ban\_lien\_quan | 15t8TFSvsJens\_SnkeF7pCwOyOB2hwFBy / 1G9Zpa06cVRp3Ir6uT9zeVMPnzFZ8xpYh / 1oIq3fZDWw7wJ04sNAvsMgVrq1JO6h5ox | Mẫu Word của Sở ở 03\_Mau\_bieu |
-| TTQT\_Code | 1KLNOdVjiqEH8fmRP5KBhYKo8wcg0YUR4 | Bản sao code cũ (đến 05/12/2026) và bản 2 tài liệu; code hiện lưu ở kho GitHub lehuyntkh-arch/ttqt |
 | A- QUYẾT TOÁN | 1IrY50WPKC2x3cYfow7ZXozNDCMlgIdHc | 5 bộ báo cáo thật để đối chiếu |
 | Credentials | GDrive\_TTQT D0E9YITOxgcG8ySR · GSheets\_TTQT sr7OwZdBJDmop91t · Gemini\_TTQT Bc8dqTf6LD73S423 (trả phí) · Gemini\_TTQT\_Free UnRKo3IVM9Wka4rQ | Khóa miễn phí chỉ một, không lập thêm project |
 
@@ -181,7 +180,7 @@ Người ký và thể thức lấy từ file mẫu Word của Sở, không vi�
 2. Sửa trên máy, chạy thử bằng node với `$`/`$input` giả lập (WF-C thêm `this.helpers.prepareBinaryData`) và dữ liệu xuất từ TTQT\_BoNho (Drive download\_file\_content, exportMimeType xlsx, mở bằng openpyxl); file .docx/.xlsx xuất ra mở bằng python-docx/openpyxl hoặc LibreOffice.
 3. update\_workflow setNodeParameter "/jsCode" (toàn bộ code) kèm versionName/versionDescription tiếng Việt; node mới: addNode kèm credentials đúng tên. Code lớn: cắt chuỗi JSON đã escape thành phần \~13–16 KB, sau khi ghi so lại với file cục bộ (hoặc so kết quả chạy).
 4. Thử: test\_workflow với pinData cho trigger và mọi node có credentials; hoặc chạy thật mã TEST-… rồi báo các dòng đã ghi.
-5. Đồng bộ kho GitHub: get\_workflow\_details → `npm run dong-bo -- <file>`, `npm run kiem` (gồm bộ thử hồi quy test/chay.js và thử quy tắc test/thu\_quy\_tac.js), commit; thêm một dòng nhật ký mục 8. Không tải lên TTQT\_Code nữa (từ 05/12/2026).
+5. Đồng bộ kho GitHub: get\_workflow\_details → `npm run dong-bo -- <file>`, `npm run kiem` (gồm bộ thử hồi quy test/chay.js và thử quy tắc test/thu\_quy\_tac.js), commit; thêm một dòng nhật ký mục 8. Code chỉ lưu ở kho GitHub (thư mục Drive TTQT\_Code đã bỏ ngày 13/12/2026).
 
 **Bẫy đã gặp:**
 
@@ -223,6 +222,7 @@ Người ký và thể thức lấy từ file mẫu Word của Sở, không vi�
 
 | Ngày | Thay đổi |
 | --- | --- |
+| 13/12/2026 (3) | Bỏ Drive TTQT\_Code: tài liệu bản 2 chuyển vào `docs/luu_tru/`, sửa các chỗ trỏ tới thư mục này; skill claude.ai thay bằng bản ngắn chỉ trỏ về kho (`skill/`). |
 | 13/12/2026 (2) | Đã publish WF-B (bản 6abb6fa6: xóa hết Findings) và WF-R (bản f5cde420: model rẻ, khoản mục cùng nhóm, ngữ cảnh 20.000, thử lại Doc\_Findings\_Nhanh) theo đồng ý của người dùng. |
 | 13/12/2026 | Sửa 5 điểm do Claude Duet báo (người dùng đồng ý): WF-0 Tong\_Hop\_Thong\_Tin timDong ghép gói theo giá sau phụ lục cuối, giá HĐ đầu, giá QĐ (ca thử mới trong test/thu\_ghep\_goi.js); nhánh xóa hết cho Xoa\_NV\_Tinh, Xoa\_VTN\_Tinh (WF-0), Xoa\_FD\_Tinh (WF-B, cả khi không còn phát hiện nào); WF-R Gom\_Ngu\_Canh model rẻ khi không kèm file, khoản mục cùng nhóm, ngữ cảnh 20.000 ký tự; WF-C Doc\_Findings dừng khi R15 không ghi 193/254; WF-R Doc\_Findings\_Nhanh thử lại 3 lần. Kho: docs/muc\_luc\_ham.md tự sinh cho node > 40 KB, CLAUDE.md cập nhật luồng WF-R, WF-C, hai cụm code chép, kiem\_cau\_truc.js thêm 2 kiểm tra. Đã đẩy lên n8n, chưa publish WF-B, WF-R. |
 | 12/12/2026 (3) | Đã publish WF-B (bản 3afead82: R15, R12 theo phần thiết bị của giá hợp đồng) và WF-R (bản e7050b70: không gửi R15 cho AI) theo đồng ý của người dùng. |
@@ -232,4 +232,3 @@ Người ký và thể thức lấy từ file mẫu Word của Sở, không vi�
 | 09/12/2026 (2) | Gọn kho cho trợ lý AI (không đổi workflow trên n8n): CLAUDE.md thành bản đồ kiến trúc; docs/ban\_do\_node.md tự sinh từ workflows/ (scripts/ban\_do.js, dong\_bo.py tự gọi, kiem\_cau\_truc.js báo khi lệch); nhật ký cũ chuyển sang docs/nhat\_ky.md (ở đây giữ 10 dòng); ai\_skill\_ttqt.md chỉ giữ bài học từ hồ sơ, bẫy riêng đưa vào mục 7, bỏ câu cũ "approved\_budget\_vnd theo Mẫu 04" mâu thuẫn quy tắc 08/12/2026 chiều. |
 | 09/12/2026 | Người dùng chốt bộ mẫu Word, Excel Phòng thống nhất: Config MAU\_\* trỏ bộ mẫu mới, thêm MAU\_PL\_STC, MAU\_PL\_UBND (WF-S13, đã archive); WF-C Chon\_Mau tải mẫu phụ lục, Soan\_File điền mẫu Word mới (thêm căn cứ kết luận thanh tra, kiểm toán khi có), Dung\_Phu\_Luc điền vào chính file mẫu phụ lục, node mới Dan\_Phu\_Luc\_Word dán sheet BC-\*/QĐ-\* vào Word tại "\[COPY …]" (trang ngang). Thêm test/chay\_wfc.js. Ví dụ TEST-DS08 (dữ liệu thu gọn, test\_workflow không ghi): 3 file trên n8n khớp kích thước từng byte bản chạy cục bộ; chạy thật dừng ở Doc\_Findings vì còn 14 dòng Findings "Mới". |
 | 08/12/2026 (8) | Dat\_Du\_Toan\_Raw: Tong\_Hop\_Thong\_Tin chỉ xuất khóa có giá trị đổi nên lần chạy lại không có phan\_bo\_json; nay lấy bản đã lưu ở Doc\_TTDA\_Cu (ghép mảnh). Đã publish WF-B (d5f09853), chạy lại TEST-DS08: Raw ghi số QĐ 4790 vào approved\_budget\_vnd, Mẫu 04 vào du\_toan\_mau04\_vnd; R02 Quản lý dự án hết, R02 Xây dựng và thiết bị vượt 1.597.161.071 (chờ R12), R14 còn. |
-| 08/12/2026 (7) | Người dùng chốt (thay quy tắc sáng cùng ngày): cột Tổng dự toán được duyệt lấy theo quyết định phê duyệt (điều chỉnh) dự toán mới nhất trong hồ sơ, Mẫu 04 khác thì cảnh báo. WF-0 thêm Doc\_Raw\_DT → Dat\_Du\_Toan\_Raw → Ghi\_Du\_Toan\_Raw (cột mới du\_toan\_mau04\_vnd, du\_toan\_nguon); WF-B R14 đọc Mẫu 04 ở du\_toan\_mau04\_vnd, thêm R09 du-toan-chua-co-qd. Ca thử mới ở test/thu\_quy\_tac.js và test/thu\_ghep\_goi.js. Chưa publish WF-B. |

@@ -10,7 +10,7 @@ Lập dự thảo báo cáo thẩm tra, dự thảo quyết định và phụ l�
 | Bản đồ kiến trúc: workflow, ID, luồng dữ liệu, node quan trọng, "sửa X mở file Y" | `CLAUDE.md` |
 | Từng node: loại, file code/prompt, tab Sheets, node kế tiếp (tự sinh) | `docs/ban_do_node.md` |
 | Nguồn sự thật nghiệp vụ: nguyên tắc và quy tắc đã chốt (mục 1), ID Drive/Sheets/credentials, Config (2), luồng và 10 nhóm hồ sơ (3), từng workflow và nguồn từng khóa Thong_Tin_Du_An (4), quy tắc WF-B/Findings/Locked_Numbers (5), số liệu đã chốt: phí thẩm tra, giá trúng thầu, công nợ, 7 khoản, thẩm quyền (6), quy trình sửa và bẫy (7), việc mở và nhật ký (8) | `docs/thiet_ke_quy_trinh.md` (bản gốc soạn trên Claude Docs: https://claude.ai/artifact/BTs57tuyahaE5yKZ48DR7z) |
-| Nhật ký cũ | `docs/nhat_ky.md`; trước 29/11/2026: TTQT_Code/Thiet_ke_ban2_luu_20261129.md |
+| Nhật ký cũ | `docs/nhat_ky.md`; trước 29/11/2026: `docs/luu_tru/thiet_ke_ban2_20261129.md` |
 | Cách chuyên viên chạy một hồ sơ | `docs/huong_dan_van_hanh.md` |
 
 Sau mỗi thay đổi: sửa mục bị ảnh hưởng của tài liệu thiết kế và thêm MỘT dòng một câu vào Nhật ký mục 8 (mới nhất trên). Giữ tài liệu gọn: chỉ ghi trạng thái đúng hiện tại, không chép lại lịch sử. Tài liệu này chỉ giữ phần không có ở các file trên.

@@ -1,9 +1,10 @@
 # Nhật ký thay đổi hệ thống TTQT (bản lưu)
 
-Các dòng cũ chuyển từ mục 8 [thiet_ke_quy_trinh.md](thiet_ke_quy_trinh.md) (ở đó giữ 10 dòng gần nhất). Mới nhất trên. Chỉ đọc khi cần tra một lần sửa cũ; chi tiết trước 29/11/2026 ở bản 2 (TTQT_Code: Thiet_ke_ban2_luu_20261129.md).
+Các dòng cũ chuyển từ mục 8 [thiet_ke_quy_trinh.md](thiet_ke_quy_trinh.md) (ở đó giữ 10 dòng gần nhất). Mới nhất trên. Chỉ đọc khi cần tra một lần sửa cũ; chi tiết trước 29/11/2026 ở bản 2 ([luu_tru/thiet_ke_ban2_20261129.md](luu_tru/thiet_ke_ban2_20261129.md), chuyển từ Drive TTQT\_Code ngày 13/12/2026).
 
 | Ngày | Thay đổi |
 | --- | --- |
+| 08/12/2026 (7) | Người dùng chốt (thay quy tắc sáng cùng ngày): cột Tổng dự toán được duyệt lấy theo quyết định phê duyệt (điều chỉnh) dự toán mới nhất trong hồ sơ, Mẫu 04 khác thì cảnh báo. WF-0 thêm Doc\_Raw\_DT → Dat\_Du\_Toan\_Raw → Ghi\_Du\_Toan\_Raw (cột mới du\_toan\_mau04\_vnd, du\_toan\_nguon); WF-B R14 đọc Mẫu 04 ở du\_toan\_mau04\_vnd, thêm R09 du-toan-chua-co-qd. Ca thử mới ở test/thu\_quy\_tac.js và test/thu\_ghep\_goi.js. Chưa publish WF-B. |
 | 08/12/2026 (6) | Đã publish WF-B (phiên bản cc0ac8e8): R12 ghi nguồn và lưu ý tách phần thiết bị của gói thi công gộp. |
 | 08/12/2026 (5) | Người dùng chốt quy tắc ghép gói: xác định tính chất công việc (tư vấn hay thi công) trước, rồi đối tượng, giai đoạn; gói thi công gộp không ghi tách cơ cấu giá thì phần thiết bị = mục lớn "thiết bị" cuối bảng giá hợp đồng. WF-0 Tong\_Hop\_Thong\_Tin: thêm tinhChat/hopTC, cụm từ ghép (thiết kế, thiết bị, xây dựng = xây lắp…), ccBang; WF-B R12 ghi nguồn cơ cấu. Thêm test/thu\_ghep\_goi.js (9 ca). Kết quả (ví dụ TEST-DS08): hết R05/R06 sai ở dòng Thiết bị và Tư vấn đấu thầu xây lắp, Mẫu 07 khớp Mẫu 03; TEST-DS07 các gói tư vấn ghép đúng 1–1, hết 3 R05 sai. TEST-DS06 thêm cảnh báo Thấp gói gộp chưa đọc được cơ cấu giá. |
 | 08/12/2026 (4) | Người dùng chốt: R13, R14 chỉ ở Findings và sheet Phát hiện, không đưa vào thân báo cáo (bỏ khỏi Việc mở). Sửa chú thích cột 4 PL02 vẫn để lần sửa Dung\_Phu\_Luc tới. |
