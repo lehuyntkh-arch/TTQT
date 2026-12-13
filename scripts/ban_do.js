@@ -1,5 +1,5 @@
 // Sinh docs/ban_do_node.md từ workflows/*.json: mỗi workflow một bảng node (loại, file code/prompt, tab Sheets, node kế tiếp, $() đọc).
-// Dùng: node scripts/ban_do.js        ghi lại docs/ban_do_node.md (dong_bo.js, tach_workflow.js tự gọi)
+// Dùng: node scripts/ban_do.js        ghi lại docs/ban_do_node.md và docs/muc_luc_ham.md (dong_bo.js, tach_workflow.js tự gọi)
 //       require('./ban_do').noiDung()  trả nội dung để test/kiem_cau_truc.js so với file đã commit
 const fs = require('fs'), path = require('path');
 const { GOC, tenFile, promptCua } = require('./chung');
@@ -56,4 +56,7 @@ const noiDung = function () {
 };
 
 module.exports = { noiDung: noiDung, FILE: FILE };
-if (require.main === module) { fs.writeFileSync(FILE, noiDung()); console.log('Đã ghi ' + path.relative(GOC, FILE)); }
+// Ghi cả bản đồ node và mục lục hàm node lớn (scripts/muc_luc_ham.js)
+const ghi = function () { const ml = require('./muc_luc_ham'); fs.writeFileSync(FILE, noiDung()); fs.writeFileSync(ml.FILE, ml.noiDung()); console.log('Đã ghi docs/ban_do_node.md, docs/muc_luc_ham.md'); };
+module.exports.ghi = ghi;
+if (require.main === module) ghi();

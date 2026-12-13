@@ -1,5 +1,5 @@
 // Tách workflow n8n (JSON) thành từng file: Code node -> nodes/<WF>/<node>.js, prompt Gemini -> nodes/<WF>/<node>.txt.
-// File của node đã xóa hoặc đổi tên trên n8n bị xóa khỏi nodes/<WF>/ (giữ nodes/ khớp đúng workflows/). Sau đó sinh lại docs/ban_do_node.md.
+// File của node đã xóa hoặc đổi tên trên n8n bị xóa khỏi nodes/<WF>/ (giữ nodes/ khớp đúng workflows/). Sau đó sinh lại docs/ban_do_node.md và docs/muc_luc_ham.md.
 // Dùng: node scripts/tach_workflow.js                (mọi file trong workflows/)
 //       node scripts/tach_workflow.js workflows/X.json ...
 const fs = require('fs'), path = require('path');
@@ -21,7 +21,7 @@ const tach = function (file) {
   });
   console.log(path.relative(GOC, path.resolve(file)) + ' -> nodes/' + tenWf(w) + ' (' + Object.keys(giu).length + ' file)');
 };
-const banDo = function () { const bd = require('./ban_do'); fs.writeFileSync(bd.FILE, bd.noiDung()); console.log('Đã ghi docs/ban_do_node.md'); };
+const banDo = function () { require('./ban_do').ghi(); };
 
 module.exports = { tach: tach, banDo: banDo };
 if (require.main === module) {

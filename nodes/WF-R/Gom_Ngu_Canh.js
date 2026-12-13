@@ -4,7 +4,9 @@ const did = String($('Form_Nhap_Ma').first().json.dossier_id || '').trim();
 const rows = function (n) { try { return $(n).all().map(function (i) { return i.json; }).filter(function (r) { return r && String(r.dossier_id || '') === did; }); } catch (e) { return []; } };
 const cfg = {}; $('Doc_Config').all().forEach(function (i) { if (i.json.key) { cfg[String(i.json.key)] = i.json.value; } });
 const hopLe = function (v) { return typeof v === 'string' && v.indexOf('models/') === 0; };
-const model = hopLe(cfg.MODEL_MANH) ? cfg.MODEL_MANH : (hopLe(cfg.MODEL_RE) ? cfg.MODEL_RE : 'models/gemini-3.5-flash-lite');
+// Model (người dùng chốt 13/12/2026): có file gốc đính kèm thì MODEL_MANH, chỉ có dữ liệu đã bóc thì MODEL_RE (rẻ)
+const modelRe = hopLe(cfg.MODEL_RE) ? cfg.MODEL_RE : 'models/gemini-3.5-flash-lite';
+const modelManh = hopLe(cfg.MODEL_MANH) ? cfg.MODEL_MANH : modelRe;
 // Thong_Tin_Du_An: ghép các mảnh key__2..N
 const tt = {}, manh = {};
 rows('Doc_TTDA').forEach(function (r) { const k = String(r.key || ''); const m = k.match(/^(.*)__(\d+)$/); const v = r.value === null || r.value === undefined ? '' : String(r.value); if (m) { (manh[m[1]] = manh[m[1]] || []).push([Number(m[2]), v]); } else if (k) { tt[k] = v; } });
@@ -38,6 +40,10 @@ const out = viec.slice(0, 10).map(function (f) {
   const id = String(f.finding_id), p = id.split('|'), rule = p[1] || '', kk = p.slice(2).join('|');
   const msg = String(f.message || '') + ' ' + String(f.y_kien_cv || '');
   const ctx = { phat_hien: { ma_quy_tac: rule, muc_do: f.severity, noi_dung: f.message, so_tien_vnd: f.amount_vnd, cau_hoi_he_thong: f.can_quyet, status_hien_tai: f.status }, y_kien_chuyen_vien: String(f.y_kien_cv), thong_tin_du_an: ttGon, khoa_thong_tin: KHOA_TT, danh_sach_khoan_muc: dsKM };
+  // Khoản mục gửi AI (người dùng chốt 13/12/2026): phát hiện gắn một dòng chi phí thì chỉ các khoản mục cùng nhóm (parent_code) và khoản mục
+  // được nêu tên trong phát hiện, ý kiến; phát hiện không gắn dòng nào thì gửi đủ danh sách
+  const row0 = cp.filter(function (r) { return khoaKM(r) === kk; })[0];
+  if (row0) { const msgT = thuong(msg); ctx.danh_sach_khoan_muc = dsKM.filter(function (x) { return String(x.nhom || '') === String(row0.parent_code || '') || (String(x.ten || '').length >= 6 && msgT.indexOf(thuong(x.ten)) >= 0); }); }
   const refs = [];
   const them = function (r) { r = String(r || '').trim(); if (r && docs[r] && refs.indexOf(r) < 0) { refs.push(r); } };
   const row = cp.filter(function (r) { return khoaKM(r) === kk; })[0];
@@ -65,9 +71,10 @@ const out = viec.slice(0, 10).map(function (f) {
   ctx.van_ban_lien_quan = refs.filter(function (r) { return !docs[r].d.mau_qtda; }).slice(0, 6).map(function (r) { return { ref: r, file: docs[r].src, du_lieu_da_boc: gon(docs[r].d) }; });
   // File gốc mở kèm: PDF/DOCX liên quan, ưu tiên hợp đồng
   const fr = refs.filter(function (r) { return /\.(pdf|docx)$/i.test(docs[r].src); }).sort(function (a, b) { return (docs[b].d.hop_dong ? 1 : 0) - (docs[a].d.hop_dong ? 1 : 0); })[0] || '';
-  let s = JSON.stringify(ctx); if (s.length > 40000) { s = s.slice(0, 40000) + '...(cắt)'; }
+  // ngữ cảnh tối đa 20.000 ký tự (người dùng chốt 13/12/2026, thay mức 40.000)
+  let s = JSON.stringify(ctx); if (s.length > 20000) { s = s.slice(0, 20000) + '...(cắt)'; }
   const prompt = HD + '\n\nDỮ LIỆU:\n' + s + (fr ? '\n\nTài liệu đính kèm là bản gốc file "' + docs[fr].src + '" (ref ' + fr + '); chỉ đọc phần liên quan đến phát hiện và ý kiến.' : '\n\nKhông có tài liệu gốc đính kèm; chỉ dựa trên dữ liệu đã bóc.');
-  return { json: { dossier_id: did, finding_id: id, y_kien_cv: String(f.y_kien_cv), km: km, khoa_tt: KHOA_TT, prompt: prompt, model: model, ten_file: fr ? docs[fr].src : '', ref_file: fr, duoi_id: fr ? fr.slice(fr.indexOf('-') + 1) : '' } };
+  return { json: { dossier_id: did, finding_id: id, y_kien_cv: String(f.y_kien_cv), km: km, khoa_tt: KHOA_TT, prompt: prompt, model: fr ? modelManh : modelRe, model_re: modelRe, ten_file: fr ? docs[fr].src : '', ref_file: fr, duoi_id: fr ? fr.slice(fr.indexOf('-') + 1) : '' } };
 });
 if (!out.length) { return [{ json: { dossier_id: did, finding_id: '', ghi_chu: 'Khong co dong Findings nao co y kien moi (cot y_kien_cv khac ai_da_ra)' } }]; }
 if (viec.length > 10) { out[0].json.con_lai = viec.length - 10; }

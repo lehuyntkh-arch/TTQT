@@ -10,6 +10,9 @@ const laChon = function (f) { return /\|R15\|/.test(String(f.finding_id)); };
 const chua = fl.filter(function (f) { return !laChon(f) && y(f) && String(f.ai_da_ra || '').trim() !== y(f); });
 const loi = [];
 if (moi.length) { loi.push(moi.length + ' dòng Findings còn status "Mới" (chưa chọn Chấp nhận / Bỏ qua hoặc ghi ý kiến): ' + moi.slice(0, 15).map(ten).join('; ') + (moi.length > 15 ? '; ...' : '')); }
+// R15 có ý kiến nhưng không ghi số nghị định: dừng để chuyên viên ghi lại (người dùng chốt 13/12/2026), không tự lấy NĐ 254
+const r15Sai = fl.filter(function (f) { return laChon(f) && y(f) && !/193|254/.test(y(f)); });
+if (r15Sai.length) { loi.push('R15: ghi 193 hoặc 254 vào y_kien_cv (dòng ' + r15Sai.map(ten).join('; ') + ' đang ghi "' + y(r15Sai[0]).slice(0, 60) + '")'); }
 if (chua.length) { loi.push(chua.length + ' dòng có ý kiến chuyên viên nhưng AI chưa rà xong hoặc bị lỗi (cột ai_luc/ai_ra_soat): ' + chua.slice(0, 15).map(ten).join('; ') + '. Chờ 2–3 phút hoặc chạy WF-R bằng form'); }
 if (loi.length) { throw new Error('WF-C dừng, chưa soạn báo cáo. ' + loi.join('. ') + '.'); }
 // Dòng R09 bang-chi-phi chỉ để chọn bảng chi phí (node Doc_Raw_Chi_Phi_CDT dùng), không đưa vào báo cáo

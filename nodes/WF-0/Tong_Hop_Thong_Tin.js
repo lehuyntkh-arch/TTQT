@@ -328,9 +328,11 @@ if (cpDoc) {
     let hopL = null;
     if (P.viec) {
       hopL = ung.filter(function (d) { return d.goi === null && hopTC(P, tinhChat(d.r.name)); });
-      // gói đấu thầu nhắc số gói nhưng số gói trùng giữa các kế hoạch lựa chọn nhà thầu: trong các dòng cùng việc, dòng có giá trị đề nghị đúng bằng số tiền thì lấy dòng đó
+      // gói đấu thầu nhắc số gói nhưng số gói trùng giữa các kế hoạch lựa chọn nhà thầu: trong các dòng cùng việc, dòng có giá trị đề nghị đúng bằng số tiền thì lấy dòng đó.
+      // tien là một số hoặc danh sách số xét lần lượt (người dùng chốt 13/12/2026): giá sau phụ lục cuối, giá hợp đồng đầu, giá theo QĐ KQLCNT
       const yeu = ung.filter(function (d) { return d.goi === null && hopTC(P, tinhChat(d.r.name), true); });
-      if (tien > 0) { const kh = yeu.filter(function (d) { return d.cdt === tien; }); if (kh.length === 1) return kh; }
+      const dsTien = [].concat(tien || []).filter(function (v, i, a) { return Number(v) > 0 && a.indexOf(v) === i; });
+      for (let i = 0; i < dsTien.length; i++) { const kh = yeu.filter(function (d) { return d.cdt === dsTien[i]; }); if (kh.length === 1) return kh; }
       if (hopL.length === 1) return hopL;
       if (!hopL.length) hopL = yeu;
       if (hopL.length) ung = hopL; else ung = ung.filter(function (d) { return !tinhChat(d.r.name).viec; });
@@ -487,7 +489,8 @@ if (cpDoc) {
       return;
     }
     if (!gia) return;
-    const dong = timDong(g.so, tenSach(g.ten), khoanPhuHop(g.ten), g.ten, gia);
+    // ghép dòng theo giá CĐT đề nghị: giá sau phụ lục cuối trước (thường bằng số quyết toán), rồi giá hợp đồng đầu, rồi giá theo QĐ (cột giá trúng thầu vẫn là gia)
+    const dong = timDong(g.so, tenSach(g.ten), khoanPhuHop(g.ten), g.ten, [giaCuoi, base && !thieuGia ? base : null, gia]);
     if (!dong.length) { pb.canh_bao.push('Goi thau ' + (g.so !== null ? 'so ' + g.so + ' ' : '') + g.ten + ' (' + gia + ') chua gan duoc voi dong chi phi nao'); return; }
     if (dong.every(function (d) { return pb.rows[d.k] && pb.rows[d.k].gt; })) { pb.canh_bao.push('Goi ' + (g.ma || '') + ' ' + tenSach(g.ten) + ' (' + gia + ', ' + nguon + '): cac dong chi phi tuong ung da co gia tu goi khac, khong cong them'); return; }
     const dongMoi = dong.filter(function (d) { return !(pb.rows[d.k] && pb.rows[d.k].gt); });

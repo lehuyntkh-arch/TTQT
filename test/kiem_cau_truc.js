@@ -2,9 +2,9 @@
 // 1. $('Tên node') trong code và biểu thức phải trỏ tới node có thật (renameNode trên n8n không sửa tham chiếu trong code)
 // 2. nodes/<WF>/*.js, *.txt khớp đúng code, prompt trong workflows/ (quên chạy npm run tach thì báo)
 // 3. Chỉ dùng 4 credentials của TTQT; không lưu pinData; không node tắt; mọi node (trừ trigger, ghi chú) có đầu vào
-// 4. Khối chọn bảng chi phí giống hệt ở WF-B và WF-C; 5. docs/ban_do_node.md khớp workflows/ (quên chạy scripts/ban_do.js thì báo)
+// 4. Khối chọn bảng chi phí giống hệt ở WF-B và WF-C; 5. docs/ban_do_node.md khớp workflows/, docs/muc_luc_ham.md khớp nodes/ (quên chạy npm run ban-do thì báo)
 // 6. Code node không có điều kiện theo một hồ sơ cụ thể ('TEST-…', so dossier_id với chuỗi) ngoài chú thích (AGENTS.md, Nguyên tắc số 1 điểm 4)
-// 7. Không có chuỗi giống khóa API, token, khóa riêng trong kho
+// 7. Không có chuỗi giống khóa API, token, khóa riêng trong kho; 8. Sheets sau trigger lịch có thử lại; 9. Xoa_<X>_Tinh có nhánh xóa hết
 const fs = require('fs'), path = require('path');
 const { GOC, tenFile, promptCua } = require('../scripts/chung');
 const CRED = ['GSheets_TTQT', 'GDrive_TTQT', 'Gemini_TTQT', 'Gemini_TTQT_Free'];
@@ -47,6 +47,8 @@ fs.readdirSync(path.join(GOC, 'workflows')).filter(function (f) { return /\.json
 (function () {
   const bd = require('../scripts/ban_do');
   if (!fs.existsSync(bd.FILE) || fs.readFileSync(bd.FILE, 'utf8') !== bd.noiDung()) loi.push('docs/ban_do_node.md không khớp workflows/: chạy npm run tach');
+  const ml = require('../scripts/muc_luc_ham');
+  if (!fs.existsSync(ml.FILE) || fs.readFileSync(ml.FILE, 'utf8') !== ml.noiDung()) loi.push('docs/muc_luc_ham.md không khớp nodes/: chạy npm run ban-do');
 })();
 // 6. Điều kiện theo một hồ sơ cụ thể trong code node (bỏ chú thích; chú thích được nêu TEST-… làm ví dụ)
 (function () {
@@ -98,6 +100,24 @@ fs.readdirSync(path.join(GOC, 'workflows')).filter(function (f) { return /\.json
     });
   };
   duyet(GOC);
+})();
+// 8. Node Google Sheets nối thẳng sau trigger lịch phải bật thử lại (lỗi 500, DNS tạm thời của Google làm dừng lượt chạy theo lịch)
+// 9. Cụm xóa dòng cũ Xoa_<X>_Tinh phải có nhánh xóa hết (xoa_het → If → Sheets clear giữ tiêu đề): Sheets từ chối xóa mọi dòng không cố định
+(function () {
+  fs.readdirSync(path.join(GOC, 'workflows')).filter(function (f) { return /\.json$/.test(f); }).forEach(function (f) {
+    const w = JSON.parse(fs.readFileSync(path.join(GOC, 'workflows', f), 'utf8'));
+    const wf = w.name.split('_')[0], ten = {}; w.nodes.forEach(function (n) { ten[n.name] = n; });
+    const sau = function (x) { const o = []; ((((w.connections || {})[x] || {}).main) || []).forEach(function (c) { (c || []).forEach(function (t) { o.push(t.node); }); }); return o; };
+    w.nodes.filter(function (n) { return /scheduleTrigger/.test(n.type); }).forEach(function (t) {
+      sau(t.name).forEach(function (x) { const n = ten[x]; if (n && /googleSheets/.test(n.type) && !n.retryOnFail) loi.push(wf + ' / ' + x + ': node Sheets ngay sau trigger lịch chưa bật thử lại (Retry On Fail)'); });
+    });
+    w.nodes.filter(function (n) { return /^Xoa_.+_Tinh$/.test(n.name); }).forEach(function (n) {
+      if (String((n.parameters || {}).jsCode || '').indexOf('xoa_het') < 0) { loi.push(wf + ' / ' + n.name + ': thiếu nhánh xóa hết (xoa_het), xem Xoa_KL_Tinh'); return; }
+      // Trong 2 bước sau node phải có Sheets clear
+      const b1 = sau(n.name), b2 = [].concat.apply([], b1.map(sau));
+      if (!b1.concat(b2).some(function (x) { const m = ten[x]; return m && /googleSheets/.test(m.type) && (m.parameters || {}).operation === 'clear'; })) loi.push(wf + ' / ' + n.name + ': có xoa_het nhưng không nối tới node Sheets làm trống tab (clear)');
+    });
+  });
 })();
 loi.forEach(function (x) { console.log('LỖI ' + x); });
 console.log('Kiểm cấu trúc workflow: ' + (loi.length ? loi.length + ' lỗi' : 'không lỗi'));

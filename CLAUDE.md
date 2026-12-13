@@ -6,10 +6,12 @@ Quy tắc làm việc chung cho mọi trợ lý AI nằm trong AGENTS.md (dùng 
 
 ## Cách tra nhanh (tiết kiệm token, người dùng chốt 24/11/2026)
 
-- KHÔNG đọc `workflows/*.json` (100–300 KB). Code từng node: `nodes/<WF>/<Node>.js`, prompt Gemini: `nodes/<WF>/<Node>.txt`. Node đứng đâu, nối với gì, đọc/ghi tab nào: tìm tên node trong `docs/ban_do_node.md` (tự sinh, đúng bằng workflows/).
-- Quy tắc nghiệp vụ: chỉ đọc đúng mục của `docs/thiet_ke_quy_trinh.md` (1 quy tắc đã chốt · 2 ID, Config · 3 luồng, 10 nhóm hồ sơ · 4 từng workflow, nguồn từng khóa TTDA · 5 R01–R14, Findings, Locked_Numbers · 6 phí, giá trúng thầu, công nợ, 7 khoản, thẩm quyền · 7 quy trình sửa, bẫy · 8 việc mở, 10 dòng nhật ký gần nhất). Nhật ký cũ: `docs/nhat_ky.md`.
+- KHÔNG đọc `workflows/*.json` (100–300 KB). Code từng node: `nodes/<WF>/<Node>.js`, prompt Gemini: `nodes/<WF>/<Node>.txt`. Node đứng đâu, nối với gì, đọc/ghi tab nào, có thử lại không: tìm tên node trong `docs/ban_do_node.md` (tự sinh, đúng bằng workflows/).
+- Node code > 40 KB (Soan_File, Dung_Phu_Luc, Tong_Hop_Thong_Tin, Chay_Quy_Tac): KHÔNG đọc cả file. Tra `docs/muc_luc_ham.md` (tự sinh: phần, hàm, khoảng dòng, chú thích; Chay_Quy_Tac có bảng mã quy tắc → dòng), rồi Read đúng khoảng dòng.
+- Quy tắc nghiệp vụ: chỉ đọc đúng mục của `docs/thiet_ke_quy_trinh.md` (1 quy tắc đã chốt · 2 ID, Config · 3 luồng, 10 nhóm hồ sơ · 4 từng workflow, nguồn từng khóa TTDA · 5 R_CHK, R01–R15, Findings, Locked_Numbers · 6 phí, giá trúng thầu, công nợ, 7 khoản, thẩm quyền · 7 quy trình sửa, bẫy · 8 việc mở, 10 dòng nhật ký gần nhất). Nhật ký cũ: `docs/nhat_ky.md`.
 - Chỉ đọc, chỉ sửa node liên quan đến việc được giao. Không "dọn dẹp" node khác: ghi vào Việc mở (mục 8) để làm sau nếu người dùng đồng ý. Không dựng lại workflow.
-- Node lớn (Soan_File, Tong_Hop_Thong_Tin, Dung_Phu_Luc): gom các chỉnh sửa vào một lần gửi; chỉ đổi đầu ra thì thêm node Code nhỏ phía sau. Tìm đúng hàm bằng grep trước khi đọc.
+- Node lớn (Soan_File, Tong_Hop_Thong_Tin, Dung_Phu_Luc): gom các chỉnh sửa vào một lần gửi; chỉ đổi đầu ra thì thêm node Code nhỏ phía sau. Tìm đúng hàm trong `docs/muc_luc_ham.md` trước khi đọc.
+- Sửa một mẫu code có ở nhiều node (mục "Hàm tiện ích chép ở nhiều node" dưới đây) thì sửa đủ mọi bản trong một lượt; `npm run kiem` bắt một số chỗ sót (Xoa_<X>_Tinh thiếu nhánh xóa hết, Sheets sau trigger lịch thiếu thử lại).
 - Kiểm bằng test_workflow với pinData nhỏ, get_workflow_execution chỉ node đã sửa; không tải lại cả workflow.
 
 ## Workflow (n8n tự cài; JSON ở `workflows/`, code ở `nodes/<WF>/`)
@@ -19,8 +21,8 @@ Quy tắc làm việc chung cho mọi trợ lý AI nằm trong AGENTS.md (dùng 
 | WF-0_Chay_Tron_Goi | czqPrXmPS1j2QtWM | Form dossier_id; Tu_Dot_Truoc (tự gọi đợt sau) | Quét Ho_So, gọi SW-File từng file, SW-NT, tổng hợp Thong_Tin_Du_An, khối lượng, dự toán vào Raw; tự gọi WF-B sau đợt cuối | Không (chạy tay) |
 | SW-File_Boc_Tach | viain8livEBq0Q6N | Execute (dossier_id, package_id, file_id, ten_file, trang_dau) | Bóc MỘT file: Excel bằng code, PDF/DOCX bằng Gemini | Sub |
 | SW-NT_Bien_Ban_KLHT | v0aVNWHKMoSeA5jW | Execute (dossier_id, files) | Tìm, bóc biên bản nghiệm thu KLHT cuối; đọc lại bảng HĐ/PL bị cắt | Không |
-| WF-B_Quy_Tac_Doi_Chieu | XzhYzZdTaZnYRyQ9 | Form; Tu_WF0 (Execute) | Quy tắc R_CHK, R01–R14 → Findings, Locked_Numbers | Có (hỏi trước) |
-| WF-R_Ra_Soat_Y_Kien | jTKQftoUX2oBAd50 | Form; lịch 5 phút | AI rà y_kien_cv trên Findings, áp số chuyên viên, gọi lại WF-B | Có (hỏi trước) |
+| WF-B_Quy_Tac_Doi_Chieu | XzhYzZdTaZnYRyQ9 | Form; Tu_WF0 (Execute) | Quy tắc R_CHK, R01–R15 → Findings, Locked_Numbers | Có (hỏi trước) |
+| WF-R_Ra_Soat_Y_Kien | jTKQftoUX2oBAd50 | Form; lịch 5 phút | AI rà y_kien_cv trên Findings (bỏ dòng R15), áp số chuyên viên, gọi lại WF-B | Có (hỏi trước) |
 | WF-C_Soan_Bao_Cao | d8yfSNKryWlEPoIw | Form dossier_id | Soạn Word (báo cáo, dự thảo QĐ) + phụ lục Excel vào Ket_Qua | Không |
 | WF-X_Don_Dep | qKd1ghqkFR5ufohC | Form (gõ lại mã, chi_ref_id) | Xóa dữ liệu một hồ sơ/một file ở 13 tab, tùy chọn xóa file Ho_So | Không |
 | WF-L_Nap_Phap_Luat | Z0IdUlqh5fdnUrg8 | Manual | Nạp Phap_Luat → Legal_Store. Không sửa, không chạy lại | Không |
@@ -33,18 +35,18 @@ Sheets TTQT_BoNho, thư mục Drive, credentials, khóa Config_He_Thong: mục 2
    Đọc: Config_He_Thong, Exact_Store, Thong_Tin_Du_An, Nguon_Von, Von_Theo_Nam, Review_Flags, Khoi_Luong, Nghiem_Thu, Raw_Chi_Phi_CDT. Ghi: Thong_Tin_Du_An (appendOrUpdate theo khoa), Nguon_Von, Von_Theo_Nam, Khoi_Luong, Nghiem_Thu (xóa rồi ghi lại), Raw_Chi_Phi_CDT (update dự toán), Review_Flags, Run_Log.
 2. **SW-File**: Nhan_File → Gop_Config → Loai_File: Excel → Doi_Xls → (Excel_Lon: nhánh Google Sheets tạm) → Mau_Bang → Gemini_Nhan_Dien_Cot → Chon_Sheet → Ap_Ban_Do_Cot → Gan_KL_Excel; PDF/DOCX → Gemini_Boc_Tach_Free (lỗi → Gemini_Boc_Tach trả phí) → Phan_Tich_Json → Can_Doc_Manh → Can_Boc_Mau → Gemini_Boc_Mau → Gop_Bo_Mau → Can_Boc_KL → Gemini_Boc_KL → Gop_KL → Chuan_Hoa → Phan_Loai_Ghi → Ghi Index_Manifest, Exact_Store, Raw_Phap_Ly, Raw_Hop_Dong, Raw_Chi_Phi_CDT, Review_Flags, Run_Log → Tra_Ket_Qua.
 3. **SW-NT**: Nhan_Yeu_Cau → Lap_Ke_Hoach → vòng Lay_Viec → Tai_Doan (HTTP Range) → Tach_Trang → Chon_Bac → Gemini_Free/Gemini_Tra_Phi → Danh_Gia → Doc_Ket_Qua → Ket_Thuc → Exact_Store (TB-, NT-, KC-), Review_Flags, Run_Log.
-4. **WF-B**: Form_Nhap_Ma/Tu_WF0 → Form_Ma_Ho_So → Doc_* (Raw_Chi_Phi_CDT, TTDA qua Doc_Thong_Tin_Du_An, Nguon_Von, Von_Theo_Nam, Findings, Khoi_Luong, Nghiem_Thu) → Doi_Chieu_KL (R13) → **Chay_Quy_Tac** → Phan_Loai_Ghi: 0 finding (Xoa_FD_Tinh → … → Lay_FD_Moi → Findings) · 1 lock (Locked_Numbers) · 2 raw (Raw_Chi_Phi_CDT update) · 3 log (Run_Log); Loc_Lech_KL/NT → cột lech Khoi_Luong/Nghiem_Thu.
-5. **WF-R**: lịch/Form → Doc_Findings → Kiem_Moi → Lay_Viec → Gom_Ngu_Canh (dựng prompt từ Exact_Store) → Chon_File → Gemini_Doc (có file gốc) / Gemini_Text → Doc_Tra_Loi → Findings (ai_*), Raw_Chi_Phi_CDT, Thong_Tin_Du_An → Goi_WF_B.
-6. **WF-C**: Form → đọc Config, TTDA, Raw_Chi_Phi_CDT (Doc_Raw_Chi_Phi_CDT chọn một bảng), Nguon_Von, Von_Theo_Nam, Raw_Phap_Ly, Raw_Hop_Dong, Locked_Numbers, Findings (Doc_Findings), Nghiem_Thu → Chon_Mau (thẩm quyền) → Tai_Mau → Giai_Nen_Mau → **Soan_File** (Word) → **Dung_Phu_Luc** (Excel) → Dan_Phu_Luc_Word → Nen_File → Tai_Len_Drive (Ket_Qua, tên kèm _YYYYMMDD-HHmm) → Run_Log.
+4. **WF-B**: Form_Nhap_Ma/Tu_WF0 → Form_Ma_Ho_So → Doc_* (Raw_Chi_Phi_CDT, TTDA qua Doc_Thong_Tin_Du_An, Nguon_Von, Von_Theo_Nam, Findings, Khoi_Luong, Nghiem_Thu) → Doi_Chieu_KL (R13) → **Chay_Quy_Tac** (R_CHK, R01–R12, R14, R15 chọn nghị định thanh toán: mọi hồ sơ có một dòng) → Phan_Loai_Ghi: 0 finding (Xoa_FD_Tinh → Co_FD_Cu → Xoa_FD_Cu → Lay_FD_Moi → Findings) · 1 lock (Locked_Numbers) · 2 raw (Raw_Chi_Phi_CDT update) · 3 log (Run_Log); Loc_Lech_KL/NT → cột lech Khoi_Luong/Nghiem_Thu.
+5. **WF-R**: Lich_Moi_Phut (5 phút) → Doc_Findings_Nhanh → Lay_Gio_File (giờ sửa TTQT_BoNho) → Kiem_Status → Co_Doi_Status: 0 Ghi_Status (y_kien_cv có/xóa → status) · 1 Kiem_Moi (ý kiến mới, file yên 2 phút; bỏ dòng R15) → Ghi_Danh_Dau → Form_Nhap_Ma (Form_Nhap_Tay vào đây) → Doc_Config, Doc_Findings, Doc_Raw, Doc_TTDA, Doc_Exact → **Gom_Ngu_Canh** (dựng prompt từ Exact_Store, chọn model, bỏ R15) → vòng Loop_Y_Kien: Lay_Viec → Tim_File → Chon_File → Co_File_Goc: Tai_File → Gemini_Doc / Gemini_Text → Doc_Tra_Loi → Ghi_Ket_Qua (Findings ai_*); xong vòng: Tong_Ket → Run_Log, Tach_Raw → Ghi_Raw (Raw_Chi_Phi_CDT) → Lay_TT → Ghi_TTDA → Goi_B_Prep → Goi_WF_B.
+6. **WF-C**: Form → đọc Config, TTDA, Raw_Chi_Phi_CDT (Doc_Raw_Chi_Phi_CDT chọn một bảng), Nguon_Von, Von_Theo_Nam, Raw_Phap_Ly, Raw_Hop_Dong, Locked_Numbers, Nghiem_Thu, Findings (Doc_Findings: dừng khi còn dòng Mới chưa quyết, kể cả R15) → Liet_Ke_Mau (file trong 03_Mau_bieu) → Chon_Mau (thẩm quyền, mẫu theo tên file, không có thì ID MAU_* trong Config) → Tai_Mau → Giai_Nen_Mau → **Soan_File** (Word: mẫu 12/2026 ngoặc vuông → `dien1212`; mẫu cũ → `chuanHoaMau` rồi điền theo điểm neo) → **Dung_Phu_Luc** (Excel PL01–PL04 theo mẫu phụ lục) → Dan_Phu_Luc_Word → Nen_File → Tai_Len_Drive (Ket_Qua, tên kèm _YYYYMMDD-HHmm) → Run_Log.
 7. **WF-X**: Form_Xac_Nhan → Kiem_Xac_Nhan → Tinh_Dong_Xoa (từng tab, nghỉ 5 s) → xóa dòng/làm trống tab → tùy chọn xóa file Ho_So → Run_Log.
 
 ## Sửa X thì mở file nào
 
 | Việc | File |
 | --- | --- |
-| Quy tắc đối chiếu R_CHK, R01–R12, R14; Locked_Numbers; chọn bảng chi phí | `nodes/WF-B/Chay_Quy_Tac.js` (khối `// <chon-bang>` phải giống hệt `nodes/WF-C/Doc_Raw_Chi_Phi_CDT.js`; kiem_cau_truc.js so) |
+| Quy tắc đối chiếu R_CHK, R01–R12, R14, R15; Locked_Numbers; chọn bảng chi phí | `nodes/WF-B/Chay_Quy_Tac.js` (khối `// <chon-bang>` phải giống hệt `nodes/WF-C/Doc_Raw_Chi_Phi_CDT.js`; kiem_cau_truc.js so) |
 | R13 khối lượng nghiệm thu | `nodes/WF-B/Doi_Chieu_KL.js` |
-| Thông tin dự án, phan_bo_json (ghép gói, giá trúng thầu, thanh toán từng dòng), danh_muc_vb_json | `nodes/WF-0/Tong_Hop_Thong_Tin.js` (lớn nhất, grep hàm trước) |
+| Thông tin dự án, phan_bo_json (ghép gói, giá trúng thầu, thanh toán từng dòng), danh_muc_vb_json | `nodes/WF-0/Tong_Hop_Thong_Tin.js` (tra `docs/muc_luc_ham.md`; ghép gói: khối `if (cpDoc)`, hàm `timDong`) |
 | 10 nhóm hồ sơ, thiếu nhóm | `nodes/WF-0/Phan_Nhom_Ho_So.js` |
 | Dự toán theo quyết định vào Raw | `nodes/WF-0/Dat_Du_Toan_Raw.js` |
 | Bảng khối lượng HĐ/PL, Nghiem_Thu | `nodes/WF-0/Dung_Khoi_Luong.js` |
@@ -53,9 +55,10 @@ Sheets TTQT_BoNho, thư mục Drive, credentials, khóa Config_He_Thong: mục 2
 | Bóc PDF/DOCX (prompt) | `nodes/SW-File/Gemini_Boc_Tach.txt`, `Gemini_Boc_Mau.txt`, `Gemini_Boc_KL.txt`; parse: `Phan_Tich_Json.js`, `Gop_Bo_Mau.js`, `Gop_KL.js` |
 | Excel: nhận mẫu QTDA, chọn sheet, lọc dòng rác | `nodes/SW-File/Mau_Bang.js`, `Chon_Sheet.js`, `Ap_Ban_Do_Cot.js`, `Chuan_Hoa.js` |
 | Biên bản nghiệm thu KLHT | `nodes/SW-NT/Lap_Ke_Hoach.js`, `Lay_Viec.js`, `Doc_Ket_Qua.js`, `Ket_Thuc.js` |
-| Văn bản Word báo cáo, quyết định | `nodes/WF-C/Soan_File.js`; chọn mẫu theo thẩm quyền: `Chon_Mau.js` |
-| Phụ lục Excel PL01–PL03; dán vào Word | `nodes/WF-C/Dung_Phu_Luc.js`; `Dan_Phu_Luc_Word.js` |
-| AI rà ý kiến chuyên viên | `nodes/WF-R/Gom_Ngu_Canh.js` (prompt trong code), `Doc_Tra_Loi.js` |
+| Văn bản Word báo cáo, quyết định | `nodes/WF-C/Soan_File.js` (mẫu 12/2026: `dien1212`; dữ liệu chung `S.*`; tra `docs/muc_luc_ham.md`); chọn mẫu: `Liet_Ke_Mau.js`, `Chon_Mau.js` |
+| Câu nghị định thanh toán (R15: Chấp nhận = NĐ 254/2025, y_kien_cv có "193" = NĐ 193/2026) | WF-B `Chay_Quy_Tac.js` (tạo dòng); WF-C `Soan_File.js` `S.ndThanhToan`, `Doc_Findings.js`; WF-R `Kiem_Moi.js`, `Gom_Ngu_Canh.js` (bỏ dòng R15) |
+| Phụ lục Excel PL01–PL04; dán vào Word | `nodes/WF-C/Dung_Phu_Luc.js` (tra `docs/muc_luc_ham.md`); `Dan_Phu_Luc_Word.js` |
+| AI rà ý kiến chuyên viên | `nodes/WF-R/Kiem_Moi.js` (chọn dòng mới), `Gom_Ngu_Canh.js` (prompt trong code, model, ngữ cảnh), `Chon_File.js`, `Doc_Tra_Loi.js` |
 | Thư viện ngoài (xlsx, pizzip): cần image ttqt-n8n | `SW-File/Doi_Xls.js`, `WF-C/Giai_Nen_Mau.js`, `WF-C/Nen_File.js`; `docker/` (hỏi trước khi sửa) |
 
 ## Hàm tiện ích chép ở nhiều node (n8n không cho Code node dùng chung code)
@@ -67,6 +70,8 @@ Sửa một bản thì xem các bản còn lại. Các bản KHÔNG giống hệ
 - `fmt` (1.234.567): WF-B Chay_Quy_Tac, Doi_Chieu_KL; WF-C Soan_File; WF-R Doc_Tra_Loi.
 - `khongDau`/`chuan`: SW-NT Lay_Viec, Lap_Ke_Hoach; WF-0 Dung_Khoi_Luong; WF-B Doi_Chieu_KL.
 - `Doc_Thong_Tin_Du_An` (ghép mảnh key__2…key__8): WF-B và WF-C giống hệt nhau.
+- Cụm xóa dòng cũ của hồ sơ trước khi ghi lại (node Code `Xoa_<X>_Tinh` → If → Sheets delete → `Lay_<X>_Moi`): WF-0 Xoa_KL_Tinh, Xoa_NT_Tinh, Xoa_NV_Tinh, Xoa_VTN_Tinh; WF-B Xoa_FD_Tinh. Tab chỉ còn dòng của hồ sơ này thì Sheets từ chối xóa hết: trả `xoa_het` → If → Sheets clear giữ tiêu đề (mẫu: Xoa_KL_Tinh → Het_KL_Cu → Lam_Trong_KL). Đầu ra khác nhau: WF-0 `{start, count}`, WF-B `{startIndex, numberToDelete}`. WF-X dùng Tinh_Dong_Xoa riêng.
+- Chọn model Gemini từ Config (`hopLe` = chuỗi bắt đầu `models/`, có mặc định khi Config trống): SW-File Gop_Config (MODEL_RE, MODEL_MANH, MODEL_BOC theo tên file); WF-0 Gop_Config; SW-NT Lap_Ke_Hoach, Chon_Bac (bậc khóa miễn phí → trả phí); WF-R Gom_Ngu_Canh. Mặc định KHÔNG giống nhau (SW-NT khác ba node còn lại); đổi model thì sửa Config_He_Thong, không sửa mặc định trong code.
 
 ## Quy ước bất di bất dịch (ngoài AGENTS.md)
 
@@ -80,5 +85,5 @@ Sửa một bản thì xem các bản còn lại. Các bản KHÔNG giống hệ
 ## Kho và kiểm thử
 
 - Chỉ cần Node 22 (`.nvmrc`), không cần Python; cài máy mới: `docs/cai_dat_may_moi.md`. Lệnh slash: `/sua-node`, `/them-quy-tac`, `/dong-bo` (`.claude/commands/`).
-- `npm run dong-bo -- <kết quả get_workflow_details>`: ghi `workflows/`, tách `nodes/`, sinh lại `docs/ban_do_node.md`. Chỉ tách lại: `npm run tach`. Tên file node, cách nhận prompt: `scripts/chung.js` (một nơi).
-- `npm run kiem`: cú pháp; cấu trúc (`$()` đúng tên, nodes/ và bản đồ khớp workflows/, 4 credentials, khối chon-bang, không điều kiện theo một hồ sơ ngoài chú thích, không chuỗi giống khóa API); hồi quy TEST-DS06 (`test/chay.js`, `--cap-nhat` ghi lại mẫu); quy tắc WF-B (`test/thu_quy_tac.js`); ghép gói WF-0 (`test/thu_ghep_goi.js`); thư viện (`test/thu_thu_vien.js`). WF-C chạy cục bộ: `node test/chay_wfc.js <dữ liệu.json> <thư mục mẫu> <thư mục ra> [dossier_id]`.
+- `npm run dong-bo -- <kết quả get_workflow_details>`: ghi `workflows/`, tách `nodes/`, sinh lại `docs/ban_do_node.md` và `docs/muc_luc_ham.md` (chỉ sinh lại hai file này: `npm run ban-do`). Chỉ tách lại: `npm run tach`. Tên file node, cách nhận prompt: `scripts/chung.js` (một nơi).
+- `npm run kiem`: cú pháp; cấu trúc (`$()` đúng tên, nodes/, bản đồ, mục lục hàm khớp workflows/, 4 credentials, khối chon-bang, không điều kiện theo một hồ sơ ngoài chú thích, không chuỗi giống khóa API, Sheets ngay sau trigger lịch có thử lại, Xoa_<X>_Tinh có nhánh xóa hết); hồi quy TEST-DS06 (`test/chay.js`, `--cap-nhat` ghi lại mẫu); quy tắc WF-B (`test/thu_quy_tac.js`); ghép gói WF-0 (`test/thu_ghep_goi.js`); thư viện (`test/thu_thu_vien.js`). WF-C chạy cục bộ: `node test/chay_wfc.js <dữ liệu.json> <thư mục mẫu> <thư mục ra> [dossier_id]`.

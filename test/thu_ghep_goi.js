@@ -61,6 +61,32 @@ const cc = (pb.cc || [])[0] || {};
 kiem(cc.tb === 220000000 && cc.xd === 1760000000 && /CUNG CẤP, LẮP ĐẶT THIẾT BỊ/.test(cc.nguon || ''), 'Phần thiết bị = mục lớn "thiết bị" cuối bảng giá, quy theo giá hợp đồng (200 tr × 1.980/1.800 = 220 tr); dòng thiết bị trong hạng mục thi công tính vào xây dựng');
 
 
+// Gói tư vấn có phụ lục làm đổi giá (người dùng chốt 13/12/2026): nhiều dòng chi phí cùng tính chất công việc thì chọn dòng có giá trị
+// CĐT đề nghị đúng bằng giá sau phụ lục cuối, rồi giá hợp đồng đầu, rồi giá theo QĐ kết quả lựa chọn nhà thầu
+(function () {
+  const rows2 = [
+    r('', '', 'Tổng số', 1000000000, true), r('II', '', 'Xây dựng', 795000000),
+    r('V', '', 'Tư vấn', 205000000, true),
+    r('1', 'V', 'Giám sát thi công xây dựng hạng mục nhà chính', 95000000),
+    r('2', 'V', 'Giám sát thi công xây dựng hạng mục sân đường', 110000000)
+  ];
+  const pl = { doc_group: 'HOP_DONG', loai_ho_so: 'hop_dong', so_van_ban: '01/PL-GS1', ngay_van_ban: '2025-06-01', trich_yeu: 'Phụ lục hợp đồng giám sát', hop_dong: { la_phu_luc: true, hop_dong_goc_so: '11/HĐ-GS1', so_goi_thau: null, ten_goi_thau: 'Giám sát thi công xây dựng gói thầu số 01', gia_tri_sau_phu_luc_vnd: 110000000 } };
+  const docs2 = [{ doc_group: 'CHI_PHI', loai_ho_so: 'mau_04_qtda', rows: rows2 },
+    hd('11/HĐ-GS1', 'Giám sát thi công xây dựng gói thầu số 01', 100000000), pl, hd('12/HĐ-GS2', 'Giám sát thi công xây dựng gói thầu số 02', 95000000)];
+  const ex2 = docs2.map(function (d, i) { return { dossier_id: DID, ref_id: 'HD-PL' + i, store_type: 'exact', chunk_no: 1, chunk_total: 1, payload_json: JSON.stringify(d), source_file: 'Hop dong PL ' + i + '.pdf' }; });
+  const exR2 = chay('nodes/WF-0/Doc_Exact_Store.js', { Doc_Exact_Store_Tho: ex2 }).map(function (i) { return i.json; });
+  const out2 = chay('nodes/WF-0/Tong_Hop_Thong_Tin.js', { Gop_Config: [{ dossier_id: DID }], Doc_Raw_Chi_Phi_CDT: [], Doc_TTDA_Cu: [], Gom_File: [{ dossier_id: DID, _liet_ke: [] }], Loc_Doc_Them: [], Doc_Exact_Store: exR2 });
+  const tt2 = {}; out2.forEach(function (i) { if (i.json.key) tt2[i.json.key] = i.json.value; });
+  let s2 = tt2.phan_bo_json || ''; for (let n = 2; n <= 8; n++) s2 += tt2['phan_bo_json__' + n] || '';
+  const pb2 = JSON.parse(s2);
+  const dong2 = function (so) { const g = pb2.goi.filter(function (x) { return String(x.hop_dong).indexOf(so) >= 0; })[0]; return g ? g.dong.map(function (k) { return k.split('|')[2]; }) : []; };
+  const a = dong2('11/HĐ-GS1'), b = dong2('12/HĐ-GS2');
+  kiem(a.length === 1 && a[0] === 'Giám sát thi công xây dựng hạng mục sân đường'.slice(0, 40) && b.length === 1 && b[0] === 'Giám sát thi công xây dựng hạng mục nhà chính'.slice(0, 40),
+    'Gói tư vấn có phụ lục đổi giá: ghép dòng có giá trị đề nghị bằng giá sau phụ lục cuối (' + JSON.stringify(a) + ' / ' + JSON.stringify(b) + ')');
+  const r2 = pb2.rows['V|2|' + 'Giám sát thi công xây dựng hạng mục sân đường'.slice(0, 40)] || {};
+  kiem(r2.gt === 100000000, 'Gói có phụ lục: cột giá trúng thầu vẫn là giá hợp đồng đầu (không có QĐ KQLCNT), giá sau phụ lục chỉ dùng để ghép và nhận xét (gt=' + r2.gt + ')');
+})();
+
 // Dat_Du_Toan_Raw (người dùng chốt 08/12/2026): cột Tổng dự toán được duyệt lấy theo quyết định dự toán trong hồ sơ, số Mẫu 04 giữ ở du_toan_mau04_vnd
 const dtRaw = function (rs) { return rs.map(function (x, i) { return Object.assign({ dossier_id: DID, ref_id: 'CP-THU001', row_number: i + 2 }, x); }); };
 const m04 = dtRaw([

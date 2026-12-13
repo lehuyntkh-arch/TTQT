@@ -428,7 +428,7 @@
         120
       ],
       "parameters": {
-        "jsCode": "// Dòng Findings cũ của hồ sơ (theo row_number lúc đọc), gom thành khoảng liên tiếp, xóa từ dưới lên để số dòng không lệch.\n// WF-B ghi lại toàn bộ Findings cần quyết của hồ sơ (đã giữ status, ghi chú, số thay thế) nên dòng cũ không còn cần thì biến mất.\nconst did = String($('Form_Ma_Ho_So').first().json.dossier_id || '').trim();\nconst rn = $('Doc_Findings_Cu').all().map(function (i) { return i.json || {}; }).filter(function (r) { return String(r.dossier_id || '') === did && Number(r.row_number) > 1; }).map(function (r) { return Number(r.row_number); }).sort(function (a, b) { return a - b; });\nconst ds = [];\nrn.forEach(function (n) { const c = ds[ds.length - 1]; if (c && c.startIndex + c.numberToDelete === n) { c.numberToDelete++; } else { ds.push({ startIndex: n, numberToDelete: 1 }); } });\nds.reverse();\nreturn ds.length ? ds.map(function (d) { return { json: d }; }) : [{ json: { startIndex: 0, numberToDelete: 0 } }];\n",
+        "jsCode": "// Dòng Findings cũ của hồ sơ (theo row_number lúc đọc), gom thành khoảng liên tiếp, xóa từ dưới lên để số dòng không lệch.\n// WF-B ghi lại toàn bộ Findings cần quyết của hồ sơ (đã giữ status, ghi chú, số thay thế) nên dòng cũ không còn cần thì biến mất.\nconst did = String($('Form_Ma_Ho_So').first().json.dossier_id || '').trim();\nconst rn = $('Doc_Findings_Cu').all().map(function (i) { return i.json || {}; }).filter(function (r) { return String(r.dossier_id || '') === did && Number(r.row_number) > 1; }).map(function (r) { return Number(r.row_number); }).sort(function (a, b) { return a - b; });\nconst ds = [];\nrn.forEach(function (n) { const c = ds[ds.length - 1]; if (c && c.startIndex + c.numberToDelete === n) { c.numberToDelete++; } else { ds.push({ startIndex: n, numberToDelete: 1 }); } });\nds.reverse();\n// Google Sheets không cho xóa hết mọi dòng không cố định (lỗi deleteDimension khi tab chỉ còn dòng của hồ sơ này): khi đó xóa trắng nội dung, giữ dòng tiêu đề (nhánh Het_FD_Cu → Lam_Trong_FD)\nconst tong = $('Doc_Findings_Cu').all().filter(function (i) { return i.json && Number(i.json.row_number) > 1; }).length;\nif (rn.length && rn.length >= tong) { return [{ json: { startIndex: 0, numberToDelete: 0, xoa_het: true, so_dong: rn.length } }]; }\nreturn ds.length ? ds.map(function (d) { return { json: d }; }) : [{ json: { startIndex: 0, numberToDelete: 0 } }];",
         "language": "javaScript",
         "mode": "runOnceForAllItems"
       }
@@ -865,6 +865,74 @@
         "language": "javaScript",
         "mode": "runOnceForAllItems"
       }
+    },
+    {
+      "id": "a5b1104a-5a6a-4be8-8fd2-27b12f3f2fbf",
+      "name": "Het_FD_Cu",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1680,
+        240
+      ],
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ $json.xoa_het ? 1 : 0 }}",
+              "operator": {
+                "operation": "gt",
+                "type": "number"
+              },
+              "rightValue": 0
+            }
+          ],
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          }
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "ede49f49-229a-4b1c-91e4-f0a7eac8ca7d",
+      "name": "Lam_Trong_FD",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2016,
+        240
+      ],
+      "parameters": {
+        "authentication": "oAuth2",
+        "clear": "wholeSheet",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1Htk_KZfZyaXvKmpX4T9lSmkW3WW-eih47nNRcv_KA6Q"
+        },
+        "keepFirstRow": true,
+        "operation": "clear",
+        "resource": "sheet",
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Findings"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "sr7OwZdBJDmop91t",
+          "name": "GSheets_TTQT"
+        }
+      }
     }
   ],
   "connections": {
@@ -960,17 +1028,6 @@
         [
           {
             "node": "Doc_Nguon_Von",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Xoa_FD_Tinh": {
-      "main": [
-        [
-          {
-            "node": "Co_FD_Cu",
             "type": "main",
             "index": 0
           }
@@ -1147,12 +1204,52 @@
           }
         ]
       ]
+    },
+    "Xoa_FD_Tinh": {
+      "main": [
+        [
+          {
+            "node": "Het_FD_Cu",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Het_FD_Cu": {
+      "main": [
+        [
+          {
+            "node": "Lam_Trong_FD",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Co_FD_Cu",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lam_Trong_FD": {
+      "main": [
+        [
+          {
+            "node": "Lay_FD_Moi",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "settings": {
     "executionOrder": "v1",
     "availableInMCP": true
   },
-  "versionId": "3afead82-1b9e-4f6a-b8b8-0adafaad65f8",
-  "updatedAt": "2026-12-12T05:20:33.893Z"
+  "versionId": "6abb6fa6-d30e-47cb-877a-19a6af72387d",
+  "updatedAt": "2026-12-13T05:39:36.647Z"
 }
