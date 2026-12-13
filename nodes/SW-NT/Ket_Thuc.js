@@ -32,6 +32,9 @@ const daGhi = [];
     trang_bang: b.tu_trang + '-' + (b.tu_trang + b.so_trang - 1), tong_bang_vnd: tong, cat: !!k.cat || k.loi.length > 0, cot: COT, rows: k.rows };
   ghi(ref, 'bbnt_klht', { bbnt: { key: b.key, file_id: b.file_id, tu_trang: b.tu_trang, so_trang: b.so_trang }, kl_ds: [kl] }, b.ten);
   daGhi.push(ref + ' (' + b.ten + ' trang ' + kl.trang_bang + ', ' + k.rows.length + ' dong' + (kl.ngay ? ', ngay ' + kl.ngay : '') + ')');
+  // Biên bản được chọn không kèm trang bảng, hoặc bóc ra ít dòng hơn số trang bảng: báo để chuyên viên kiểm (người dùng chốt 13/12/2026)
+  if (!b.so_bang) co(ref, 'NT_KHONG_BANG', 'Trung bình', 'Biên bản nghiệm thu khối lượng hoàn thành được chọn (file ' + b.ten + ', trang ' + kl.trang_bang + ') không thấy trang bảng khối lượng kèm theo và không có biên bản nào khác của cùng hợp đồng' + (b.tv ? ', cùng thành viên' : '') + ' kèm bảng; Nghiem_Thu chỉ có ' + k.rows.length + ' dòng từ biên bản này. Kiểm tra hồ sơ: nếu bảng khối lượng nằm ở file khác, đưa file đó vào Ho_So rồi chạy lại WF-0.', b.ten);
+  else if (k.rows.length < b.so_bang) co(ref, 'NT_IT_DONG', 'Trung bình', 'Biên bản nghiệm thu khối lượng hoàn thành (file ' + b.ten + ', trang ' + kl.trang_bang + ') có ' + b.so_bang + ' trang bảng khối lượng nhưng chỉ bóc được ' + k.rows.length + ' dòng. Đối chiếu Nghiem_Thu với bản scan, hoặc xóa dòng Exact_Store ' + ref + ' (WF-X chi_ref_id) rồi chạy lại WF-0.', b.ten);
   if (k.loi.length || k.cat) co(ref, 'NT_BOC_LOI', 'Trung bình', 'Bảng biên bản nghiệm thu khối lượng hoàn thành (file ' + b.ten + ', trang ' + kl.trang_bang + ') bóc chưa trọn: ' + k.loi.join('; ') + '. Đối chiếu Nghiem_Thu với bản scan, hoặc xóa dòng Exact_Store ' + ref + ' (WF-X chi_ref_id) rồi chạy lại WF-0.', b.ten);
   if (tong !== null) {
     let s = 0; k.rows.forEach(function (r) { if (r[12] === 'xl' || r[12] === 'tb' || r[12] === 'khac') s += r[10] || 0; });

@@ -25,8 +25,8 @@ if (!S.viec.length && S.pha === 'tim') {
       else mo = null;
     });
   });
-  // bỏ biên bản chỉ có 1 trang mà không có bảng khối lượng (trang bìa, mục lục ghi tiêu đề)
-  S.bb = bb.map(function (b) { return { file_id: b.file_id, ten: b.ten, nguyen: b.nguyen, so: b.so, ngay: b.ngay, dot: b.dot, hd: b.hd, goi: b.goi, lk: b.lk, tv: b.tv || null, qt: !!b.qt, tu_trang: b.tu_trang, so_trang: b.trang.length, trang: b.trang, key: b.file_id + ':' + b.tu_trang }; });
+  // so_bang: số trang bảng khối lượng ("p") của biên bản; dùng để ưu tiên biên bản có bảng khi chọn (mục 2)
+  S.bb = bb.map(function (b) { return { file_id: b.file_id, ten: b.ten, nguyen: b.nguyen, so: b.so, ngay: b.ngay, dot: b.dot, hd: b.hd, goi: b.goi, lk: b.lk, tv: b.tv || null, qt: !!b.qt, tu_trang: b.tu_trang, so_trang: b.trang.length, so_bang: b.trang.filter(function (x) { return x.l === 'p'; }).length, trang: b.trang, key: b.file_id + ':' + b.tu_trang }; });
   // 2. Nhóm theo hợp đồng (số hợp đồng, rồi tên gói thầu), chọn biên bản ngày gần nhất; cùng ngày thì biên bản nhiều trang hơn
   const nhom = [];
   S.bb.forEach(function (b) {
@@ -44,6 +44,8 @@ if (!S.viec.length && S.pha === 'tim') {
   // Liên danh (TEST-DS08, 07/12/2026): mỗi thành viên có biên bản nghiệm thu KLHT riêng ("Phần công việc do ... thực hiện", số biên bản đuôi /CAT-DBKH, /CAT-VST).
   // Trong mỗi hợp đồng tách theo thành viên (đuôi số biên bản sau dấu / cuối, không có thì tên thành viên), mỗi thành viên chọn một biên bản cuối:
   // biên bản quyết toán/cuối cùng trước, rồi ngày gần nhất, rồi đợt lớn nhất, rồi nhiều trang hơn; cùng số biên bản ở nhiều file chỉ tính một.
+  // Biên bản cuối phải có bảng khối lượng (người dùng chốt 13/12/2026, thay quy tắc ngày 07/12/2026 "chỉ bỏ biên bản 1 trang"): cùng hợp đồng, cùng thành viên,
+  // có biên bản kèm trang bảng thì chỉ chọn trong các biên bản có bảng; biên bản chỉ có trang chữ (bản ký, bản chụp phần biên bản) chỉ chọn khi không có biên bản nào kèm bảng.
   const tvKey = function (b) { const so = String(b.so || ''); const i = so.lastIndexOf('/'); const d = i >= 0 ? chuan(so.slice(i + 1)) : ''; return d && /[a-z]/.test(d) ? d : chuan(b.tv); };
   const laQT = function (b) { const t = ' ' + chuan(String(b.so || '') + ' ' + String(b.dot || '')) + ' '; return !!b.qt || /\bqt\b|\d+qt\b|\bqt[ -]|quyet toan|cuoi cung/.test(t); };
   const soDot = function (b) { const m = String(b.dot || '').match(/\d+/); return m ? Number(m[0]) : 0; };
@@ -55,10 +57,11 @@ if (!S.viec.length && S.pha === 'tim') {
     if (keys.length > 1 && tv['']) keys = keys.filter(function (k) { return k !== ''; }); // biên bản không rõ thành viên khi đã có biên bản rõ thành viên: bỏ
     keys.forEach(function (k) {
       let ds = tv[k];
-      if (ds.some(function (b) { return b.so_trang > 1; })) ds = ds.filter(function (b) { return b.so_trang > 1; }); // trang bìa/mục lục một trang
+      if (ds.some(function (b) { return b.so_bang > 0; })) ds = ds.filter(function (b) { return b.so_bang > 0; }); // có biên bản kèm bảng: bỏ biên bản chỉ có trang chữ
+      else if (ds.some(function (b) { return b.so_trang > 1; })) ds = ds.filter(function (b) { return b.so_trang > 1; }); // trang bìa/mục lục một trang
       const c = ds.slice().sort(function (a, b) { return (laQT(b) ? 1 : 0) - (laQT(a) ? 1 : 0) || (ngayS(b.ngay) < ngayS(a.ngay) ? -1 : (ngayS(b.ngay) > ngayS(a.ngay) ? 1 : 0)) || soDot(b) - soDot(a) || b.so_trang - a.so_trang; })[0];
       S.chon.push(c.key);
-      if (keys.length > 1) S.log.push('Hop dong ' + (g.k || g.goi || '?') + ', thanh vien ' + (k || '?') + ': chon bien ban ' + (c.so || '') + ' (' + c.ten + ' trang ' + c.tu_trang + ')');
+      if (keys.length > 1) S.log.push('Hop dong ' + (g.k || g.goi || '?') + ', thanh vien ' + (k || '?') + ': chon bien ban ' + (c.so || '') + ' (' + c.ten + ' trang ' + c.tu_trang + ', ' + c.so_bang + ' trang bang)');
     });
   });
   S.log.push('Tim thay ' + S.bb.length + ' bien ban nghiem thu khoi luong hoan thanh' + (S.bb.length ? ': ' + S.bb.map(function (b) { return b.ten + ' trang ' + b.tu_trang + '-' + (b.tu_trang + b.so_trang - 1) + (b.ngay ? ' ngay ' + b.ngay : '') + (b.hd ? ' HD ' + b.hd : '') + (S.chon.indexOf(b.key) >= 0 ? ' [CHON]' : ''); }).join('; ') : ''));

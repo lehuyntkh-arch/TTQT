@@ -67,10 +67,10 @@ Tìm biên bản nghiệm thu khối lượng hoàn thành trong hồ sơ (kể 
 | Doc_Config | googleSheets | read Config_He_Thong; GSheets_TTQT | Doc_Exact |
 | Doc_Exact | googleSheets | read Exact_Store; đọc `Nhan_Yeu_Cau`; GSheets_TTQT | Lap_Ke_Hoach |
 | Lap_Ke_Hoach | code | `nodes/SW-NT/Lap_Ke_Hoach.js` (63 dòng); đọc `Nhan_Yeu_Cau`, `Doc_Config`, `Doc_Exact` | Lay_Viec |
-| Lay_Viec | code | `nodes/SW-NT/Lay_Viec.js` (93 dòng) | Con_Viec |
+| Lay_Viec | code | `nodes/SW-NT/Lay_Viec.js` (95 dòng) | Con_Viec |
 | Con_Viec | if |  | 0: Tai_Doan · 1: Ket_Thuc |
 | Tai_Doan | httpRequest | GET =https://www.googleapis.com/drive/v3/files/{{ $json._job.fi…; GDrive_TTQT; onError continueRegularOutput; thử lại 3 | Tach_Trang |
-| Ket_Thuc | code | `nodes/SW-NT/Ket_Thuc.js` (58 dòng) | Phan_Loai_Ghi |
+| Ket_Thuc | code | `nodes/SW-NT/Ket_Thuc.js` (60 dòng) | Phan_Loai_Ghi |
 | Tach_Trang | code | `nodes/SW-NT/Tach_Trang.js` (99 dòng); đọc `Lay_Viec` | Can_Gemini |
 | Phan_Loai_Ghi | switch |  | 0: Ghi_Exact_Store · 1: Ghi_Review_Flags · 2: Ghi_Run_Log |
 | Can_Gemini | if |  | 0: Chon_Bac · 1: Doc_Ket_Qua |
