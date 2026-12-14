@@ -3118,6 +3118,23 @@
           "name": "GSheets_TTQT"
         }
       }
+    },
+    {
+      "id": "d5d92cc7-7d2b-4fb9-98c4-a3a9e6897d3a",
+      "name": "Cho_Truoc_WF_B",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        3740,
+        600
+      ],
+      "parameters": {
+        "amount": 60,
+        "resume": "timeInterval",
+        "unit": "seconds"
+      },
+      "notes": "Chờ 60 giây cho hạn mức đọc Google Sheets (60 lượt/phút) hồi lại rồi mới gọi WF-B",
+      "webhookId": "0123a122-f815-4fde-95e0-3e25d2c72835"
     }
   ],
   "connections": {
@@ -3738,7 +3755,7 @@
       "main": [
         [
           {
-            "node": "Goi_WF_B",
+            "node": "Cho_Truoc_WF_B",
             "type": "main",
             "index": 0
           }
@@ -4328,12 +4345,23 @@
           }
         ]
       ]
+    },
+    "Cho_Truoc_WF_B": {
+      "main": [
+        [
+          {
+            "node": "Goi_WF_B",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "settings": {
     "executionOrder": "v1",
     "availableInMCP": true
   },
-  "versionId": "ed357340-d040-45c7-a277-942300c3fdd6",
-  "updatedAt": "2026-12-14T11:54:18.365Z"
+  "versionId": "785a00b6-51a2-4d55-b999-f71c0e9d3612",
+  "updatedAt": "2026-12-14T12:13:43.514Z"
 }

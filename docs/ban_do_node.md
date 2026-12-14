@@ -87,7 +87,7 @@ Tìm biên bản nghiệm thu khối lượng hoàn thành trong hồ sơ (kể 
 | Cho_Han_Muc | wait | chờ ={{ $json._cho_giay }} | Chon_Bac |
 | Doc_Ket_Qua | code | `nodes/SW-NT/Doc_Ket_Qua.js` (97 dòng) | Lay_Viec |
 
-## WF-0_Chay_Tron_Goi (`czqPrXmPS1j2QtWM`, 108 node)
+## WF-0_Chay_Tron_Goi (`czqPrXmPS1j2QtWM`, 109 node)
 
 TTQT: quét mọi cấp Ho_So (trừ Ket_Qua), lọc trùng md5; file ≤40MB gọi SW-File_Boc_Tach; file >40MB xem trang đầu, ghi Review_Flags FILE_LON; tổng hợp Thong_Tin_Du_An, Nguon_Von, Von_Theo_Nam; Run_Log.
 
@@ -178,7 +178,7 @@ TTQT: quét mọi cấp Ho_So (trừ Ket_Qua), lọc trùng md5; file ≤40MB g�
 | Phan_Loai_File_Lon | code | `nodes/WF-0/Phan_Loai_File_Lon.js` (59 dòng); đọc `Tach_Anh_Trang_Dau`, `Doc_Config` | Loc_Co_Trang_Dau, Loc_Doc_Them |
 | Ghi_Review_Flags_Loi | googleSheets | append Review_Flags; GSheets_TTQT |  |
 | Ghi_Run_Log | googleSheets | append Run_Log; GSheets_TTQT |  |
-| Het_File_Cho | if |  | 0: Goi_WF_B · 1: Can_Dot_Tiep |
+| Het_File_Cho | if |  | 0: Cho_Truoc_WF_B · 1: Can_Dot_Tiep |
 | Co_KL_Cu | if |  | 0: Xoa_KL_Cu · 1: Lay_KL_Moi |
 | Co_NT_Cu | if |  | 0: Xoa_NT_Cu · 1: Lay_NT_Moi |
 | Lay_NV_Moi | code | `nodes/WF-0/Lay_NV_Moi.js` (3 dòng); đọc `Loc_Nguon_Von` | Ghi_Nguon_Von |
@@ -186,6 +186,7 @@ TTQT: quét mọi cấp Ho_So (trừ Ket_Qua), lọc trùng md5; file ≤40MB g�
 | Tong_Hop | code | `nodes/WF-0/Tong_Hop.js` (30 dòng); đọc `Gom_File`, `Kiem_Vong`, `Gop_Config`, `Loc_Doc_Them`, `Kiem_Them`, `Goi_SW_NT` | Ghi_Run_Log, Doc_Exact_Store_Tho |
 | Loc_Co_Trang_Dau | code | `nodes/WF-0/Loc_Co_Trang_Dau.js` (3 dòng) | Ghi_Review_Flags_File_Lon |
 | Loc_Doc_Them | code | `nodes/WF-0/Loc_Doc_Them.js` (2 dòng) | Goi_SW_File_Them |
+| Cho_Truoc_WF_B | wait | chờ 60 | Goi_WF_B |
 | Goi_WF_B | executeWorkflow | gọi WF-B_Quy_Tac_Doi_Chieu; onError continueRegularOutput |  |
 | Can_Dot_Tiep | if |  | 0: Goi_Dot_Tiep · 1: Ghi_Log_Dung |
 | Xoa_KL_Cu | googleSheets | delete Khoi_Luong; GSheets_TTQT | Lay_KL_Moi |
@@ -230,8 +231,8 @@ TTQT: chạy quy tắc đối chiếu bằng code; ghi Findings chỉ dòng cầ
 | Them_Khoa_LN | code | `nodes/WF-B/Them_Khoa_LN.js` (7 dòng) | Ghi_Locked_Numbers |
 | Ghi_Run_Log | googleSheets | append Run_Log; GSheets_TTQT |  |
 | Het_FD_Cu | if |  | 0: Lam_Trong_FD · 1: Co_FD_Cu |
-| Ghi_Lech_KL | googleSheets | update Khoi_Luong; GSheets_TTQT |  |
-| Ghi_Lech_NT | googleSheets | update Nghiem_Thu; GSheets_TTQT |  |
+| Ghi_Lech_KL | googleSheets | update Khoi_Luong; GSheets_TTQT; thử lại 5 |  |
+| Ghi_Lech_NT | googleSheets | update Nghiem_Thu; GSheets_TTQT; thử lại 5 |  |
 | Co_FD_Cu | if |  | 0: Xoa_FD_Cu · 1: Lay_FD_Moi |
 | Ghi_Raw_Cap_Nhat | googleSheets | update Raw_Chi_Phi_CDT; GSheets_TTQT |  |
 | Xoa_FD_Cu | googleSheets | delete Findings; GSheets_TTQT; thử lại 5 | Lay_FD_Moi |
