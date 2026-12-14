@@ -39,7 +39,8 @@ WF-B chạy các quy tắc đối chiếu bằng code, tính lại chi phí th�
 
 1. Mở **WF-B_Quy_Tac_Doi_Chieu**, nhập cùng mã hồ sơ.
 2. Mở tab **Findings**, đọc mức Cao trước. Đặt cột `status` là *Chấp nhận* hoặc *Bỏ qua*. Có ý kiến riêng hoặc số khác thì ghi vào cột `y_kien_cv` (ô vàng): status tự thành *Ý kiến riêng*, WF-R (AI) rà trong vài phút, ghi số anh/chị nêu vào Raw_Chi_Phi_CDT và soạn đoạn đưa vào báo cáo. Lần chạy sau WF-B giữ nguyên status và ý kiến; phát hiện không còn thì bỏ, trừ dòng đã có ý kiến.
-3. Khoản nào số thẩm tra khác số chủ đầu tư thì nhập vào cột `verified_settlement_vnd` của tab **Raw_Chi_Phi_CDT** (số nguyên, đơn vị đồng). Ô trống nghĩa là chấp nhận số chủ đầu tư. Dòng chi phí thẩm tra, phê duyệt quyết toán để trống thì hệ thống lấy số tính lại.
+3. Khoản nào số thẩm tra khác số chủ đầu tư thì nhập vào cột `verified_settlement_vnd` của tab **Raw_Chi_Phi_CDT** (số nguyên, đơn vị đồng). Ô trống nghĩa là chấp nhận số chủ đầu tư. Dòng chi phí thẩm tra, phê duyệt quyết toán để trống thì hệ thống lấy số tính lại. Trong tab này ô trắng là ô được sửa (I, J, K, L, M, O); ô xám do hệ thống ghi, sửa tay thì Sheets hỏi lại (không ảnh hưởng workflow). Rê chuột lên tiêu đề cột để xem giải thích.
+   - Phát hiện số Mẫu 04 của chủ đầu tư sai, đã thống nhất với chủ đầu tư nhưng chưa có file mới: sửa cột `cdt_settlement_vnd` (J) ở dòng con, rồi sửa dòng nhóm và dòng Tổng cho hết ô cam (ô cam = khác tổng các dòng con, vì các ô không có công thức tự cộng); dòng đó đã có số ở K, L thì xóa; chạy WF-B. Khi chủ đầu tư gửi file mới: chép vào Ho_So, chạy WF-0, rồi *Chấp nhận* bảng mới ở dòng R09 `bang-chi-phi` (hoặc dùng WF-X với chi_ref_id để xóa bảng cũ).
 4. Sửa xong thì chạy lại WF-B để cập nhật Locked_Numbers.
 5. Dòng R15 `nghi-dinh-thanh-toan`: đặt *Chấp nhận* để giữ Nghị định số 254/2025/NĐ-CP như mẫu; muốn ghi Nghị định số 193/2026/NĐ-CP thì gõ `193` vào cột `y_kien_cv` (dòng này không gửi AI, WF-C đọc thẳng). Đã ghi ý kiến vào dòng này thì phải có số `193` hoặc `254`, nếu không WF-C dừng và nhắc. Để *Mới* thì WF-C dừng như các dòng Mới khác.
 6. Nếu Raw_Chi_Phi_CDT có nhiều bảng chi phí (ví dụ Mẫu 04 trong tờ trình và Mẫu 04 trong file Excel), Findings có mỗi bảng một dòng R09 `bang-chi-phi|<ref_id>`, ghi số dòng, tổng và vài dòng đầu; dòng ghi ĐANG DÙNG là bảng hệ thống tự chọn. Đặt *Chấp nhận* ở đúng một dòng (bảng muốn dùng), *Bỏ qua* ở các dòng còn lại. Nếu đổi sang bảng khác bảng ĐANG DÙNG thì chạy lại WF-B trước khi chạy WF-C. WF-C dừng và báo lỗi khi chưa chọn bảng, chọn nhiều bảng, hoặc chọn bảng khác mà chưa chạy lại WF-B.
@@ -85,7 +86,7 @@ WF-C dùng bộ mẫu Word, Excel Phòng thống nhất trong 03_Mau_bieu, tìm 
 | Đã thay đổi gì | Chạy lại |
 | --- | --- |
 | Sửa Thong_Tin_Du_An (tên, địa điểm, ngày…) | WF-B → WF-C |
-| Nhập số thẩm tra vào Raw_Chi_Phi_CDT | WF-B → WF-C |
+| Nhập số thẩm tra, sửa số chủ đầu tư (ô trắng) ở Raw_Chi_Phi_CDT | WF-B → WF-C |
 | Đặt status phát hiện trong Findings | WF-C |
 | Chủ đầu tư nộp bổ sung file (chép vào Ho_So) | WF-0 → WF-B → WF-C |
 | WF-0 báo còn file chưa bóc tách được | WF-0 → WF-B → WF-C |
