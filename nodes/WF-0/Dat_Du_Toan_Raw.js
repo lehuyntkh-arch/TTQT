@@ -8,6 +8,8 @@
 // - Hồ sơ không có quyết định dự toán: giữ số Mẫu 04, nguồn ghi rõ (WF-B cảnh báo R09).
 // - Khoản mục quyết định không có (hoặc bảng chi phí có nhiều dòng gốc cùng khoản mục): giữ số Mẫu 04, nguồn ghi rõ.
 // Chạy lại: cột du_toan_nguon đã có thì số Mẫu 04 lấy ở du_toan_mau04_vnd (không lấy lại cột approved_budget_vnd đã ghi đè).
+// Cột gia_trung_thau_he_thong (người dùng chốt 14/12/2026, ô xám, chỉ để xem): giá trúng thầu hệ thống tính cho từng dòng (phan_bo_json.rows[].gt), cùng số WF-B, WF-C dùng
+//   khi chuyên viên chưa nhập cột winning_bid_or_contract_vnd; dòng chưa ghép được gói thầu để trống. Cột winning_bid_or_contract_vnd vẫn là ô chuyên viên nhập, không ghi vào.
 // Chỉ xử lý bảng chi phí WF-0 đã dùng để tổng hợp (ref_id = nguồn của phan_bo_json). Chỉ xuất dòng có thay đổi; Ghi_Du_Toan_Raw cập nhật theo row_number.
 const did = String($('Gop_Config').first().json.dossier_id || '');
 const has = function (v) { return v !== null && v !== undefined && String(v).trim() !== ''; };
@@ -69,8 +71,9 @@ if (!dj) {
 const out = [];
 Object.keys(kq).forEach(function (k) {
   const o = kq[k], r = o.r, mau = m04(r);
-  const moi = { row_number: r.row_number, approved_budget_vnd: o.v === null ? '' : o.v, du_toan_mau04_vnd: mau === null ? '' : mau, du_toan_nguon: o.nguon };
-  if (num(r.approved_budget_vnd) === (o.v === null ? null : o.v) && num(r.du_toan_mau04_vnd) === mau && String(r.du_toan_nguon || '') === o.nguon) { return; }
+  const p = pb.rows && pb.rows[khoaDong(r)], gt = p ? num(p.gt) : null;
+  const moi = { row_number: r.row_number, approved_budget_vnd: o.v === null ? '' : o.v, du_toan_mau04_vnd: mau === null ? '' : mau, du_toan_nguon: o.nguon, gia_trung_thau_he_thong: gt === null ? '' : gt };
+  if (num(r.approved_budget_vnd) === (o.v === null ? null : o.v) && num(r.du_toan_mau04_vnd) === mau && String(r.du_toan_nguon || '') === o.nguon && num(r.gia_trung_thau_he_thong) === gt) { return; }
   out.push({ json: moi });
 });
 return out;

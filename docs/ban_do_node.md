@@ -154,7 +154,7 @@ TTQT: quét mọi cấp Ho_So (trừ Ket_Qua), lọc trùng md5; file ≤40MB g�
 | Doc_KL_Cu | googleSheets | read Khoi_Luong; GSheets_TTQT | Xoa_KL_Tinh |
 | Doc_NT_Cu | googleSheets | read Nghiem_Thu; GSheets_TTQT | Xoa_NT_Tinh |
 | Loc_Log_KL | code | `nodes/WF-0/Loc_Log_KL.js` (2 dòng) | Ghi_Run_Log_KL |
-| Dat_Du_Toan_Raw | code | `nodes/WF-0/Dat_Du_Toan_Raw.js` (76 dòng); đọc `Gop_Config`, `Phan_Nhom_Ho_So`, `Doc_TTDA_Cu` | Ghi_Du_Toan_Raw |
+| Dat_Du_Toan_Raw | code | `nodes/WF-0/Dat_Du_Toan_Raw.js` (79 dòng); đọc `Gop_Config`, `Phan_Nhom_Ho_So`, `Doc_TTDA_Cu` | Ghi_Du_Toan_Raw |
 | Het_NV_Cu | if |  | 0: Lam_Trong_NV · 1: Co_NV_Cu |
 | Het_VTN_Cu | if |  | 0: Lam_Trong_VTN · 1: Co_VTN_Cu |
 | Lap_Yeu_Cau_NT | code | `nodes/WF-0/Lap_Yeu_Cau_NT.js` (15 dòng); đọc `Gop_Config`, `Tra_Danh_Sach` | Goi_SW_NT |

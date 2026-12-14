@@ -105,6 +105,9 @@ kiem(theoDong[2].approved_budget_vnd === 3000000000 && theoDong[4].approved_budg
 kiem(theoDong[6].approved_budget_vnd === 210000000 && theoDong[7].approved_budget_vnd === 100000000 && /không ghi chi tiết/.test(theoDong[7].du_toan_nguon), 'Dự toán: dòng chi tiết có trong bảng dự toán lấy theo quyết định, không có thì giữ số Mẫu 04 và ghi nguồn');
 const lan2 = m04.map(function (x) { return Object.assign({}, x, theoDong[x.row_number] || {}); });
 kiem(chayDT(lan2, pbDT).length === 0, 'Dự toán: chạy lại không đổi số, không lấy số quyết định đã ghi làm số Mẫu 04');
+const pbGT = JSON.parse(JSON.stringify(pbDT)); pbGT.rows['III|2|Giám sát thi công'] = { gt: 95000000 };
+const kqGT = {}; chayDT(m04, pbGT).forEach(function (o) { kqGT[o.row_number] = o; });
+kiem(kqGT[7].gia_trung_thau_he_thong === 95000000 && kqGT[6].gia_trung_thau_he_thong === '' && kqGT[7].winning_bid_or_contract_vnd === undefined, 'Cột xám gia_trung_thau_he_thong: ghi giá hệ thống tính (phan_bo_json.gt), dòng chưa có giá để trống, không ghi vào cột chuyên viên nhập');
 const khongQD = chayDT(m04, { rows: {} });
 kiem(khongQD.length === m04.length && khongQD.every(function (o) { return o.approved_budget_vnd === o.du_toan_mau04_vnd && /chưa có quyết định dự toán/.test(o.du_toan_nguon); }), 'Dự toán: hồ sơ không có quyết định dự toán thì giữ số Mẫu 04, ghi nguồn');
 // phan_bo_json không đổi nên Tong_Hop_Thong_Tin không xuất lại: lấy bản đã lưu (Doc_TTDA_Cu), ghép mảnh key__2
