@@ -4,6 +4,7 @@
 // - Dòng tổng: tổng dự toán của quyết định. Dòng khoản mục (dòng gốc): số khoản mục của quyết định; bảng chi phí gộp "xây dựng và thiết bị" mà quyết định tách thiết bị
 //   thì cộng thiết bị vào xây dựng; quyết định gộp mà bảng chi phí tách thì dòng xây dựng nhận số gộp, dòng thiết bị để trống.
 // - Dòng chi tiết: số dòng tương ứng của bảng dự toán chi tiết (WF-0 đã ghép, pb.rows[].dt); khoản mục chỉ có một dòng chi tiết thì nhận số khoản mục;
+//   quyết định mới nhất không ghi dòng chi tiết thì dòng chi tiết lấy ở bảng dự toán chi tiết gần nhất có tổng khoản mục khớp quyết định (pb.rows[].dt_nguon, người dùng chốt 14/12/2026);
 //   còn lại giữ số Mẫu 04 (quyết định không ghi chi tiết dòng này).
 // - Hồ sơ không có quyết định dự toán: giữ số Mẫu 04, nguồn ghi rõ (WF-B cảnh báo R09).
 // - Khoản mục quyết định không có (hoặc bảng chi phí có nhiều dòng gốc cùng khoản mục): giữ số Mẫu 04, nguồn ghi rõ.
@@ -61,7 +62,7 @@ if (!dj) {
   const con = tat.filter(function (r) { return has(r.parent_code) && !laTong(r); });
   con.forEach(function (r) {
     const p = pb.rows && pb.rows[khoaDong(r)];
-    if (p && p.dt !== undefined && num(p.dt) !== null) { dat(r, num(p.dt), qd + ' (bảng dự toán chi tiết)'); return; }
+    if (p && p.dt !== undefined && num(p.dt) !== null) { dat(r, num(p.dt), p.dt_nguon ? qd + ' (khoản mục); dòng chi tiết theo ' + p.dt_nguon + ' (tổng khoản mục khớp quyết định)' : qd + ' (bảng dự toán chi tiết)'); return; }
     const g = giaGoc[String(r.parent_code)];
     const anhEm = con.filter(function (x) { return String(x.parent_code) === String(r.parent_code); });
     if (g && g.qd && anhEm.length === 1) { dat(r, g.v, qd); return; }

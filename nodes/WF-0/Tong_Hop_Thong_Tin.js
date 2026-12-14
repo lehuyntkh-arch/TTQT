@@ -588,50 +588,97 @@ if (cpDoc) {
     const dtDocs = docs.filter(function (x) { return x.d.du_toan && Array.isArray(x.d.du_toan.hang_muc) && x.d.du_toan.hang_muc.length; })
       .sort(function (a, b) { return String(b.d.ngay_van_ban || '').localeCompare(String(a.d.ngay_van_ban || '')) || b.d.du_toan.hang_muc.length - a.d.du_toan.hang_muc.length; });
     if (!dtDocs.length) return;
-    const x = dtDocs[0], hm = x.d.du_toan.hang_muc.filter(function (h) { return h && has(h.ten); });
+    const x = dtDocs[0];
     const so = function (n) { n = Number(n); return n > 0 ? Math.round(n) : 0; };
     const ma = function (h, i) { return String(has(h.ma) ? h.ma : 'r' + i).trim().replace(/\.$/, ''); };
-    const ds = hm.map(function (h, i) { return { ma: ma(h, i), ten: String(h.ten).trim(), cha: has(h.cha) ? String(h.cha).trim().replace(/\.$/, '') : null, v: so(h.gia_tri_vnd) }; });
-    // Mã dòng lặp lại giữa các nhóm (mỗi nhóm đánh lại 1, 2, 3...): cha của một dòng là dòng GẦN NHẤT phía trên có mã bằng mã cha
-    ds.forEach(function (d, i) {
-      let cha = d.cha && d.cha !== d.ma ? d.cha : null;
-      if (!cha) { const m = d.ma.match(/^(.+)\.[^.]+$/); if (m) cha = m[1]; }
-      d.p = null; if (cha) for (let j = i - 1; j >= 0; j--) { if (ds[j].ma === cha) { d.p = ds[j]; break; } }
-    });
-    ds.forEach(function (d) { d.con = ds.filter(function (c) { return c.p === d; }); });
-    // viết tắt hay gặp trong bảng dự toán
-    const chuanDT = function (t) { return String(t || '').replace(/\bBC\s*KTKT\b|\bBCKTKT\b/gi, 'báo cáo kinh tế kỹ thuật').replace(/\bBCNCKT\b/gi, 'báo cáo nghiên cứu khả thi').replace(/\bQLDA\b/gi, 'quản lý dự án').replace(/\bTVGS\b/gi, 'tư vấn giám sát'); };
+    const dsCua = function (doc) {
+      if (doc._ds) return doc._ds;
+      const hm = doc.d.du_toan.hang_muc.filter(function (h) { return h && has(h.ten); });
+      const ds = hm.map(function (h, i) { return { ma: ma(h, i), ten: String(h.ten).trim(), cha: has(h.cha) ? String(h.cha).trim().replace(/\.$/, '') : null, v: so(h.gia_tri_vnd) }; });
+      // Mã dòng lặp lại giữa các nhóm (mỗi nhóm đánh lại 1, 2, 3...): cha của một dòng là dòng GẦN NHẤT phía trên có mã bằng mã cha
+      ds.forEach(function (d, i) {
+        let cha = d.cha && d.cha !== d.ma ? d.cha : null;
+        if (!cha) { const m = d.ma.match(/^(.+)\.[^.]+$/); if (m) cha = m[1]; }
+        d.p = null; if (cha) for (let j = i - 1; j >= 0; j--) { if (ds[j].ma === cha) { d.p = ds[j]; break; } }
+      });
+      ds.forEach(function (d) { d.con = ds.filter(function (c) { return c.p === d; }); });
+      doc._ds = ds; return ds;
+    };
+    // viết tắt hay gặp trong bảng dự toán; bỏ phần ghi căn cứ trong ngoặc ("(Bảng 2.2 Thông tư 12/2021/TT-BXD)") khi so tên (người dùng chốt 14/12/2026)
+    const chuanDT = function (t) { return String(t || '').replace(/\([^()]*\)/g, ' ').replace(/\bBC\s*KTKT\b|\bBCKTKT\b/gi, 'báo cáo kinh tế kỹ thuật').replace(/\bBCNCKT\b/gi, 'báo cáo nghiên cứu khả thi').replace(/\bQLDA\b/gi, 'quản lý dự án').replace(/\bTVGS\b/gi, 'tư vấn giám sát').replace(/\s+/g, ' ').trim(); };
     const viecDau = function (t) { const b = boDau(t).replace(/hsmt|hsdt/g, ' '); let tot = null, vt = 1e9; VIEC.forEach(function (v) { const i = b.indexOf(v); if (i >= 0 && i < vt) { vt = i; tot = v; } }); return tot; };
-    const nhom = {}, them = [], canh = [];
-    const dtRow = {};
-    ds.filter(function (d) { return !d.p; }).forEach(function (g) {
-      const cat = catOf(g.ten); if (!cat || /^t(ổ|o)ng/i.test(g.ten)) return;
+    // chỉ đi xuống khi các dòng con là khoản chi phí ("Chi phí thẩm tra thiết kế", "Chi phí thẩm tra dự toán"); dòng con chia theo hạng mục công trình ("Các hạng mục giống nhau") thì dừng ở dòng cha
+    const laCP = function (t) { return /chi phí|phí|thuế|dự phòng/i.test(String(t || '')); };
+    const laCua = function (g) { const la = []; const duyet = function (d) { if (d.con.length && d.con.some(function (c) { return laCP(c.ten); })) d.con.forEach(duyet); else if (d !== g) la.push(d); }; duyet(g); return la; };
+    const tong = function (a) { return a.reduce(function (s, d) { return s + d.v; }, 0); };
+    const laTongDT = function (t) { return /^t(ổ|o)ng/i.test(t); };
+    const tenVB = function (doc) { return (doc.d.so_van_ban || doc.src) + (doc.d.ngay_van_ban ? ' ngay ' + doc.d.ngay_van_ban : ''); };
+    const nhom = {}, them = [], canh = [], dtRow = {}, chiTiet = {};
+    // 1. Tổng từng khoản mục theo văn bản dự toán mới nhất (quy tắc ngày 08/12/2026)
+    dsCua(x).filter(function (d) { return !d.p; }).forEach(function (g) {
+      const cat = catOf(g.ten); if (!cat || laTongDT(g.ten)) return;
       nhom[cat] = (nhom[cat] || 0) + g.v;
-      // chỉ đi xuống khi các dòng con là khoản chi phí ("Chi phí thẩm tra thiết kế", "Chi phí thẩm tra dự toán"); dòng con chia theo hạng mục công trình ("Các hạng mục giống nhau") thì dừng ở dòng cha
-      const laCP = function (t) { return /chi phí|phí|thuế|dự phòng/i.test(String(t || '')); };
-      const la = []; const duyet = function (d) { if (d.con.length && d.con.some(function (c) { return laCP(c.ten); })) d.con.forEach(duyet); else if (d !== g) la.push(d); }; duyet(g);
-      if (!la.length) return;
-      const sLa = la.reduce(function (a, d) { return a + d.v; }, 0);
+      const la = laCua(g); if (!la.length) return;
+      const sLa = tong(la);
       if (g.v && sLa !== g.v) canh.push('DU TOAN: ' + g.ten + ' theo bang tong hop ' + g.v + ' khac tong cac dong chi tiet ' + sLa + ' (chenh ' + (g.v - sLa) + '); kiem tra bang tinh chi tiet');
-      const ung = det.filter(function (d) { return d.cat === cat; });
+      const o = chiTiet[cat] = chiTiet[cat] || { doc: x, la: [] }; o.la = o.la.concat(la);
+    });
+    // 2. Văn bản mới nhất không ghi dòng chi tiết của khoản mục: lấy dòng chi tiết ở bảng dự toán chi tiết gần nhất có tổng các dòng chi tiết
+    //    bằng tổng khoản mục của văn bản mới nhất (lệch ≤ 1.000 đồng do làm tròn); lệch thì không lấy, cảnh báo (người dùng chốt 14/12/2026)
+    Object.keys(nhom).forEach(function (cat) {
+      if (chiTiet[cat]) return;
+      let lech = null;
+      for (let i = 1; i < dtDocs.length; i++) {
+        const y = dtDocs[i];
+        let la = []; dsCua(y).filter(function (d) { return !d.p && !laTongDT(d.ten) && catOf(d.ten) === cat; }).forEach(function (g) { la = la.concat(laCua(g)); });
+        if (!la.length) continue;
+        const sLa = tong(la);
+        if (Math.abs(sLa - nhom[cat]) <= 1000) { chiTiet[cat] = { doc: y, la: la }; break; }
+        if (!lech) lech = { y: y, s: sLa };
+      }
+      if (!chiTiet[cat] && lech) canh.push('DU TOAN: khoan muc ' + cat + ': ' + tenVB(x) + ' khong ghi dong chi tiet; bang du toan chi tiet ' + tenVB(lech.y) + ' co tong cac dong chi tiet ' + lech.s + ' khac ' + nhom[cat] + ' (chenh ' + (lech.s - nhom[cat]) + '): khong lay dong chi tiet, chuyen vien kiem tra');
+    });
+    // 3. Ghép dòng dự toán với dòng chi phí: mỗi dòng dự toán vào một dòng chi phí; một dòng chi phí chỉ cộng nhiều dòng dự toán cùng việc, cùng đối tượng
+    //    (giám sát thi công không gộp với giám sát khảo sát; thẩm định giá thiết bị không gộp với thẩm định hồ sơ mời thầu) (người dùng chốt 14/12/2026)
+    const tcN = {}; const tc = function (t) { return tcN[t] = tcN[t] || tinhChat(t); };
+    const hop = function (a, b) { const A = tc(a), B = tc(b); return hopTC(A, B) && hopTC(B, A); };
+    const cap = [];
+    Object.keys(chiTiet).forEach(function (cat) {
+      const la = chiTiet[cat].la, ung = det.filter(function (d) { return d.cat === cat; });
       la.forEach(function (d) {
-        let tot = null, diem = 0.5;
-        const ten = chuanDT(d.ten);
-        // việc chính của dòng dự toán là việc nêu ĐẦU TIÊN trong tên ("giám sát khảo sát địa chất" là giám sát): trong khoản mục tư vấn có đúng một dòng chi phí cùng việc thì ghép vào dòng đó
-        if (cat === 'TV') { const pv = viecDau(ten); const c0 = pv ? ung.filter(function (r) { return viec(r.r.name).indexOf(pv) >= 0; }) : []; if (c0.length === 1) tot = c0[0]; }
-        if (!tot) ung.forEach(function (r) { const s2 = Math.max(giong(r.r.name, ten), giongDX(r.r.name, ten)); if (s2 > diem) { diem = s2; tot = r; } });
+        // dòng con không ghi giai đoạn thì lấy giai đoạn ghi ở dòng cha ("Chi phí khảo sát giai đoạn thiết kế cơ sở" → "Khảo sát địa hình - địa chất")
+        let gdCha = ''; if (!/giai đoạn/i.test(d.ten)) for (let q = d.p; q && !gdCha; q = q.p) { const m = String(q.ten).match(/giai đoạn[^,;()]*/i); if (m) gdCha = ' ' + m[0]; }
+        const ten = chuanDT(d.ten + gdCha); d.tenC = ten; d.doc = chiTiet[cat].doc;
+        // cùng điểm thì ưu tiên dòng có giá trị đề nghị gần giá trị dự toán
+        const gan = function (r, s) { const c = r.cdt || r.dt || 0; cap.push({ d: d, r: r, s: s + (c && d.v ? 0.05 * Math.min(c, d.v) / Math.max(c, d.v) : 0) }); };
+        // chi phí tư vấn: phải cùng tính chất công việc (việc, đối tượng, giai đoạn)
+        const ok = function (r) { return cat !== 'TV' || !tc(ten).viec || !tc(r.r.name).viec || hop(r.r.name, ten); };
+        ung.forEach(function (r) { const s2 = Math.max(giong(r.r.name, ten), giongDX(r.r.name, ten)); if (s2 > 0.5 && ok(r)) gan(r, s2); });
+        if (cat === 'TV') {
+          // việc chính của dòng dự toán là việc nêu ĐẦU TIÊN trong tên ("giám sát khảo sát địa chất" là giám sát): trong khoản mục có đúng một dòng chi phí cùng việc thì ghép vào dòng đó
+          const pv = viecDau(ten); const c0 = pv ? ung.filter(function (r) { return viec(r.r.name).indexOf(pv) >= 0 && ok(r); }) : []; if (c0.length === 1) gan(c0[0], 0.5);
+          // một hợp đồng tư vấn thường gồm nhiều dòng dự toán cùng việc (thẩm tra thiết kế và thẩm tra dự toán): trong khoản mục chỉ có đúng một dòng chi phí cùng tính chất thì ghép vào dòng đó
+          const v0 = viec(ten); const c1 = v0.length ? ung.filter(function (r) { return viec(r.r.name).some(function (v) { return v0.indexOf(v) >= 0; }) && ok(r); }) : []; if (c1.length === 1) gan(c1[0], 0.5);
+          const c2 = tc(ten).viec ? ung.filter(function (r) { return tc(r.r.name).viec && hop(r.r.name, ten); }) : []; if (c2.length === 1) gan(c2[0], 0.5);
+        }
         // khoản mục chỉ có một dòng dự toán và một dòng chi phí (chi phí quản lý dự án, dự phòng): ghép thẳng
-        if (!tot && la.length === 1 && ung.length === 1) tot = ung[0];
-        // chi phí tư vấn: một hợp đồng tư vấn thường gồm nhiều dòng dự toán cùng việc (thẩm tra BCKTKT và thẩm tra dự toán; giám sát thi công và giám sát lắp đặt thiết bị):
-        // tên khác nhau nhưng trong khoản mục chỉ có đúng một dòng chi phí cùng việc thì ghép vào dòng đó
-        if (!tot && cat === 'TV' && viec(ten).length) { const v0 = viec(ten); const c1 = ung.filter(function (r) { return viec(r.r.name).some(function (v) { return v0.indexOf(v) >= 0; }); }); if (c1.length === 1) tot = c1[0]; }
-        if (tot) { const o = dtRow[tot.k] = dtRow[tot.k] || { ct: [], ten: [] }; o.ct.push(d.v); o.ten.push(d.ten); }
-        else them.push({ cat: cat, ma: d.ma, ten: d.ten, gia: d.v });
+        if (la.length === 1 && ung.length === 1) gan(ung[0], 0.5);
       });
     });
+    cap.sort(function (a, b) { return b.s - a.s; });
+    const rowLa = {};
+    cap.forEach(function (p) {
+      if (p.d._gan) return;
+      const ds0 = rowLa[p.r.k] || [];
+      if (ds0.length && !ds0.every(function (o) { return hop(o.tenC, p.d.tenC); })) return;
+      p.d._gan = 1; rowLa[p.r.k] = ds0.concat([p.d]);
+    });
+    Object.keys(chiTiet).forEach(function (cat) { chiTiet[cat].la.forEach(function (d) { if (!d._gan) them.push({ cat: cat, ma: d.ma, ten: d.ten, gia: d.v }); }); });
+    det.forEach(function (r) { const a = rowLa[r.k]; if (a) dtRow[r.k] = { ct: a.map(function (d) { return d.v; }), ten: a.map(function (d) { return d.ten; }), nguon: a[0].doc !== x ? tenVB(a[0].doc) : '' }; });
     Object.keys(dtRow).forEach(function (k) {
       const o = pb.rows[k] = pb.rows[k] || { ten: (det.filter(function (d) { return d.k === k; })[0] || { r: {} }).r.name };
       o.dt = dtRow[k].ct.reduce(function (a, b) { return a + b; }, 0); o.dt_ct = dtRow[k].ct; o.dt_ten = dtRow[k].ten;
+      if (dtRow[k].nguon) o.dt_nguon = dtRow[k].nguon;
       const r0 = det.filter(function (d) { return d.k === k; })[0];
       if (r0 && r0.dt && r0.dt !== o.dt) canh.push('DU TOAN: dong ' + o.ten + ' ghi du toan ' + r0.dt + ' o bang chi phi cua CDT, ho so du toan ' + o.dt + '; Phu luc 02 lay theo ho so du toan');
     });
@@ -643,7 +690,8 @@ if (cpDoc) {
     const tongNhom = Object.keys(nhom).reduce(function (a, c) { return a + nhom[c]; }, 0), tongDT = so(x.d.du_toan.tong_du_toan_vnd);
     if (tongDT && Math.abs(tongNhom - tongDT) > 1000) canh.push('DU TOAN: tong cac khoan muc ' + tongNhom + ' khac tong du toan ' + tongDT);
     if (them.length) canh.push('DU TOAN: ' + them.length + ' dong du toan khong co dong chi phi tuong ung trong bao cao quyet toan cua CDT (' + them.map(function (t) { return t.ten + ' ' + t.gia; }).join('; ') + '); Phu luc 02 them dong chi ghi cot 3');
-    pb.du_toan = { nguon: (x.d.so_van_ban || x.src) + (x.d.ngay_van_ban ? ' ngay ' + x.d.ngay_van_ban : ''), tong: tongDT || tongNhom, nhom: nhom, them: them };
+    const ctKhac = {}; Object.keys(chiTiet).forEach(function (c) { if (chiTiet[c].doc !== x) ctKhac[c] = tenVB(chiTiet[c].doc); });
+    pb.du_toan = { nguon: tenVB(x), tong: tongDT || tongNhom, nhom: nhom, them: them, chi_tiet: ctKhac };
     canh.forEach(function (c) { pb.canh_bao.push(c); });
   })();
   dat('phan_bo_json', JSON.stringify(pb), cpDoc.ref);
