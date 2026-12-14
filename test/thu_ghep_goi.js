@@ -87,6 +87,35 @@ kiem(cc.tb === 220000000 && cc.xd === 1760000000 && /CUNG CẤP, LẮP ĐẶT TH
   kiem(r2.gt === 100000000, 'Gói có phụ lục: cột giá trúng thầu vẫn là giá hợp đồng đầu (không có QĐ KQLCNT), giá sau phụ lục chỉ dùng để ghép và nhận xét (gt=' + r2.gt + ')');
 })();
 
+// Ghép gói (người dùng chốt 14/12/2026): gói khảo sát "giai đoạn thiết kế cơ sở" thuộc giai đoạn nghiên cứu khả thi; dòng chi phí chỉ ghi tên việc ("Bảo hiểm")
+// ghép được với gói có tên dài lặp tên dự án ("Bảo hiểm công trình thuộc dự án …")
+(function () {
+  const rows3 = [
+    r('', '', 'Tổng số', 400000000, true),
+    r('V', '', 'Tư vấn', 300000000, true),
+    r('1', 'V', 'Khảo sát địa hình lập báo cáo nghiên cứu khả thi', 20000000),
+    r('2', 'V', 'Khảo sát địa hình lập thiết kế bản vẽ thi công', 30000000),
+    r('3', 'V', 'Lập báo cáo nghiên cứu khả thi', 250000000),
+    r('VI', '', 'Chi phí khác', 100000000, true),
+    r('1', 'VI', 'Phí thẩm định báo cáo nghiên cứu khả thi', 2000000),
+    r('2', 'VI', 'Bảo hiểm', 25000000),
+    r('3', 'VI', 'Kiểm toán độc lập', 73000000)
+  ];
+  const docs3 = [{ doc_group: 'CHI_PHI', loai_ho_so: 'mau_04_qtda', rows: rows3 },
+    hd('21/HĐ-KS', 'Tư vấn khảo sát địa hình dự án Nhà làm việc đơn vị thử nghiệm số một (giai đoạn thiết kế cơ sở)', 20000000),
+    hd('22/HĐ-BH', 'Bảo hiểm công trình thuộc dự án Nhà làm việc đơn vị thử nghiệm số một', 25000000)];
+  const ex3 = docs3.map(function (d, i) { return { dossier_id: DID, ref_id: 'HD-GD' + i, store_type: 'exact', chunk_no: 1, chunk_total: 1, payload_json: JSON.stringify(d), source_file: 'Hop dong GD ' + i + '.pdf' }; });
+  const exR3 = chay('nodes/WF-0/Doc_Exact_Store.js', { Doc_Exact_Store_Tho: ex3 }).map(function (i) { return i.json; });
+  const m3 = { Gop_Config: [{ dossier_id: DID }], Doc_Raw_Chi_Phi_CDT: [], Doc_TTDA_Cu: [{ dossier_id: DID, key: 'ten_du_an', value: 'Nhà làm việc đơn vị thử nghiệm số một' }], Gom_File: [{ dossier_id: DID, _liet_ke: [] }], Loc_Doc_Them: [], Doc_Exact_Store: exR3 };
+  const out3 = chay('nodes/WF-0/Tong_Hop_Thong_Tin.js', m3);
+  const tt3 = {}; out3.forEach(function (i) { if (i.json.key) tt3[i.json.key] = i.json.value; });
+  let s3 = tt3.phan_bo_json || ''; for (let n = 2; n <= 8; n++) s3 += tt3['phan_bo_json__' + n] || '';
+  const pb3 = JSON.parse(s3);
+  const gt3 = function (k) { return (pb3.rows[k] || {}).gt; };
+  kiem(gt3('V|1|Khảo sát địa hình lập báo cáo nghiên cứu khả thi'.slice(0, 44)) === 20000000 && gt3('V|2|' + 'Khảo sát địa hình lập thiết kế bản vẽ thi công'.slice(0, 40)) === undefined, 'Gói khảo sát giai đoạn thiết kế cơ sở vào dòng khảo sát lập báo cáo nghiên cứu khả thi, không vào dòng thiết kế bản vẽ thi công');
+  kiem(gt3('VI|2|Bảo hiểm') === 25000000 && gt3('VI|3|Kiểm toán độc lập') === undefined, 'Gói bảo hiểm công trình (tên lặp tên dự án) vào dòng chi phí "Bảo hiểm", không vào dòng kiểm toán');
+})();
+
 // Dat_Du_Toan_Raw (người dùng chốt 08/12/2026): cột Tổng dự toán được duyệt lấy theo quyết định dự toán trong hồ sơ, số Mẫu 04 giữ ở du_toan_mau04_vnd
 const dtRaw = function (rs) { return rs.map(function (x, i) { return Object.assign({ dossier_id: DID, ref_id: 'CP-THU001', row_number: i + 2 }, x); }); };
 const m04 = dtRaw([

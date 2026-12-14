@@ -226,7 +226,8 @@ const RE_DT = /đấu thầu|lựa chọn nhà thầu|hồ sơ (mời thầu|yê
 const VIEC_TV = [['tham_tra', /thẩm tra/], ['giam_sat', /giám sát/], ['khao_sat', /khảo sát/], ['kiem_dinh', /kiểm định/], ['lap', /(^|[^a-zà-ỹđ])lập(?![a-zà-ỹđ])|thiết kế/]];
 const giaiDoan = function (t) {
   if (/tiền khả thi/.test(t)) return 'tien_kha_thi';
-  if (/khả thi|bcnckt/.test(t)) return 'kha_thi';
+  // thiết kế cơ sở lập trong báo cáo nghiên cứu khả thi: cùng giai đoạn khả thi, không phải thiết kế bản vẽ thi công (người dùng chốt 14/12/2026)
+  if (/khả thi|bcnckt|thiết kế cơ sở|tkcs/.test(t)) return 'kha_thi';
   if (/kinh tế[\s\-–]*kỹ thuật|ktkt/.test(t)) return 'ktkt';
   if (/thiết kế|bản vẽ thi công|bvtc/.test(t)) return 'tkbvtc';
   if (/dự toán/.test(t)) return 'du_toan';
@@ -272,7 +273,9 @@ const giong = function (a, b) {
   // không đếm từ chỉ việc chính (đã xét ở trên): "Thẩm định giá thiết bị" không giống "Lệ phí thẩm định BCNCKT"
   const TU_VIEC = { 'lập': 1, 'thẩm': 1, 'tra': 1, 'định': 1, 'giám': 1, 'sát': 1, 'khảo': 1, 'kiểm': 1, 'toán': 1, 'bảo': 1, 'hiểm': 1, 'thi': 1, 'cung': 1, 'cấp': 1, 'quản': 1, 'lý': 1 };
   const bo = function (x) { const r = x.filter(function (w) { return !TU_VIEC[w]; }); return r.length ? r : x; };
-  const T2 = tu2(a, b), A = bo(T2[0]), B = bo(T2[1]); if (!A.length || !B.length) return 0; let n = 0; A.forEach(function (w) { if (B.indexOf(w) >= 0) n++; }); return n / Math.min(A.length, B.length);
+  // tên chỉ gồm từ chỉ việc ("Bảo hiểm", "Giám sát"): giữ từ chỉ việc ở CẢ HAI bên, không thì tên ngắn không bao giờ khớp tên gói dài (người dùng chốt 14/12/2026)
+  const T2 = tu2(a, b), chiViec = function (x) { return x.length && !x.some(function (w) { return !TU_VIEC[w]; }); };
+  const giu = chiViec(T2[0]) || chiViec(T2[1]), A = giu ? T2[0] : bo(T2[0]), B = giu ? T2[1] : bo(T2[1]); if (!A.length || !B.length) return 0; let n = 0; A.forEach(function (w) { if (B.indexOf(w) >= 0) n++; }); return n / Math.min(A.length, B.length);
 };
 // Giống theo hai chiều (Dice): dùng để chọn dòng/gói giống nhất
 const giongDX = function (a, b) { const va = viec(a), vb = viec(b); if (va.length && vb.length && !va.some(function (v) { return vb.indexOf(v) >= 0; })) return 0; const T2 = tu2(a, b), A = T2[0], B = T2[1]; if (!A.length || !B.length) return 0; let n = 0; A.forEach(function (w) { if (B.indexOf(w) >= 0) n++; }); return 2 * n / (A.length + B.length); };
