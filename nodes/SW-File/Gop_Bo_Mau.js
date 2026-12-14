@@ -1,4 +1,4 @@
-// Ghép số liệu bộ mẫu biểu QTDA (Gemini_Boc_Mau đọc từ PDF scan: tờ trình kèm Mẫu 01, 03, 04, 05, 07) vào kết quả bóc tách của file
+// Ghép số liệu bộ mẫu biểu QTDA (Gemini_Boc_Mau đọc từ PDF scan: tờ trình kèm Mẫu 01, 02, 03, 04, 05, 06, 07; Mẫu 08 vào m01) vào kết quả bóc tách của file
 // Cấu trúc giống đường đọc Excel (Mau_Bang, Ap_Ban_Do_Cot): data.rows -> Raw_Chi_Phi_CDT, data.mau_qtda -> WF-0 Tong_Hop_Thong_Tin (Nguon_Von, Von_Theo_Nam, công nợ, tài sản)
 const base = JSON.parse(JSON.stringify($('Can_Boc_Mau').first().json));
 const j = $input.first().json || {};
@@ -119,6 +119,19 @@ if (bm.mau_05 && Array.isArray(bm.mau_05.tai_san)) {
   mq.m05 = { tai_san: ts, tong_nguyen_gia_vnd: so(bm.mau_05.tong_nguyen_gia_vnd), don_vi_tiep_nhan: (ts.filter(function (a) { return a.don_vi_tiep_nhan; })[0] || {}).don_vi_tiep_nhan || null };
   if (mq.m05.tong_nguyen_gia_vnd === null) mq.m05.tong_nguyen_gia_vnd = ts.reduce(function (a, t) { return a + (t.nguyen_gia_vnd || 0); }, 0);
 }
+// Mẫu 06/QTDA: vật tư, vật liệu, thiết bị tồn đọng (giá trị còn lại; nhóm I giao đơn vị tiếp nhận, II xử lý theo quy định). Tổng do code cộng, không lấy số Gemini tự cộng
+if (bm.mau_06 && typeof bm.mau_06 === 'object') {
+  const d6 = (Array.isArray(bm.mau_06.dong) ? bm.mau_06.dong : []).filter(function (d) { return d && str(d.ten) && !/^(không có|không phát sinh)/i.test(str(d.ten)); }).map(function (d) { return { stt: str(d.stt), nhom: /^II$/i.test(str(d.nhom)) ? 'II' : (/^I$/i.test(str(d.nhom)) ? 'I' : ''), ten: str(d.ten), dvt: str(d.dvt), so_luong: so(d.so_luong), don_gia_vnd: so(d.don_gia_vnd), gia_tri_con_lai_vnd: so(d.gia_tri_con_lai_vnd), don_vi: str(d.don_vi) }; });
+  // Gemini trả khung mau_06 rỗng dù file không có Mẫu 06: chỉ nhận khi có dòng, ghi rõ "không có", hoặc danh_sach_mau có Mẫu 06
+  const thay06 = (Array.isArray(bm.danh_sach_mau) ? bm.danh_sach_mau : []).some(function (m) { return String((m && m.mau) || '').replace(/\D/g, '').replace(/^0+/, '') === '6'; });
+  const kc6 = bm.mau_06.khong_co === true || bm.mau_06.khong_co === 'true';
+  if (d6.length || kc6 || thay06) mq.m06 = { dong: d6, tong_gia_tri_vnd: so(bm.mau_06.tong_gia_tri_vnd), khong_co: !d6.length, doc_duoc: true };
+}
+if (mq.m06) {
+  const d6 = mq.m06.dong;
+  const s6 = d6.reduce(function (a, d) { return a + (d.gia_tri_con_lai_vnd || 0); }, 0);
+  if (mq.m06.tong_gia_tri_vnd !== null && d6.length && s6 !== mq.m06.tong_gia_tri_vnd) base.flags.push({ loai: 'SUM_MISMATCH', mo_ta: 'Mau 06/QTDA (doc tu PDF): cong cac dong gia tri con lai ' + s6 + ' khac dong tong ' + mq.m06.tong_gia_tri_vnd });
+}
 if (bm.mau_07 && Array.isArray(bm.mau_07.dong)) {
   mq.m07 = { dong: bm.mau_07.dong.filter(function (d) { return d && (so(d.de_nghi_vnd) !== null || so(d.da_giai_ngan_vnd) !== null); }).map(function (d) { return { ma: str(d.ma), don_vi: str(d.don_vi), noi_dung: str(d.noi_dung), nhom: str(d.nhom), so_hop_dong: str(d.so_hop_dong), ngay_hop_dong: str(d.ngay_hop_dong), de_nghi_vnd: so(d.de_nghi_vnd), da_giai_ngan_vnd: so(d.da_giai_ngan_vnd), phai_thu_vnd: so(d.phai_thu_vnd), phai_tra_vnd: so(d.phai_tra_vnd) }; }), tong_de_nghi_vnd: so(bm.mau_07.tong_de_nghi_vnd), tong_giai_ngan_vnd: so(bm.mau_07.tong_giai_ngan_vnd) };
 }
@@ -165,6 +178,13 @@ if (dongs.length) {
     recs.push(rec);
   });
 }
+// danh sách mẫu Gemini thấy trong file (dùng cho R09 đủ bộ mẫu theo Điều 4 TT 73/2026/TT-BTC)
+const dsMau = [];
+(Array.isArray(bm.danh_sach_mau) ? bm.danh_sach_mau : []).forEach(function (m) { const s = String((m && m.mau) || '').replace(/\D/g, ''); const k = s ? ('0' + s).slice(-2) : ''; if (k && dsMau.indexOf(k) < 0) dsMau.push(k); });
+if (base.data && base.data.loai_ho_so === 'mau_08_qtda' && dsMau.indexOf('08') < 0) dsMau.push('08');
+const laMau08 = dsMau.indexOf('08') >= 0;
+// Mẫu 08 bóc vào mau_01 (cùng bảng vốn, chi phí): không tự thêm "01" khi file là Mẫu 08
+['01', '03', '04', '05', '06', '07'].forEach(function (k) { const co = k === '04' ? recs.length > 0 : !!mq['m' + k]; if (k === '01' && laMau08) return; if (co && dsMau.indexOf(k) < 0) dsMau.push(k); });
 const cong = function (k) { let s = 0, n = 0; recs.forEach(function (r) { if (!r.is_summary_group && r[k] !== null) { s += r[k]; n++; } }); return n ? s : null; };
 const tongChiTiet = { cdt_settlement_vnd: cong('cdt_settlement_vnd'), approved_budget_vnd: cong('approved_budget_vnd'), tmdt_vnd: cong('tmdt_vnd') };
 const fl = base.flags;
@@ -172,6 +192,9 @@ if (recs.length) {
   if (tong && tong.cdt_settlement_vnd !== null && tongChiTiet.cdt_settlement_vnd !== null && tong.cdt_settlement_vnd !== tongChiTiet.cdt_settlement_vnd) fl.push({ loai: 'SUM_MISMATCH', mo_ta: 'Mau 04/QTDA (doc tu PDF): tong cac dong chi tiet de nghi quyet toan = ' + tongChiTiet.cdt_settlement_vnd + ', dong tong = ' + tong.cdt_settlement_vnd + ', lech ' + (tongChiTiet.cdt_settlement_vnd - tong.cdt_settlement_vnd) + ' (kiem tra so doc tu ban scan)' });
   if (!tong) fl.push({ loai: 'KHONG_CO_DONG_TONG', mo_ta: 'Mau 04/QTDA (doc tu PDF): khong thay dong tong de doi chieu' });
   if (boQua.length) fl.push({ loai: 'GHI_CHU', mo_ta: 'Mau 04/QTDA (doc tu PDF): bo ' + boQua.length + ' dong nhom trung gian de khong cong trung: ' + boQua.slice(0, 6).join('; ') });
+} else if (laMau08) {
+  // Mẫu 08/QTDA (khoản 2 Điều 4 TT 73/2026/TT-BTC) không có Mẫu 04: không báo thiếu bảng chi tiết; chi phí 7 khoản nằm ở mau_qtda.m01.chi_phi
+  fl.push({ loai: 'GHI_CHU', mo_ta: 'Ho so lap theo Mau 08/QTDA (du an quy hoach, chuan bi dau tu, dung thuc hien chua co khoi luong): khong co Mau 04/QTDA, Raw_Chi_Phi_CDT khong co dong tu file nay; chi phi 7 khoan doc vao mau_qtda.m01' });
 } else {
   fl.push({ loai: 'MANUAL', mo_ta: 'Bo mau bieu trong file khong co bang chi tiet chi phi (Mau 04/QTDA) doc duoc; Raw_Chi_Phi_CDT chua co dong nao tu file nay' });
 }
@@ -187,9 +210,6 @@ if (mq.m03 && mq.m03.luy_ke && mq.m03.luy_ke.da_giai_ngan_vnd !== null && mq.m03
 }
 if (mq.m01 && mq.m03 && mq.m03.luy_ke && mq.m01.tong_giai_ngan_vnd !== null && mq.m03.luy_ke.da_giai_ngan_vnd !== null && mq.m01.tong_giai_ngan_vnd !== mq.m03.luy_ke.da_giai_ngan_vnd) fl.push({ loai: 'SUM_MISMATCH', mo_ta: 'So da giai ngan Mau 01/QTDA ' + mq.m01.tong_giai_ngan_vnd + ' khac Mau 03/QTDA ' + mq.m03.luy_ke.da_giai_ngan_vnd });
 (Array.isArray(bm.uncertain) ? bm.uncertain : []).slice(0, 15).forEach(function (m) { fl.push({ loai: 'MISSING_FIELD', mo_ta: 'Bo mau bieu (PDF scan) chua doc ro: ' + String(m).slice(0, 200) }); });
-const dsMau = [];
-(Array.isArray(bm.danh_sach_mau) ? bm.danh_sach_mau : []).forEach(function (m) { const s = String((m && m.mau) || '').replace(/\D/g, ''); const k = s ? ('0' + s).slice(-2) : ''; if (k && dsMau.indexOf(k) < 0) dsMau.push(k); });
-['01', '03', '04', '05', '07'].forEach(function (k) { const co = k === '04' ? recs.length > 0 : !!mq['m' + k]; if (co && dsMau.indexOf(k) < 0) dsMau.push(k); });
 fl.push({ loai: 'GHI_CHU', mo_ta: 'So lieu mau bieu QTDA doc tu ban scan PDF bang ' + cfg.MODEL_MANH + ' (mau: ' + (dsMau.join(', ') || 'khong') + '): chuyen vien doi chieu voi ban giay truoc khi ky' });
 base.data = Object.assign({}, base.data, { bo_mau: true, rows: recs, tong_chi_tiet: tongChiTiet, dong_tong: tong, mau_qtda: Object.keys(mq).length ? mq : null, danh_sach_mau: dsMau, bo_mau_trang: (bm.danh_sach_mau || []).map(function (m) { return (m && m.mau ? 'Mau ' + m.mau : '?') + ' tr.' + ((m && m.trang) || '?'); }).join('; ') });
 base.mo_hinh = String(base.mo_hinh || '') + ' + bo mau ' + String(cfg.MODEL_MANH || '').replace('models/', '') + ' tra_phi';

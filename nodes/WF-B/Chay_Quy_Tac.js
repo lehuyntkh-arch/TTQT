@@ -280,6 +280,32 @@ nhomR12.forEach(function (n) {
 (function () { let dm = {}; try { dm = JSON.parse(da.danh_muc_vb_json || '{}'); } catch (e) { } (dm.canh_bao || []).forEach(function (c, i) { if (/^GOI KHONG CO TRONG KHLCNT/.test(c)) { add('R09', 'Trung bình', 'goi-ngoai-khlcnt-' + String(c).replace(/^GOI KHONG CO TRONG KHLCNT:\s*/, '').split(' (theo ')[0].normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/gi, 'd').toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 60), 'Danh mục văn bản: ' + c, null, ''); return; } add('R09', /^DAN CHIEU MAU THUAN/.test(c) ? 'Trung bình' : 'Thấp', 'danh-muc-' + (i + 1), 'Danh mục văn bản: ' + c, null, ''); });
   // Thiếu nhóm hồ sơ đầu vào (10 nhóm, người dùng chốt 05/12/2026); mức Thấp là ghi chú kỹ thuật
   (dm.thieu_nhom || []).forEach(function (f) { add('R09', f.muc || 'Trung bình', 'thieu-ho-so-' + f.ma, 'Hồ sơ đầu vào: ' + f.noi_dung, null, ''); }); })();
+// Bộ mẫu biểu báo cáo quyết toán theo Điều 4 Thông tư 73/2026/TT-BTC (người dùng chốt 14/12/2026): WF-0 ghi mau_qtda_co (vd "01, 02, 03"; "khong" khi không có mẫu nào).
+// Dự án hoàn thành, dừng thực hiện có khối lượng (khoản 1): Mẫu 01–07. Hồ sơ có Mẫu 08 (dự án quy hoạch, chuẩn bị đầu tư, dừng thực hiện chưa có khối lượng, khoản 2): Mẫu 03, 07, 08.
+(function () {
+  const TEN = { '01': 'Báo cáo tổng hợp quyết toán vốn đầu tư dự án', '02': 'Danh mục văn bản', '03': 'Bảng đối chiếu số liệu', '04': 'Chi tiết chi phí đầu tư đề nghị quyết toán', '05': 'Chi tiết giá trị tài sản hình thành', '06': 'Chi tiết giá trị vật tư, vật liệu, thiết bị tồn đọng', '07': 'Tình hình công nợ của dự án', '08': 'Báo cáo quyết toán vốn đầu tư dự án quy hoạch, chuẩn bị đầu tư, dừng thực hiện chưa có khối lượng' };
+  const sMau = String(da.mau_qtda_co === undefined || da.mau_qtda_co === null ? '' : da.mau_qtda_co).trim();
+  if (!sMau) { add('R09', 'Thấp', 'chua-xac-dinh-bo-mau', 'Thong_Tin_Du_An chua co khoa mau_qtda_co (du lieu WF-0 cu): chua kiem tra du bo mau bieu theo Dieu 4 TT 73/2026/TT-BTC; chay lai WF-0.', null, ''); return; }
+  const co = sMau === 'khong' ? [] : sMau.split(/[,;\s]+/).filter(function (k) { return /^\d{2}$/.test(k); });
+  const la08 = co.indexOf('08') >= 0;
+  const can = la08 ? ['03', '07', '08'] : ['01', '02', '03', '04', '05', '06', '07'];
+  can.filter(function (k) { return co.indexOf(k) < 0; }).forEach(function (k) {
+    add('R09', 'Trung bình', 'thieu-mau-' + k, 'Hồ sơ chưa có Mẫu số ' + k + '/QTDA (' + TEN[k] + ') theo khoản ' + (la08 ? 2 : 1) + ' Điều 4 Thông tư số 73/2026/TT-BTC. Chuyên viên kiểm tra hồ sơ giấy; thiếu thì đề nghị chủ đầu tư bổ sung (Chấp nhận = đưa vào báo cáo, Bỏ qua = hồ sơ giấy đã có).', null, '');
+  });
+  if (la08) {
+    const lan = ['01', '04', '05', '06'].filter(function (k) { return co.indexOf(k) >= 0; });
+    add('R09', 'Cao', 'mau-08', 'Hồ sơ lập theo Mẫu số 08/QTDA (Thông tư số 73/2026/TT-BTC): dự án quy hoạch, dự án chuẩn bị đầu tư hoặc dự án dừng thực hiện chưa có khối lượng thi công xây dựng, lắp đặt thiết bị được nghiệm thu (khoản 2 Điều 7 Nghị định số 193/2026/NĐ-CP), thẩm tra theo nội dung tại Điều 18 Nghị định số 193/2026/NĐ-CP. WF-C chưa có mẫu báo cáo riêng cho loại dự án này: chuyên viên lập hoặc rà soát toàn bộ báo cáo, dự thảo quyết định bằng tay.' + (lan.length ? ' Hồ sơ đồng thời có ' + lan.map(function (k) { return 'Mẫu số ' + k + '/QTDA'; }).join(', ') + ' (bộ mẫu của dự án hoàn thành): kiểm tra chủ đầu tư dùng đúng bộ mẫu.' : ''), null, '');
+  }
+  // Mẫu 06/QTDA: có giá trị vật tư, thiết bị tồn đọng thì chuyên viên quyết cách xử lý; có mẫu mà chưa đọc được số thì báo để xem tay
+  const vt = num(da.vat_tu_ton_dong_vnd);
+  let j6 = {}; try { j6 = JSON.parse(da.vat_tu_ton_dong_json || '{}'); } catch (e) { }
+  if (co.indexOf('06') >= 0 && vt !== null && vt > 0) {
+    const ds6 = (Array.isArray(j6.ds) ? j6.ds : []).slice(0, 8).map(function (r) { return String(r.ten || '').slice(0, 60) + (num(r.gia_tri_con_lai_vnd) !== null ? ' ' + fmt(num(r.gia_tri_con_lai_vnd)) : '') + (r.don_vi ? ' (' + String(r.don_vi).slice(0, 40) + ')' : ''); });
+    add('R09', 'Trung bình', 'vat-tu-ton-dong', 'Mẫu số 06/QTDA: chủ đầu tư kê khai vật tư, vật liệu, thiết bị tồn đọng, giá trị còn lại ' + fmt(vt) + ' đồng (giao đơn vị tiếp nhận ' + fmt(num(j6.giao_tiep_nhan_vnd) || 0) + ' đồng; xử lý theo quy định ' + fmt(num(j6.xu_ly_vnd) || 0) + ' đồng)' + (ds6.length ? ': ' + ds6.join('; ') + ((j6.ds || []).length > 8 ? '; …' : '') : '') + '. Chuyên viên kiểm tra số lượng, giá trị còn lại, đơn vị tiếp nhận hoặc phương án xử lý trước khi ghi vào mục vật tư, thiết bị tồn đọng của báo cáo và dự thảo quyết định (Chấp nhận = dùng số này).' + ((j6.canh_bao || []).length ? ' Lưu ý: ' + j6.canh_bao.join('; ') + '.' : ''), vt, '');
+  } else if (co.indexOf('06') >= 0 && vt === null) {
+    add('R09', 'Trung bình', 'mau-06-chua-doc', 'Hồ sơ có Mẫu số 06/QTDA nhưng hệ thống chưa đọc được giá trị vật tư, vật liệu, thiết bị tồn đọng' + ((j6.canh_bao || []).length ? ' (' + j6.canh_bao.join('; ') + ')' : '') + '. Chuyên viên xem Mẫu 06 trong hồ sơ, ghi số vào mục vật tư, thiết bị tồn đọng của báo cáo; hoặc xóa dữ liệu file chứa Mẫu 06 (WF-X, chi_ref_id) rồi chạy lại WF-0 để đọc lại.', null, '');
+  }
+})();
 const tCDT = tongRow && num(tongRow.cdt_settlement_vnd) !== null ? num(tongRow.cdt_settlement_vnd) : sumK(detail, 'cdt_settlement_vnd');
 const tTT = detail.reduce(function (a, r) { return a + vf(r); }, 0);
 const tDT = tongRow && num(tongRow.approved_budget_vnd) !== null ? num(tongRow.approved_budget_vnd) : sumK(detail, 'approved_budget_vnd');
@@ -331,6 +357,7 @@ const laKyThuat = function (f) {
   if (/\|thieu-ho-so-/.test(id)) { return f.severity === 'Thấp'; }
   if (/\|phan-bo-\d+$/.test(id)) { return !/VAN BAN KHAC DU AN|Mau 07: dong \d+ ghi ten don vi|DON VI NGHIN DONG|NGAY HOAN THANH KHONG DUNG DUOC|chua doc duoc co cau gia hop dong/.test(m); }
   if (/\|chua-co-cot-tham-tra$/.test(id)) { return true; }
+  if (/\|chua-xac-dinh-bo-mau$/.test(id)) { return true; }
   if (f.rule_id === 'R02' && f.severity === 'Thấp') { return true; }
   return false;
 };

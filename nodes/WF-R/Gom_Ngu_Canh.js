@@ -66,6 +66,8 @@ const out = viec.slice(0, 10).map(function (f) {
     if (rule === 'R05' || /m[ẫa]u 07|thanh to[áa]n|c[ôo]ng n[ợo]/i.test(msg)) { ctx.mau_07_qtda = q.m07 || null; }
     if (rule === 'R05' || /m[ẫa]u 03|gi[ảa]i ng[âa]n|v[ốo]n theo n[ăa]m/i.test(msg)) { ctx.mau_03_qtda = q.m03 || null; }
     if (/ngu[ồo]n v[ốo]n|m[ẫa]u 01/i.test(msg)) { ctx.mau_01_qtda = q.m01 || null; }
+    // Mẫu 06/QTDA có thể ở file khác bộ mẫu chính (sheet, file PDF riêng)
+    if (/m[ẫa]u 06|t[ồo]n đ[ọo]ng/i.test(msg)) { const x6 = dsDoc.filter(function (x) { return x.d.mau_qtda && x.d.mau_qtda.m06; })[0]; ctx.mau_06_qtda = q.m06 || (x6 ? x6.d.mau_qtda.m06 : null); }
   }
   if (rule === 'R04' && tongRow) { ctx.tong_de_nghi_quyet_toan_vnd = tongRow.cdt_settlement_vnd; ctx.co_kiem_toan = tt.co_kiem_toan || ''; }
   ctx.van_ban_lien_quan = refs.filter(function (r) { return !docs[r].d.mau_qtda; }).slice(0, 6).map(function (r) { return { ref: r, file: docs[r].src, du_lieu_da_boc: gon(docs[r].d) }; });

@@ -53,7 +53,7 @@ WF-B chạy các quy tắc đối chiếu bằng code, tính lại chi phí th�
 | R04 | Chi phí thẩm tra, phê duyệt quyết toán (Điều 20) |
 | R05 | Thanh toán thừa, nguồn vốn, vốn theo năm |
 | R06 | Quyết toán khác giá trúng thầu (giá theo QĐ kết quả lựa chọn nhà thầu, chỉ định thầu) hoặc giá hợp đồng sau phụ lục cuối |
-| R09 | Thiếu dữ liệu, văn bản khác dự án, cảnh báo Mẫu 07 |
+| R09 | Thiếu dữ liệu, văn bản khác dự án, cảnh báo Mẫu 07; thiếu mẫu biểu theo Điều 4 Thông tư 73/2026 (`thieu-mau-xx`: *Chấp nhận* = đưa đề nghị bổ sung vào báo cáo, *Bỏ qua* = hồ sơ giấy đã có); hồ sơ Mẫu 08 (`mau-08`, báo cáo soạn tay theo Điều 18 Nghị định 193/2026); vật tư, thiết bị tồn đọng theo Mẫu 06 (`vat-tu-ton-dong`: *Chấp nhận* khi đã kiểm số) |
 | R11 | Thời hạn lập hồ sơ quyết toán (Điều 21) |
 | R12 | Gói gộp xây dựng và thiết bị: đề xuất thiết bị = phần thiết bị của giá hợp đồng, xây dựng = phần còn lại |
 | R13 | Khối lượng nghiệm thu (biên bản KLHT cuối) khác hợp đồng, thiếu biên bản |
@@ -122,6 +122,7 @@ Dòng của mã hồ sơ khác không bị đụng tới. Tab Thong_Tin_Du_An v�
 | WF-C dừng với "Chua co Locked_Numbers" | Chạy WF-B trước |
 | WF-C dừng với "Khong co dong nao trong Raw_Chi_Phi_CDT" | WF-0 chưa đọc được bảng chi phí (Mẫu 04/QTDA). Kiểm file Excel của chủ đầu tư đã là .xlsx chưa |
 | Báo cáo chọn sai mẫu (Sở Tài chính / UBND tỉnh) | Sửa `nhom_du_an`, `cap_quan_ly` trong Thong_Tin_Du_An, chạy lại WF-C |
+| Findings có R09 `mau-06-chua-doc`, hoặc hồ sơ làm trước 14/12/2026 có Mẫu 06 | Hệ thống chưa đọc số Mẫu 06. Chạy WF-X với chi_ref_id của file chứa Mẫu 06 (tờ trình hoặc file Excel bộ mẫu), rồi chạy lại WF-0 và WF-B. Không muốn đọc lại thì *Bỏ qua* và ghi số tay vào báo cáo |
 | WF-X dừng với "Ma ho so nhap lai … khong trung" | Gõ lại đúng mã ở ô thứ hai; chưa có gì bị xóa |
 
 Lỗi khác: ghi lại mã hồ sơ, tên workflow và dòng Run_Log cuối cùng để kiểm tra.

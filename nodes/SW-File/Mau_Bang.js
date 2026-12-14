@@ -92,10 +92,13 @@ function dongSoCot(mt, dau) {
   }
   return null;
 }
-function boc01(mt) {
+function boc01(mt, m08) {
+  // m08: Mẫu 08/QTDA (TT 73/2026/TT-BTC, dự án quy hoạch, chuẩn bị đầu tư, dừng thực hiện chưa có khối lượng): bảng vốn, chi phí giống Mẫu 01
+  // nhưng đánh mục "II. Thực hiện đầu tư: 1. Vốn đầu tư, 2. Chi phí đầu tư, 3. Chi phí ... không tính vào giá trị tài sản, 4. Giá trị tài sản hình thành"
   var kq = { nguon_von: [], chi_phi: [], tong_mdt_vnd: null, tong_duoc_giao_vnd: null, tong_giai_ngan_vnd: null, tong_de_nghi_vnd: null, ckt_bat_kha_khang_vnd: null, ckt_khong_tao_ts_vnd: null, gia_tri_tai_san_vnd: null };
   var iI = -1, iII = -1, iIII = -1;
-  mt.forEach(function (r, i) { var t = (r || []).map(S_).join(' '); if (iI < 0 && /^I\.\s*Vốn đầu tư/i.test(t.trim())) iI = i; if (iII < 0 && /^II\.\s*Chi phí đầu tư/i.test(t.trim())) iII = i; if (iIII < 0 && /^III\.\s*Chi phí đầu tư được phép/i.test(t.trim())) iIII = i; });
+  var reI = m08 ? /^1\.\s*Vốn đầu tư/i : /^I\.\s*Vốn đầu tư/i, reII = m08 ? /^2\.\s*Chi phí đầu tư/i : /^II\.\s*Chi phí đầu tư/i, reIII = m08 ? /^3\.\s*Chi phí đầu tư.*không tính/i : /^III\.\s*Chi phí đầu tư được phép/i;
+  mt.forEach(function (r, i) { var t = (r || []).map(S_).join(' '); if (iI < 0 && reI.test(t.trim())) iI = i; if (iII < 0 && reII.test(t.trim())) iII = i; if (iIII < 0 && reIII.test(t.trim())) iIII = i; });
   if (iI >= 0) {
     var h = -1, cT = -1, cG = -1, cD = -1, cN = 1;
     for (var i = iI; i < (iII > 0 ? iII : mt.length) && h < 0; i++) (mt[i] || []).forEach(function (v, j) { var t = S_(v).toLowerCase(); if (/tổng mức đầu tư/.test(t)) { h = i; cT = j; } if (/được giao/.test(t)) cG = j; if (/giải ngân/.test(t)) cD = j; if (/nội dung/.test(t)) cN = j; });
@@ -133,7 +136,7 @@ function boc01(mt) {
       var so = function () { var m = t.match(/(\d{1,3}(?:[.,]\d{3})+|\d{4,})/); return m ? vnd(m[1]) : (/không có|không/i.test(t) ? 0 : null); };
       if (/bất khả kháng/i.test(t)) kq.ckt_bat_kha_khang_vnd = so();
       else if (/không tạo nên tài sản/i.test(t)) kq.ckt_khong_tao_ts_vnd = so();
-      else if (/^IV\.?\s*Giá trị tài sản hình thành/i.test(t.trim())) kq.gia_tri_tai_san_vnd = so();
+      else if (/^(IV|4)\.?\s*Giá trị tài sản hình thành/i.test(t.trim())) kq.gia_tri_tai_san_vnd = so();
     }
   }
   return kq;
@@ -218,6 +221,34 @@ function boc07(mt) {
   }
   return kq;
 }
+function boc06(mt) {
+  // Mẫu 06/QTDA (TT 73/2026/TT-BTC): chi tiết giá trị vật tư, vật liệu, thiết bị tồn đọng; cột Số TT | Danh mục | Đơn vị tính | Số lượng | Giá đơn vị | Giá trị còn lại | Đơn vị tiếp nhận hoặc xử lý
+  // nhóm I giao cho đơn vị tiếp nhận, II xử lý theo quy định; không phát sinh thì chủ đầu tư ghi "không có" (ghi chú của mẫu cũng có chữ "không có": bỏ dòng ghi chú)
+  var hd = -1, c = {};
+  for (var i = 0; i < Math.min(mt.length, 30) && hd < 0; i++) {
+    var r = mt[i] || [], t = r.map(S_).join(' ').toLowerCase();
+    if (/danh mục/.test(t) && /còn lại/.test(t)) hd = i;
+  }
+  var kq = { dong: [], tong_gia_tri_vnd: null, khong_co: false, doc_duoc: hd >= 0 };
+  if (hd < 0) return kq;
+  (mt[hd] || []).forEach(function (v, j) { var t = S_(v).toLowerCase(); if (/^(số tt|stt|tt)$/.test(t)) c.stt = j; else if (/danh mục/.test(t)) c.ten = j; else if (/đơn vị tính|^đvt/.test(t)) c.dvt = j; else if (/số lượng/.test(t)) c.sl = j; else if (/giá đơn vị|đơn giá/.test(t)) c.dg = j; else if (/còn lại/.test(t)) c.gt = j; else if (/tiếp nhận|xử lý/.test(t)) c.dv = j; });
+  if (c.stt === undefined) c.stt = 0;
+  var nhom = '';
+  for (var k = hd + 1; k < mt.length; k++) {
+    var r2 = mt[k] || [], dong = r2.map(S_).join(' ').trim(), stt = S_(r2[c.stt]), ten = c.ten !== undefined ? S_(r2[c.ten]) : '';
+    if (/người lập|^ghi chú|trường hợp không có nội dung/i.test(dong)) break;
+    if (/^(1|2|3|4|5|6|7)$/.test(stt) && /^2$/.test(ten)) continue;
+    var conLai = r2.filter(function (v, j) { return j !== c.stt; }).map(S_).join(' ').trim();
+    if (/^(không có|không phát sinh)/i.test(conLai) || /^(không có|không phát sinh)/i.test(dong)) { kq.khong_co = true; continue; }
+    if (/^tổng/i.test(stt) || /^tổng/i.test(ten)) { kq.tong_gia_tri_vnd = c.gt !== undefined ? vnd(r2[c.gt]) : null; continue; }
+    if (/^I$/i.test(stt) || /giao cho đơn vị tiếp nhận/i.test(ten)) { nhom = 'I'; continue; }
+    if (/^II$/i.test(stt) || (/xử lý theo quy định/i.test(ten) && !(c.gt !== undefined && vnd(r2[c.gt])))) { nhom = 'II'; continue; }
+    if (!ten || /^\.+$|^…+$/.test(ten)) continue;
+    var gt = c.gt !== undefined ? vnd(r2[c.gt]) : null, sl = c.sl !== undefined ? vnd(r2[c.sl]) : null;
+    kq.dong.push({ stt: stt, nhom: nhom, ten: ten, dvt: c.dvt !== undefined ? S_(r2[c.dvt]) : '', so_luong: sl, don_gia_vnd: c.dg !== undefined ? vnd(r2[c.dg]) : null, gia_tri_con_lai_vnd: gt, don_vi: c.dv !== undefined ? S_(r2[c.dv]) : '' });
+  }
+  return kq;
+}
 function boc05(mt) {
   // Mẫu 05/QTDA (TT 73/2026/TT-BTC): chi tiết giá trị tài sản hình thành; cột 1 STT, 2 tên, 3 ĐVT, 4 số lượng, 5 giá đơn vị, 6 tổng nguyên giá, 7 ngày đưa vào sử dụng, 8 đơn vị tiếp nhận
   var sc = dongSoCot(mt); if (!sc) return null;
@@ -240,7 +271,7 @@ function boc05(mt) {
   if (kq.tong_nguyen_gia_vnd === null) kq.tong_nguyen_gia_vnd = kq.tai_san.reduce(function (a, t) { return a + (t.nguyen_gia_vnd || 0); }, 0);
   return kq;
 }
-// ---- Node Mau_Bang: đọc mọi sheet, bóc Mẫu 01/02/03/05/07/QTDA bằng code, tóm tắt từng sheet để Gemini_Nhan_Dien_Cot phân loại theo nội dung (Chon_Sheet chọn bảng) ----
+// ---- Node Mau_Bang: đọc mọi sheet, bóc Mẫu 01/02/03/05/06/07/08/QTDA bằng code, tóm tắt từng sheet để Gemini_Nhan_Dien_Cot phân loại theo nội dung (Chon_Sheet chọn bảng) ----
 const ctx = $('Gop_Config').first().json;
 const NL = String.fromCharCode(10);
 const traLoi = function (loi) { return [{ json: { ctx: ctx, loi: loi, sheets: [], ds_sheet: [], sample_text: '', mau_qtda: null, danh_sach_mau: [], mau_trong: [] } }]; };
@@ -261,7 +292,8 @@ for (const sh of thuTu) {
 const coSo = function (o) { if (o === null || o === undefined) return false; if (typeof o === 'number') return o !== 0; if (Array.isArray(o)) return o.some(coSo); if (typeof o === 'object') return Object.keys(o).some(function (k) { return coSo(o[k]); }); return false; };
 // sheet có số tiền (ô số >= 1000) sau dòng đánh số cột: không phải mẫu trống
 const coSoTien = function (sh) { const bat = sh.so_cot_dong ? sh.so_cot_dong.dong + 1 : 0; return sh.ma_tran.slice(bat).some(function (r) { return r.some(function (v) { return typeof v === 'number' && Math.abs(v) >= 1000; }); }); };
-const BOC = { '01': ['m01', boc01], '02': ['m02', boc02], '03': ['m03', boc03], '05': ['m05', boc05], '07': ['m07', boc07] };
+// Mẫu 08/QTDA đọc như Mẫu 01 (cùng bảng vốn, chi phí), ghi vào m01; danh_sach_mau ghi "08" (WF-B cảnh báo hồ sơ khoản 2 Điều 7 NĐ 193/2026)
+const BOC = { '01': ['m01', boc01], '02': ['m02', boc02], '03': ['m03', boc03], '05': ['m05', boc05], '06': ['m06', boc06], '07': ['m07', boc07], '08': ['m01', function (mt) { return boc01(mt, true); }] };
 const mq = {}, mau = {}, mauTrong = [];
 thuTu.forEach(function (sh) {
   if (!sh.mau) return;
@@ -270,7 +302,8 @@ thuTu.forEach(function (sh) {
   if (!b) { if (!mau[sh.mau]) mau[sh.mau] = sh; return; }
   if (mq[b[0]]) return;
   const kq = b[1](sh.ma_tran);
-  const day2 = sh.mau === '02' ? !!(kq && ((kq.phap_ly || []).length || (kq.hop_dong || []).length)) : (coSo(kq) || coSoTien(sh));
+  // Mẫu 06 luôn tính là có (kể cả ghi "không có" hoặc để trống: chủ đầu tư kê khai không phát sinh)
+  const day2 = sh.mau === '06' ? true : sh.mau === '02' ? !!(kq && ((kq.phap_ly || []).length || (kq.hop_dong || []).length)) : (coSo(kq) || coSoTien(sh));
   if (day2) { mq[b[0]] = kq; mau[sh.mau] = sh; } else mauTrong.push(sh.mau + ' (' + sh.ten + ')');
 });
 // Tóm tắt cho Gemini: đầu sheet, vùng tiêu đề cột, cuối bảng; ô cắt 40 ký tự, tối đa 30 cột

@@ -20,7 +20,8 @@ const docs = thuTu.map(function (k) {
 docs.forEach(function (d) {
   const j = d.j; if (!j || JSON.stringify(j).indexOf('mau_') < 0) return;
   const q = j.mau_qtda;
-  if (q && typeof q === 'object') { Object.keys(q).forEach(function (k) { if (rong(q[k])) { delete q[k]; d.doi = true; } }); }
+  // Mẫu 06/QTDA ghi "không có" (không số) vẫn là thông tin: chủ đầu tư kê khai không có vật tư tồn đọng, không bỏ (người dùng chốt 14/12/2026)
+  if (q && typeof q === 'object') { Object.keys(q).forEach(function (k) { if (k !== 'm06' && rong(q[k])) { delete q[k]; d.doi = true; } }); }
   ['mau_01', 'mau_03', 'mau_05', 'mau_07'].forEach(function (k) { if (j[k] && rong(j[k])) { delete j[k]; d.doi = true; } });
 });
 // Mẫu 07/QTDA có dòng nhóm (không số thứ tự, vd Xây dựng, Tư vấn, Chi phí khác) đứng trước các dòng chi tiết đánh số: bỏ dòng nhóm khi tổng dòng con khớp (±1.000 đồng)

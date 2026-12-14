@@ -83,5 +83,26 @@ kiem(k15b.length === 1 && k15b[0].y_kien_cv === '193' && k15b[0].status === 'Ý 
 const k15c = r15(chayCu([{ finding_id: 'TEST-THU|R15|nghi-dinh-thanh-toan', dossier_id: 'TEST-THU', rule_id: 'R15', status: 'Chấp nhận', y_kien_cv: '' }]));
 kiem(k15c.length === 1 && k15c[0].status === 'Chấp nhận', 'R15: chạy lại giữ Chấp nhận (Nghị định 254/2025)');
 
+// R09 bộ mẫu biểu theo Điều 4 TT 73/2026/TT-BTC và Mẫu 06 (chốt 14/12/2026): WF-0 ghi mau_qtda_co, vat_tu_ton_dong_vnd, vat_tu_ton_dong_json
+const chayTT = function (them) { const raw = mau04(1000000000, 200000000, 50000000, 30000000); const pb = { rows: {}, canh_bao: [], du_toan: null };
+  const tt = [{ dossier_id: 'TEST-THU', key: 'phan_bo_json', value: JSON.stringify(pb) }, { dossier_id: 'TEST-THU', key: 'nhom_du_an', value: 'C' }].concat(Object.keys(them).map(function (k) { return { dossier_id: 'TEST-THU', key: k, value: them[k] }; }));
+  const data = { Form_Ma_Ho_So: [{ dossier_id: 'TEST-THU' }], Doc_Thong_Tin_Du_An: tt, Doc_Raw_Chi_Phi_CDT: raw, Doc_Nguon_Von: [], Doc_Von_Theo_Nam: [], Doc_Findings_Cu: [] };
+  const $ = function (n) { return { first: function () { return { json: (data[n] || [{}])[0] || {} }; }, all: function () { if (!(n in data)) { throw new Error('khong co ' + n); } return data[n].map(function (j) { return { json: j }; }); } }; };
+  return new Function('$', 'return (function(){' + code + '})()')($).map(function (i) { return i.json; }); };
+const r09m = function (kq, re) { return kq.filter(function (f) { return f._dich === 'finding' && f.rule_id === 'R09' && re.test(f.finding_id); }); };
+const dongLog = function (kq) { return kq.filter(function (f) { return f._dich === 'log'; }).map(function (f) { return String(f.ghi_chu || ''); }).join(' '); };
+kiem(r09m(chayTT({ mau_qtda_co: '01, 02, 03, 04, 05, 06, 07', vat_tu_ton_dong_vnd: '0' }), /thieu-mau-|mau-08|vat-tu|mau-06/).length === 0, 'R09 mẫu: đủ Mẫu 01–07, Mẫu 06 ghi không có thì không cảnh báo');
+const tm = r09m(chayTT({ mau_qtda_co: '01, 03, 04, 07', vat_tu_ton_dong_vnd: '' }), /thieu-mau-/);
+kiem(tm.length === 3 && ['02', '05', '06'].every(function (k) { return tm.some(function (f) { return /thieu-mau-/.test(f.finding_id) && f.finding_id.slice(-2) === k && /khoản 1 Điều 4 Thông tư số 73\/2026\/TT-BTC/.test(f.message); }); }), 'R09 mẫu: dự án hoàn thành thiếu Mẫu 02, 05, 06 thì ba dòng thieu-mau-xx theo khoản 1 Điều 4');
+const m8 = chayTT({ mau_qtda_co: '03, 08' });
+kiem(r09m(m8, /thieu-mau-07$/).length === 1 && r09m(m8, /thieu-mau-0[124-6]$/).length === 0, 'R09 mẫu: hồ sơ Mẫu 08 chỉ đòi Mẫu 03, 07, 08 (thiếu 07 thì báo 07, không đòi 01, 02, 04, 05, 06)');
+kiem(r09m(m8, /\|mau-08$/).length === 1 && r09m(m8, /\|mau-08$/)[0].severity === 'Cao' && /khoản 2 Điều 7 Nghị định số 193\/2026/.test(r09m(m8, /\|mau-08$/)[0].message) && /Điều 18/.test(r09m(m8, /\|mau-08$/)[0].message), 'R09 Mẫu 08: một dòng Cao nêu khoản 2 Điều 7, Điều 18 NĐ 193/2026');
+kiem(r09m(chayTT({ mau_qtda_co: 'khong' }), /thieu-mau-/).length === 7, 'R09 mẫu: hồ sơ không có mẫu nào thì báo thiếu đủ 7 mẫu');
+const cu = chayTT({});
+kiem(r09m(cu, /thieu-mau-/).length === 0 && /chua co khoa mau_qtda_co/.test(dongLog(cu)), 'R09 mẫu: dữ liệu WF-0 cũ (chưa có mau_qtda_co) thì không báo thiếu, chỉ ghi Run_Log');
+const vt = r09m(chayTT({ mau_qtda_co: '01, 02, 03, 04, 05, 06, 07', vat_tu_ton_dong_vnd: '4400000', vat_tu_ton_dong_json: JSON.stringify({ giao_tiep_nhan_vnd: 3900000, xu_ly_vnd: 500000, ds: [{ ten: 'Vật tư A', gia_tri_con_lai_vnd: 3900000, don_vi: 'Đơn vị X' }, { ten: 'Thiết bị B', gia_tri_con_lai_vnd: 500000, don_vi: 'Thanh lý' }], canh_bao: [] }) }), /vat-tu-ton-dong$/);
+kiem(vt.length === 1 && vt[0].amount_vnd === 4400000 && /4\.400\.000 đồng \(giao đơn vị tiếp nhận 3\.900\.000 đồng; xử lý theo quy định 500\.000 đồng\)/.test(vt[0].message), 'R09 Mẫu 06: có giá trị tồn đọng thì một dòng cho chuyên viên quyết, nêu tổng và hai nhóm');
+kiem(r09m(chayTT({ mau_qtda_co: '01, 02, 03, 04, 05, 06, 07' }), /mau-06-chua-doc$/).length === 1, 'R09 Mẫu 06: có mẫu mà chưa đọc được số thì báo xem tay');
+
 console.log(loi ? 'Thử quy tắc WF-B: ' + loi + ' lỗi' : 'Thử quy tắc WF-B: không lỗi');
 process.exit(loi ? 1 : 0);

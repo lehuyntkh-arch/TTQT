@@ -47,13 +47,13 @@ Sheets TTQT_BoNho, thư mục Drive, credentials, khóa Config_He_Thong: mục 2
 | Quy tắc đối chiếu R_CHK, R01–R12, R14, R15; Locked_Numbers; chọn bảng chi phí | `nodes/WF-B/Chay_Quy_Tac.js` (khối `// <chon-bang>` phải giống hệt `nodes/WF-C/Doc_Raw_Chi_Phi_CDT.js`; kiem_cau_truc.js so) |
 | R13 khối lượng nghiệm thu | `nodes/WF-B/Doi_Chieu_KL.js` |
 | Thông tin dự án, phan_bo_json (ghép gói, giá trúng thầu, thanh toán từng dòng), danh_muc_vb_json | `nodes/WF-0/Tong_Hop_Thong_Tin.js` (tra `docs/muc_luc_ham.md`; ghép gói: khối `if (cpDoc)`, hàm `timDong`) |
-| 10 nhóm hồ sơ, thiếu nhóm | `nodes/WF-0/Phan_Nhom_Ho_So.js` |
+| 10 nhóm hồ sơ, thiếu nhóm; bộ mẫu QTDA có trong hồ sơ (mau_qtda_co), Mẫu 06 (vat_tu_ton_dong_*) | `nodes/WF-0/Phan_Nhom_Ho_So.js` |
 | Dự toán theo quyết định vào Raw | `nodes/WF-0/Dat_Du_Toan_Raw.js` |
 | Bảng khối lượng HĐ/PL, Nghiem_Thu | `nodes/WF-0/Dung_Khoi_Luong.js` |
 | Lọc file, chia đợt, danh sách chỉ liệt kê | `nodes/WF-0/Gom_File.js`, `Phan_Loai_File_Lon.js` |
 | Bỏ khối mẫu rỗng, dòng nhóm Mẫu 07 | `nodes/WF-0/Doc_Exact_Store.js` |
 | Bóc PDF/DOCX (prompt) | `nodes/SW-File/Gemini_Boc_Tach.txt`, `Gemini_Boc_Mau.txt`, `Gemini_Boc_KL.txt`; parse: `Phan_Tich_Json.js`, `Gop_Bo_Mau.js`, `Gop_KL.js` |
-| Excel: nhận mẫu QTDA, chọn sheet, lọc dòng rác | `nodes/SW-File/Mau_Bang.js`, `Chon_Sheet.js`, `Ap_Ban_Do_Cot.js`, `Chuan_Hoa.js` |
+| Excel: nhận mẫu QTDA (01–08; Mẫu 06 `boc06`, Mẫu 08 đọc như 01), chọn sheet, lọc dòng rác | `nodes/SW-File/Mau_Bang.js`, `Chon_Sheet.js`, `Ap_Ban_Do_Cot.js`, `Chuan_Hoa.js` |
 | Biên bản nghiệm thu KLHT | `nodes/SW-NT/Lap_Ke_Hoach.js`, `Lay_Viec.js`, `Doc_Ket_Qua.js`, `Ket_Thuc.js` |
 | Văn bản Word báo cáo, quyết định | `nodes/WF-C/Soan_File.js` (mẫu 12/2026: `dien1212`; dữ liệu chung `S.*`; tra `docs/muc_luc_ham.md`); chọn mẫu: `Liet_Ke_Mau.js`, `Chon_Mau.js` |
 | Câu nghị định thanh toán (R15: Chấp nhận = NĐ 254/2025, y_kien_cv có "193" = NĐ 193/2026) | WF-B `Chay_Quy_Tac.js` (tạo dòng); WF-C `Soan_File.js` `S.ndThanhToan`, `Doc_Findings.js`; WF-R `Kiem_Moi.js`, `Gom_Ngu_Canh.js` (bỏ dòng R15) |

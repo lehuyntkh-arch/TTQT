@@ -112,5 +112,24 @@ const pbStr = JSON.stringify(pbDT), cat = Math.floor(pbStr.length / 2);
 const tuCu = chay('nodes/WF-0/Dat_Du_Toan_Raw.js', { Gop_Config: [{ dossier_id: DID }], Phan_Nhom_Ho_So: [{ _dich: 'log' }], Doc_TTDA_Cu: [{ dossier_id: DID, key: 'phan_bo_json', value: pbStr.slice(0, cat), nguon: 'CP-THU001' }, { dossier_id: DID, key: 'phan_bo_json__2', value: pbStr.slice(cat), nguon: 'CP-THU001' }] }, m04.map(function (j) { return { json: j }; })).map(function (i) { return i.json; });
 kiem(tuCu.length === kqDT.length && tuCu.every(function (o, i) { return o.approved_budget_vnd === kqDT[i].approved_budget_vnd; }), 'Dự toán: phan_bo_json không đổi (không có trong đầu ra Tong_Hop_Thong_Tin) thì lấy bản đã lưu ở Thong_Tin_Du_An, ghép mảnh');
 
+// Bộ mẫu biểu, Mẫu 06/QTDA (chốt 14/12/2026): WF-0 Phan_Nhom_Ho_So ghi mau_qtda_co (gộp mọi file), vat_tu_ton_dong_vnd do code cộng từng dòng; Mẫu 06 ghi "không có" = 0, Doc_Exact_Store không bỏ khối m06 rỗng
+const chayMau = function (dsDoc, ttCu) {
+  const exM = dsDoc.map(function (d, i) { return { dossier_id: DID, ref_id: 'KB-MAU' + i, store_type: 'exact', chunk_no: 1, chunk_total: 1, payload_json: JSON.stringify(d), source_file: 'Mau ' + i + '.xlsx' }; });
+  const exMR = chay('nodes/WF-0/Doc_Exact_Store.js', { Doc_Exact_Store_Tho: exM }).map(function (i) { return i.json; });
+  const mM = { Gop_Config: [{ dossier_id: DID }], Doc_Raw_Chi_Phi_CDT: [], Doc_TTDA_Cu: ttCu || [], Gom_File: [{ dossier_id: DID, _liet_ke: [] }], Loc_Doc_Them: [], Doc_Exact_Store: exMR };
+  const o = chay('nodes/WF-0/Phan_Nhom_Ho_So.js', mM, chay('nodes/WF-0/Tong_Hop_Thong_Tin.js', mM));
+  const k = {}; o.forEach(function (i) { if (i.json._dich === 'ttda') k[i.json.key] = i.json.value; }); return k;
+};
+const m06 = { dong: [{ stt: '1', nhom: 'I', ten: 'Vật tư A', gia_tri_con_lai_vnd: 3900000, don_vi: 'Đơn vị X' }, { stt: '1', nhom: 'II', ten: 'Thiết bị B', gia_tri_con_lai_vnd: 500000, don_vi: 'Thanh lý' }], tong_gia_tri_vnd: 4400000, khong_co: false, doc_duoc: true };
+const kM1 = chayMau([{ doc_group: 'KBNN_CONG_NO_TAI_SAN', mau_qtda: { m01: { nguon_von: [], chi_phi: [], tong_de_nghi_vnd: 1000 }, m06: m06 }, danh_sach_mau: ['01', '02', '06'] }, { doc_group: 'CHI_PHI', ten_mau: '04/QTDA', rows: rows, danh_sach_mau: ['04'] }]);
+kiem(kM1.mau_qtda_co === '01, 02, 04, 06', 'Bộ mẫu: gộp danh sách mẫu của mọi file (Mẫu 04 từ bảng chi phí)');
+kiem(kM1.vat_tu_ton_dong_vnd === '4400000' && JSON.parse(kM1.vat_tu_ton_dong_json).giao_tiep_nhan_vnd === 3900000 && JSON.parse(kM1.vat_tu_ton_dong_json).xu_ly_vnd === 500000, 'Mẫu 06: code cộng giá trị còn lại từng dòng, tách nhóm I (giao tiếp nhận) và II (xử lý)');
+const kM2 = chayMau([{ doc_group: 'KBNN_CONG_NO_TAI_SAN', mau_qtda: { m06: { dong: [], tong_gia_tri_vnd: null, khong_co: true, doc_duoc: true } }, danh_sach_mau: ['06'] }]);
+kiem(kM2.vat_tu_ton_dong_vnd === '0' && kM2.mau_qtda_co === '06', 'Mẫu 06 ghi "không có": giữ khối m06, vat_tu_ton_dong_vnd = 0');
+const kM3 = chayMau([{ doc_group: 'KBNN_CONG_NO_TAI_SAN', mau_qtda: { m01: { nguon_von: [{ ten: 'Vốn ngân sách tỉnh', loai_von: 'nsdp', tmdt_vnd: 900000000 }], chi_phi: [], tong_de_nghi_vnd: 690000000 } }, danh_sach_mau: ['03', '08'] }]);
+kiem(kM3.mau_qtda_co === '03, 08' && kM3.vat_tu_ton_dong_vnd === undefined, 'Mẫu 08: bảng vốn, chi phí ở m01 nhưng không tính là có Mẫu 01');
+const kM4 = chayMau([{ doc_group: 'HOP_DONG', loai_ho_so: 'hop_dong' }], [{ dossier_id: DID, key: 'vat_tu_ton_dong_vnd', value: '4400000' }]);
+kiem(kM4.mau_qtda_co === 'khong' && kM4.vat_tu_ton_dong_vnd === '', 'Không còn Mẫu 06: ghi mau_qtda_co = khong, xóa vat_tu_ton_dong_vnd cũ');
+
 console.log(loi ? 'Thử ghép gói WF-0: ' + loi + ' lỗi' : 'Thử ghép gói WF-0: không lỗi');
 process.exit(loi ? 1 : 0);

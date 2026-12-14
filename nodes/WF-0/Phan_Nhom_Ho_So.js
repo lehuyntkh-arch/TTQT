@@ -1,4 +1,5 @@
-// Phân 10 nhóm hồ sơ đầu vào (người dùng chốt 05/12/2026; mục 3 tài liệu thiết kế), chạy sau Tong_Hop_Thong_Tin, sửa danh_muc_vb_json, thêm ho_so_liet_ke_json:
+// Phân 10 nhóm hồ sơ đầu vào (người dùng chốt 05/12/2026; mục 3 tài liệu thiết kế), chạy sau Tong_Hop_Thong_Tin, sửa danh_muc_vb_json, thêm ho_so_liet_ke_json,
+// mau_qtda_co (bộ mẫu biểu TT 73/2026 có trong hồ sơ), vat_tu_ton_dong_vnd/_json (Mẫu 06/QTDA):
 // 1 tờ trình, mẫu QTDA; 2 chủ trương/báo cáo NC tiền khả thi; 3 dự án (BCKTKT/BCNCKT); 4 dự toán (không có QĐ riêng thì QĐ dự án); 5 KHLCNT (giai đoạn chuẩn bị đầu tư/thực hiện);
 // 6 KQLCNT và văn bản đấu thầu; 7 hợp đồng, phụ lục; 8 nghiệm thu, thanh lý; 9 chứng từ thanh toán (chỉ liệt kê tên file, không đọc); 10 kiểm toán; 0 khác.
 // Mỗi nhóm 2–6 gồm cả văn bản của quá trình ban hành (tờ trình, báo cáo thẩm định, văn bản triển khai): loai tham_dinh, thuoc = nhóm quyết định nó phục vụ.
@@ -97,4 +98,52 @@ if (dm && Array.isArray(dm.ds)) {
   const it = itemKey('ho_so_liet_ke_json');
   if (it) it.json.value = lkStr; else items.push({ json: { _dich: 'ttda', dossier_id: did, key: 'ho_so_liet_ke_json', value: lkStr, nguon: 'Gom_File (ten file, khong doc noi dung)' } });
 }
+// ---- Bộ mẫu biểu báo cáo quyết toán, Mẫu 06/QTDA (người dùng chốt 14/12/2026) ----
+// Khóa ghi khi giá trị khác lần trước; Tong_Hop_Thong_Tin không ghi các khóa này
+const tt = {}, nguon = {};
+const dat = function (k, v, src) { if (!has(v) || has(tt[k])) return; tt[k] = String(v); nguon[k] = src; };
+let m06 = null;
+docs.forEach(function (x) {
+  const q = x.d.mau_qtda || {};
+  // Mẫu 06/QTDA: ưu tiên bản có dòng vật tư, rồi bản ghi "không có", rồi bản chưa đọc được
+  if (q.m06 && typeof q.m06 === 'object') { const hang = function (o) { return o ? ((o.dong || []).length ? 3 : (o.khong_co ? 2 : 1)) : 0; }; if (hang(q.m06) > hang(m06)) m06 = Object.assign({ _src: x.src }, q.m06); }
+});
+// Bộ mẫu biểu báo cáo quyết toán (TT 73/2026/TT-BTC) có trong hồ sơ, gộp mọi file: danh_sach_mau của bộ mẫu (Excel, PDF), loai_ho_so mau_xx_qtda,
+// mẫu có số liệu đã bóc; Mẫu 04 tính cả bảng chi phí chung của chủ đầu tư (bảng chi phí Excel, Mẫu 04 trong PDF tờ trình). WF-B R09 đối chiếu với Điều 4 TT 73.
+// Luôn ghi (không có mẫu nào thì "khong") để lần chạy sau không giữ giá trị cũ (người dùng chốt 14/12/2026)
+(function () {
+  const co = {}, nguonM = {};
+  const them = function (k, src) { k = String(k || '').replace(/\D/g, ''); if (!k) return; k = ('0' + k).slice(-2); if (!/^(0[1-9]|1[0-2])$/.test(k)) return; co[k] = true; if (!nguonM[k]) nguonM[k] = src; };
+  docs.forEach(function (x) {
+    const d = x.d, q = d.mau_qtda || {}, ds = Array.isArray(d.danh_sach_mau) ? d.danh_sach_mau.map(String) : [];
+    ds.forEach(function (k) { if (/^\d{1,2}$/.test(k)) them(k, x.src); });
+    const lh = String(d.loai_ho_so || '').match(/^mau_(\d{2})_qtda$/); if (lh) them(lh[1], x.src);
+    if (q.m01 && ds.indexOf('08') < 0 && String(d.loai_ho_so || '') !== 'mau_08_qtda') them('01', x.src);
+    ['02', '03', '05', '06', '07'].forEach(function (k) { if (q['m' + k]) them(k, x.src); });
+    if (Array.isArray(d.rows) && d.rows.length && (d.bo_mau || (d.doc_group === 'CHI_PHI' && /04\/QTDA|theo Gemini/.test(String(d.ten_mau || ''))))) them('04', x.src);
+  });
+  const ds = Object.keys(co).sort();
+  dat('mau_qtda_co', ds.length ? ds.join(', ') : 'khong', ds.map(function (k) { return k + ': ' + nguonM[k]; }).join('; ').slice(0, 900) || 'tu_dong');
+})();
+// Mẫu 06/QTDA: giá trị còn lại của vật tư, vật liệu, thiết bị tồn đọng (code cộng từng dòng). Ghi "không có"/để trống thì 0.
+// Không có Mẫu 06 thì không ghi (WF-C in [CẦN BỔ SUNG: Mẫu 06/QTDA]); đọc được mẫu nhưng không ra số thì không ghi số, chỉ ghi chú.
+if (m06) {
+  const d6 = (m06.dong || []).filter(function (r) { return r && has(r.ten); });
+  const cong6 = d6.reduce(function (a, r) { return a + (Number(r.gia_tri_con_lai_vnd) || 0); }, 0);
+  const canh6 = [];
+  if (Number(m06.tong_gia_tri_vnd) && d6.length && cong6 !== Number(m06.tong_gia_tri_vnd)) canh6.push('Mau 06/QTDA: cong cac dong gia tri con lai ' + cong6 + ' khac dong tong ' + m06.tong_gia_tri_vnd);
+  const thieuSo = d6.filter(function (r) { return !has(r.gia_tri_con_lai_vnd); });
+  if (thieuSo.length) canh6.push('Mau 06/QTDA: ' + thieuSo.length + ' dong chua co gia tri con lai: ' + thieuSo.slice(0, 5).map(function (r) { return r.ten; }).join('; '));
+  if (!d6.length && !m06.khong_co) canh6.push(m06.doc_duoc === false ? 'Mau 06/QTDA: khong doc duoc bang' : 'Mau 06/QTDA de trong (khong ghi "khong co"): coi nhu khong phat sinh');
+  const docDuoc = m06.doc_duoc !== false || d6.length;
+  if (docDuoc && (!d6.length || d6.length > thieuSo.length)) dat('vat_tu_ton_dong_vnd', String(d6.length ? cong6 : 0), 'Mau 06/QTDA (' + m06._src + ')');
+  const nhom6 = function (n) { return d6.filter(function (r) { return r.nhom === n; }).reduce(function (a, r) { return a + (Number(r.gia_tri_con_lai_vnd) || 0); }, 0); };
+  let n6 = d6.length;
+  const j6 = function () { return JSON.stringify({ nguon: m06._src, khong_co: !d6.length, doc_duoc: !!docDuoc, tong_vnd: cong6, giao_tiep_nhan_vnd: nhom6('I'), xu_ly_vnd: nhom6('II'), cat_bot: d6.length - n6, ds: d6.slice(0, n6), canh_bao: canh6 }); };
+  let s6 = j6(); while (s6.length > 45000 && n6 > 10) { n6 = Math.floor(n6 * 0.8); s6 = j6(); }
+  dat('vat_tu_ton_dong_json', s6, 'Mau 06/QTDA');
+}
+Object.keys(tt).forEach(function (k) { if (itemKey(k) || String(cu[k] === undefined ? '' : cu[k]) === tt[k]) return; items.push({ json: { _dich: 'ttda', dossier_id: did, key: k, value: tt[k], nguon: nguon[k] } }); });
+// Khóa Mẫu 06 cũ khi hồ sơ nay không còn đọc ra số Mẫu 06 (file bị xóa, đọc lại): xóa giá trị
+['vat_tu_ton_dong_vnd', 'vat_tu_ton_dong_json'].forEach(function (k) { if (!has(tt[k]) && has(cu[k])) items.push({ json: { _dich: 'ttda', dossier_id: did, key: k, value: '', nguon: 'xoa: khong con so lieu Mau 06/QTDA' } }); });
 return items;
