@@ -86,6 +86,21 @@ kiem(r12e.length === 0, 'R12: CĐT đã tách xây dựng, thiết bị, chỉ c
   const o13 = new Function('$', '$input', c13)($13, { all: function () { return []; }, first: function () { return { json: {} }; } }).map(function (i) { return i.json; });
   const giaKL = o13.filter(function (x) { return x._dich === 'kl' && /đơn giá/.test(x.ghi_chu_lech || ''); }).map(function (x) { return x.row_number; });
   kiem(giaKL.length === 1 && giaKL[0] === 4, 'R13: hai dòng cùng tên giá khác nhau ghép chéo không báo lệch đơn giá; đơn giá 120.000 không có trong hợp đồng (HĐ 100.000) vẫn báo');
+  // Nguyên nhân thiếu (chốt 15/12/2026): cặp không ghép được (hai dòng hợp đồng cùng tên, biên bản ghi khối lượng hợp đồng không trùng dòng nào),
+  // biên bản không có công việc, nghiệm thu một phần, ngoài hợp đồng
+  const kl2 = [K(2, 'Cửa đi nhôm hệ 55', 'm2', 3.36, 1000000, 'Nhà A'), K(3, 'Cửa đi nhôm hệ 55', 'm2', 48.84, 1000000, 'Nhà B'), K(4, 'Lát gạch nền 600x600', 'm2', 20, 300000, 'Nhà A'), K(5, 'Trát tường', 'm2', 50, 100000, 'Nhà A')];
+  const nt2 = [N(2, 'Cửa đi nhôm hệ 55', 'm2', 122.19, 1000000, 'Nhà C'), N(3, 'Cửa đi nhôm hệ 55', 'm2', 48.84, 1000000, 'Nhà B'), N(4, 'Trát tường', 'm2', 50, 100000, 'Nhà A'), N(5, 'Lắp đặt camera giám sát', 'bộ', 2, 5000000, 'Nhà A')];
+  nt2[2].kl_luy_ke = 30; nt2[2].tt_luy_ke = 3000000;
+  const d2 = { Form_Ma_Ho_So: [{ dossier_id: 'TEST-THU' }], Doc_Findings_Cu: [], Doc_Khoi_Luong: kl2, Doc_Nghiem_Thu: nt2 };
+  const $2 = function (n) { return { first: function () { return { json: (d2[n] || [{}])[0] || {} }; }, all: function () { return (d2[n] || []).map(function (j) { return { json: j }; }); } }; };
+  const o2 = new Function('$', '$input', c13)($2, { all: function () { return []; }, first: function () { return { json: {} }; } }).map(function (i) { return i.json; });
+  const ghiKL = function (rn) { const x = o2.filter(function (y) { return y._dich === 'kl' && y.row_number === rn; })[0]; return x ? x.ghi_chu_lech : ''; };
+  const ghiNT = function (rn) { const x = o2.filter(function (y) { return y._dich === 'nt' && y.row_number === rn; })[0]; return x ? x.ghi_chu_lech : ''; };
+  const fd2 = function (duoi) { return o2.filter(function (y) { return y._dich === 'finding' && new RegExp('\\|' + duoi + '$').test(y.finding_id); })[0]; };
+  kiem(/có thể là Nghiem_Thu dòng 2/.test(ghiKL(2)) && /có thể là Khoi_Luong dòng 2/.test(ghiNT(2)) && !!fd2('can-xem') && !!fd2('ngoai-hd') && /1 dòng nghiệm thu không tìm thấy/.test(fd2('ngoai-hd').message) && /không có dòng hợp đồng nào tên giống/.test(ghiNT(5)), 'R13: dòng hợp đồng NT 0 và dòng biên bản chưa ghép cùng tên, cùng đơn vị: ghi chéo "có thể là …", Findings can-xem, không tính ngoài hợp đồng (chỉ còn dòng camera)');
+  kiem(/biên bản không có dòng nào tên giống/.test(ghiKL(4)) && /nghiệm thu một phần/.test(ghiKL(5)), 'R13: dòng hợp đồng biên bản không có ghi rõ nguyên nhân; nghiệm thu ít hơn hợp đồng ghi "nghiệm thu một phần"');
+  const lech2 = fd2('lech');
+  kiem(lech2 && /THIẾU MỘT PHẦN so với hợp đồng 1 dòng/.test(lech2.message) && /KHÔNG CÓ công việc của hợp đồng 1 dòng/.test(lech2.message), 'R13: Findings tách thiếu một phần và biên bản không có công việc');
 })();
 
 // R15 (chốt 12/12/2026): mỗi hồ sơ một dòng chọn nghị định thanh toán qua Kho bạc; lựa chọn (y_kien_cv) giữ qua các lần chạy

@@ -60,7 +60,7 @@ Object.keys(hdKeys).forEach(function (k) {
     return;
   }
   // Gộp khối lượng, thành tiền nghiệm thu theo dòng hợp đồng
-  const gom = {}; const ngoai = [];
+  const gom = {}; let ngoai = [];
   // Liên danh: biên bản của các thành viên chép trùng một số dòng (TEST-DS08 phần PCCC, người dùng xác nhận 07/12/2026).
   // Dòng giống hệt (tên, đơn vị, KL hợp đồng, khối lượng nghiệm thu) đã có ở biên bản trước thì chỉ tính một lần.
   const daCo = {}; let soTrung = 0;
@@ -101,17 +101,39 @@ Object.keys(hdKeys).forEach(function (k) {
     });
     Object.keys(cuaBB).forEach(function (x) { daCo[x] = daCo[x] || { n: 0, ref: b.ref }; daCo[x].n += cuaBB[x]; });
   });
-  const vuot = [], thieu = [], gia = [];
+  // Nguyên nhân thiếu (người dùng chốt 15/12/2026): dòng hợp đồng không có dòng biên bản nào ghép được (NT 0) mà biên bản có dòng chưa ghép,
+  // cùng đơn vị, tên giống >= 0,6 thì coi là một cặp "không ghép được, chuyên viên xem" (thường do hợp đồng có nhiều dòng cùng tên ở nhiều hạng mục
+  // và khối lượng hợp đồng ghi trong biên bản không trùng dòng nào): ghi chéo hai bên, không tính vào thiếu hay ngoài hợp đồng. Ghép cặp điểm cao trước.
+  const capKL = {}, capNT = {};
+  (function () {
+    const ung = [];
+    ds.forEach(function (d, i) {
+      if (gom[i] || !(so(d.kl) > 0)) return;
+      ngoai.forEach(function (x, j) { if (chuan(x.o.don_vi) !== chuan(d.don_vi)) return; const dd = dice(x.o.ten, d.ten); if (dd < 0.6) return; ung.push({ i: i, j: j, d: dd + (chuan(x.o.ten) === chuan(d.ten) ? 0.5 : 0) + (cungNhom(d.nhom, x.o.nhom) ? 0.05 : 0) }); });
+    });
+    ung.sort(function (a, b) { return b.d - a.d || a.i - b.i || a.j - b.j; }).forEach(function (u) { if (capKL[u.i] !== undefined || capNT[u.j] !== undefined) return; capKL[u.i] = u.j; capNT[u.j] = u.i; });
+  })();
+  const coGiong = function (a, o) { return a.some(function (r) { return r !== o && chuan(r.don_vi) === chuan(o.don_vi) && dice(r.ten, o.ten) >= 0.6; }); };
+  const vuot = [], thieu = [], khongCo = [], canXem = [], gia = []; let soGop = 0;
   let chenh = 0;
   ds.forEach(function (d, i) {
     const qh = so(d.kl), gh = tien(d.don_gia), th = tien(d.thanh_tien);
     const g = gom[i];
+    if (capKL[i] !== undefined) {
+      const x = ngoai[capKL[i]];
+      ghi('kl', d, 'không ghép được với biên bản, có thể là Nghiem_Thu dòng ' + x.o.row_number + ' (tên giống; biên bản ' + (x.q !== null ? fmtKL(x.q) : '?') + ', hợp đồng ' + fmtKL(qh) + ' ' + (d.don_vi || '') + (so(x.o.kl_hd) !== null ? ', KL hợp đồng ghi trong biên bản ' + fmtKL(so(x.o.kl_hd)) : '') + '): chuyên viên xem');
+      ghi('nt', x.o, 'không ghép được với hợp đồng, có thể là Khoi_Luong dòng ' + d.row_number + ' (tên giống; hợp đồng ' + fmtKL(qh) + ' ' + (d.don_vi || '') + ', biên bản ' + (x.q !== null ? fmtKL(x.q) : '?') + '): chuyên viên xem');
+      canXem.push('"' + String(d.ten || '').slice(0, 80) + '" Khoi_Luong dòng ' + d.row_number + ' HĐ ' + fmtKL(qh) + ' ↔ Nghiem_Thu dòng ' + x.o.row_number + ' NT ' + (x.q !== null ? fmtKL(x.q) : '?') + ' ' + (d.don_vi || ''));
+      return;
+    }
     const qn = g && g.coQ ? g.q : 0;
     const tn = g ? g.t : 0;
     const ghiChu = [];
     if (qh !== null && r3(qn) !== r3(qh) && (g || qh > 0)) {
-      ghiChu.push((qn > qh ? 'nghiệm thu vượt ' : 'nghiệm thu thiếu ') + fmtKL(Math.abs(qn - qh)) + ' ' + (d.don_vi || '') + ' (HĐ ' + fmtKL(qh) + ', NT ' + fmtKL(qn) + ')');
-      (qn > qh ? vuot : thieu).push('"' + String(d.ten || '').slice(0, 80) + '" HĐ ' + fmtKL(qh) + ', NT ' + fmtKL(qn) + ' ' + (d.don_vi || ''));
+      const kc = qn < qh && !g;
+      ghiChu.push((qn > qh ? 'nghiệm thu vượt ' : 'nghiệm thu thiếu ') + fmtKL(Math.abs(qn - qh)) + ' ' + (d.don_vi || '') + ' (HĐ ' + fmtKL(qh) + ', NT ' + fmtKL(qn) + ')'
+        + (qn > qh ? '' : (kc ? (coGiong(nk, d) && ++soGop ? ': dòng biên bản tên giống đã ghép với dòng hợp đồng khác cùng tên (biên bản có thể gộp các hạng mục; đối chiếu bản giấy)' : ': biên bản không có dòng nào tên giống (chưa thi công, cắt giảm chưa có phụ lục, hoặc trang biên bản bị bóc sót; đối chiếu bản giấy)') : ': nghiệm thu một phần')));
+      (qn > qh ? vuot : (kc ? khongCo : thieu)).push('"' + String(d.ten || '').slice(0, 80) + '" HĐ ' + fmtKL(qh) + ', NT ' + fmtKL(qn) + ' ' + (d.don_vi || ''));
     }
     // Đơn giá nghiệm thu bằng đơn giá của một dòng hợp đồng cùng đơn vị, tên giống >= 0,6 thì không coi là lệch: chỉ là ghép khác dòng giữa các dòng
     // tên giống nhau (đơn giá Nghiem_Thu thường do WF-0 lấy từ bảng giá hợp đồng vì biên bản KLHT chỉ có khối lượng; người dùng chốt 15/12/2026)
@@ -125,16 +147,21 @@ Object.keys(hdKeys).forEach(function (k) {
     }
   });
   const ds20 = function (a) { return a.slice(0, 20).join('; ') + (a.length > 20 ? '; … và ' + (a.length - 20) + ' dòng khác (xem các dòng tô đỏ)' : ''); };
-  if (vuot.length || thieu.length || gia.length) {
+  if (vuot.length || thieu.length || khongCo.length || gia.length) {
     add(vuot.length || gia.length ? 'Cao' : 'Trung bình', k + '|lech', 'Lệch khối lượng nghiệm thu. ' + ten + ': đối chiếu khối lượng hợp đồng (đã áp phụ lục, tab Khoi_Luong) với ' + (coLuyKe ? 'khối lượng lũy kế của ' + (ds_bb.length > 1 ? ds_bb.length + ' biên bản nghiệm thu cuối (từng thành viên liên danh)' : 'biên bản nghiệm thu cuối' + (cuoi.dot ? ' (đợt ' + cuoi.dot + (cuoi.ngay ? ', ' + cuoi.ngay : '') + ')' : '')) : 'tổng khối lượng ' + ds_bb.length + ' biên bản nghiệm thu') + ' (tab Nghiem_Thu)'
       + (vuot.length ? '. Nghiệm thu VƯỢT khối lượng hợp đồng ' + vuot.length + ' dòng: ' + ds20(vuot) : '')
-      + (thieu.length ? '. Nghiệm thu THIẾU so với hợp đồng ' + thieu.length + ' dòng: ' + ds20(thieu) : '')
+      + (thieu.length ? '. Nghiệm thu THIẾU MỘT PHẦN so với hợp đồng ' + thieu.length + ' dòng: ' + ds20(thieu) : '')
+      + (khongCo.length ? '. Biên bản KHÔNG CÓ công việc của hợp đồng ' + khongCo.length + ' dòng (chưa thi công, cắt giảm chưa có phụ lục, hoặc trang biên bản bị bóc sót; đối chiếu bản giấy' + (soGop ? '; trong đó ' + soGop + ' dòng có dòng biên bản tên giống đã ghép với dòng hợp đồng khác cùng tên, biên bản có thể gộp các hạng mục' : '') + '): ' + ds20(khongCo) : '')
       + (gia.length ? '. Đơn giá nghiệm thu khác đơn giá hợp đồng ' + gia.length + ' dòng: ' + ds20(gia) : '')
       + (soTrung ? '. Bỏ ' + soTrung + ' dòng nghiệm thu chép trùng giữa biên bản các thành viên liên danh (chỉ tính một lần)' : '')
       + '. Giá trị nghiệm thu các dòng lệch ' + (chenh >= 0 ? 'cao hơn' : 'thấp hơn') + ' giá trị hợp đồng ' + fmt(Math.abs(chenh)) + ' đồng. Các dòng lệch đã tô đỏ trong Khoi_Luong và Nghiem_Thu.', chenh, refs);
   }
+  if (canXem.length) {
+    add('Trung bình', k + '|can-xem', 'Nghiệm thu chưa ghép được với hợp đồng. ' + ten + ': ' + canXem.length + ' cặp dòng tên giống nhau mà hệ thống không tự ghép (hợp đồng có nhiều dòng cùng tên ở nhiều hạng mục, khối lượng hợp đồng ghi trong biên bản không trùng dòng nào), không tính vào thiếu hay ngoài hợp đồng; chuyên viên xem từng cặp: ' + ds20(canXem) + '.', null, refs);
+  }
+  ngoai = ngoai.filter(function (x, j) { return capNT[j] === undefined; });
   if (ngoai.length) {
-    ngoai.forEach(function (x) { ghi('nt', x.o, 'Nghiem_Thu có nhưng Khoi_Luong không có'); });
+    ngoai.forEach(function (x) { ghi('nt', x.o, 'Nghiem_Thu có nhưng Khoi_Luong không có: ' + (coGiong(ds, x.o) ? 'dòng hợp đồng tên giống đã ghép với dòng biên bản khác (biên bản ghi nhiều dòng hơn hợp đồng?)' : 'không có dòng hợp đồng nào tên giống (phát sinh ngoài hợp đồng?)')); });
     const tg = ngoai.reduce(function (a, x) { return a + (x.t !== null ? x.t : (x.q !== null && tien(x.o.don_gia) !== null ? Math.round(x.q * tien(x.o.don_gia)) : 0)); }, 0);
     add('Cao', k + '|ngoai-hd', 'Lệch khối lượng nghiệm thu: Nghiem_Thu có nhưng Khoi_Luong không có. ' + ten + ': ' + ngoai.length + ' dòng nghiệm thu không tìm thấy trong bảng khối lượng hợp đồng/phụ lục: ' + ds20(ngoai.map(function (x) { return '"' + String(x.o.ten || '').slice(0, 80) + '" ' + (x.q !== null ? fmtKL(x.q) + ' ' + (x.o.don_vi || '') : ''); })) + '. Giá trị ' + fmt(tg) + ' đồng. Kiểm tra phát sinh ngoài hợp đồng có phụ lục bổ sung chưa.', tg, refs);
   }
@@ -145,7 +172,7 @@ try { $('Doc_Findings_Cu').all().forEach(function (i) { const r = i.json || {}; 
 const COT_AI = ['y_kien_cv', 'ai_ra_soat', 'ai_noi_dung_bc', 'ai_luc', 'ai_da_ra'];
 const QUYET = { 'Chấp nhận': 1, 'Bỏ qua': 1, 'Ý kiến riêng': 1 };
 fl.forEach(function (f) {
-  f.can_quyet = /\|chua-co-hd$/.test(f.finding_id) ? '▼ Chấp nhận: kiến nghị chủ đầu tư bổ sung bảng khối lượng hợp đồng. Bỏ qua: không nêu.' : /\|chua-co-bbnt$/.test(f.finding_id) ? '▼ Chấp nhận: đề nghị chủ đầu tư bổ sung biên bản nghiệm thu khối lượng hoàn thành (nêu trong báo cáo/công văn). Bỏ qua: đã kiểm tra hồ sơ giấy có biên bản. Ý kiến khác: ghi vào y_kien_cv.' : '▼ Chấp nhận: nêu lệch khối lượng nghiệm thu trong báo cáo, đề nghị chủ đầu tư giải trình. Bỏ qua: không nêu (ví dụ đã có phụ lục điều chỉnh). Số/ý kiến khác: ghi vào y_kien_cv.';
+  f.can_quyet = /\|can-xem$/.test(f.finding_id) ? '▼ Chấp nhận: nêu trong báo cáo các dòng chưa ghép được, đề nghị chủ đầu tư giải trình. Bỏ qua: chuyên viên đã đối chiếu, đúng là cùng công việc. Ý kiến khác: ghi vào y_kien_cv.' : /\|chua-co-hd$/.test(f.finding_id) ? '▼ Chấp nhận: kiến nghị chủ đầu tư bổ sung bảng khối lượng hợp đồng. Bỏ qua: không nêu.' : /\|chua-co-bbnt$/.test(f.finding_id) ? '▼ Chấp nhận: đề nghị chủ đầu tư bổ sung biên bản nghiệm thu khối lượng hoàn thành (nêu trong báo cáo/công văn). Bỏ qua: đã kiểm tra hồ sơ giấy có biên bản. Ý kiến khác: ghi vào y_kien_cv.' : '▼ Chấp nhận: nêu lệch khối lượng nghiệm thu trong báo cáo, đề nghị chủ đầu tư giải trình. Bỏ qua: không nêu (ví dụ đã có phụ lục điều chỉnh). Số/ý kiến khác: ghi vào y_kien_cv.';
   const o = cuFl[f.finding_id];
   if (o && QUYET[o.status]) f.status = o.status;
   COT_AI.forEach(function (c) { f[c] = o && o[c] !== undefined && o[c] !== null ? o[c] : ''; });
