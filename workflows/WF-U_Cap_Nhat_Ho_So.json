@@ -633,7 +633,7 @@
           "values": [
             {
               "fieldLabel": "quyet_dinh",
-              "fieldType": "radio",
+              "fieldType": "dropdown",
               "fieldOptions": {
                 "values": [
                   {
@@ -1538,7 +1538,7 @@
           "mappingMode": "defineBelow",
           "value": {
             "dossier_id": "={{ $('Lap_Ke_Hoach').first().json.dossier_id }}",
-            "dot": "=1"
+            "dot": "={{ 1 }}"
           },
           "matchingColumns": [],
           "schema": [
@@ -2259,6 +2259,6 @@
     "executionOrder": "v1",
     "availableInMCP": true
   },
-  "versionId": "e3e500f0-9473-4e31-a745-d45cd1b0d652",
-  "updatedAt": "2026-12-15T08:31:58.470Z"
+  "versionId": "bf0bc02e-0609-4985-9d04-d74359017402",
+  "updatedAt": "2026-12-15T08:36:02.379Z"
 }
