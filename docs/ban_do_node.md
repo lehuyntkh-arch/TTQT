@@ -128,7 +128,7 @@ TTQT: quét mọi cấp Ho_So (trừ Ket_Qua), lọc trùng md5; file ≤40MB g�
 | Can_Anh_Drive | if |  | 0: Lay_Link_Anh_Drive · 1: Gemini_Trang_Dau |
 | Doc_Exact_Vong | googleSheets | read Exact_Store; GSheets_TTQT; thử lại 3 | Kiem_Vong |
 | Kiem_Ket_Qua | code | `nodes/WF-0/Kiem_Ket_Qua.js` (15 dòng); đọc `Doc_Config`, `Loop_File` | Cho_File_Ke |
-| Tong_Hop_Thong_Tin | code | `nodes/WF-0/Tong_Hop_Thong_Tin.js` (1068 dòng); đọc `Gop_Config`, `Gom_File`, `Loc_Doc_Them` | Dung_Khoi_Luong, Phan_Nhom_Ho_So |
+| Tong_Hop_Thong_Tin | code | `nodes/WF-0/Tong_Hop_Thong_Tin.js` (1103 dòng); đọc `Gop_Config`, `Gom_File`, `Loc_Doc_Them` | Dung_Khoi_Luong, Phan_Nhom_Ho_So |
 | Xuat_File | httpRequest | GET =https://www.googleapis.com/drive/v3/files/{{ $json.id }}/e…; đọc `Gan_Thu_Muc_Goc`; GDrive_TTQT; onError continueRegularOutput; thử lại 3 | Tai_Len_File_Moi |
 | Phan_Nhom_Ho_So | code | `nodes/WF-0/Phan_Nhom_Ho_So.js` (150 dòng); đọc `Gop_Config`, `Doc_TTDA_Cu`, `Doc_Exact_Store`, `Gom_File` | Loc_Thong_Tin, Loc_Nguon_Von, Loc_Von_Theo_Nam, Loc_Log, Doc_Raw_DT |
 | Lay_Link_Anh_Drive | httpRequest | GET =https://www.googleapis.com/drive/v3/files/{{ $json.file_id…; GDrive_TTQT; onError continueRegularOutput | Tai_Anh_Drive |
@@ -137,7 +137,7 @@ TTQT: quét mọi cấp Ho_So (trừ Ket_Qua), lọc trùng md5; file ≤40MB g�
 | Loc_Thong_Tin | code | `nodes/WF-0/Loc_Thong_Tin.js` (42 dòng); đọc `Gop_Config`, `Doc_TTDA_Cu`, `Doc_Exact_Store` | Ghi_Thong_Tin_Du_An |
 | Loc_Nguon_Von | code | `nodes/WF-0/Loc_Nguon_Von.js` (1 dòng) | Xoa_NV_Tinh |
 | Loc_Von_Theo_Nam | code | `nodes/WF-0/Loc_Von_Theo_Nam.js` (1 dòng) | Xoa_VTN_Tinh |
-| Dung_Khoi_Luong | code | `nodes/WF-0/Dung_Khoi_Luong.js` (146 dòng); đọc `Gop_Config`, `Doc_Exact_Store` | Doc_KL_Cu, Doc_NT_Cu, Loc_Log_KL |
+| Dung_Khoi_Luong | code | `nodes/WF-0/Dung_Khoi_Luong.js` (218 dòng); đọc `Gop_Config`, `Doc_Exact_Store` | Doc_KL_Cu, Doc_NT_Cu, Loc_Log_KL |
 | Doc_Raw_DT | googleSheets | read Raw_Chi_Phi_CDT; GSheets_TTQT; onError continueRegularOutput | Dat_Du_Toan_Raw |
 | Loc_Log | code | `nodes/WF-0/Loc_Log.js` (3 dòng) | Ghi_Run_Log_TT |
 | Tai_Len_File_Moi | googleDrive | file.upload; đọc `Gan_Thu_Muc_Goc`; GDrive_TTQT; onError continueRegularOutput; thử lại 3 | Xoa_Ban_Google |

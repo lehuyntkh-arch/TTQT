@@ -406,9 +406,12 @@ if (cpDoc) {
   // Bảng giá bóc đủ (tổng các dòng từ giá hợp đồng/1,12 đến giá hợp đồng) thì quy theo tỷ lệ về giá hợp đồng (thuế, làm tròn); chưa đủ thì giữ tổng các dòng và cảnh báo.
   const khoaSo = function (s) { return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/gi, 'D').toUpperCase().replace(/[^A-Z0-9/]/g, ''); };
   const cungSo = function (a, b) { a = khoaSo(a); b = khoaSo(b); if (!a || !b) return false; if (a === b) return true; const ng = a.length < b.length ? a : b, dai = a.length < b.length ? b : a; return ng.length >= 5 && dai.indexOf(ng) === 0; };
+  const boDauKD = function (s) { return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase(); };
+  const khoaTen = function (s) { return boDauKD(s).replace(/[^a-z0-9]+/g, ' ').trim(); };
   const laMucLon = function (stt, ten) { const st = String(stt === null || stt === undefined ? '' : stt).trim().toUpperCase(); if (st) return /^[IVXL]+$/.test(st); return /^[IVXL]+\s+\S/.test(String(ten || '').trim()); };
-  const ccBang = function (soHD, gia) {
+  const ccBang = function (soHD, gia, giaCuoi) {
     if (!soHD || !(gia > 0)) return null;
+    giaCuoi = giaCuoi > 0 ? giaCuoi : gia;
     const bang = [];
     docs.forEach(function (x) { [x.d.kl].concat(Array.isArray(x.d.kl_ds) ? x.d.kl_ds : []).forEach(function (k) { if (k && k.loai === 'hop_dong' && Array.isArray(k.rows) && k.rows.length && Array.isArray(k.cot) && cungSo(k.so_hop_dong || (x.d.hop_dong || {}).so_hop_dong || x.d.so_van_ban, soHD)) bang.push({ x: x, k: k }); }); });
     // bảng bị cắt đã được đọc lại theo cửa sổ trang (thay_ref): dùng bản đọc lại
@@ -416,22 +419,54 @@ if (cpDoc) {
     const ds = bang.filter(function (b) { return !thay[b.x.ref]; }).sort(function (a, b) { return b.k.rows.length - a.k.rows.length; });
     if (!ds.length) return null;
     const k = ds[0].k, iS = k.cot.indexOf('stt'), iT = k.cot.indexOf('ten'), iV = k.cot.indexOf('thanh_tien'), iL = k.cot.indexOf('loai');
-    let muc = null, tong = 0; const mucs = [];
-    k.rows.forEach(function (row) {
-      if (!Array.isArray(row)) return;
-      const loai = String(row[iL] || ''), v = row[iV];
-      if (loai === 'nhom' && laMucLon(row[iS], row[iT])) { muc = { ten: ((has(row[iS]) ? String(row[iS]).trim() + ' ' : '') + String(row[iT] || '').trim()).trim(), s: 0 }; mucs.push(muc); return; }
-      if (loai === 'nhom' || loai === 'tong' || typeof v !== 'number' || !isFinite(v)) return;
-      tong += v; if (muc) muc.s += v;
-    });
-    const mTB = mucs.filter(function (m) { return /thiết bị/i.test(m.ten) && m.s > 0; }).pop();
+    // Chia bảng theo mục lớn (số La Mã); mỗi dòng có số tiền ghi lại mục chứa nó
+    const theoMuc = function (kk) {
+      const jS = kk.cot.indexOf('stt'), jT = kk.cot.indexOf('ten'), jV = kk.cot.indexOf('thanh_tien'), jL = kk.cot.indexOf('loai'), jD = kk.cot.indexOf('don_vi'), jN = kk.cot.indexOf('nhom'), jX = kk.cot.indexOf('thay_doi');
+      let muc = null, tong = 0; const mucs = [], dong = [];
+      kk.rows.forEach(function (row) {
+        if (!Array.isArray(row)) return;
+        const loai = String(row[jL] || ''), v = row[jV];
+        if (loai === 'nhom' && laMucLon(row[jS], row[jT])) { muc = { ten: ((has(row[jS]) ? String(row[jS]).trim() + ' ' : '') + String(row[jT] || '').trim()).trim(), s: 0 }; mucs.push(muc); return; }
+        if (loai === 'nhom' || loai === 'tong') return;
+        const so = typeof v === 'number' && isFinite(v) ? v : null;
+        dong.push({ muc: muc, tn: khoaTen(row[jT]), dv: khoaTen(jD >= 0 ? row[jD] : ''), nh: khoaTen(jN >= 0 ? row[jN] : ''), v: so, bo: jX >= 0 && row[jX] === 'bo', moi: jX >= 0 && row[jX] === 'moi' });
+        if (so === null) return;
+        tong += so; if (muc) muc.s += so;
+      });
+      return { mucs: mucs, dong: dong, tong: tong, mTB: mucs.filter(function (m) { return /thiết bị/i.test(m.ten) && m.s > 0; }).pop() || null };
+    };
+    const B = theoMuc(k);
+    const mTB = B.mTB, tong = B.tong;
     if (!mTB) return null;
+    // Bảng giá SAU phụ lục cuối cùng (người dùng chốt 15/12/2026, thay cách lấy theo bảng hợp đồng gốc ngày 08/12/2026): các dòng của mục thiết bị
+    // nhận số của dòng cùng tên, cùng đơn vị ở các phụ lục theo thứ tự ngày (phụ lục có mục thiết bị thì chỉ xét dòng trong mục đó; dòng "bo" = 0;
+    // dòng mới thuộc mục thiết bị của phụ lục thì cộng thêm); bảng phát sinh tăng/giảm là phần chênh nên bỏ qua.
+    const dongTB = B.dong.filter(function (d) { return d.muc === mTB && d.v !== null; }).map(function (d) { return { tn: d.tn, dv: d.dv, v: d.v }; });
+    const plBang = [];
+    docs.forEach(function (x) { [x.d.kl].concat(Array.isArray(x.d.kl_ds) ? x.d.kl_ds : []).forEach(function (kk) { if (kk && kk.loai === 'phu_luc_hop_dong' && Array.isArray(kk.rows) && kk.rows.length && Array.isArray(kk.cot) && cungSo(kk.so_hop_dong || (x.d.hop_dong || {}).hop_dong_goc_so || (x.d.hop_dong || {}).so_hop_dong, soHD)) plBang.push({ x: x, k: kk }); }); });
+    const thayPL = {}; plBang.forEach(function (b) { if (b.x.d.thay_ref) thayPL[b.x.d.thay_ref] = 1; });
+    const plDung = plBang.filter(function (b) { return !thayPL[b.x.ref]; }).sort(function (a, b) { return String(a.k.ngay || '9999').localeCompare(String(b.k.ngay || '9999')); });
+    let soDoi = 0, soMoi = 0;
+    plDung.forEach(function (b) {
+      const P = theoMuc(b.k);
+      const daDung = {};
+      P.dong.forEach(function (d) {
+        if (P.mTB && d.muc !== P.mTB) return;
+        if (/\bphat sinh (giam|tang)\b|\bkhoi luong (giam|tang)\b/.test(boDauKD(d.nh))) return;
+        if (d.v === null && !d.bo) return;
+        const i = dongTB.findIndex(function (t, j) { return !daDung[j] && t.tn === d.tn && t.dv === d.dv; });
+        if (i >= 0) { daDung[i] = 1; const v = d.bo ? 0 : d.v; if (v !== dongTB[i].v) { dongTB[i].v = v; soDoi++; } }
+        else if (P.mTB && d.moi && !d.bo) { dongTB.push({ tn: d.tn, dv: d.dv, v: d.v }); soMoi++; }
+      });
+    });
+    const sTB = dongTB.reduce(function (a, d) { return a + d.v; }, 0);
+    const coPL = plDung.length > 0 && (soDoi > 0 || soMoi > 0);
     const du = tong >= gia / 1.12 && tong <= gia * 1.02;
-    const vTB = du ? Math.round(mTB.s * gia / tong) : Math.round(mTB.s);
-    if (!(vTB > 0 && vTB < gia)) return null;
-    return { xd: gia - vTB, tb: vTB, du: du, nguon: 'tổng các dòng thuộc mục "' + mTB.ten + '" của bảng giá hợp đồng ' + soHD + (du ? ' (' + Math.round(mTB.s) + ' đồng, quy theo tỷ lệ giá hợp đồng ' + gia + ' / tổng bảng giá ' + Math.round(tong) + ')' : ''), tong: Math.round(tong), muc: mTB.ten, s: Math.round(mTB.s) };
+    const vTB = du ? Math.round(sTB * gia / tong) : Math.round(sTB);
+    if (!(vTB > 0 && vTB < giaCuoi)) return null;
+    return { xd: giaCuoi - vTB, tb: vTB, du: du, nguon: 'tổng các dòng thuộc mục "' + mTB.ten + '" của bảng giá hợp đồng ' + soHD + (coPL ? ' sau phụ lục (' + soDoi + ' dòng đổi, ' + soMoi + ' dòng mới; theo bảng gốc ' + Math.round(mTB.s) + ' đồng)' : '') + (du ? ' (' + Math.round(sTB) + ' đồng, quy theo tỷ lệ giá hợp đồng ' + gia + ' / tổng bảng giá ' + Math.round(tong) + ')' : ''), tong: Math.round(tong), muc: mTB.ten, s: Math.round(sTB) };
   };
-  const ccGoi = function (g) { let xd = 0, tb = 0, co = false, nguon = '', luuY = '', canh = []; g.hd.forEach(function (c) { const gc = c.pl || c.gia || 0; if (!c.cc && c.cc_bang === undefined) c.cc_bang = ccBang(c.so, c.gia); const cc = c.cc || c.cc_bang; if (cc) { co = true; tb += cc.tb; xd += cc.xd > 0 ? cc.xd : Math.max(gc - cc.tb, 0); if (!c.cc) { nguon = nguon || cc.nguon; if (!cc.du) luuY = 'bảng giá bóc được ' + cc.tong + ' đồng, chưa đủ so với giá hợp đồng ' + c.gia + ' đồng (thiếu dòng hoặc chưa gồm thuế), chuyên viên kiểm tra lại phần thiết bị theo hợp đồng'; if (!cc.du) canh.push('Goi ' + (g.ma || '') + ' ' + tenSach(g.ten) + ': phan thiet bi tam lay ' + cc.tb + ' = tong cac dong muc "' + cc.muc + '" cua bang gia hop dong ' + c.so + '; bang gia boc duoc ' + cc.tong + ' chua du so voi gia hop dong ' + c.gia + ' (thieu dong hoac chua gom thue): chuyen vien kiem tra phan thiet bi theo hop dong'); } } else { xd += gc; } }); if (!(co && xd + tb > 0)) return null; return { xd: xd, tb: tb, nguon: nguon, luu_y: luuY, canh: canh }; };
+  const ccGoi = function (g) { let xd = 0, tb = 0, co = false, nguon = '', luuY = '', canh = []; g.hd.forEach(function (c) { const gc = c.pl || c.gia || 0; if (!c.cc && c.cc_bang === undefined) c.cc_bang = ccBang(c.so, c.gia, c.pl || c.gia); const cc = c.cc || c.cc_bang; if (cc) { co = true; tb += cc.tb; xd += cc.xd > 0 ? cc.xd : Math.max(gc - cc.tb, 0); if (!c.cc) { nguon = nguon || cc.nguon; if (!cc.du) luuY = 'bảng giá bóc được ' + cc.tong + ' đồng, chưa đủ so với giá hợp đồng ' + c.gia + ' đồng (thiếu dòng hoặc chưa gồm thuế), chuyên viên kiểm tra lại phần thiết bị theo hợp đồng'; if (!cc.du) canh.push('Goi ' + (g.ma || '') + ' ' + tenSach(g.ten) + ': phan thiet bi tam lay ' + cc.tb + ' = tong cac dong muc "' + cc.muc + '" cua bang gia hop dong ' + c.so + '; bang gia boc duoc ' + cc.tong + ' chua du so voi gia hop dong ' + c.gia + ' (thieu dong hoac chua gom thue): chuyen vien kiem tra phan thiet bi theo hop dong'); } } else { xd += gc; } }); if (!(co && xd + tb > 0)) return null; return { xd: xd, tb: tb, nguon: nguon, luu_y: luuY, canh: canh }; };
   // Cùng một hợp đồng có thể nằm ở nhiều file (bản hợp đồng, thông báo tiến độ, bản sao): gộp theo số hợp đồng, không cộng giá hai lần.
   // Văn bản có giá nhưng không có số (biên bản thương thảo, dự thảo, HSĐXTC) chỉ dùng khi gói chưa có hợp đồng có số. Xét file hợp đồng chính trước.
   const laFileHD = function (x) { return x.d.loai_ho_so === 'hop_dong' && /hợp đồng/i.test(String(x.src || '')) && !/dự thảo|thương thảo|thông báo|hsđx|hsdt/i.test(String(x.src || '')) ? 0 : 1; };

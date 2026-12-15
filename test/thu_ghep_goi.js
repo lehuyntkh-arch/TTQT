@@ -61,6 +61,21 @@ const cc = (pb.cc || [])[0] || {};
 kiem(cc.tb === 220000000 && cc.xd === 1760000000 && /CUNG CẤP, LẮP ĐẶT THIẾT BỊ/.test(cc.nguon || ''), 'Phần thiết bị = mục lớn "thiết bị" cuối bảng giá, quy theo giá hợp đồng (200 tr × 1.980/1.800 = 220 tr); dòng thiết bị trong hạng mục thi công tính vào xây dựng');
 
 
+// Phần thiết bị theo bảng giá SAU phụ lục cuối (người dùng chốt 15/12/2026): phụ lục giảm khối lượng một dòng thiết bị thì phần thiết bị giảm theo
+(function () {
+  const plKL = [kl('I', 'NHÀ LÀM VIỆC', null, 'nhom'), kl('1', 'Bê tông móng', 1300000000, 'xl'), kl('2', 'Thiết bị vệ sinh', 100000000, 'tb'), kl('II', 'SÂN ĐƯỜNG', null, 'nhom'), kl('1', 'Đường bê tông', 200000000, 'xl'), kl('III', 'CUNG CẤP, LẮP ĐẶT THIẾT BỊ', null, 'nhom'), kl('1', 'Máy phát điện', 150000000, 'tb'), kl('', 'TỔNG CỘNG', 1750000000, 'tong')];
+  const plDoc = { doc_group: 'HOP_DONG', loai_ho_so: 'hop_dong', so_van_ban: '01/PLHĐ', ngay_van_ban: '2025-06-01', trich_yeu: 'Phụ lục hợp đồng thi công', hop_dong: { la_phu_luc: true, hop_dong_goc_so: '01/HĐ-XL', so_goi_thau: null, ten_goi_thau: 'Gói thầu XL01: Thi công xây dựng và lắp đặt thiết bị công trình', gia_tri_sau_phu_luc_vnd: 1925000000 },
+    kl: { loai: 'phu_luc_hop_dong', so_hop_dong: '01/HĐ-XL', so_phu_luc: '01/PLHĐ', ngay: '2025-06-01', cot: COT, rows: plKL } };
+  const docs2 = docs.slice(0, 2).concat([plDoc]);
+  const ex2 = docs2.map(function (d, i) { return { dossier_id: DID, ref_id: 'HD-PLT' + i, store_type: 'exact', chunk_no: 1, chunk_total: 1, payload_json: JSON.stringify(d), source_file: 'Ho so ' + i + '.pdf' }; });
+  const exR2 = chay('nodes/WF-0/Doc_Exact_Store.js', { Doc_Exact_Store_Tho: ex2 }).map(function (i) { return i.json; });
+  const out2 = chay('nodes/WF-0/Tong_Hop_Thong_Tin.js', { Gop_Config: [{ dossier_id: DID }], Doc_Raw_Chi_Phi_CDT: [], Doc_TTDA_Cu: [], Gom_File: [{ dossier_id: DID, _liet_ke: [] }], Loc_Doc_Them: [], Doc_Exact_Store: exR2 });
+  const t2 = {}; out2.forEach(function (i) { if (i.json.key) t2[i.json.key] = i.json.value; });
+  let s2 = t2.phan_bo_json || ''; for (let n = 2; n <= 8; n++) s2 += t2['phan_bo_json__' + n] || '';
+  const c2 = (JSON.parse(s2).cc || [])[0] || {};
+  kiem(c2.tb === 165000000 && c2.xd === 1760000000 && /sau phụ lục \(1 dòng đổi/.test(c2.nguon || ''), 'Phần thiết bị theo bảng giá sau phụ lục: Máy phát điện 200 tr → 150 tr, quy theo giá hợp đồng (150 × 1.980/1.800 = 165 tr), xây dựng = giá sau phụ lục 1.925 tr − 165 tr');
+})();
+
 // Gói tư vấn có phụ lục làm đổi giá (người dùng chốt 13/12/2026): nhiều dòng chi phí cùng tính chất công việc thì chọn dòng có giá trị
 // CĐT đề nghị đúng bằng giá sau phụ lục cuối, rồi giá hợp đồng đầu, rồi giá theo QĐ kết quả lựa chọn nhà thầu
 (function () {
