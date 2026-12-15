@@ -151,13 +151,22 @@ for (const k of Object.keys(goi)) {
   }
   // Đơn giá cho biên bản nghiệm thu (người dùng chốt 15/12/2026): biên bản nghiệm thu KLHT thường chỉ có cột khối lượng; đơn giá lấy theo dòng cùng tên,
   // cùng đơn vị của bảng giá hợp đồng sau phụ lục (nhiều dòng thì cùng nhóm; còn nhiều đơn giá khác nhau thì để trống), thành tiền tính bằng code.
-  const giaTheo = {};
-  ds.forEach(function (d) { if (!CO_SO(d) || d.loai === 'khac') return; const v = Number(d.don_gia); if (d.don_gia === null || d.don_gia === '' || !isFinite(v)) return; const kk = chuan(d.ten) + '|' + chuan(d.don_vi); (giaTheo[kk] = giaTheo[kk] || []).push({ dg: v, nh: chuan(d.nhom), tb: d._tb, tok: tu(d.ten), kl: Number(d.kl) || 0 }); });
+  const giaTheo = {}, dsGia = [];
+  const r3 = function (x) { return Math.round(x * 1000) / 1000; };
+  ds.forEach(function (d) { if (!CO_SO(d) || d.loai === 'khac') return; const v = Number(d.don_gia); if (d.don_gia === null || d.don_gia === '' || !isFinite(v)) return; const kk = chuan(d.ten) + '|' + chuan(d.don_vi); const x = { dg: v, nh: chuan(d.nhom), tb: d._tb, tok: tu(d.ten), kl: Number(d.kl) || 0, tn: chuan(d.ten), dv: chuan(d.don_vi) }; (giaTheo[kk] = giaTheo[kk] || []).push(x); dsGia.push(x); });
   // Chỉ mục khối lượng hợp đồng nhân 1.000 (để nhận số thập phân đọc nhầm trong biên bản, không phụ thuộc nhóm hay đơn vị)
   const klNghin = {};
   ds.forEach(function (d) { if (!CO_SO(d) || d.loai === 'khac') return; const q = Number(d.kl); if (!q || !isFinite(q) || Math.round(q * 1000) === Math.round(q)) return; const kk = Math.round(q * 1000); (klNghin[kk] = klNghin[kk] || []).push(tu(d.ten)); });
   const gapNghin = function (o, mau) { if (mau === null || Math.abs(mau) < 1000 || Math.abs(mau - Math.round(mau)) > 1e-9) return false; const c = klNghin[Math.round(Math.abs(mau))]; if (!c) return false; const t = tu(o.ten); return c.some(function (x) { return diceT(t, x) >= 0.5; }); };
   const timGia = function (o) {
+    // Ghép theo cùng thứ tự R13 (WF-B Doi_Chieu_KL) để đơn giá điền vào đúng dòng hợp đồng R13 đối chiếu: trước hết dòng cùng đơn vị,
+    // cùng khối lượng hợp đồng ghi trong biên bản, tên giống >= 0,6 (cùng tên cộng 0,5, cùng nhóm cộng 0,05)
+    const qhd = Number(o.kl), dvO = chuan(o.don_vi), tnO = chuan(o.ten), nhO = chuan(o.nhom), tokO1 = tu(o.ten);
+    if (o.kl !== null && o.kl !== '' && isFinite(qhd) && qhd !== 0) {
+      let tot = null, diem = 0;
+      dsGia.forEach(function (x) { if (x.dv !== dvO || !(r3(x.kl) === r3(qhd) || r3(x.kl) === r3(qhd / 1000))) return; const dd = diceT(tokO1, x.tok) + (x.tn === tnO ? 0.5 : 0) + (nhO && x.nh === nhO ? 0.05 : 0); if (dd > diem) { diem = dd; tot = x; } });
+      if (tot && diem >= 0.6) return { dg: tot.dg, tb: tot.tb };
+    }
     let c = giaTheo[chuan(o.ten) + '|' + chuan(o.don_vi)] || [];
     if (c.length > 1) { const nh = chuan(o.nhom); const c2 = c.filter(function (x) { return x.nh === nh; }); if (c2.length) c = c2; }
     if (!c.length) { const tokO = tu(o.ten), dv = '|' + chuan(o.don_vi); let tot = null, diem = 0, hai = 0; Object.keys(giaTheo).forEach(function (kk) { if (kk.slice(kk.lastIndexOf('|')) !== dv) return; giaTheo[kk].forEach(function (x) { const dd = diceT(tokO, x.tok); if (dd > diem) { hai = diem; diem = dd; tot = x; } else if (dd > hai) hai = dd; }); }); if (tot && diem >= 0.85 && diem - hai >= 0.05) c = [tot]; }
@@ -184,8 +193,6 @@ for (const k of Object.keys(goi)) {
       if (o.loai === 'nhom' && laMucLon(o.stt, o.ten)) mucN = tenMuc(o);
       let dg = soN(o.don_gia), tt = soN(o.thanh_tien), tl = soN(o.tt_luy_ke), tb = null;
       if (CO_SO(o) && o.loai !== 'khac') {
-        const f = timGia(o);
-        if (f) tb = f.tb;
         // Số thập phân kiểu "29,526" đọc nhầm thành 29.526 (gấp 1.000 lần): khối lượng theo hợp đồng ghi trong biên bản (không có thì lũy kế) đúng bằng
         // 1.000 lần khối lượng một dòng hợp đồng tên gần giống (Dice >= 0,5, mọi nhóm, mọi đơn vị) thì chia lại 1.000 các cột khối lượng >= 1 của dòng đó (cùng cách R13 WF-B nhận ra, 15/12/2026)
         const mau = soN(o.kl) !== null ? soN(o.kl) : soN(o.kl_luy_ke);
@@ -193,6 +200,8 @@ for (const k of Object.keys(goi)) {
           ['kl', 'kl_truoc', 'kl_ky_nay', 'kl_luy_ke'].forEach(function (f2) { const x = soN(o[f2]); if (x !== null && Math.abs(x) >= 1) o[f2] = Math.round(x) / 1000; });
           soNghin++;
         }
+        const f = timGia(o);
+        if (f) tb = f.tb;
         if (dg === null && f) { dg = f.dg; soGia++; if (tt === null && soN(o.kl) !== null) tt = Math.round(soN(o.kl) * dg); if (tl === null && soN(o.kl_luy_ke) !== null) tl = Math.round(soN(o.kl_luy_ke) * dg); }
         else if (dg === null && (soN(o.kl_luy_ke) || soN(o.kl))) chuaGia++;
         if (tb === null) tb = mucTB ? !!mucN && chuan(mucN) === mucTB : laTB(o);

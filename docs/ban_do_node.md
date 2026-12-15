@@ -137,7 +137,7 @@ TTQT: quét mọi cấp Ho_So (trừ Ket_Qua), lọc trùng md5; file ≤40MB g�
 | Loc_Thong_Tin | code | `nodes/WF-0/Loc_Thong_Tin.js` (42 dòng); đọc `Gop_Config`, `Doc_TTDA_Cu`, `Doc_Exact_Store` | Ghi_Thong_Tin_Du_An |
 | Loc_Nguon_Von | code | `nodes/WF-0/Loc_Nguon_Von.js` (1 dòng) | Xoa_NV_Tinh |
 | Loc_Von_Theo_Nam | code | `nodes/WF-0/Loc_Von_Theo_Nam.js` (1 dòng) | Xoa_VTN_Tinh |
-| Dung_Khoi_Luong | code | `nodes/WF-0/Dung_Khoi_Luong.js` (218 dòng); đọc `Gop_Config`, `Doc_Exact_Store` | Doc_KL_Cu, Doc_NT_Cu, Loc_Log_KL |
+| Dung_Khoi_Luong | code | `nodes/WF-0/Dung_Khoi_Luong.js` (227 dòng); đọc `Gop_Config`, `Doc_Exact_Store` | Doc_KL_Cu, Doc_NT_Cu, Loc_Log_KL |
 | Doc_Raw_DT | googleSheets | read Raw_Chi_Phi_CDT; GSheets_TTQT; onError continueRegularOutput | Dat_Du_Toan_Raw |
 | Loc_Log | code | `nodes/WF-0/Loc_Log.js` (3 dòng) | Ghi_Run_Log_TT |
 | Tai_Len_File_Moi | googleDrive | file.upload; đọc `Gan_Thu_Muc_Goc`; GDrive_TTQT; onError continueRegularOutput; thử lại 3 | Xoa_Ban_Google |
