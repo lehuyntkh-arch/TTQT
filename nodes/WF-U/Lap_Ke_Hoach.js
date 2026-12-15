@@ -32,22 +32,35 @@ const docs = thuTu.map(function (ref) {
   return { ref: ref, rows: a, j: j, ten: String(a[0].source_file || ref), goi: String(a[0].package_id || 'CHUNG'), moi: !!sufMoi[ref.slice(-6)] };
 });
 
-// Các khối một file mang
+// Các khối một file mang. Khối mẫu chỉ tính khi có số liệu (Gemini đọc scan hay trả khung mẫu toàn số 0, bảng trống: như WF-0 Doc_Exact_Store bỏ khối rỗng);
+// Mẫu 06 ghi "không có" vẫn là khối. Tờ trình chỉ tính khi là tờ trình đề nghị quyết toán (tờ trình xin duyệt KQLCNT, dự toán… không phải). danh_sach_mau
+// (mẫu được nhắc trong file) không đủ để tính khối; file mới nhắc mẫu mà không đọc được số thì chỉ cảnh báo (15/12/2026, phát hiện khi chạy TEST-DS08).
+const rong = function (b) {
+  if (!b || typeof b !== 'object') { return true; }
+  const s = JSON.stringify(b);
+  return !/"[a-z0-9_]*_vnd":\s*-?[1-9]/.test(s) && !/"(nguon_von|chi_phi|theo_nam|dong|tai_san|phap_ly|hop_dong|vat_tu)":\s*\[\s*\{/.test(s);
+};
+const khongDau = function (s) { return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase(); };
+const laToTrinhQT = function (j) {
+  const co = j.loai_ho_so === 'to_trinh' || (j.to_trinh && typeof j.to_trinh === 'object' && (has(j.to_trinh.so) || has(j.to_trinh.gia_tri_de_nghi_vnd)));
+  return !!co && /quyet toan/.test(khongDau(String(j.trich_yeu || '') + ' ' + JSON.stringify(j.to_trinh || {})));
+};
 const khoiCua = function (d) {
-  const j = d.j, k = {}; if (!j) { return k; }
-  if (j.loai_ho_so === 'to_trinh' || (j.to_trinh && typeof j.to_trinh === 'object' && (has(j.to_trinh.so) || has(j.to_trinh.gia_tri_de_nghi_vnd)))) { k.to_trinh = true; }
-  const lh = String(j.loai_ho_so || '').match(/^mau_0?(\d)_qtda$/); if (lh && so2(lh[1])) { k['m' + so2(lh[1])] = true; }
+  const j = d.j, k = {}, nhac = {}; d.nhac = nhac; if (!j) { return k; }
+  if (laToTrinhQT(j)) { k.to_trinh = true; }
+  const coSo = function (m, b) { if (m === '06' ? (b && typeof b === 'object') : !rong(b)) { k['m' + m] = true; } };
   const q = j.mau_qtda && typeof j.mau_qtda === 'object' ? j.mau_qtda : {};
-  Object.keys(q).forEach(function (x) { const m = so2(x); if (m && q[x]) { k['m' + m] = true; } });
-  ['01', '02', '03', '05', '06', '07'].forEach(function (m) { if (j['mau_' + m] && typeof j['mau_' + m] === 'object') { k['m' + m] = true; } });
+  Object.keys(q).forEach(function (x) { const m = so2(x); if (m) { coSo(m, q[x]); } });
+  ['01', '02', '03', '05', '06', '07', '08'].forEach(function (m) { if (j['mau_' + m] && typeof j['mau_' + m] === 'object') { coSo(so2(m), j['mau_' + m]); } });
   if (Array.isArray(j.rows) && j.rows.length && (j.doc_group === 'CHI_PHI' || j.bo_mau || /^CP-/.test(d.ref))) { k.m04 = true; }
-  (Array.isArray(j.danh_sach_mau) ? j.danh_sach_mau : []).forEach(function (m) { const s = so2(m && typeof m === 'object' ? m.mau : m); if (s) { k['m' + s] = true; } });
+  (Array.isArray(j.danh_sach_mau) ? j.danh_sach_mau : []).forEach(function (m) { const s = so2(m && typeof m === 'object' ? m.mau : m); if (s) { nhac['m' + s] = true; } });
   Object.keys(k).forEach(function (x) { if (!TEN_KHOI[x]) { delete k[x]; } });
   return k;
 };
 docs.forEach(function (d) { d.khoi = khoiCua(d); });
 const docMoi = docs.filter(function (d) { return d.moi; });
 const khoiMoi = {}; docMoi.forEach(function (d) { Object.keys(d.khoi).forEach(function (k) { (khoiMoi[k] = khoiMoi[k] || []).push(d.ten); }); });
+const canhNhac = []; docMoi.forEach(function (d) { Object.keys(d.nhac || {}).forEach(function (k) { if (TEN_KHOI[k] && !d.khoi[k]) { canhNhac.push('File moi ' + d.ten + ' co ' + TEN_KHOI[k] + ' nhung khong doc duoc so lieu: khong thay ' + TEN_KHOI[k] + ' cu; kiem tra file hoac nhap tay'); } }); });
 
 // Bỏ một khối khỏi dữ liệu file cũ (giữ phần còn lại)
 const boKhoi = function (j, k) {
@@ -69,7 +82,7 @@ const chiaManh = function (d, j) {
   return out;
 };
 
-const thayHet = [], thayMotPhan = [], manhMoi = [], co = [];
+const thayHet = [], thayMotPhan = [], manhMoi = [], co = canhNhac.slice();
 const luc = new Date().toISOString();
 docs.filter(function (d) { return !d.moi; }).forEach(function (d) {
   const ks = Object.keys(d.khoi); if (!ks.length) { return; }
@@ -105,9 +118,18 @@ const capNhat = {}, ghiChu = [];
 const theoKhoa = {}, theoTen = {};
 moiRaw.forEach(function (r) { (theoKhoa[khoaDong(r)] = theoKhoa[khoaDong(r)] || []).push(r); (theoTen[chuanTen(r.name)] = theoTen[chuanTen(r.name)] || []).push(r); });
 const demTenCu = {}; cu.forEach(function (r) { demTenCu[chuanTen(r.name)] = (demTenCu[chuanTen(r.name)] || 0) + 1; });
+// Số "nhập tay" = ô Raw khác số SW-File bóc từ chính file cũ (dòng cùng khóa trong payload Exact_Store): SW-File cũng ghi các cột này khi Mẫu 04 của
+// chủ đầu tư có (TMĐT, lý do, giá trúng thầu…), số đó là của chủ đầu tư, bảng mới thay; chỉ chép số chuyên viên (hoặc WF-B, WF-R áp theo quyết định) đã sửa.
+const goc = {};
+docs.forEach(function (d) { if (!refCuRaw[d.ref] || !d.j || !Array.isArray(d.j.rows)) { return; } d.j.rows.forEach(function (x) { const kk = d.ref + '#' + khoaDong(x); if (!goc[kk]) { goc[kk] = x; } }); });
+const giongGoc = function (r, f) {
+  const g = goc[String(r.ref_id || '').trim() + '#' + khoaDong(r)]; if (!g || !has(g[f])) { return false; }
+  const a = num(r[f]), b = num(g[f]);
+  return a !== null && b !== null ? a === b : String(r[f]).trim() === String(g[f]).trim();
+};
 let soChep = 0;
 cu.forEach(function (r) {
-  const coSo = O_TRANG.filter(function (f) { return has(r[f[0]]); });
+  const coSo = O_TRANG.filter(function (f) { return has(r[f[0]]) && !giongGoc(r, f[0]); });
   if (!coSo.length) { return; }
   let n = (theoKhoa[khoaDong(r)] || []).length === 1 ? theoKhoa[khoaDong(r)][0] : null;
   if (!n && (theoTen[chuanTen(r.name)] || []).length === 1 && demTenCu[chuanTen(r.name)] === 1) { n = theoTen[chuanTen(r.name)][0]; }

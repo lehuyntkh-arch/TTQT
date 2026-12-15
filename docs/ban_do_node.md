@@ -357,7 +357,7 @@ TTQT: rà soát nhanh bằng AI các dòng Findings có ý kiến chuyên viên 
 | Trang_Loi_Doc | form |  |  |
 | Doc_Exact_Moi | googleSheets | read Exact_Store; GSheets_TTQT; thử lại 5 | Doc_Raw |
 | Doc_Raw | googleSheets | read Raw_Chi_Phi_CDT; GSheets_TTQT; thử lại 5 | Lap_Ke_Hoach |
-| Lap_Ke_Hoach | code | `nodes/WF-U/Lap_Ke_Hoach.js` (145 dòng); đọc `Gop_Config`, `Chon_File_Moi`, `Doc_Exact_Moi`, `Doc_Raw` | Trang_Xac_Nhan |
+| Lap_Ke_Hoach | code | `nodes/WF-U/Lap_Ke_Hoach.js` (167 dòng); đọc `Gop_Config`, `Chon_File_Moi`, `Doc_Exact_Moi`, `Doc_Raw` | Trang_Xac_Nhan |
 | Trang_Xac_Nhan | form |  | Dong_Y |
 | Dong_Y | if |  | 0: Lay_Raw · 1: Trang_Huy |
 | Lay_Raw | code | `nodes/WF-U/Lay_Raw.js` (15 dòng); đọc `Lap_Ke_Hoach` | Co_Raw |
