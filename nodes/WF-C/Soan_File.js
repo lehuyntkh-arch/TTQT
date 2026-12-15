@@ -627,7 +627,8 @@ function dienMau(xml, S) {
     var mm = moi.match(/^([\s\S]*?)((?:…|\.{2,})[….]*)\s*đồng/);
     if (mm && !/^\s*\* (Thanh toán|Thu hồi)/.test(moi)) {
       var v = giaTri(mm[1]);
-      if (v === null && /quy đổi|tồn đọng/.test(mm[1])) { moi = moi.replace(/\s*(?:…|\.{2,})[….]*\s*đồng[.;]?/, ' Không có.'); }
+      if (/tồn đọng/.test(mm[1])) { var vt6 = S.vatTuChu(); moi = moi.replace(/\s*(?:…|\.{2,})[….]*\s*đồng([.;]?)/, function (m0, c1) { return ' ' + vt6 + (c1 || '.'); }); }
+      else if (v === null && /quy đổi/.test(mm[1])) { moi = moi.replace(/\s*(?:…|\.{2,})[….]*\s*đồng[.;]?/, ' Không có.'); }
       else if (v !== undefined && v !== null) {
         var them = fmt(v) + ' đồng';
         if (/đề nghị phê duyệt/.test(mm[1])) them += ' (Bằng chữ: ' + bangChu(v) + ')';
@@ -691,6 +692,7 @@ function dien1212(xml, S) {
     var dau = 0;
     return t.replace(/\[[….\s]*đồng(?:\s*\(hoặc:\s*([^)]*)\))?\]/g, function (m0, hoac, off) {
       var lab = t.slice(dau, off); dau = off + m0.length;
+      if (/tồn đọng/.test(lab.toLowerCase())) return S.vatTuChu();
       var v = giaTri(lab);
       if ((v === null || v === 0) && /Không có/.test(hoac || '')) return 'Không có';
       if (v === null || v === undefined) return '[CẦN BỔ SUNG: số tiền]';
@@ -1153,6 +1155,26 @@ function chuanBi(d) {
   S.ckt = (S.ckt_bkk === null && S.ckt_ktts === null) ? null : (S.ckt_bkk || 0) + (S.ckt_ktts || 0);
   S.ts = S.ckt === null ? null : S.tTT - S.ckt;
   S.vat_tu = has(da.vat_tu_ton_dong_vnd) ? num(da.vat_tu_ton_dong_vnd) : null;
+  // Bộ mẫu biểu có trong hồ sơ (WF-0 ghi mau_qtda_co, vd "01, 02, 03"); null = dữ liệu cũ chưa có khóa này
+  S.dsMau = has(da.mau_qtda_co) ? (String(da.mau_qtda_co).trim() === 'khong' ? [] : String(da.mau_qtda_co).split(/[,;\s]+/).filter(function (k) { return /^\d{2}$/.test(k); })) : null;
+  // Vật tư, thiết bị tồn đọng (người dùng chốt 14/12/2026): Mẫu 06/QTDA ghi "không có" hoặc 0 → "Không có"; có giá trị → số tiền;
+  // hồ sơ không có Mẫu 06 → [CẦN BỔ SUNG: Mẫu 06/QTDA]. Số chưa được chuyên viên Chấp nhận ở dòng R09 vat-tu-ton-dong thì kèm [CẦN KIỂM TRA]
+  S.vatTuChu = function () {
+    var co06 = S.dsMau ? S.dsMau.indexOf('06') >= 0 : false;
+    if (S.vat_tu !== null && (co06 || S.dsMau === null)) {
+      if (S.vat_tu === 0) return 'Không có';
+      var j6 = {}; try { j6 = JSON.parse(da.vat_tu_ton_dong_json || '{}'); } catch (e) { }
+      var ct6 = num(j6.giao_tiep_nhan_vnd) && num(j6.xu_ly_vnd) ? ' (trong đó: giao đơn vị tiếp nhận ' + fmt(num(j6.giao_tiep_nhan_vnd)) + ' đồng; xử lý theo quy định ' + fmt(num(j6.xu_ly_vnd)) + ' đồng)' : '';
+      var ok6 = fl.some(function (f) { return /\|R09\|vat-tu-ton-dong$/.test(String(f.finding_id)) && f.status === 'Chấp nhận'; });
+      return fmt(S.vat_tu) + ' đồng' + ct6 + (ok6 ? '' : ' [CẦN KIỂM TRA]');
+    }
+    if (co06) return '[CẦN KIỂM TRA: hồ sơ có Mẫu số 06/QTDA nhưng chưa đọc được giá trị vật tư, thiết bị tồn đọng]';
+    if (S.dsMau === null) return '[CẦN KIỂM TRA: chưa xác định hồ sơ có Mẫu số 06/QTDA, chạy lại WF-0]';
+    if (S.dsMau.indexOf('08') >= 0) return 'Không có [CẦN KIỂM TRA: hồ sơ lập theo Mẫu số 08/QTDA, không có Mẫu số 06/QTDA]';
+    // chuyên viên Bỏ qua dòng R09 thieu-mau-06 (hồ sơ giấy đã có Mẫu 06): điền tay theo bản giấy
+    if ((d.fl || []).some(function (f) { return /\|R09\|thieu-mau-06$/.test(String(f.finding_id)) && f.status === 'Bỏ qua'; })) return '[ĐIỀN TAY: giá trị theo Mẫu số 06/QTDA trong hồ sơ giấy]';
+    return '[CẦN BỔ SUNG: Mẫu 06/QTDA]';
+  };
   S.loaiVon = function (v) {
     var l = String(v.loai_von || '').toLowerCase();
     if (l === 'nstw' || l === 'nsdp' || l === 'khac') return l;
@@ -1276,6 +1298,8 @@ function chuanBi(d) {
     if (f.rule_id === 'R01' && (g = m.match(/chủ đầu tư đề nghị ([\d.]+), thẩm tra ([\d.]+), (tăng|giảm) ([\d.]+)/))) return 'Khoản mục ' + tenKM(f) + ': chủ đầu tư đề nghị ' + g[1] + ' đồng, giá trị thẩm tra ' + g[2] + ' đồng, ' + g[3] + ' ' + g[4] + ' đồng.';
     if (f.rule_id === 'R11' && /thiếu ngày hoàn thành|ngay_hoan_thanh/.test(m)) return 'Hồ sơ chưa có biên bản nghiệm thu hoàn thành công trình đưa vào sử dụng nên chưa xác định được thời hạn lập hồ sơ quyết toán theo Điều 21 Nghị định số 193/2026/NĐ-CP.';
     if (laKhacDA(f)) { g = m.match(/VAN BAN KHAC DU AN:\s*(.+?)\.(?:pdf|docx?|xlsx?)?\s+ghi dia danh\s+([^(]+?)\s*\(/i); return 'Hồ sơ có văn bản không thuộc dự án' + (g ? ' (tệp ' + g[1] + ', ghi địa danh ' + g[2].replace(/(^|\s)(\S)/g, function (x, p, c) { return p + c.toUpperCase(); }) + ')' : '') + ', không sử dụng để thẩm tra.'; }
+    if (f.rule_id === 'R09' && /\|thieu-mau-\d{2}$/.test(id) && (g = m.match(/^Hồ sơ chưa có (Mẫu số \d{2}\/QTDA \([^)]*\)) theo (khoản \d Điều 4 Thông tư số 73\/2026\/TT-BTC)/))) return 'Hồ sơ quyết toán chưa có ' + g[1] + ' theo quy định tại ' + g[2] + '; đề nghị chủ đầu tư bổ sung.';
+    if (f.rule_id === 'R09' && /\|mau-08$/.test(id)) return 'Dự án thuộc trường hợp quy định tại khoản 2 Điều 7 Nghị định số 193/2026/NĐ-CP (hồ sơ lập theo Mẫu số 08/QTDA Thông tư số 73/2026/TT-BTC); nội dung thẩm tra theo Điều 18 Nghị định số 193/2026/NĐ-CP.';
     if (f.rule_id === 'R09' && (g = m.match(/^Thiếu thông tin dự án: ([a-z_]+)/))) return 'Hồ sơ chưa thể hiện ' + (TEN_KHOA[g[1]] || g[1].replace(/_/g, ' ')) + '; đề nghị chủ đầu tư bổ sung.';
     if (/DAN CHIEU MAU THUAN: /.test(m)) { g = m.match(/DAN CHIEU MAU THUAN: (.+) cung loai, cung ngay ([\d\/]+)/); return g ? 'Các văn bản trong hồ sơ dẫn chiếu khác số cho cùng một văn bản ban hành ngày ' + g[2] + ': ' + g[1].replace(/\(dan chieu trong ([^)]+)\)/g, '(theo văn bản số $1)').replace(/\(file ([^)]+)\)/g, '(bản gốc $1)').replace(/ va /g, ' và ') + '; đề nghị chủ đầu tư kiểm tra, xác định số văn bản đúng.' : m; }
     if (f.rule_id === 'R09' && /nghi văn bản ghi đơn vị nghìn đồng/.test(m)) return m.replace(/chuyên viên kiểm tra lại giá trúng thầu\./, 'cần đối chiếu lại quyết định phê duyệt kết quả lựa chọn nhà thầu.');
@@ -1289,6 +1313,8 @@ function chuanBi(d) {
   fl.filter(laKhacDA).forEach(function (f) { S.kienNghi.push('Kiểm tra, nộp lại đúng văn bản của dự án thay cho văn bản không thuộc dự án' + S.vietLai(f).replace(/^Hồ sơ có văn bản không thuộc dự án/, '').replace(/, không sử dụng để thẩm tra\.$/, '') + '.'); });
   if (r06.length) S.kienNghi.push('Giải trình chênh lệch giữa giá trị quyết toán và giá trúng thầu/giá hợp đồng của các khoản mục: ' + r06.map(function (f) { return tenKM(f) + ' (' + fmt(num(f.amount_vnd)) + ' đồng)'; }).join(', ') + '; cung cấp phụ lục hợp đồng điều chỉnh giá (nếu có).');
   fl.filter(function (f) { return /DAN CHIEU MAU THUAN/.test(String(f.message)); }).forEach(function (f) { S.kienNghi.push('Kiểm tra, ghi thống nhất số hiệu văn bản: ' + S.vietLai(f).replace(/^Các văn bản trong hồ sơ dẫn chiếu khác số cho cùng một văn bản ban hành ngày [\d\/]+: /, '').replace(/; đề nghị chủ đầu tư kiểm tra, xác định số văn bản đúng\.$/, '') + '.'); });
+  var thieuMau = fl.filter(function (f) { return /\|R09\|thieu-mau-\d{2}$/.test(String(f.finding_id)); }).map(function (f) { return 'Mẫu số ' + String(f.finding_id).slice(-2) + '/QTDA'; });
+  if (thieuMau.length) S.kienNghi.push('Bổ sung ' + thieuMau.join(', ') + ' theo Điều 4 Thông tư số 73/2026/TT-BTC.');
   fl.filter(function (f) { return /Mau 07: dong \d+ ghi ten don vi/.test(String(f.message)); }).forEach(function (f) { var g = String(f.message).match(/dong (\d+)/); S.kienNghi.push('Lập lại Mẫu số 07/QTDA, ghi đúng nội dung công việc tại dòng ' + g[1] + '.'); });
   var dongFl = function (arr) { return arr.map(function (f) { return '- ' + S.vietLai(f) + (f.status === 'Chấp nhận' ? '' : ' [CẦN KIỂM TRA]'); }); };
   var KT = ' [CẦN KIỂM TRA]';
@@ -1302,7 +1328,7 @@ function chuanBi(d) {
   (d.hd || []).forEach(function (r) { var h = String(r.selection_method || '').trim(); if (!h || /hợp đồng|trọn gói|đơn giá|theo thời gian|chi phí cộng phí/i.test(h) || !/thầu|chào hàng|mua sắm|tự thực hiện|cộng đồng|đặt hàng|đàm phán|lựa chọn/i.test(h)) return; h = h.charAt(0).toUpperCase() + h.slice(1).toLowerCase(); if (hinhThuc.indexOf(h) < 0) hinhThuc.push(h); });
   // Phát hiện ghi bằng mã kỹ thuật không dấu (GOI KHONG CO TRONG KHLCNT, THIEU HO SO NHOM …): chỉ đưa vào sheet Phát hiện (nội bộ) của phụ lục, không vào báo cáo (người dùng chốt 10/12/2026)
   var laMaKyThuat = function (t) { return /\b[A-Z]{2,}(?: [A-Z0-9]{2,}){2,}\b/.test(String(t || '')); };
-  var fl12 = theoMa(/^R(08|09|11)$/).filter(function (f) { var id = String(f.finding_id); if (/\|danh-muc-\d+$/.test(id)) return /DAN CHIEU MAU THUAN/.test(String(f.message)); if (f.rule_id === 'R11' && /\|thieu-ngay$/.test(id)) return false; return laKhacDA(f) || !/\|(chua-co-cot-tham-tra|phan-bo-\d+|don-vi-.*)$/.test(id); });
+  var fl12 = theoMa(/^R(08|09|11)$/).filter(function (f) { var id = String(f.finding_id); if (/\|danh-muc-\d+$/.test(id)) return /DAN CHIEU MAU THUAN/.test(String(f.message)); if (f.rule_id === 'R11' && /\|thieu-ngay$/.test(id)) return false; return laKhacDA(f) || !/\|(chua-co-cot-tham-tra|phan-bo-\d+|don-vi-.*|vat-tu-ton-dong|mau-06-chua-doc)$/.test(id); });
   S.an12 = fl12.filter(function (f) { return laMaKyThuat(S.vietLai(f)); });
   S.fl12 = fl12.filter(function (f) { return !laMaKyThuat(S.vietLai(f)); });
   var anCo = function (re) { return S.an12.some(function (f) { return re.test(String(f.message || '')); }); };
