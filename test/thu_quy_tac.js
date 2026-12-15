@@ -69,6 +69,24 @@ const lk12 = r12c.filter(function (f) { return f._dich === 'lock' && f.key === '
 kiem(lk12 && lk12.value_vnd === 1050000000, 'R12 Chấp nhận: tổng giá trị thẩm tra không đổi');
 const r12d = chayR12(1000000000, 0, 880000000, 120000000, 1000000000, 'Bỏ qua');
 kiem(ghiRaw(r12d, 4, 'verified_settlement_vnd') === null, 'R12 Bỏ qua: giữ phân bổ của chủ đầu tư, không ghi Raw');
+const r12e = chayR12(880000000, 120000000, 879999520, 120000480, 1000000000, null).filter(function (f) { return f._dich === 'finding' && f.rule_id === 'R12'; });
+kiem(r12e.length === 0, 'R12: CĐT đã tách xây dựng, thiết bị, chỉ chênh 480 đồng do làm tròn nghìn đồng thì không đề xuất (15/12/2026)');
+
+// R13 đơn giá (chốt 15/12/2026): đơn giá nghiệm thu bằng đơn giá một dòng hợp đồng cùng đơn vị, tên giống thì không lệch; đơn giá không có trong hợp đồng thì lệch
+(function () {
+  const fs2 = require('fs'), p2 = require('path');
+  const c13 = fs2.readFileSync(p2.join(__dirname, '..', 'nodes/WF-B/Doi_Chieu_KL.js'), 'utf8');
+  const chung = { dossier_id: 'TEST-THU', hop_dong_key: 'HD-THU', so_hop_dong: 'HĐ-THU', goi_thau: 'Thi công', loai_goi: 'xay_dung' };
+  const K = function (rn, ten, dv, kl, dg, nhom) { return Object.assign({ row_number: rn, ma_hieu: '', ten: ten, don_vi: dv, kl: kl, don_gia: dg, thanh_tien: Math.round(kl * dg), loai: 'xl', nhom: nhom }, chung); };
+  const N = function (rn, ten, dv, kl, dg, nhom) { return Object.assign({ row_number: rn, ref_id: 'NT-THU', ngay: '2025-01-01', dot: '', ma_hieu: '', ten: ten, don_vi: dv, kl_hd: kl, kl_luy_ke: kl, don_gia: dg, thanh_tien: Math.round(kl * dg), tt_luy_ke: Math.round(kl * dg), loai: 'xl', nhom: nhom }, chung); };
+  const kl13 = [K(2, 'Xây tường gạch đặc', 'm3', 10, 2000000, 'Nhà A'), K(3, 'Xây tường gạch đặc', 'm3', 10, 1500000, 'Nhà B'), K(4, 'Trát tường', 'm2', 50, 100000, 'Nhà A')];
+  const nt13 = [N(2, 'Xây tường gạch đặc', 'm3', 10, 1500000, 'Nhà A'), N(3, 'Xây tường gạch đặc', 'm3', 10, 2000000, 'Nhà B'), N(4, 'Trát tường', 'm2', 50, 120000, 'Nhà A')];
+  const d13 = { Form_Ma_Ho_So: [{ dossier_id: 'TEST-THU' }], Doc_Findings_Cu: [], Doc_Khoi_Luong: kl13, Doc_Nghiem_Thu: nt13 };
+  const $13 = function (n) { return { first: function () { return { json: (d13[n] || [{}])[0] || {} }; }, all: function () { return (d13[n] || []).map(function (j) { return { json: j }; }); } }; };
+  const o13 = new Function('$', '$input', c13)($13, { all: function () { return []; }, first: function () { return { json: {} }; } }).map(function (i) { return i.json; });
+  const giaKL = o13.filter(function (x) { return x._dich === 'kl' && /đơn giá/.test(x.ghi_chu_lech || ''); }).map(function (x) { return x.row_number; });
+  kiem(giaKL.length === 1 && giaKL[0] === 4, 'R13: hai dòng cùng tên giá khác nhau ghép chéo không báo lệch đơn giá; đơn giá 120.000 không có trong hợp đồng (HĐ 100.000) vẫn báo');
+})();
 
 // R15 (chốt 12/12/2026): mỗi hồ sơ một dòng chọn nghị định thanh toán qua Kho bạc; lựa chọn (y_kien_cv) giữ qua các lần chạy
 const r15 = function (kq) { return kq.filter(function (f) { return f._dich === 'finding' && f.rule_id === 'R15'; }); };

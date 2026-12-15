@@ -99,7 +99,7 @@ Node code > 40 KB. Tìm hàm ở đây rồi đọc đúng khoảng dòng (Read 
 - 1051 `vbLoai`
 - 1061 `nguonBo`: Khóa cũ ghi từ văn bản khác dự án, hoặc ngày hoàn thành từ biên bản nay bị loại: ghi đè/xóa
 
-## WF-B/Chay_Quy_Tac.js (459 dòng)
+## WF-B/Chay_Quy_Tac.js (460 dòng)
 
 - 2–5 `rows`
 - 6 `num`
@@ -122,27 +122,27 @@ Node code > 40 KB. Tìm hàm ở đây rồi đọc đúng khoảng dòng (Read 
 - 162 `vf`: Dòng chuyên viên chưa nhập số thẩm tra = chấp nhận số chủ đầu tư đề nghị (giống WF-C)
 - 167–172 `sumHieuLuc`
 - 201 `kDong`
-- 343–347 `thang`
-- 365–374 `laKyThuat`: Ghi chú kỹ thuật (không cần chuyên viên quyết): lệch ngày/giá trị giữa bản gốc và dẫn chiếu, ghi chú ghép giá gói thầu, thanh toán, tổng nh…
-- 381–404 `hoi`
-- 410 `datStatus`
-- 440 `lk`
+- 344–348 `thang`
+- 366–375 `laKyThuat`: Ghi chú kỹ thuật (không cần chuyên viên quyết): lệch ngày/giá trị giữa bản gốc và dẫn chiếu, ghi chú ghép giá gói thầu, thanh toán, tổng nh…
+- 382–405 `hoi`
+- 411 `datStatus`
+- 441 `lk`
 
 **Mã quy tắc → dòng gọi add()**
 
 | Mã | Dòng |
 | --- | --- |
 | R01 | 184 |
-| R02 | 185, 328 |
+| R02 | 185, 329 |
 | R03 | 199 |
 | R04 | 208, 209, 210, 212 |
-| R05 | 187, 192, 331, 336, 337 |
+| R05 | 187, 192, 332, 337, 338 |
 | R06 | 228, 237 |
-| R09 | 155, 156, 158, 163, 222, 252, 289, 291, 293, 299, 304, 308, 315, 317, 330, 332, 341 |
-| R11 | 352, 358 |
-| R12 | 243 |
-| R14 | 287 |
-| R15 | 362 |
+| R09 | 155, 156, 158, 163, 222, 253, 290, 292, 294, 300, 305, 309, 316, 318, 331, 333, 342 |
+| R11 | 353, 359 |
+| R12 | 244 |
+| R14 | 288 |
+| R15 | 363 |
 | R_CHK | 178, 180 |
 
 ## WF-C/Dung_Phu_Luc.js (1210 dòng)

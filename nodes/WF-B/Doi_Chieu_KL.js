@@ -113,7 +113,10 @@ Object.keys(hdKeys).forEach(function (k) {
       ghiChu.push((qn > qh ? 'nghiệm thu vượt ' : 'nghiệm thu thiếu ') + fmtKL(Math.abs(qn - qh)) + ' ' + (d.don_vi || '') + ' (HĐ ' + fmtKL(qh) + ', NT ' + fmtKL(qn) + ')');
       (qn > qh ? vuot : thieu).push('"' + String(d.ten || '').slice(0, 80) + '" HĐ ' + fmtKL(qh) + ', NT ' + fmtKL(qn) + ' ' + (d.don_vi || ''));
     }
-    const giaNT = g ? Object.keys(g.gia).map(Number).filter(function (x) { return gh !== null && x !== gh; }) : [];
+    // Đơn giá nghiệm thu bằng đơn giá của một dòng hợp đồng cùng đơn vị, tên giống >= 0,6 thì không coi là lệch: chỉ là ghép khác dòng giữa các dòng
+    // tên giống nhau (đơn giá Nghiem_Thu thường do WF-0 lấy từ bảng giá hợp đồng vì biên bản KLHT chỉ có khối lượng; người dùng chốt 15/12/2026)
+    const giaCung = function (x) { return g.rows.some(function (o) { return ds.some(function (d2) { return tien(d2.don_gia) === x && chuan(d2.don_vi) === chuan(o.don_vi) && dice(o.ten, d2.ten) >= 0.6; }); }); };
+    const giaNT = g ? Object.keys(g.gia).map(Number).filter(function (x) { return gh !== null && x !== gh && !giaCung(x); }) : [];
     if (giaNT.length) { ghiChu.push('đơn giá NT ' + giaNT.map(fmt).join('/') + ' khác HĐ ' + fmt(gh)); gia.push('"' + String(d.ten || '').slice(0, 80) + '" HĐ ' + fmt(gh) + ', NT ' + giaNT.map(fmt).join('/')); }
     if (ghiChu.length) {
       ghi('kl', d, ghiChu.join('; '));

@@ -239,7 +239,8 @@ detail.forEach(function (r) {
 nhomR12.forEach(function (n) {
   const g = n.g;
   n.rows.forEach(function (r) {
-    const dx = deXuatR12[kDong(r)], ver = vf(r); if (dx === undefined || dx === ver) { return; }
+    // Chênh từ 1.000 đồng trở xuống là do chủ đầu tư làm tròn nghìn đồng, không đề xuất (người dùng chốt 15/12/2026)
+    const dx = deXuatR12[kDong(r)], ver = vf(r); if (dx === undefined || dx === ver || (ver !== null && Math.abs(dx - ver) <= 1000)) { return; }
     add('R12', 'Trung bình', kDong(r), 'Gói ' + (g.goi || '') + ' "' + g.ten + '" (hợp đồng ' + (g.hop_dong || '') + ') gộp xây dựng và thiết bị, hai khoản mục riêng trong tổng mức đầu tư. ' + (g.nguon ? 'Hợp đồng không ghi tách cơ cấu giá; phần thiết bị lấy theo ' + g.nguon + (g.luu_y ? ' (' + g.luu_y + ')' : '') + ': phần xây dựng ' : 'Hợp đồng ghi phần xây dựng ') + fmt(Number(g.xd)) + ' đồng, phần thiết bị ' + fmt(Number(g.tb)) + ' đồng. Thẩm tra tách phần thiết bị của giá hợp đồng sang khoản mục thiết bị, phần còn lại của ' + fmt(n.T) + ' đồng chủ đầu tư đề nghị cho gói là chi phí xây dựng: khoản mục "' + r.name + '" là ' + fmt(dx) + ' đồng; đang ghi ' + fmt(ver) + ' đồng (lệch ' + fmt(dx - ver) + ', tổng gói không đổi; số đã thanh toán của gói chuyển theo).', dx - ver, r.ref_id);
   });
 });
