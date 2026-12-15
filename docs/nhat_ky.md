@@ -4,6 +4,7 @@ Các dòng cũ chuyển từ mục 8 [thiet_ke_quy_trinh.md](thiet_ke_quy_trinh.
 
 | Ngày | Thay đổi |
 | --- | --- |
+| 13/12/2026 (3) | Bỏ Drive TTQT\_Code: tài liệu bản 2 chuyển vào `docs/luu_tru/`, sửa các chỗ trỏ tới thư mục này; skill claude.ai thay bằng bản ngắn chỉ trỏ về kho (`skill/`). |
 | 13/12/2026 (2) | Đã publish WF-B (bản 6abb6fa6: xóa hết Findings) và WF-R (bản f5cde420: model rẻ, khoản mục cùng nhóm, ngữ cảnh 20.000, thử lại Doc\_Findings\_Nhanh) theo đồng ý của người dùng. |
 | 13/12/2026 | Sửa 5 điểm do Claude Duet báo (người dùng đồng ý): WF-0 Tong\_Hop\_Thong\_Tin timDong ghép gói theo giá sau phụ lục cuối, giá HĐ đầu, giá QĐ (ca thử mới trong test/thu\_ghep\_goi.js); nhánh xóa hết cho Xoa\_NV\_Tinh, Xoa\_VTN\_Tinh (WF-0), Xoa\_FD\_Tinh (WF-B, cả khi không còn phát hiện nào); WF-R Gom\_Ngu\_Canh model rẻ khi không kèm file, khoản mục cùng nhóm, ngữ cảnh 20.000 ký tự; WF-C Doc\_Findings dừng khi R15 không ghi 193/254; WF-R Doc\_Findings\_Nhanh thử lại 3 lần. Kho: docs/muc\_luc\_ham.md tự sinh cho node > 40 KB, CLAUDE.md cập nhật luồng WF-R, WF-C, hai cụm code chép, kiem\_cau\_truc.js thêm 2 kiểm tra. Đã đẩy lên n8n, chưa publish WF-B, WF-R. |
 | 12/12/2026 (3) | Đã publish WF-B (bản 3afead82: R15, R12 theo phần thiết bị của giá hợp đồng) và WF-R (bản e7050b70: không gửi R15 cho AI) theo đồng ý của người dùng. |

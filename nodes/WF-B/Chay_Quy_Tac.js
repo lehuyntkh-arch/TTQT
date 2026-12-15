@@ -63,6 +63,12 @@ detail.forEach(function (r) {
   if (p && num(r.winning_bid_or_contract_vnd) === null && p.gt !== undefined) { r.winning_bid_or_contract_vnd = p.gt; }
   if (coTTDong && num(r.paid_amount_vnd) === null) { r.paid_amount_vnd = p && p.tt !== undefined ? p.tt : 0; }
 });
+// Một hợp đồng thuộc nhiều dòng chi phí mà Mẫu 07 ghi số đã thanh toán của cả hợp đồng (WF-0 chia theo tỷ lệ, đánh dấu tt_goi; người dùng chốt 15/12/2026):
+// thanh toán thừa (R05) và công nợ xét trên cả hợp đồng, không xét từng dòng
+const goiTT = {};
+detail.forEach(function (r) { const p = pb.rows[khoaDong(r)]; if (p && p.tt_goi) { (goiTT[p.tt_goi] = goiTT[p.tt_goi] || []).push(r); } });
+Object.keys(goiTT).forEach(function (g) { if (goiTT[g].length < 2) { delete goiTT[g]; } });
+const goiCua = function (r) { const p = pb.rows[khoaDong(r)]; return p && p.tt_goi && goiTT[p.tt_goi] ? p.tt_goi : null; };
 // Từ 30/11/2026 bỏ cột gia_tri_thay_the: số liệu chuyên viên đưa ra ghi ở cột y_kien_cv, WF-R (AI) ghi thẳng vào Raw_Chi_Phi_CDT.
 // Ở đây chỉ còn áp số đề xuất của R12 khi chuyên viên chọn Chấp nhận.
 const cuFl = {};
@@ -178,7 +184,12 @@ detail.forEach(function (r) {
   if ((num(r.verified_settlement_vnd) !== null || r === dongPhi) && cdt !== ver) { add('R01', 'Trung bình', k, 'Khoản mục "' + r.name + '": chủ đầu tư đề nghị ' + fmt(cdt) + ', thẩm tra ' + fmt(ver) + ', ' + (ver < cdt ? 'giảm trừ ' + fmt(cdt - ver) : 'tăng ' + fmt(ver - cdt)) + '.', cdt - ver, r.ref_id); }
   if (dt !== null && ver > dt) { const g0 = maNhom[String(r.parent_code)]; const conG = g0 ? detail.filter(function (x) { return String(x.parent_code) === String(g0.code); }) : []; const trongNhom = g0 && num(g0.approved_budget_vnd) !== null && conG.reduce(function (a, x) { return a + vf(x); }, 0) <= num(g0.approved_budget_vnd); add('R02', trongNhom ? 'Thấp' : 'Cao', k, 'Khoản mục "' + r.name + '": giá trị thẩm tra ' + fmt(ver) + ' vượt giá trị được duyệt ' + fmt(dt) + ' là ' + fmt(ver - dt) + '.' + (trongNhom ? ' Tổng nhóm không vượt dự toán nhóm.' : ''), ver - dt, r.ref_id); }
   const tt = num(r.paid_amount_vnd);
-  if (tt !== null && tt > ver) { add('R05', 'Cao', k, 'Khoản mục "' + r.name + '": đã thanh toán ' + fmt(tt) + ' lớn hơn giá trị thẩm tra ' + fmt(ver) + ', thanh toán thừa ' + fmt(tt - ver) + '.', tt - ver, r.ref_id); }
+  if (tt !== null && tt > ver && !goiCua(r)) { add('R05', 'Cao', k, 'Khoản mục "' + r.name + '": đã thanh toán ' + fmt(tt) + ' lớn hơn giá trị thẩm tra ' + fmt(ver) + ', thanh toán thừa ' + fmt(tt - ver) + '.', tt - ver, r.ref_id); }
+});
+Object.keys(goiTT).forEach(function (g) {
+  const rs = goiTT[g]; if (!rs.some(function (r) { return num(r.paid_amount_vnd) !== null; })) { return; }
+  const tt = sumK(rs, 'paid_amount_vnd'), ver = rs.reduce(function (a, r) { return a + vf(r); }, 0);
+  if (tt > ver) { add('R05', 'Cao', 'goi-' + g, 'Gói ' + g + ' (một hợp đồng gồm các khoản mục: ' + rs.map(function (r) { return '"' + r.name + '" thẩm tra ' + fmt(vf(r)); }).join('; ') + '): đã thanh toán cả hợp đồng ' + fmt(tt) + ' lớn hơn tổng giá trị thẩm tra ' + fmt(ver) + ', thanh toán thừa ' + fmt(tt - ver) + '. Số đã thanh toán theo Mẫu số 07/QTDA ghi chung cho cả hợp đồng, hệ thống chia cho các khoản mục theo tỷ lệ giá trị đề nghị.', tt - ver, rs.map(function (r) { return r.ref_id; }).filter(function (x, i, a) { return x && a.indexOf(x) === i; }).join(', ')); }
 });
 cp.filter(isSum).forEach(function (g) {
   const con = detail.filter(function (r) { return String(r.parent_code) === String(g.code); });
@@ -435,7 +446,11 @@ lk('paid_total', tPaid, nguonPaid);
 lk('nguon_von_total', tVon, 'Nguon_Von');
 // Công nợ theo từng dòng (cột 10 Phụ lục 02 = giá trị thẩm tra - thanh toán): phải trả cộng phần dương, phải thu cộng phần âm
 let noTra = 0, noThu = 0;
-if (coTTDong) { detail.forEach(function (r) { const c = vf(r) - z(r.paid_amount_vnd); if (c > 0) { noTra += c; } else { noThu -= c; } }); }
+if (coTTDong) {
+  const congNo = function (c) { if (c > 0) { noTra += c; } else { noThu -= c; } };
+  detail.forEach(function (r) { if (!goiCua(r)) { congNo(vf(r) - z(r.paid_amount_vnd)); } });
+  Object.keys(goiTT).forEach(function (g) { congNo(goiTT[g].reduce(function (a, r) { return a + vf(r) - z(r.paid_amount_vnd); }, 0)); });
+}
 else { const c = tTT - tPaid; noTra = Math.max(c, 0); noThu = Math.max(-c, 0); }
 lk('no_phai_tra_total', noTra, coTTDong ? 'tung dong Mau 07' : 'tong');
 lk('no_phai_thu_total', noThu, coTTDong ? 'tung dong Mau 07' : 'tong');

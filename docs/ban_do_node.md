@@ -128,7 +128,7 @@ TTQT: quét mọi cấp Ho_So (trừ Ket_Qua), lọc trùng md5; file ≤40MB g�
 | Can_Anh_Drive | if |  | 0: Lay_Link_Anh_Drive · 1: Gemini_Trang_Dau |
 | Doc_Exact_Vong | googleSheets | read Exact_Store; GSheets_TTQT; thử lại 3 | Kiem_Vong |
 | Kiem_Ket_Qua | code | `nodes/WF-0/Kiem_Ket_Qua.js` (15 dòng); đọc `Doc_Config`, `Loop_File` | Cho_File_Ke |
-| Tong_Hop_Thong_Tin | code | `nodes/WF-0/Tong_Hop_Thong_Tin.js` (1045 dòng); đọc `Gop_Config`, `Gom_File`, `Loc_Doc_Them` | Dung_Khoi_Luong, Phan_Nhom_Ho_So |
+| Tong_Hop_Thong_Tin | code | `nodes/WF-0/Tong_Hop_Thong_Tin.js` (1068 dòng); đọc `Gop_Config`, `Gom_File`, `Loc_Doc_Them` | Dung_Khoi_Luong, Phan_Nhom_Ho_So |
 | Xuat_File | httpRequest | GET =https://www.googleapis.com/drive/v3/files/{{ $json.id }}/e…; đọc `Gan_Thu_Muc_Goc`; GDrive_TTQT; onError continueRegularOutput; thử lại 3 | Tai_Len_File_Moi |
 | Phan_Nhom_Ho_So | code | `nodes/WF-0/Phan_Nhom_Ho_So.js` (150 dòng); đọc `Gop_Config`, `Doc_TTDA_Cu`, `Doc_Exact_Store`, `Gom_File` | Loc_Thong_Tin, Loc_Nguon_Von, Loc_Von_Theo_Nam, Loc_Log, Doc_Raw_DT |
 | Lay_Link_Anh_Drive | httpRequest | GET =https://www.googleapis.com/drive/v3/files/{{ $json.file_id…; GDrive_TTQT; onError continueRegularOutput | Tai_Anh_Drive |
@@ -219,7 +219,7 @@ TTQT: chạy quy tắc đối chiếu bằng code; ghi Findings chỉ dòng cầ
 | Doc_Von_Theo_Nam | googleSheets | read Von_Theo_Nam; GSheets_TTQT; onError continueRegularOutput | Doc_Findings_Cu |
 | Doc_Findings_Cu | googleSheets | read Findings; GSheets_TTQT; onError continueRegularOutput | Doc_Khoi_Luong |
 | Doc_Khoi_Luong | googleSheets | read Khoi_Luong; GSheets_TTQT; onError continueRegularOutput | Doc_Nghiem_Thu |
-| Chay_Quy_Tac | code | `nodes/WF-B/Chay_Quy_Tac.js` (444 dòng); đọc `Form_Ma_Ho_So` | Phan_Loai_Ghi |
+| Chay_Quy_Tac | code | `nodes/WF-B/Chay_Quy_Tac.js` (459 dòng); đọc `Form_Ma_Ho_So` | Phan_Loai_Ghi |
 | Doc_Nghiem_Thu | googleSheets | read Nghiem_Thu; GSheets_TTQT; onError continueRegularOutput | Doi_Chieu_KL |
 | Doi_Chieu_KL | code | `nodes/WF-B/Doi_Chieu_KL.js` (163 dòng); đọc `Form_Ma_Ho_So`, `Doc_Findings_Cu`; onError continueRegularOutput | Chay_Quy_Tac, Loc_Lech_KL, Loc_Lech_NT |
 | Phan_Loai_Ghi | switch |  | 0: Xoa_FD_Tinh · 1: Them_Khoa_LN · 2: Loc_Raw · 3: Ghi_Run_Log |

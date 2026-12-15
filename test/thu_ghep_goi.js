@@ -213,5 +213,29 @@ kiem(kM3.mau_qtda_co === '03, 08' && kM3.vat_tu_ton_dong_vnd === undefined, 'M�
 const kM4 = chayMau([{ doc_group: 'HOP_DONG', loai_ho_so: 'hop_dong' }], [{ dossier_id: DID, key: 'vat_tu_ton_dong_vnd', value: '4400000' }]);
 kiem(kM4.mau_qtda_co === 'khong' && kM4.vat_tu_ton_dong_vnd === '', 'Không còn Mẫu 06: ghi mau_qtda_co = khong, xóa vat_tu_ton_dong_vnd cũ');
 
+// Mẫu 07 ghi số đã thanh toán của cả hợp đồng ở một dòng mà hợp đồng thuộc nhiều dòng chi phí (gói gộp xây dựng và thiết bị; người dùng chốt 15/12/2026):
+// chia cho mọi dòng của gói theo tỷ lệ giá trị đề nghị, đánh dấu tt_goi; Mẫu 07 đã ghi riêng từng dòng của gói thì giữ nguyên
+(function () {
+  const rows5 = [r('', '', 'Tổng số', 2050000000, true), r('II', '', 'Xây dựng', 1800000000), r('III', '', 'Thiết bị', 200000000), r('IV', '', 'Quản lý dự án', 50000000)];
+  const chay5 = function (dongM07) {
+    const docs5 = [{ doc_group: 'CHI_PHI', loai_ho_so: 'mau_04_qtda', rows: rows5, mau_07: { dong: dongM07 } },
+      hd('01/HĐ-XL', 'Gói thầu XL01: Thi công xây dựng và lắp đặt thiết bị công trình', 1980000000, { kl: { loai: 'hop_dong', so_hop_dong: '01/HĐ-XL', cot: COT, rows: bang } })];
+    const ex5 = docs5.map(function (d, i) { return { dossier_id: DID, ref_id: 'HD-TT' + i, store_type: 'exact', chunk_no: 1, chunk_total: 1, payload_json: JSON.stringify(d), source_file: 'Thu ' + i + '.pdf' }; });
+    const exR5 = chay('nodes/WF-0/Doc_Exact_Store.js', { Doc_Exact_Store_Tho: ex5 }).map(function (i) { return i.json; });
+    const o5 = chay('nodes/WF-0/Tong_Hop_Thong_Tin.js', { Gop_Config: [{ dossier_id: DID }], Doc_Raw_Chi_Phi_CDT: [], Doc_TTDA_Cu: [], Gom_File: [{ dossier_id: DID, _liet_ke: [] }], Loc_Doc_Them: [], Doc_Exact_Store: exR5 });
+    const t5 = {}; o5.forEach(function (i) { if (i.json.key) t5[i.json.key] = i.json.value; });
+    let s5 = t5.phan_bo_json || ''; for (let n = 2; n <= 8; n++) s5 += t5['phan_bo_json__' + n] || '';
+    return JSON.parse(s5);
+  };
+  const m07 = function (ma, nd, nhom, v) { return { ma: ma, noi_dung: nd, nhom: nhom, don_vi: 'Nhà thầu thử', so_hop_dong: '01/HĐ-XL', da_giai_ngan_vnd: v }; };
+  const p1 = chay5([m07('1', 'Thi công xây dựng và lắp đặt thiết bị công trình', 'Xây dựng', 2050000000), m07('2', 'Quản lý dự án', 'Quản lý dự án', 50000000)]);
+  const xd = p1.rows['|II|Xây dựng'] || {}, tb = p1.rows['|III|Thiết bị'] || {};
+  kiem(xd.tt === 1845000000 && tb.tt === 205000000 && xd.tt_goi && xd.tt_goi === tb.tt_goi, 'Mẫu 07 ghi thanh toán cả hợp đồng gói gộp xây dựng và thiết bị ở một dòng: chia 1.845 tr / 205 tr theo tỷ lệ giá trị đề nghị, đánh dấu cùng gói');
+  kiem(!(p1.rows['|IV|Quản lý dự án'] || {}).tt_goi, 'Dòng của hợp đồng chỉ thuộc một dòng chi phí không bị đánh dấu gói');
+  const p2 = chay5([m07('1', 'Thi công xây dựng', 'Xây dựng', 1800000000), m07('2', 'Cung cấp, lắp đặt thiết bị', 'Thiết bị', 250000000)]);
+  const xd2 = p2.rows['|II|Xây dựng'] || {}, tb2 = p2.rows['|III|Thiết bị'] || {};
+  kiem(xd2.tt === 1800000000 && tb2.tt === 250000000 && !xd2.tt_goi, 'Mẫu 07 đã ghi riêng phần xây dựng, thiết bị của cùng hợp đồng thì giữ nguyên số từng dòng');
+})();
+
 console.log(loi ? 'Thử ghép gói WF-0: ' + loi + ' lỗi' : 'Thử ghép gói WF-0: không lỗi');
 process.exit(loi ? 1 : 0);

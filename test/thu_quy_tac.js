@@ -104,5 +104,26 @@ const vt = r09m(chayTT({ mau_qtda_co: '01, 02, 03, 04, 05, 06, 07', vat_tu_ton_d
 kiem(vt.length === 1 && vt[0].amount_vnd === 4400000 && /4\.400\.000 đồng \(giao đơn vị tiếp nhận 3\.900\.000 đồng; xử lý theo quy định 500\.000 đồng\)/.test(vt[0].message), 'R09 Mẫu 06: có giá trị tồn đọng thì một dòng cho chuyên viên quyết, nêu tổng và hai nhóm');
 kiem(r09m(chayTT({ mau_qtda_co: '01, 02, 03, 04, 05, 06, 07' }), /mau-06-chua-doc$/).length === 1, 'R09 Mẫu 06: có mẫu mà chưa đọc được số thì báo xem tay');
 
+// R05, công nợ theo cả hợp đồng (người dùng chốt 15/12/2026): Mẫu 07 ghi thanh toán chung của hợp đồng thuộc nhiều dòng (WF-0 đánh dấu tt_goi)
+(function () {
+  const raw = [dong('', 'Tổng số', 0, 1000000000 + 50000000, true), dong('I', 'Chi phí xây dựng', 900000000, 900000000, false), dong('II', 'Chi phí thiết bị', 150000000, 100000000, false), dong('III', 'Chi phí quản lý dự án', 60000000, 50000000, false)];
+  raw.forEach(function (r, i) { r.row_number = i + 2; });
+  const chayG = function (ttXD, ttTB, goi) {
+    const pb = { rows: { '|I|Chi phí xây dựng': { tt: ttXD, tt_goi: goi }, '|II|Chi phí thiết bị': { tt: ttTB, tt_goi: goi }, '|III|Chi phí quản lý dự án': { tt: 30000000 } }, canh_bao: [] };
+    const data = { Form_Ma_Ho_So: [{ dossier_id: 'TEST-THU' }], Doc_Thong_Tin_Du_An: [{ dossier_id: 'TEST-THU', key: 'phan_bo_json', value: JSON.stringify(pb) }, { dossier_id: 'TEST-THU', key: 'nhom_du_an', value: 'C' }], Doc_Raw_Chi_Phi_CDT: JSON.parse(JSON.stringify(raw)), Doc_Nguon_Von: [], Doc_Von_Theo_Nam: [], Doc_Findings_Cu: [] };
+    const $ = function (n) { return { first: function () { return { json: (data[n] || [{}])[0] || {} }; }, all: function () { if (!(n in data)) { throw new Error('khong co ' + n); } return data[n].map(function (j) { return { json: j }; }); } }; };
+    return new Function('$', 'return (function(){' + code + '})()')($).map(function (i) { return i.json; });
+  };
+  const lkG = function (kq, k) { const l = kq.filter(function (f) { return f._dich === 'lock' && f.key === k; })[0]; return l ? l.value_vnd : null; };
+  const r05 = function (kq) { return kq.filter(function (f) { return f._dich === 'finding' && f.rule_id === 'R05' && /\|(I|II)-|goi-/.test(f.finding_id); }); };
+  const g1 = chayG(918000000, 102000000, 'XL-THU');
+  kiem(r05(g1).length === 1 && /goi-XL-THU$/.test(r05(g1)[0].finding_id) && r05(g1)[0].amount_vnd === 20000000 && /thanh toán thừa 20\.000\.000/.test(r05(g1)[0].message), 'R05 gói nhiều dòng: một dòng theo cả hợp đồng, thừa 20.000.000 (không báo từng khoản mục)');
+  kiem(lkG(g1, 'no_phai_thu_total') === 20000000 && lkG(g1, 'no_phai_tra_total') === 20000000, 'Công nợ gói nhiều dòng: phải thu 20.000.000 tính trên cả hợp đồng; phải trả chỉ còn quản lý dự án 20.000.000');
+  const g2 = chayG(1020000000, 0, 'XL-THU');
+  kiem(r05(g2).length === 1 && r05(g2)[0].amount_vnd === 20000000 && lkG(g2, 'no_phai_thu_total') === 20000000 && lkG(g2, 'no_phai_tra_total') === 20000000, 'Gói nhiều dòng: Mẫu 07 dồn cả vào dòng xây dựng thì vẫn chỉ thừa 20.000.000, không báo thừa ở xây dựng và nợ ở thiết bị');
+  const g3 = chayG(1020000000, 0, '');
+  kiem(r05(g3).length === 1 && /\|I-/.test(r05(g3)[0].finding_id) && r05(g3)[0].amount_vnd === 120000000, 'Không đánh dấu gói thì R05 vẫn xét từng khoản mục như cũ');
+})();
+
 console.log(loi ? 'Thử quy tắc WF-B: ' + loi + ' lỗi' : 'Thử quy tắc WF-B: không lỗi');
 process.exit(loi ? 1 : 0);

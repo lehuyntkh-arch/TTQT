@@ -524,6 +524,15 @@ if (cpDoc) {
   // 2. Đã thanh toán theo Mẫu 07/QTDA
   if (m07raw && Array.isArray(m07raw.dong)) {
     const choDonVi = [];
+    // Một hợp đồng thuộc nhiều dòng chi phí (gói thi công gộp xây dựng và thiết bị...) mà Mẫu 07 ghi số đã thanh toán của cả hợp đồng
+    // ở một dòng (người dùng chốt 15/12/2026): số đó chia cho mọi dòng của gói theo tỷ lệ giá trị CĐT đề nghị, đánh dấu tt_goi để
+    // WF-B so thanh toán thừa (R05) và WF-C tính công nợ trên cả hợp đồng. Mẫu 07 đã ghi riêng từng dòng của gói thì giữ nguyên.
+    const moRong = [];
+    const goiNhieuDong = function (c, dong) {
+      const ds = pb.goi.filter(function (g) { return g.dong.length > dong.length && dong.every(function (d) { return g.dong.indexOf(d.k) >= 0; }); });
+      if (has(c.so_hop_dong)) { const theoSo = ds.filter(function (g) { return String(g.hop_dong || '').split(',').some(function (s) { return cungSo(s.trim(), c.so_hop_dong); }); }); if (theoSo.length === 1) return theoSo[0]; }
+      return ds.length === 1 && !has(c.so_hop_dong) ? ds[0] : null;
+    };
     m07raw.dong.forEach(function (c) {
       if (c.da_giai_ngan_vnd === null || c.da_giai_ngan_vnd === undefined) return;
       if (boDau(c.noi_dung) && boDau(c.noi_dung) === boDau(c.don_vi)) {
@@ -538,8 +547,22 @@ if (cpDoc) {
       const cat = catOf(c.nhom) || catOf(c.noi_dung);
       const dong = timDong(soGoi(c.noi_dung), c.noi_dung, cat ? [cat] : null, null, Number(c.da_giai_ngan_vnd) || 0);
       if (!dong.length) { pb.canh_bao.push('Mau 07: dong ' + c.ma + ' ' + c.noi_dung + ' (da giai ngan ' + c.da_giai_ngan_vnd + ') chua gan duoc voi dong chi phi'); return; }
+      const truoc = dong.map(function (d) { return (pb.rows[d.k] && pb.rows[d.k].tt) || 0; });
       chia(dong, c.da_giai_ngan_vnd, 'tt');
       dong.forEach(function (d) { const o = pb.rows[d.k]; o.don_vi = c.don_vi; o.hop_dong = c.so_hop_dong; });
+      const gHD = goiNhieuDong(c, dong);
+      if (gHD) moRong.push({ c: c, g: gHD, dong: dong, them: dong.map(function (d, i) { return pb.rows[d.k].tt - truoc[i]; }) });
+    });
+    const daCoTT = {}; det.forEach(function (d) { if (pb.rows[d.k] && pb.rows[d.k].tt !== undefined) daCoTT[d.k] = true; });
+    moRong.forEach(function (m) {
+      const tatCa = det.filter(function (d) { return m.g.dong.indexOf(d.k) >= 0; });
+      const conLai = tatCa.filter(function (d) { return m.dong.indexOf(d) < 0; });
+      if (!conLai.some(function (d) { return d.cdt > 0; }) || conLai.some(function (d) { return daCoTT[d.k]; })) return;
+      m.dong.forEach(function (d, i) { pb.rows[d.k].tt -= m.them[i]; });
+      chia(tatCa, m.c.da_giai_ngan_vnd, 'tt');
+      const nhan = m.g.ma || tenSach(m.g.ten);
+      tatCa.forEach(function (d) { const o = pb.rows[d.k]; o.don_vi = m.c.don_vi; o.hop_dong = m.c.so_hop_dong; o.tt_goi = nhan; });
+      pb.canh_bao.push('Mau 07: dong ' + m.c.ma + ' ' + m.c.noi_dung + ' ghi so da thanh toan ' + m.c.da_giai_ngan_vnd + ' cua ca hop dong ' + (m.c.so_hop_dong || m.g.hop_dong || '') + ' (goi ' + nhan + '), goi thuoc ' + tatCa.length + ' dong chi phi (' + tatCa.map(function (d) { return d.r.name; }).join('; ') + '): da chia theo ty le gia tri de nghi; thanh toan thua, cong no xet tren ca hop dong');
     });
     // Dòng Mẫu 07 chỉ ghi tên đơn vị: nếu chỉ còn đúng một dòng chi phí chưa có số thanh toán và số giải ngân không vượt giá trị đề nghị thì tạm ghép, kèm cảnh báo
     const conTrong = det.filter(function (d) { return d.cdt > 0 && (!pb.rows[d.k] || pb.rows[d.k].tt === undefined); });
