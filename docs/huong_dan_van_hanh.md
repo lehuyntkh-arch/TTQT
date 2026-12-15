@@ -17,6 +17,7 @@ Mỗi hồ sơ chạy qua bốn workflow theo thứ tự WF-0 → WF-B → WF-C 
 | 1 | WF-0_Chay_Tron_Goi | Bóc tách hồ sơ, tổng hợp thông tin dự án | 10–20 phút cho khoảng 50 file |
 | 2 | WF-B_Quy_Tac_Doi_Chieu | Đối chiếu, tính phí thẩm tra, khóa số | Khoảng 10 giây |
 | 3 | WF-C_Soan_Bao_Cao | Xuất báo cáo, dự thảo quyết định, phụ lục | Khoảng 15 giây |
+| 4 (khi cần) | WF-U_Cap_Nhat_Ho_So | Chủ đầu tư nộp lại tờ trình, mẫu biểu đã sửa | 2–5 phút đọc file, rồi WF-0, WF-B tự chạy |
 | 5 | WF-X_Don_Dep | Dọn hồ sơ sau khi xong | Khoảng 1–2 phút |
 
 ## Bước 1 – Bóc tách hồ sơ (WF-0)
@@ -89,9 +90,21 @@ WF-C dùng bộ mẫu Word, Excel Phòng thống nhất trong 03_Mau_bieu, tìm 
 | Nhập số thẩm tra, sửa số chủ đầu tư (ô trắng) ở Raw_Chi_Phi_CDT | WF-B → WF-C |
 | Đặt status phát hiện trong Findings | WF-C |
 | Chủ đầu tư nộp bổ sung file (chép vào Ho_So) | WF-0 → WF-B → WF-C |
+| Chủ đầu tư nộp lại tờ trình, Mẫu 01–08/QTDA đã sửa (thay bản cũ) | WF-U (tự chạy WF-0, WF-B) → WF-C |
 | WF-0 báo còn file chưa bóc tách được | WF-0 → WF-B → WF-C |
 
 WF-0 chạy lại cùng mã chỉ đọc file mới hoặc file còn lỗi, không tốn lại lượt đọc các file đã xong.
+
+### Chủ đầu tư nộp lại tờ trình, mẫu biểu (WF-U)
+
+Dùng khi chủ đầu tư gửi bản sửa của tờ trình đề nghị quyết toán hoặc của Mẫu 01–08/QTDA (PDF, Word hay Excel) để thay bản cũ. Không cần biết bản cũ nằm ở file nào.
+
+1. Trong Ho_So tạo thư mục con **Cap_Nhat** (chỉ tạo một lần), bỏ các file mới vào đó. Không xóa, không đổi tên file cũ.
+2. Mở **WF-U_Cap_Nhat_Ho_So**, bấm Execute workflow, nhập mã hồ sơ. Giữ nguyên trang form: hệ thống đọc file mới (vài phút).
+3. Trang xác nhận hiện ra, liệt kê: file cũ bị **thay cả** (sẽ chuyển sang Ho_So/_Ban_Cu), file cũ bị **thay một phần** (vd tờ trình cũ kèm Mẫu 02, 03, 06 không nộp lại: chỉ bỏ phần được nộp lại, phần kia giữ), số dòng bảng chi phí được chép số đã nhập tay. Chọn **Đồng ý thay** rồi Gửi; chọn Hủy thì không thay gì.
+4. Hệ thống thay dữ liệu, chuyển file, rồi tự chạy WF-0 và WF-B. Khi Run_Log có dòng của WF-B: xem Review_Flags loại **CAP_NHAT** (dòng chi phí cũ có số nhập tay mà bảng mới không có, hoặc số chủ đầu tư đề nghị đã đổi nên phải xem lại số thẩm tra), rà Findings, chạy WF-C.
+
+Ghi chú: hợp đồng, quyết định, chứng từ không bao giờ bị thay; nộp bổ sung văn bản mới (không thay bản cũ) thì chép thẳng vào Ho_So và chạy WF-0 như bảng trên. Báo lỗi đọc file thì chạy lại WF-U cùng mã (file đã đọc không đọc lại). File .doc phải lưu lại thành .docx hoặc .pdf.
 
 ## Bước 5 – Dọn hồ sơ (WF-X)
 

@@ -102,7 +102,7 @@ TTQT: quét mọi cấp Ho_So (trừ Ket_Qua), lọc trùng md5; file ≤40MB g�
 | Doc_Da_Boc | googleSheets | read Exact_Store; GSheets_TTQT | Doc_Da_Co |
 | Liet_Ke_Cap | httpRequest | GET https://www.googleapis.com/drive/v3/files; GDrive_TTQT; onError continueRegularOutput; thử lại 3 | Gop_Cap |
 | Doc_Da_Co | googleSheets | read Review_Flags; GSheets_TTQT | Hang_Doi_Thu_Muc |
-| Gop_Cap | code | `nodes/WF-0/Gop_Cap.js` (28 dòng); đọc `Hang_Doi_Thu_Muc` | Con_Thu_Muc |
+| Gop_Cap | code | `nodes/WF-0/Gop_Cap.js` (30 dòng); đọc `Hang_Doi_Thu_Muc` | Con_Thu_Muc |
 | Con_Thu_Muc | if |  | 0: Hang_Doi_Thu_Muc · 1: Tim_File_Cu |
 | Tim_File_Cu | code | `nodes/WF-0/Tim_File_Cu.js` (21 dòng); đọc `Gop_Config` | Co_File_Cu |
 | Tra_Danh_Sach | code | `nodes/WF-0/Tra_Danh_Sach.js` (31 dòng); đọc `Tim_File_Cu`, `Tai_Len_File_Moi` | Gom_File |
@@ -330,6 +330,67 @@ TTQT: rà soát nhanh bằng AI các dòng Findings có ý kiến chuyên viên 
 | Goi_B_Prep | code | `nodes/WF-R/Goi_B_Prep.js` (3 dòng); đọc `Gom_Ngu_Canh` | Goi_WF_B |
 | Ghi_Ket_Qua | googleSheets | appendOrUpdate Findings; GSheets_TTQT; thử lại 3 | Loop_Y_Kien |
 | Goi_WF_B | executeWorkflow | gọi WF-B_Quy_Tac_Doi_Chieu; onError continueRegularOutput |  |
+
+## WF-U_Cap_Nhat_Ho_So (`zftfENiKknSvjcwD`, 56 node)
+
+| Node | Loại | Chi tiết | → Tiếp |
+| --- | --- | --- | --- |
+| Form_Cap_Nhat | formTrigger | form "Cập nhật hồ sơ: chủ đầu tư nộp lại tờ trình, mẫu …" webhookId 628f8cac-4fd6-4f2a-9d90-b16018a5faa1 | Doc_Config |
+| Doc_Config | googleSheets | read Config_He_Thong; GSheets_TTQT | Gop_Config |
+| Gop_Config | code | `nodes/WF-U/Gop_Config.js` (9 dòng); đọc `Form_Cap_Nhat` | Liet_Ke_Goc |
+| Liet_Ke_Goc | httpRequest | GET https://www.googleapis.com/drive/v3/files; GDrive_TTQT; onError continueRegularOutput; thử lại 3 | Tim_Thu_Muc |
+| Tim_Thu_Muc | code | `nodes/WF-U/Tim_Thu_Muc.js` (12 dòng); đọc `Gop_Config` | Liet_Ke_Cap_Nhat |
+| Liet_Ke_Cap_Nhat | httpRequest | GET https://www.googleapis.com/drive/v3/files; GDrive_TTQT; onError continueRegularOutput; thử lại 3 | Doc_Exact_Truoc |
+| Doc_Exact_Truoc | googleSheets | read Exact_Store; GSheets_TTQT; thử lại 5 | Chon_File_Moi |
+| Chon_File_Moi | code | `nodes/WF-U/Chon_File_Moi.js` (24 dòng); đọc `Tim_Thu_Muc`, `Liet_Ke_Cap_Nhat`, `Doc_Exact_Truoc` | Co_File_Moi |
+| Co_File_Moi | if |  | 0: Can_Doc · 1: Trang_Khong_Co |
+| Can_Doc | if |  | 0: Tach_Viec · 1: Tong_Doc |
+| Trang_Khong_Co | form |  |  |
+| Tach_Viec | code | `nodes/WF-U/Tach_Viec.js` (4 dòng); đọc `Chon_File_Moi` | Loop_File |
+| Loop_File | splitInBatches |  | 0: Tong_Doc · 1: Goi_SW_File |
+| Goi_SW_File | executeWorkflow | gọi SW-File_Boc_Tach; onError continueRegularOutput | Kiem_Ket_Qua |
+| Tong_Doc | code | `nodes/WF-U/Tong_Doc.js` (10 dòng); đọc `Kiem_Ket_Qua` | Doc_Loi |
+| Kiem_Ket_Qua | code | `nodes/WF-U/Kiem_Ket_Qua.js` (8 dòng); đọc `Loop_File`, `Gop_Config` | Cho_File_Ke |
+| Doc_Loi | if |  | 0: Trang_Loi_Doc · 1: Nghi_Truoc_Doc |
+| Cho_File_Ke | wait | chờ ={{ $json.cho_giay }} | Loop_File |
+| Nghi_Truoc_Doc | wait | chờ 30 | Doc_Exact_Moi |
+| Trang_Loi_Doc | form |  |  |
+| Doc_Exact_Moi | googleSheets | read Exact_Store; GSheets_TTQT; thử lại 5 | Doc_Raw |
+| Doc_Raw | googleSheets | read Raw_Chi_Phi_CDT; GSheets_TTQT; thử lại 5 | Lap_Ke_Hoach |
+| Lap_Ke_Hoach | code | `nodes/WF-U/Lap_Ke_Hoach.js` (145 dòng); đọc `Gop_Config`, `Chon_File_Moi`, `Doc_Exact_Moi`, `Doc_Raw` | Trang_Xac_Nhan |
+| Trang_Xac_Nhan | form |  | Dong_Y |
+| Dong_Y | if |  | 0: Lay_Raw · 1: Trang_Huy |
+| Lay_Raw | code | `nodes/WF-U/Lay_Raw.js` (15 dòng); đọc `Lap_Ke_Hoach` | Co_Raw |
+| Trang_Huy | form |  |  |
+| Co_Raw | if |  | 0: Ghi_Raw · 1: Ke_Hoach_Xoa |
+| Ghi_Raw | googleSheets | update Raw_Chi_Phi_CDT; GSheets_TTQT; thử lại 5 | Ke_Hoach_Xoa |
+| Ke_Hoach_Xoa | code | `nodes/WF-U/Ke_Hoach_Xoa.js` (6 dòng); đọc `Lap_Ke_Hoach` | Co_Xoa |
+| Co_Xoa | if |  | 0: Loop_Tab · 1: Lay_Manh |
+| Loop_Tab | splitInBatches |  | 0: Lay_Manh · 1: Nghi_Giua_Tab |
+| Nghi_Giua_Tab | wait | chờ 5 | Doc_Tab |
+| Lay_Manh | code | `nodes/WF-U/Lay_Manh.js` (5 dòng); đọc `Lap_Ke_Hoach` | Co_Manh |
+| Doc_Tab | googleSheets | read ={{ $json.tab }}; GSheets_TTQT; thử lại 5 | Tinh_Dong_Xoa |
+| Co_Manh | if |  | 0: Ghi_Exact_Store · 1: Lay_Co |
+| Tinh_Dong_Xoa | code | `nodes/WF-U/Tinh_Dong_Xoa.js` (16 dòng); đọc `Loop_Tab` | Het_Tab |
+| Ghi_Exact_Store | googleSheets | append Exact_Store; GSheets_TTQT; thử lại 5 | Lay_Co |
+| Het_Tab | if |  | 0: Lam_Trong_Tab · 1: Co_Dong_Xoa |
+| Lay_Co | code | `nodes/WF-U/Lay_Co.js` (7 dòng); đọc `Lap_Ke_Hoach`, `Chon_File_Moi` | Co_Co |
+| Lam_Trong_Tab | googleSheets | clear ={{ $json.tab }}; GSheets_TTQT; thử lại 5 | Loop_Tab |
+| Co_Dong_Xoa | if |  | 0: Xoa_Dong · 1: Loop_Tab |
+| Co_Co | if |  | 0: Ghi_Review_Flags · 1: Can_Tao_Ban_Cu |
+| Xoa_Dong | googleSheets | delete ={{ $json.tab }}; GSheets_TTQT; thử lại 5 | Loop_Tab |
+| Ghi_Review_Flags | googleSheets | append Review_Flags; GSheets_TTQT; thử lại 5 | Can_Tao_Ban_Cu |
+| Can_Tao_Ban_Cu | if | đọc `Tim_Thu_Muc` | 0: Tao_Ban_Cu · 1: Tim_File_Cu |
+| Tao_Ban_Cu | httpRequest | POST https://www.googleapis.com/drive/v3/files; đọc `Tim_Thu_Muc`; GDrive_TTQT; thử lại 3 | Tim_File_Cu |
+| Tim_File_Cu | code | `nodes/WF-U/Tim_File_Cu.js` (9 dòng); đọc `Lap_Ke_Hoach`, `Tao_Ban_Cu`, `Tim_Thu_Muc` | Tim_Tren_Drive |
+| Tim_Tren_Drive | httpRequest | GET https://www.googleapis.com/drive/v3/files; GDrive_TTQT; onError continueRegularOutput; thử lại 3 | Lap_Chuyen_File |
+| Lap_Chuyen_File | code | `nodes/WF-U/Lap_Chuyen_File.js` (21 dòng); đọc `Tim_File_Cu`, `Tim_Thu_Muc`, `Chon_File_Moi` | Chuyen_File |
+| Chuyen_File | httpRequest | PATCH =https://www.googleapis.com/drive/v3/files/{{ $json.id }}; GDrive_TTQT; onError continueRegularOutput; thử lại 3 | Tao_Run_Log |
+| Tao_Run_Log | code | `nodes/WF-U/Tao_Run_Log.js` (11 dòng); đọc `Lap_Ke_Hoach`, `Chuyen_File`, `Lap_Chuyen_File` | Ghi_Run_Log |
+| Ghi_Run_Log | googleSheets | append Run_Log; GSheets_TTQT; thử lại 5 | Cho_Truoc_WF_0 |
+| Cho_Truoc_WF_0 | wait | chờ 30 | Goi_WF_0 |
+| Goi_WF_0 | executeWorkflow | gọi WF-0_Chay_Tron_Goi; đọc `Lap_Ke_Hoach` | Trang_Xong |
+| Trang_Xong | form | đọc `Lap_Ke_Hoach` |  |
 
 ## WF-X_Don_Dep (`qKd1ghqkFR5ufohC`, 18 node)
 

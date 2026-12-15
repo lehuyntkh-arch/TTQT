@@ -6,6 +6,7 @@
     {
       "id": "3b2eb944-bd28-45d2-8087-ce44abf134d1",
       "name": "Form_Nhap_Ma_HS",
+      "webhookId": "8d6f57a2-1552-452b-9900-c80579a1a9f4",
       "type": "n8n-nodes-base.formTrigger",
       "typeVersion": 2.6,
       "position": [
@@ -25,14 +26,14 @@
           ]
         },
         "options": {}
-      },
-      "webhookId": "8d6f57a2-1552-452b-9900-c80579a1a9f4"
+      }
     },
     {
       "id": "98e108ac-a520-4717-84f3-4bbc5a254ee6",
       "name": "Doc_Config",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.7,
+      "executeOnce": true,
       "position": [
         220,
         300
@@ -52,7 +53,6 @@
           "value": "Config_He_Thong"
         }
       },
-      "executeOnce": true,
       "credentials": {
         "googleSheetsOAuth2Api": {
           "id": "sr7OwZdBJDmop91t",
@@ -95,6 +95,7 @@
       "name": "Goi_SW_File",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
+      "onError": "continueRegularOutput",
       "position": [
         2420,
         440
@@ -161,8 +162,7 @@
         "options": {
           "waitForSubWorkflow": true
         }
-      },
-      "onError": "continueRegularOutput"
+      }
     },
     {
       "id": "6080cfb8-8839-4db2-b171-fbc81c86e822",
@@ -224,6 +224,8 @@
       "name": "Doc_Exact_Store_Tho",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.7,
+      "executeOnce": true,
+      "alwaysOutputData": true,
       "position": [
         1760,
         600
@@ -243,8 +245,6 @@
           "value": "Exact_Store"
         }
       },
-      "alwaysOutputData": true,
-      "executeOnce": true,
       "credentials": {
         "googleSheetsOAuth2Api": {
           "id": "sr7OwZdBJDmop91t",
@@ -257,6 +257,8 @@
       "name": "Doc_TTDA_Cu",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.7,
+      "executeOnce": true,
+      "alwaysOutputData": true,
       "position": [
         1980,
         600
@@ -276,8 +278,6 @@
           "value": "Thong_Tin_Du_An"
         }
       },
-      "alwaysOutputData": true,
-      "executeOnce": true,
       "credentials": {
         "googleSheetsOAuth2Api": {
           "id": "sr7OwZdBJDmop91t",
@@ -290,6 +290,8 @@
       "name": "Doc_NV_Cu",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.7,
+      "executeOnce": true,
+      "alwaysOutputData": true,
       "position": [
         2200,
         600
@@ -309,8 +311,6 @@
           "value": "Nguon_Von"
         }
       },
-      "alwaysOutputData": true,
-      "executeOnce": true,
       "credentials": {
         "googleSheetsOAuth2Api": {
           "id": "sr7OwZdBJDmop91t",
@@ -323,6 +323,8 @@
       "name": "Doc_VTN_Cu",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.7,
+      "executeOnce": true,
+      "alwaysOutputData": true,
       "position": [
         2420,
         600
@@ -342,8 +344,6 @@
           "value": "Von_Theo_Nam"
         }
       },
-      "alwaysOutputData": true,
-      "executeOnce": true,
       "credentials": {
         "googleSheetsOAuth2Api": {
           "id": "sr7OwZdBJDmop91t",
@@ -646,6 +646,10 @@
       "name": "Liet_Ke_Cap",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "onError": "continueRegularOutput",
       "position": [
         880,
         300
@@ -686,10 +690,6 @@
         "sendQuery": true,
         "url": "https://www.googleapis.com/drive/v3/files"
       },
-      "onError": "continueRegularOutput",
-      "retryOnFail": true,
-      "maxTries": 3,
-      "waitBetweenTries": 2000,
       "credentials": {
         "googleDriveOAuth2Api": {
           "id": "D0E9YITOxgcG8ySR",
@@ -707,7 +707,7 @@
         300
       ],
       "parameters": {
-        "jsCode": "// Gộp kết quả liệt kê một cấp thư mục: file đưa vào danh sách, thư mục con đưa vào hàng đợi vòng sau.\n// Bỏ qua thư mục Ket_Qua (nơi WF-C xuất báo cáo) và _Ban_Goc_Cu (nơi cất file .xls/.doc gốc sau khi tự chuyển định dạng) ngay dưới Ho_So.\nconst q = $('Hang_Doi_Thu_Muc').all(0, $runIndex);\nconst st = q[0].json._st;\nconst files = st.files.slice(), canh = st.canh.slice(), next = [];\nlet banGoc = st.ban_goc_id || '';\nconst FOLDER = 'application/vnd.google-apps.folder';\n$input.all().forEach(function (it, k) {\n  const pi = it.pairedItem && typeof it.pairedItem.item === 'number' ? it.pairedItem.item : k;\n  const p = (q[pi] || q[k]).json; const r = it.json || {};\n  const ten = p.path || 'Ho_So';\n  if (r.error) { canh.push('Khong liet ke duoc thu muc ' + ten + ': ' + String(r.error.message || r.error)); return; }\n  if (r.nextPageToken) { canh.push('Thu muc ' + ten + ' co hon 1000 muc, moi lay 1000 muc dau'); }\n  (r.files || []).forEach(function (f) {\n    const duong = p.path ? p.path + '/' + f.name : f.name;\n    if (f.mimeType === FOLDER) {\n      if (!p.path && /^ket[_ ]?qua$/i.test(String(f.name || '').trim())) { return; }\n      if (!p.path && /^_ban_goc_cu$/i.test(String(f.name || '').trim())) { banGoc = f.id; return; }\n      next.push({ id: f.id, path: duong, ten: f.name });\n      return;\n    }\n    files.push({ id: f.id, name: f.name, mimeType: f.mimeType, size: Number(f.size) || 0, md5: f.md5Checksum || '', thu_muc: p.path || '', goi: p.path ? p.ten : 'CHUNG', parent: p.id });\n  });\n});\nconst depth = st.depth + 1;\nif (next.length && depth >= 20) { canh.push('Dung quet o cap ' + depth + ' (qua sau): ' + next.map(function (n) { return n.path; }).join('; ')); next.length = 0; }\nreturn [{ json: { files: files, next: next, depth: depth, canh: canh, so_thu_muc_tiep: next.length, ban_goc_id: banGoc } }];\n",
+        "jsCode": "// Gộp kết quả liệt kê một cấp thư mục: file đưa vào danh sách, thư mục con đưa vào hàng đợi vòng sau.\n// Bỏ qua thư mục Ket_Qua (nơi WF-C xuất báo cáo) và _Ban_Goc_Cu (nơi cất file .xls/.doc gốc sau khi tự chuyển định dạng) ngay dưới Ho_So.\n// Bỏ qua thêm _Ban_Cu (WF-U cất file cũ bị chủ đầu tư nộp lại thay thế) và Cap_Nhat (file nộp lại chờ WF-U xác nhận), 15/12/2026.\nconst q = $('Hang_Doi_Thu_Muc').all(0, $runIndex);\nconst st = q[0].json._st;\nconst files = st.files.slice(), canh = st.canh.slice(), next = [];\nlet banGoc = st.ban_goc_id || '';\nconst FOLDER = 'application/vnd.google-apps.folder';\n$input.all().forEach(function (it, k) {\n  const pi = it.pairedItem && typeof it.pairedItem.item === 'number' ? it.pairedItem.item : k;\n  const p = (q[pi] || q[k]).json; const r = it.json || {};\n  const ten = p.path || 'Ho_So';\n  if (r.error) { canh.push('Khong liet ke duoc thu muc ' + ten + ': ' + String(r.error.message || r.error)); return; }\n  if (r.nextPageToken) { canh.push('Thu muc ' + ten + ' co hon 1000 muc, moi lay 1000 muc dau'); }\n  (r.files || []).forEach(function (f) {\n    const duong = p.path ? p.path + '/' + f.name : f.name;\n    if (f.mimeType === FOLDER) {\n      if (!p.path && /^ket[_ ]?qua$/i.test(String(f.name || '').trim())) { return; }\n      if (!p.path && /^_ban_goc_cu$/i.test(String(f.name || '').trim())) { banGoc = f.id; return; }\n      if (!p.path && /^(_ban_cu|cap[_ ]?nhat)$/i.test(String(f.name || '').trim())) { return; }\n      next.push({ id: f.id, path: duong, ten: f.name });\n      return;\n    }\n    files.push({ id: f.id, name: f.name, mimeType: f.mimeType, size: Number(f.size) || 0, md5: f.md5Checksum || '', thu_muc: p.path || '', goi: p.path ? p.ten : 'CHUNG', parent: p.id });\n  });\n});\nconst depth = st.depth + 1;\nif (next.length && depth >= 20) { canh.push('Dung quet o cap ' + depth + ' (qua sau): ' + next.map(function (n) { return n.path; }).join('; ')); next.length = 0; }\nreturn [{ json: { files: files, next: next, depth: depth, canh: canh, so_thu_muc_tiep: next.length, ban_goc_id: banGoc } }];\n",
         "language": "javaScript",
         "mode": "runOnceForAllItems"
       }
@@ -764,6 +764,7 @@
       "name": "Tai_Doan_Dau",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
+      "onError": "continueRegularOutput",
       "position": [
         2200,
         -200
@@ -804,7 +805,6 @@
         "sendQuery": true,
         "url": "=https://www.googleapis.com/drive/v3/files/{{ $json.file_id }}"
       },
-      "onError": "continueRegularOutput",
       "credentials": {
         "googleDriveOAuth2Api": {
           "id": "D0E9YITOxgcG8ySR",
@@ -864,6 +864,7 @@
       "name": "Lay_Link_Anh_Drive",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
+      "onError": "continueRegularOutput",
       "position": [
         2860,
         -320
@@ -888,7 +889,6 @@
         "sendQuery": true,
         "url": "=https://www.googleapis.com/drive/v3/files/{{ $json.file_id }}"
       },
-      "onError": "continueRegularOutput",
       "credentials": {
         "googleDriveOAuth2Api": {
           "id": "D0E9YITOxgcG8ySR",
@@ -901,6 +901,7 @@
       "name": "Tai_Anh_Drive",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
+      "onError": "continueRegularOutput",
       "position": [
         3080,
         -320
@@ -916,14 +917,17 @@
           }
         },
         "url": "={{ String($json.thumbnailLink || '').replace(/=s\\d+$/, '=s1600') }}"
-      },
-      "onError": "continueRegularOutput"
+      }
     },
     {
       "id": "fa8f5bcb-24c8-4466-80c8-52acfb7837f1",
       "name": "Gemini_Trang_Dau",
       "type": "@n8n/n8n-nodes-langchain.googleGemini",
       "typeVersion": 1.2,
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput",
       "position": [
         3300,
         -200
@@ -944,10 +948,6 @@
         "simplify": false,
         "text": "=Ảnh này là trang đầu của một tài liệu trong hồ sơ quyết toán vốn đầu tư dự án. Tên file: {{ $('Tach_Anh_Trang_Dau').item.json.duong_dan }}. Chỉ dùng những gì nhìn thấy trên ảnh, không suy đoán, không chép lại nội dung. Trả về DUY NHẤT một đối tượng JSON: {\"nhom\": một trong hop_dong, phu_luc_hop_dong, quyet_dinh, to_trinh, du_toan, nghiem_thu_hoan_thanh, nghiem_thu_ab, nghiem_thu_hang_muc, thanh_ly, bao_cao_kiem_toan, ban_ve, thuyet_minh_bien_phap, nhat_ky, nghiem_thu_vat_lieu, nghiem_thu_cong_viec, nang_luc_nha_thau, bao_cao, bien_ban_khac, khac; \"loai_tai_lieu\": tên loại tài liệu ngắn gọn bằng tiếng Việt; \"so_van_ban\": số hiệu hoặc null; \"ngay_van_ban\": YYYY-MM-DD hoặc null; \"trich_yeu\": trích yếu hoặc tiêu đề, tối đa 30 từ, hoặc null}. Quy ước: quyet_dinh chỉ dùng cho quyết định của cơ quan nhà nước hoặc chủ đầu tư; du_toan là dự toán, hồ sơ dự toán hạng mục, quyết định phê duyệt thiết kế - dự toán; nghiem_thu_hoan_thanh là nghiệm thu hoàn thành công trình/hạng mục để đưa vào sử dụng; nghiem_thu_ab là nghiệm thu khối lượng hoàn thành giữa chủ đầu tư và nhà thầu làm cơ sở thanh toán; nghiem_thu_hang_muc là nghiệm thu hoàn thành hạng mục công trình, lắp đặt hoặc vận hành thiết bị; nghiem_thu_cong_viec là biên bản/hồ sơ nghiệm thu công việc xây dựng; nghiem_thu_vat_lieu là nghiệm thu vật liệu, thiết bị đầu vào; ban_ve gồm bản vẽ thiết kế, bản vẽ biện pháp thi công, bản vẽ hoàn công; thuyet_minh_bien_phap là thuyết minh biện pháp thi công, thuyết minh kỹ thuật thi công; nang_luc_nha_thau gồm chứng chỉ hành nghề, chứng nhận an toàn lao động, hồ sơ năng lực, quyết định phân công nhân sự của nhà thầu."
       },
-      "onError": "continueRegularOutput",
-      "retryOnFail": true,
-      "maxTries": 5,
-      "waitBetweenTries": 5000,
       "credentials": {
         "googlePalmApi": {
           "id": "Bc8dqTf6LD73S423",
@@ -1045,6 +1045,7 @@
       "name": "Goi_SW_File_Them",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
+      "onError": "continueRegularOutput",
       "position": [
         3960,
         -80
@@ -1121,14 +1122,15 @@
             "trang_dau": "={{ $json.trang_dau }}"
           }
         }
-      },
-      "onError": "continueRegularOutput"
+      }
     },
     {
       "id": "80c43804-3644-45cc-bfa2-18fc57d1c56f",
       "name": "Doc_Da_Boc",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.7,
+      "executeOnce": true,
+      "alwaysOutputData": true,
       "position": [
         660,
         520
@@ -1148,8 +1150,6 @@
           "value": "Exact_Store"
         }
       },
-      "alwaysOutputData": true,
-      "executeOnce": true,
       "credentials": {
         "googleSheetsOAuth2Api": {
           "id": "sr7OwZdBJDmop91t",
@@ -1162,6 +1162,8 @@
       "name": "Doc_Da_Co",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.7,
+      "executeOnce": true,
+      "alwaysOutputData": true,
       "position": [
         880,
         520
@@ -1181,8 +1183,6 @@
           "value": "Review_Flags"
         }
       },
-      "alwaysOutputData": true,
-      "executeOnce": true,
       "credentials": {
         "googleSheetsOAuth2Api": {
           "id": "sr7OwZdBJDmop91t",
@@ -1224,6 +1224,7 @@
     {
       "id": "aea3b255-f780-4951-b3d4-213063c0d13c",
       "name": "Cho_File_Ke",
+      "webhookId": "bf3c98da-95a9-4632-955b-c2813012dde8",
       "type": "n8n-nodes-base.wait",
       "typeVersion": 1.1,
       "position": [
@@ -1234,8 +1235,7 @@
         "amount": "={{ $json.cho_giay }}",
         "resume": "timeInterval",
         "unit": "seconds"
-      },
-      "webhookId": "bf3c98da-95a9-4632-955b-c2813012dde8"
+      }
     },
     {
       "id": "2d73f93f-3f26-49ef-9b0c-b98540be01ce",
@@ -1342,6 +1342,11 @@
       "name": "Doc_Exact_Vong",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.7,
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
       "position": [
         2640,
         160
@@ -1361,11 +1366,6 @@
           "value": "Exact_Store"
         }
       },
-      "retryOnFail": true,
-      "maxTries": 3,
-      "waitBetweenTries": 5000,
-      "alwaysOutputData": true,
-      "executeOnce": true,
       "credentials": {
         "googleSheetsOAuth2Api": {
           "id": "sr7OwZdBJDmop91t",
@@ -1425,6 +1425,8 @@
     {
       "id": "d3a72d71-4265-40fc-9dec-60b731737521",
       "name": "Cho_Vong_Sau",
+      "webhookId": "730f733a-224b-4fe2-9534-7935162882e6",
+      "notes": "Chờ CHO_VONG_GIAY (mặc định 180 giây) rồi bóc lại các file lỗi Gemini; tối đa SO_VONG_TOI_DA vòng (mặc định 3)",
       "type": "n8n-nodes-base.wait",
       "typeVersion": 1.1,
       "position": [
@@ -1435,13 +1437,12 @@
         "amount": "={{ $json.cho_vong_giay }}",
         "resume": "timeInterval",
         "unit": "seconds"
-      },
-      "notes": "Chờ CHO_VONG_GIAY (mặc định 180 giây) rồi bóc lại các file lỗi Gemini; tối đa SO_VONG_TOI_DA vòng (mặc định 3)",
-      "webhookId": "730f733a-224b-4fe2-9534-7935162882e6"
+      }
     },
     {
       "id": "6b8f8586-1c70-4b05-90b9-2a71e01b483b",
       "name": "Co_File_Moi",
+      "notes": "Không còn file mới: bỏ bóc tách, sang thẳng tổng hợp",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
@@ -1471,8 +1472,7 @@
           }
         },
         "options": {}
-      },
-      "notes": "Không còn file mới: bỏ bóc tách, sang thẳng tổng hợp"
+      }
     },
     {
       "id": "8cf3d63c-4f54-4822-b903-1f8087d5bb77",
@@ -1526,6 +1526,9 @@
       "name": "Xoa_NV_Cu",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.7,
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 5000,
       "position": [
         3400,
         1320
@@ -1545,9 +1548,6 @@
         },
         "startIndex": "={{ $json.start }}"
       },
-      "retryOnFail": true,
-      "maxTries": 5,
-      "waitBetweenTries": 5000,
       "credentials": {
         "googleSheetsOAuth2Api": {
           "id": "sr7OwZdBJDmop91t",
@@ -1622,6 +1622,9 @@
       "name": "Xoa_VTN_Cu",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.7,
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 5000,
       "position": [
         3400,
         1520
@@ -1641,9 +1644,6 @@
         },
         "startIndex": "={{ $json.start }}"
       },
-      "retryOnFail": true,
-      "maxTries": 5,
-      "waitBetweenTries": 5000,
       "credentials": {
         "googleSheetsOAuth2Api": {
           "id": "sr7OwZdBJDmop91t",
@@ -1718,6 +1718,7 @@
       "name": "Goi_WF_B",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
+      "onError": "continueRegularOutput",
       "position": [
         3740,
         760
@@ -1751,8 +1752,7 @@
             "dossier_id": "={{ $json.dossier_id }}"
           }
         }
-      },
-      "onError": "continueRegularOutput"
+      }
     },
     {
       "id": "373b9aa3-368e-46c3-95eb-332245cb5a71",
@@ -2003,6 +2003,10 @@
       "name": "Tao_Thu_Muc_Goc",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
+      "executeOnce": true,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
       "position": [
         1980,
         840
@@ -2030,10 +2034,6 @@
         "specifyBody": "json",
         "url": "https://www.googleapis.com/drive/v3/files"
       },
-      "retryOnFail": true,
-      "maxTries": 3,
-      "waitBetweenTries": 2000,
-      "executeOnce": true,
       "credentials": {
         "googleDriveOAuth2Api": {
           "id": "D0E9YITOxgcG8ySR",
@@ -2061,6 +2061,10 @@
       "name": "Chuyen_Sang_Google",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "onError": "continueRegularOutput",
       "position": [
         2420,
         900
@@ -2088,10 +2092,6 @@
         "specifyBody": "json",
         "url": "=https://www.googleapis.com/drive/v3/files/{{ $json.id }}/copy"
       },
-      "onError": "continueRegularOutput",
-      "retryOnFail": true,
-      "maxTries": 3,
-      "waitBetweenTries": 3000,
       "credentials": {
         "googleDriveOAuth2Api": {
           "id": "D0E9YITOxgcG8ySR",
@@ -2104,6 +2104,10 @@
       "name": "Xuat_File",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "onError": "continueRegularOutput",
       "position": [
         2640,
         900
@@ -2131,10 +2135,6 @@
         "sendQuery": true,
         "url": "=https://www.googleapis.com/drive/v3/files/{{ $json.id }}/export"
       },
-      "onError": "continueRegularOutput",
-      "retryOnFail": true,
-      "maxTries": 3,
-      "waitBetweenTries": 3000,
       "credentials": {
         "googleDriveOAuth2Api": {
           "id": "D0E9YITOxgcG8ySR",
@@ -2147,6 +2147,10 @@
       "name": "Tai_Len_File_Moi",
       "type": "n8n-nodes-base.googleDrive",
       "typeVersion": 3,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "onError": "continueRegularOutput",
       "position": [
         2860,
         900
@@ -2169,10 +2173,6 @@
         "options": {},
         "resource": "file"
       },
-      "onError": "continueRegularOutput",
-      "retryOnFail": true,
-      "maxTries": 3,
-      "waitBetweenTries": 3000,
       "credentials": {
         "googleDriveOAuth2Api": {
           "id": "D0E9YITOxgcG8ySR",
@@ -2185,6 +2185,7 @@
       "name": "Xoa_Ban_Google",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
+      "onError": "continueRegularOutput",
       "position": [
         3080,
         900
@@ -2205,7 +2206,6 @@
         "sendQuery": true,
         "url": "=https://www.googleapis.com/drive/v3/files/{{ $('Chuyen_Sang_Google').item.json.id }}"
       },
-      "onError": "continueRegularOutput",
       "credentials": {
         "googleDriveOAuth2Api": {
           "id": "D0E9YITOxgcG8ySR",
@@ -2218,6 +2218,7 @@
       "name": "Chuyen_Ban_Goc",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
+      "onError": "continueRegularOutput",
       "position": [
         3300,
         900
@@ -2249,7 +2250,6 @@
         "specifyBody": "json",
         "url": "=https://www.googleapis.com/drive/v3/files/{{ $('Gan_Thu_Muc_Goc').item.json.id }}"
       },
-      "onError": "continueRegularOutput",
       "credentials": {
         "googleDriveOAuth2Api": {
           "id": "D0E9YITOxgcG8ySR",
@@ -2305,6 +2305,8 @@
       "name": "Doc_KL_Cu",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.7,
+      "executeOnce": true,
+      "alwaysOutputData": true,
       "position": [
         3080,
         1800
@@ -2324,8 +2326,6 @@
           "value": "Khoi_Luong"
         }
       },
-      "alwaysOutputData": true,
-      "executeOnce": true,
       "credentials": {
         "googleSheetsOAuth2Api": {
           "id": "sr7OwZdBJDmop91t",
@@ -2414,14 +2414,14 @@
       "name": "Lay_KL_Moi",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
+      "executeOnce": true,
       "position": [
         3960,
         1800
       ],
       "parameters": {
         "jsCode": "// Dòng mới cần ghi vào Khoi_Luong (dòng cũ đã xóa)\nreturn $('Dung_Khoi_Luong').all().filter(function (i) { return i.json._dich === 'kl'; }).map(function (i) { const o = Object.assign({}, i.json); delete o._dich; return { json: o }; });\n"
-      },
-      "executeOnce": true
+      }
     },
     {
       "id": "6029b6b6-4fba-4d23-84bf-b184662acadc",
@@ -2468,6 +2468,8 @@
       "name": "Doc_NT_Cu",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.7,
+      "executeOnce": true,
+      "alwaysOutputData": true,
       "position": [
         3080,
         2000
@@ -2487,8 +2489,6 @@
           "value": "Nghiem_Thu"
         }
       },
-      "alwaysOutputData": true,
-      "executeOnce": true,
       "credentials": {
         "googleSheetsOAuth2Api": {
           "id": "sr7OwZdBJDmop91t",
@@ -2577,14 +2577,14 @@
       "name": "Lay_NT_Moi",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
+      "executeOnce": true,
       "position": [
         3960,
         2000
       ],
       "parameters": {
         "jsCode": "// Dòng mới cần ghi vào Nghiem_Thu (dòng cũ đã xóa)\nreturn $('Dung_Khoi_Luong').all().filter(function (i) { return i.json._dich === 'nt'; }).map(function (i) { const o = Object.assign({}, i.json); delete o._dich; return { json: o }; });\n"
-      },
-      "executeOnce": true
+      }
     },
     {
       "id": "1895aafb-e984-45e6-a3bb-b6e0a283ed38",
@@ -2842,6 +2842,8 @@
       "name": "Goi_SW_NT",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput",
       "position": [
         3410,
         -100
@@ -2888,15 +2890,16 @@
             "files": "={{ $json.files }}"
           }
         }
-      },
-      "onError": "continueRegularOutput",
-      "alwaysOutputData": true
+      }
     },
     {
       "id": "e3ea9d94-c96f-40fe-a25f-006daef2019f",
       "name": "Doc_Raw_DT",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.7,
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput",
       "position": [
         2860,
         790
@@ -2916,9 +2919,6 @@
           "value": "Raw_Chi_Phi_CDT"
         }
       },
-      "onError": "continueRegularOutput",
-      "alwaysOutputData": true,
-      "executeOnce": true,
       "credentials": {
         "googleSheetsOAuth2Api": {
           "id": "sr7OwZdBJDmop91t",
@@ -2944,6 +2944,7 @@
       "name": "Ghi_Du_Toan_Raw",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.7,
+      "onError": "continueRegularOutput",
       "position": [
         3300,
         2400
@@ -2975,7 +2976,6 @@
           "value": "Raw_Chi_Phi_CDT"
         }
       },
-      "onError": "continueRegularOutput",
       "credentials": {
         "googleSheetsOAuth2Api": {
           "id": "sr7OwZdBJDmop91t",
@@ -3020,6 +3020,9 @@
       "name": "Lam_Trong_NV",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.7,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
       "position": [
         3400,
         1480
@@ -3041,9 +3044,6 @@
           "value": "Nguon_Von"
         }
       },
-      "retryOnFail": true,
-      "maxTries": 3,
-      "waitBetweenTries": 5000,
       "credentials": {
         "googleSheetsOAuth2Api": {
           "id": "sr7OwZdBJDmop91t",
@@ -3088,6 +3088,9 @@
       "name": "Lam_Trong_VTN",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.7,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
       "position": [
         3400,
         1680
@@ -3109,9 +3112,6 @@
           "value": "Von_Theo_Nam"
         }
       },
-      "retryOnFail": true,
-      "maxTries": 3,
-      "waitBetweenTries": 5000,
       "credentials": {
         "googleSheetsOAuth2Api": {
           "id": "sr7OwZdBJDmop91t",
@@ -3122,6 +3122,8 @@
     {
       "id": "d5d92cc7-7d2b-4fb9-98c4-a3a9e6897d3a",
       "name": "Cho_Truoc_WF_B",
+      "webhookId": "0123a122-f815-4fde-95e0-3e25d2c72835",
+      "notes": "Chờ 60 giây cho hạn mức đọc Google Sheets (60 lượt/phút) hồi lại rồi mới gọi WF-B",
       "type": "n8n-nodes-base.wait",
       "typeVersion": 1.1,
       "position": [
@@ -3132,9 +3134,7 @@
         "amount": 60,
         "resume": "timeInterval",
         "unit": "seconds"
-      },
-      "notes": "Chờ 60 giây cho hạn mức đọc Google Sheets (60 lượt/phút) hồi lại rồi mới gọi WF-B",
-      "webhookId": "0123a122-f815-4fde-95e0-3e25d2c72835"
+      }
     }
   ],
   "connections": {
@@ -4362,6 +4362,6 @@
     "executionOrder": "v1",
     "availableInMCP": true
   },
-  "versionId": "785a00b6-51a2-4d55-b999-f71c0e9d3612",
-  "updatedAt": "2026-12-14T12:13:43.514Z"
+  "versionId": "a04196e7-999f-442d-9922-defbfd3747f8",
+  "updatedAt": "2026-12-15T08:23:26.159Z"
 }
