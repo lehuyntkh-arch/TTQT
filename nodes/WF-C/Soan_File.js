@@ -1038,13 +1038,15 @@ function bangKT(tx, S) {
   var tmK = function (c) { return num(S.K[c].tmdt_vnd) ? num(S.K[c].tmdt_vnd) : num(S.K[c].approved_budget_vnd); };
   return rows.map(function (r) {
     if (r.t !== 'w:tr' || r === trs[0]) return r.x;
-    var cells = gridCells(r.x), lab = (cells.filter(function (c) { return c.c0 !== undefined; })[0] || {}).text || '';
+    // ô của dòng: bỏ thẻ mở <w:tr …> và </w:tr> trước khi tách ô (như các bảng khác), không thì dòng ghi ra bị lồng hai thẻ <w:tr>, Word báo file hỏng
+    var open = r.x.match(/^<w:tr(?:\s[^>]*)?>/)[0];
+    var cells = gridCells(r.x.slice(open.length, r.x.length - 7)), lab = (cells.filter(function (c) { return c.c0 !== undefined; })[0] || {}).text || '';
     var cat = /^Tổng/i.test(lab.trim()) ? 'TONG' : catOf(lab);
     if (!cat) return r.x;
     var v = cat === 'TONG' ? { DT: S.tmdtI, CDT: S.tCDT, KT: S.ktTong } : { DT: tmK(cat), CDT: num(S.K[cat].cdt_settlement_vnd), KT: S.ktKhoan[cat] };
     if (cat !== 'TONG' && !v.DT && !v.CDT && !v.KT) return '';
     v.CL = v.KT === null || v.KT === undefined ? null : v.KT - v.CDT;
-    var open = r.x.match(/^<w:tr(?:\s[^>]*)?>/)[0], oSo = { right: true, bold: cat === 'TONG' || nhanDam(r.x) };
+    var oSo = { right: true, bold: cat === 'TONG' || nhanDam(r.x) };
     return open + cells.map(function (c) {
       if (c.c0 === undefined) return c.b.x;
       var n = loai.filter(function (h) { return c.c0 >= h.c0 && c.c0 <= h.c1; })[0];

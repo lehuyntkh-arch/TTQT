@@ -30,6 +30,26 @@ async function chay(ten, inp) {
   KQ[ten] = wrap(r || []);
   return KQ[ten];
 }
+// Kiểm cấu trúc Word (file Word mở báo "found a problem with its contents" khi bảng sai lồng thẻ): w:tr chỉ nằm trong w:tbl, w:tc chỉ trong w:tr,
+// w:p không chứa w:p/w:tbl, mỗi w:tr có ít nhất một w:tc, mỗi w:tc kết thúc bằng w:p
+const kiemWord = function (xml) {
+  const loi = [], st = [], re = /<(\/?)(w:(?:tbl|tr|tc|p))(?=[\s>\/])[^>]*?(\/?)>/g; let m;
+  const cha = { 'w:tr': ['w:tbl'], 'w:tc': ['w:tr'] };
+  while ((m = re.exec(xml)) && loi.length < 5) {
+    const ten = m[2];
+    if (m[1]) { const o = st.pop(); if (!o || o.ten !== ten) { loi.push('đóng ' + ten + ' sai chỗ'); break; }
+      if (ten === 'w:tr' && !o.tc) loi.push('dòng bảng không có ô (vị trí ' + o.i + ')');
+      if (ten === 'w:tc' && o.cuoi !== 'w:p') loi.push('ô bảng không kết thúc bằng đoạn (vị trí ' + o.i + ')');
+      if (st.length) st[st.length - 1].cuoi = ten; continue; }
+    const tren = st.length ? st[st.length - 1].ten : 'body';
+    if (cha[ten] && cha[ten].indexOf(tren) < 0) loi.push(ten + ' nằm trong ' + tren + ' (vị trí ' + m.index + ')');
+    if (ten === 'w:tbl' && tren === 'w:p' || ten === 'w:p' && tren === 'w:p') loi.push(ten + ' nằm trong w:p (vị trí ' + m.index + ')');
+    if (ten === 'w:tc' && tren === 'w:tr') st[st.length - 1].tc = true;
+    if (m[3]) { if (st.length) st[st.length - 1].cuoi = ten; if (ten === 'w:tr') loi.push('dòng bảng rỗng <w:tr/> (vị trí ' + m.index + ')'); continue; }
+    st.push({ ten: ten, i: m.index });
+  }
+  return loi;
+};
 (async function () {
   const t = function (n) { return wrap((D[n] || []).map(function (r) { return Object.assign({}, r); })); };
   KQ.Form_Ma_Ho_So = wrap([{ dossier_id: did }]);
@@ -61,5 +81,9 @@ async function chay(ten, inp) {
     const ten = String(it.json.ten_file).replace(/_\d{8}-\d{4}(\.\w+)$/, '$1');
     fs.writeFileSync(path.join(dirRa, ten), it.binary.data._buf);
     console.log(ten, it.binary.data._buf.length, 'byte', it.json.canh_bao ? '| ' + String(it.json.canh_bao).slice(0, 400) : '');
+    if (/\.docx$/.test(ten)) {
+      const z = new (require('pizzip'))(it.binary.data._buf), loi = kiemWord(z.file('word/document.xml').asText());
+      if (loi.length) { console.log('  LỖI CẤU TRÚC WORD (Word sẽ báo file hỏng): ' + loi.join('; ')); process.exitCode = 1; }
+    }
   });
 })().catch(function (e) { console.error('LỖI:', e.stack || e); process.exit(1); });
