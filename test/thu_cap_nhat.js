@@ -76,5 +76,17 @@ const N2 = JSON.parse(JSON.stringify(N)); N2.mau_qtda.m05 = { tai_san: [], tong_
 const kq3 = chay('nodes/WF-U/Lap_Ke_Hoach.js', { Gop_Config: [{ dossier_id: DID }], Chon_File_Moi: [{ moi: [{ id: '1abcdefnnnnn1' }] }], Doc_Exact_Moi: es('KB-dddddd', 'Mau 05 cu.pdf', D).concat(es('PL-nnnnn1', 'To trinh moi.pdf', N2)), Doc_Raw: [] })[0].json;
 kiem(!kq3.thay_het.length && kq3.ghi_chu.some(function (g) { return /Mẫu 05 nhung khong doc duoc/.test(g.mo_ta); }), 'file mới có Mẫu 05 rỗng: giữ Mẫu 05 cũ, cảnh báo');
 
+// Báo cáo kiểm toán độc lập mới thay báo cáo cũ (thay cả file); kết luận thanh tra, biên bản nghiệm thu nhóm KIEM_TOAN không bị đụng
+const KT = function (ngay) { return { doc_group: 'KIEM_TOAN', loai_ho_so: 'khac', trich_yeu: 'Báo cáo kiểm toán báo cáo quyết toán dự án hoàn thành', kiem_toan: { ngay_bao_cao: ngay, gia_tri_kiem_toan_vnd: 950000000 } }; };
+const TTra = { doc_group: 'KIEM_TOAN', loai_ho_so: 'khac', trich_yeu: 'Kết luận thanh tra việc quản lý dự án', co_quan_ban_hanh: 'Thanh tra tỉnh' };
+const NTh = { doc_group: 'KIEM_TOAN', loai_ho_so: 'khac', trich_yeu: 'Biên bản nghiệm thu hoàn thành hạng mục' };
+const kq4 = chay('nodes/WF-U/Lap_Ke_Hoach.js', { Gop_Config: [{ dossier_id: DID }], Chon_File_Moi: [{ moi: [{ id: 'xxxxxxkkkkk2' }] }],
+  Doc_Exact_Moi: es('KT-kkkkk1', 'Bao cao kiem toan.pdf', KT('2026-09-01')).concat(es('KT-tttttt', 'Ket luan thanh tra.pdf', TTra), es('KT-nnnnnt', 'BB nghiem thu.pdf', NTh), es('KT-kkkkk2', 'Bao cao kiem toan.pdf', KT('2026-10-21'))), Doc_Raw: [] })[0].json;
+kiem(kq4.co_thay && ref(kq4.thay_het) === 'KT-kkkkk1' && !kq4.thay_mot_phan.length && kq4.thay_het[0].khoi_bi_thay.join(',') === 'kiem_toan', 'báo cáo kiểm toán mới thay báo cáo cũ (' + ref(kq4.thay_het) + ')');
+kiem(kq4.xoa.Exact_Store.join(',') === 'KT-kkkkk1' && /Báo cáo kiểm toán/.test(kq4.html), 'xóa dữ liệu báo cáo cũ ở các tab, trang xác nhận nêu báo cáo kiểm toán');
+const kq5 = chay('nodes/WF-U/Lap_Ke_Hoach.js', { Gop_Config: [{ dossier_id: DID }], Chon_File_Moi: [{ moi: [{ id: 'xxxxxxkkkkk2' }] }],
+  Doc_Exact_Moi: es('KT-tttttt', 'Ket luan thanh tra.pdf', TTra).concat(es('KT-nnnnnt', 'BB nghiem thu.pdf', NTh), es('KT-kkkkk2', 'Bao cao kiem toan.pdf', KT('2026-10-21'))), Doc_Raw: [] })[0].json;
+kiem(!kq5.co_thay && !kq5.thay_het.length, 'chưa có báo cáo kiểm toán cũ: kết luận thanh tra, biên bản nghiệm thu không bị thay');
+
 if (loi) { console.log('Thử WF-U cập nhật hồ sơ: ' + loi + ' lỗi'); process.exit(1); }
 console.log('Thử WF-U cập nhật hồ sơ: không lỗi');

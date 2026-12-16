@@ -24,7 +24,7 @@ Quy tắc làm việc chung cho mọi trợ lý AI nằm trong AGENTS.md (dùng 
 | WF-B_Quy_Tac_Doi_Chieu | XzhYzZdTaZnYRyQ9 | Form; Tu_WF0 (Execute) | Quy tắc R_CHK, R01–R16 → Findings, Locked_Numbers | Có (hỏi trước) |
 | WF-R_Ra_Soat_Y_Kien | jTKQftoUX2oBAd50 | Form; lịch 5 phút | AI rà y_kien_cv trên Findings (bỏ dòng R15), áp số chuyên viên, gọi lại WF-B | Có (hỏi trước) |
 | WF-C_Soan_Bao_Cao | d8yfSNKryWlEPoIw | Form dossier_id | Soạn Word (báo cáo, dự thảo QĐ) + phụ lục Excel vào Ket_Qua | Không |
-| WF-U_Cap_Nhat_Ho_So | zftfENiKknSvjcwD | Form dossier_id (file nộp lại ở Ho_So/Cap_Nhat) | Gọi SW-File đọc file mới, tự nhận khối cũ cùng loại (tờ trình, Mẫu 01–07), trang xác nhận, thay dữ liệu 6 tab, chép số tay Raw, chuyển file cũ sang _Ban_Cu, gọi WF-0 | Không |
+| WF-U_Cap_Nhat_Ho_So | zftfENiKknSvjcwD | Form dossier_id (file nộp lại ở Ho_So/Cap_Nhat) | Gọi SW-File đọc file mới, tự nhận khối cũ cùng loại (tờ trình, Mẫu 01–07, báo cáo kiểm toán), trang xác nhận, thay dữ liệu 6 tab, chép số tay Raw, chuyển file cũ sang _Ban_Cu, gọi WF-0 | Không |
 | WF-X_Don_Dep | qKd1ghqkFR5ufohC | Form (gõ lại mã, chi_ref_id) | Xóa dữ liệu một hồ sơ/một file ở 11 tab, tùy chọn xóa file Ho_So | Không |
 | WF-L_Nap_Phap_Luat | Z0IdUlqh5fdnUrg8 | Manual | Nạp Phap_Luat → Legal_Store. Không sửa, không chạy lại | Không |
 
@@ -56,7 +56,7 @@ Sheets TTQT_BoNho, thư mục Drive, credentials, khóa Config_He_Thong: mục 2
 | Bỏ khối mẫu rỗng, dòng nhóm Mẫu 07 | `nodes/WF-0/Doc_Exact_Store.js` |
 | Bóc PDF/DOCX (prompt) | `nodes/SW-File/Gemini_Boc_Tach.txt`, `Gemini_Boc_Mau.txt`, `Gemini_Boc_KL.txt`; parse: `Phan_Tich_Json.js`, `Gop_Bo_Mau.js`, `Gop_KL.js` |
 | Excel: nhận mẫu QTDA (01–08; Mẫu 06 `boc06`, Mẫu 08 đọc như 01; ô bị che dưới vùng gộp bỏ ở `docWorkbook`), chọn sheet, lọc dòng rác | `nodes/SW-File/Mau_Bang.js`, `Chon_Sheet.js`, `Ap_Ban_Do_Cot.js`, `Chuan_Hoa.js` |
-| Chủ đầu tư nộp lại tờ trình, mẫu biểu (nhận khối, thay cả/một phần, chép số tay) | `nodes/WF-U/Lap_Ke_Hoach.js` (thử: `test/thu_cap_nhat.js`); xóa dòng `Tinh_Dong_Xoa.js`; chuyển file `Tim_File_Cu.js`, `Lap_Chuyen_File.js` |
+| Chủ đầu tư nộp lại tờ trình, mẫu biểu, báo cáo kiểm toán (nhận khối, thay cả/một phần, chép số tay) | `nodes/WF-U/Lap_Ke_Hoach.js` (thử: `test/thu_cap_nhat.js`); xóa dòng `Tinh_Dong_Xoa.js`; chuyển file `Tim_File_Cu.js`, `Lap_Chuyen_File.js` |
 | Biên bản nghiệm thu KLHT | `nodes/SW-NT/Lap_Ke_Hoach.js`, `Lay_Viec.js`, `Doc_Ket_Qua.js`, `Ket_Thuc.js` |
 | Văn bản Word báo cáo, quyết định | `nodes/WF-C/Soan_File.js` (mẫu 12/2026: `dien1212`; dữ liệu chung `S.*`; tra `docs/muc_luc_ham.md`); chọn mẫu: `Liet_Ke_Mau.js`, `Chon_Mau.js` |
 | Báo cáo kiểm toán độc lập (nguồn độc lập, không lấy theo CĐT): bóc chi tiết, ghép dòng, R16, mục II báo cáo | SW-File `Can_Boc_KT.js`, `Gemini_Boc_KT.txt`, `Gop_KT.js`; WF-0 `Tong_Hop_Thong_Tin.js` (khối báo cáo kiểm toán trong `if (cpDoc)`: pb.kt, rows[].kt, mau_thuan); WF-B `Chay_Quy_Tac.js` (R16); WF-C `Soan_File.js` (`S.kt`, `S.ktKhoan`, `bangKT`, mục II trong `dien1212`), `Dung_Phu_Luc.js` (`pl02` cột 8) |

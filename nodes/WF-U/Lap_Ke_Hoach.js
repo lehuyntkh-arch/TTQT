@@ -15,7 +15,9 @@ const has = function (v) { return v !== undefined && v !== null && String(v).tri
 const num = function (v) { if (!has(v)) { return null; } const n = Number(String(v).split(',').join('')); return isNaN(n) ? null : Math.round(n); };
 const khoaDong = function (r) { return String(r.parent_code || '') + '|' + String(r.code || '') + '|' + String(r.name || '').slice(0, 40); };
 const chuanTen = function (s) { return String(s || '').toLowerCase().normalize('NFC').replace(/\s+/g, ' ').trim(); };
-const TEN_KHOI = { to_trinh: 'Tờ trình', m01: 'Mẫu 01', m02: 'Mẫu 02', m03: 'Mẫu 03', m04: 'Mẫu 04', m05: 'Mẫu 05', m06: 'Mẫu 06', m07: 'Mẫu 07' };
+// Báo cáo kiểm toán độc lập cũng là một khối: báo cáo mới thay báo cáo cũ, bản cũ sang _Ban_Cu (quy tắc báo cáo kiểm toán 16/12/2026, mục 6 tài liệu thiết kế);
+// kết luận thanh tra, Kiểm toán nhà nước không thay
+const TEN_KHOI = { to_trinh: 'Tờ trình', m01: 'Mẫu 01', m02: 'Mẫu 02', m03: 'Mẫu 03', m04: 'Mẫu 04', m05: 'Mẫu 05', m06: 'Mẫu 06', m07: 'Mẫu 07', kiem_toan: 'Báo cáo kiểm toán' };
 const THU_TU = Object.keys(TEN_KHOI);
 const so2 = function (m) { const s = String(m === undefined || m === null ? '' : m).replace(/\D/g, '').replace(/^0+/, ''); if (!s) { return ''; } const k = ('0' + s).slice(-2); return k === '08' ? '01' : k; };
 
@@ -48,6 +50,7 @@ const laToTrinhQT = function (j) {
 const khoiCua = function (d) {
   const j = d.j, k = {}, nhac = {}; d.nhac = nhac; if (!j) { return k; }
   if (laToTrinhQT(j)) { k.to_trinh = true; }
+  if (j.doc_group === 'KIEM_TOAN' && !j.nghiem_thu && j.loai_ho_so !== 'nghiem_thu' && !/nghiệm thu/i.test(String(j.trich_yeu || '')) && !/thanh tra|kiểm toán nhà nước|KTNN/i.test(String(j.trich_yeu || '') + ' ' + String(j.co_quan_ban_hanh || '') + ' ' + String((j.kiem_toan || {}).don_vi_kiem_toan || ''))) { k.kiem_toan = true; }
   const coSo = function (m, b) { if (m === '06' ? (b && typeof b === 'object') : !rong(b)) { k['m' + m] = true; } };
   const q = j.mau_qtda && typeof j.mau_qtda === 'object' ? j.mau_qtda : {};
   Object.keys(q).forEach(function (x) { const m = so2(x); if (m) { coSo(m, q[x]); } });
@@ -65,6 +68,7 @@ const canhNhac = []; docMoi.forEach(function (d) { Object.keys(d.nhac || {}).for
 // Bỏ một khối khỏi dữ liệu file cũ (giữ phần còn lại)
 const boKhoi = function (j, k) {
   if (k === 'to_trinh') { delete j.to_trinh; if (j.loai_ho_so === 'to_trinh') { j.loai_ho_so = 'khac'; } return; }
+  if (k === 'kiem_toan') { delete j.kiem_toan; delete j.kiem_toan_ct; if (j.doc_group === 'KIEM_TOAN') { j.doc_group = 'KHAC'; } return; }
   const m = k.slice(1);
   if (j.mau_qtda && typeof j.mau_qtda === 'object') { Object.keys(j.mau_qtda).forEach(function (x) { if (so2(x) === m) { delete j.mau_qtda[x]; } }); if (!Object.keys(j.mau_qtda).length) { j.mau_qtda = null; } }
   delete j['mau_' + m]; if (m === '01') { delete j.mau_08; }
