@@ -59,6 +59,16 @@ async function docWorkbook(buf) {
       if (ri >= MAX_DONG) break;
       if (ri % 300 === 0) await nghi();
     }
+    // Ô bị che dưới vùng gộp (không phải ô trên-trái) Excel không hiển thị nhưng vẫn có thể còn chữ cũ (CĐT chép từ mẫu khác):
+    // bỏ đi, đọc đúng như người xem thấy (người dùng chốt 16/12/2026)
+    var mgRe = /<mergeCell\s[^>]*?ref="([A-Z]+)(\d+):([A-Z]+)(\d+)"/g, mg;
+    while ((mg = mgRe.exec(x))) {
+      var c1 = colIdx(mg[1]), r1 = +mg[2] - 1, c2 = colIdx(mg[3]), r2 = +mg[4] - 1;
+      for (var rr2 = r1; rr2 <= r2 && rr2 <= MAX_DONG; rr2++) {
+        if (!mt[rr2]) continue;
+        for (var cc2 = c1, cMax = Math.min(c2, mt[rr2].length - 1); cc2 <= cMax; cc2++) if ((rr2 !== r1 || cc2 !== c1) && mt[rr2][cc2] !== undefined) mt[rr2][cc2] = null;
+      }
+    }
     x = null;
     for (var i = 0; i < mt.length; i++) if (!mt[i]) mt[i] = [];
     sheets.push({ ten: tenS, an: state === 'hidden', ma_tran: mt });

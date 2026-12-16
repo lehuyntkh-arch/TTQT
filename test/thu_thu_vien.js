@@ -58,6 +58,13 @@ const kiem = function (dk, ten) { console.log((dk ? 'OK   ' : 'LỖI  ') + ten);
   const cfgC = { Gop_Config: [{ dossier_id: 'TEST-THU', ten_file: 'QT.xlsx', file_id: 'abcdefXYZ123' }] };
   const mC = (await chay('nodes/SW-File/Mau_Bang.js', [bin(XLSX.write(wbC, { type: 'buffer', bookType: 'xlsx' }), 'QT.xlsx')], cfgC))[0].json;
   kiem(!mC.loi && mC.sheets.length === 5 && mC.sheets[4].an === true && /=== SHEET GiaHD cu === \[AN\]/.test(mC.sample_text), 'Mau_Bang tóm tắt mọi sheet, đánh dấu sheet ẩn');
+  // 1d. Ô bị che dưới vùng gộp (Mẫu 02: cột "Số, ngày" gộp C:D, ô D còn ngày cũ không hiển thị) không được đọc
+  const s02 = XLSX.utils.aoa_to_sheet([['Mẫu số: 02/QTDA'], ['DANH MỤC VĂN BẢN'], ['Stt', 'Tên văn bản', 'Số, ngày, tháng, năm ban hành', '', 'Cơ quan ban hành', 'Ghi chú'], ['I', 'Các văn bản pháp lý'],
+    [1, 'Quyết định phê duyệt kế hoạch lựa chọn nhà thầu', '12A/QĐ-ABC ngày 18/7/2024', '07/11/2023', 'Cơ quan A'], [2, 'Quyết định phê duyệt dự án', '30/QĐ-UBND', '10/02/2025', 'UBND tỉnh']]);
+  s02['!merges'] = [{ s: { r: 2, c: 2 }, e: { r: 2, c: 3 } }, { s: { r: 4, c: 2 }, e: { r: 4, c: 3 } }];
+  const wb02 = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb02, s02, '02');
+  const m02 = (((await chay('nodes/SW-File/Mau_Bang.js', [bin(XLSX.write(wb02, { type: 'buffer', bookType: 'xlsx' }), 'BM.xlsx')], cfg))[0].json.mau_qtda || {}).m02 || {}).phap_ly || [];
+  kiem(m02.length === 2 && m02[0].so === '12A/QĐ-ABC' && m02[0].ngay === '2024-07-18' && m02[1].ngay === '2025-02-10', 'Mau_Bang bỏ ô bị che dưới vùng gộp (Mẫu 02 lấy ngày trong ô số hiệu)');
   const kl1 = { stt: 0, ten: 1, don_vi: 2, kl: 3, don_gia: 4, thanh_tien: 5 };
   const gem = { du_an: 'Dự án thử', sheets: [{ ten: 'M04', loai: 'mau04_chung' }, { ten: 'M04 goi 02', loai: 'mau04_goi', goi_thau: 'Gói 02' }, { ten: 'Ms4', loai: 'mau04_chung' }, { ten: 'GiaHD', loai: 'bang_gia_hd', so_hop_dong: '06/HĐXL', dong_du_lieu_dau: 2, cot: kl1 }, { ten: 'GiaHD cu', loai: 'bang_gia_hd', dong_du_lieu_dau: 2, cot: kl1 }] };
   const mapC = Object.assign({ Mau_Bang: [mC] }, cfgC);

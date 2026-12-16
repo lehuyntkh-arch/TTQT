@@ -860,7 +860,43 @@ if (cpDoc) {
 // ---- Danh mục văn bản của dự án (cho Phụ lục 01 và kiểm tra thiếu hồ sơ) ----
 // Nguồn theo thứ tự ưu tiên: file gốc trong hồ sơ > văn bản được dẫn chiếu trong văn bản khác > Mẫu 02/QTDA do CĐT kê khai.
 // Người ký, chức vụ chỉ lấy từ file gốc; văn bản chỉ có dẫn chiếu thì để trống, không suy đoán.
-const chuanSoVB = function (v) { return String(v || '').normalize('NFC').toUpperCase().replace(/^\s*SỐ\s*:?/, '').replace(/[\s\-–_.()]/g, '').replace(/(^|\/)0+(\d)/g, '$1$2'); };
+// Chuẩn số hiệu để so: bỏ dấu thanh (ỦBND = UBND), ký tự lạ do đọc scan (ˆ ^ ~ ¨…) thành '?' (người dùng chốt 16/12/2026)
+const chuanSoVB = function (v) { return String(v || '').normalize('NFC').toUpperCase().replace(/^\s*SỐ\s*:?/, '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').normalize('NFC').replace(/[\s\-–_.()]/g, '').replace(/(^|\/)0+(\d)/g, '$1$2').replace(/[^0-9A-ZĐ\/&,:+?]/g, '?'); };
+// Hai số là một khi giống hệt, hoặc cùng độ dài và chỉ khác ở chỗ một bên có ký tự lạ ('?') đứng thay một chữ cái (5138ˆ/QĐ-CAT-PH10 = 5138A/QĐ-CAT-PH10)
+const khopSo = function (a, b) {
+  if (a === b) return true;
+  if (!a || !b || a.length !== b.length || (a.indexOf('?') < 0 && b.indexOf('?') < 0)) return false;
+  for (let i = 0; i < a.length; i++) { const x = a[i], y = b[i]; if (x === y) continue; if ((x === '?' && /[A-ZĐ]/.test(y)) || (y === '?' && /[A-ZĐ]/.test(x))) continue; return false; }
+  return true;
+};
+const coKyLa = function (so) { return chuanSoVB(so).indexOf('?') >= 0; };
+// Ô số hiệu ghi kèm ngày ("5138A/QĐ-CAT-PH10 ngày 18/7/2024"): tách ngày ra để so cả số lẫn ngày (ngày ghi trong ô số hiệu là ngày người lập ghi cho văn bản đó)
+const tachNgaySo = function (o) {
+  const m = String(o.so || '').match(/[\s,;]*(?:ngày|ngay)\s*(\d{1,2})\s*[\/.\-]\s*(\d{1,2})\s*[\/.\-]\s*(\d{4})\b.*$/i);
+  if (!m) return;
+  const nd = m[3] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2);
+  o.so = String(o.so).slice(0, m.index).trim();
+  if (o.ngay && o.ngay !== nd) o.ghi_chu_so = (o.ghi_chu_so ? o.ghi_chu_so + '; ' : '') + 'Ô số hiệu ghi ngày ' + ngay(nd) + ', cột ngày ghi ' + ngay(o.ngay);
+  o.ngay = nd;
+};
+// Cùng số mà lệch ngày: là MỘT văn bản khi trích yếu tương đồng trên 80% (cùng loại văn bản cụ thể: cùng phê duyệt KHLCNT, KQLCNT, dự án, dự toán, hợp đồng… coi như đạt);
+// từ 80% trở xuống là hai văn bản khác nhau trùng số (người dùng chốt 16/12/2026)
+const NHOM_LOAI_VB = { chu_truong: 'ct', phe_duyet_du_an: 'da', quyet_dinh_du_an: 'da', dieu_chinh_du_an: 'da', du_toan: 'dt', ke_hoach_lcnt: 'kh', ket_qua_lcnt: 'kq', hop_dong: 'hd', phu_luc_hop_dong: 'pl', thanh_ly: 'tl', bien_ban_thuong_thao: 'tt', thoa_thuan_lien_danh: 'ld' };
+const TU_CHUNG_VB = { 'quyết': 1, 'định': 1, 'về': 1, 'việc': 1, vv: 1, 'phê': 1, 'duyệt': 1, ban: 1, 'hành': 1, 'ngày': 1, 'năm': 1, 'tỉnh': 1, 'thuộc': 1 };
+const tuongDongTY = function (a, b, chiChu) {
+  const la = NHOM_LOAI_VB[a.loai], lb = NHOM_LOAI_VB[b.loai];
+  if (!chiChu && la && la === lb) return 1;
+  const w = function (t) { return tu(String(t || '').replace(/v\/v/gi, ' ')).filter(function (x) { return !TU_CHUNG_VB[x]; }); };
+  const A = w(a.trich_yeu), B = w(b.trich_yeu);
+  if (!A.length || !B.length) return 1;
+  const chung = A.filter(function (x) { return B.indexOf(x) >= 0; }).length;
+  return chung / Math.min(A.length, B.length);
+};
+// Hai FILE GỐC khác nhau cùng số: cùng loại mà trích yếu không tương đồng trên 80% (so theo chữ) là hai văn bản (vd hai QĐ chỉ định thầu hai gói ghi cùng số); khác loại để nhánh "biên bản ghi số hợp đồng" xử lý
+const cungVB = function (c, o) {
+  if (c.ban_goc && o.ban_goc && c.ref !== o.ref) return c.loai !== o.loai || tuongDongTY(c, o, true) > 0.8;
+  return !c.ngay || !o.ngay || c.ngay === o.ngay || tuongDongTY(c, o) > 0.8;
+};
 // Văn bản quy phạm (luật, nghị định, thông tư, quyết định quy phạm của UBND) không đưa vào danh mục văn bản của dự án
 const laVBQP = function (so) { return /NĐ-?CP|\/TT-|\/QH\d*|\/\d{4}\/QĐ-(UBND|TTG)|LUẬT/i.test(String(so || '')) && /\/\d{4}\//.test(String(so || '')); };
 const loaiTheoTen = function (t) { t = boDau(t); if (/chủ trương|tiền khả thi/.test(t)) return 'chu_truong'; if (/kế hoạch lựa chọn/.test(t)) return 'ke_hoach_lcnt'; if (/kết quả lựa chọn|chỉ định thầu/.test(t)) return 'ket_qua_lcnt'; if (/điều chỉnh/.test(t) && /dự án|báo cáo/.test(t)) return 'dieu_chinh_du_an'; if (/phê duyệt (dự án|báo cáo kinh tế|báo cáo nghiên cứu)/.test(t)) return 'phe_duyet_du_an'; if (/dự toán|thiết kế/.test(t)) return 'du_toan'; return 'khac'; };
@@ -868,7 +904,23 @@ const dmVB = {}, dmThuTu = [], dmCanh = [];
 // Hồ sơ năng lực, chứng chỉ, quyết định phân công/bổ nhiệm nhân sự của nhà thầu không thuộc danh mục văn bản pháp lý, hợp đồng (Phụ lục 01)
 const khongVaoDM = function (x) { return String(x.d.loai_ho_so || '') === 'nang_luc' || /chứng chỉ|năng lực|phân công (ban chỉ huy|nhân sự|cán bộ)|bổ nhiệm|huấn luyện an toàn/i.test(String(x.d.trich_yeu || '') + ' ' + String(x.src || '')); };
 const themVB = function (o) {
-  const k = chuanSoVB(o.so); if (!k || k.length < 2 || laVBQP(o.so)) return;
+  tachNgaySo(o);
+  let k = chuanSoVB(o.so); if (!k || k.length < 2 || laVBQP(o.so)) return;
+  // văn bản đã có cùng số (kể cả khác ở ký tự đọc lỗi; các dòng tách riêng có khóa k#…)
+  const ung = dmThuTu.filter(function (kk) { return khopSo(kk.split('#')[0], k); });
+  if (ung.length) {
+    const hop = ung.filter(function (kk) { return cungVB(dmVB[kk], o); });
+    if (hop.length) { k = hop.filter(function (kk) { return dmVB[kk].ngay === o.ngay; })[0] || (hop.indexOf(k) >= 0 ? k : hop[0]); }
+    else {
+      // trùng số, lệch ngày, trích yếu khác: hai văn bản khác nhau
+      const v0 = dmVB[ung[0]];
+      const cungNgay = v0.ngay && v0.ngay === o.ngay;
+      o.ghi_chu_so = (o.ghi_chu_so ? o.ghi_chu_so + '; ' : '') + 'Trùng số với văn bản ' + (v0.ngay ? 'ngày ' + ngay(v0.ngay) + ' ' : '') + '(' + String(v0.trich_yeu || '').slice(0, 60) + ')' + (cungNgay ? ', khác nội dung' : ', khác ngày và nội dung');
+      dmCanh.push('TRUNG SO KHAC VAN BAN: ' + o.so + (o.ngay ? ' ngay ' + o.ngay : '') + ' (' + o.nguon + ') va ' + v0.so + (v0.ngay ? ' ngay ' + v0.ngay : '') + ' (' + v0.nguon + '): trich yeu khac nhau, giu hai van ban; kiem tra so hieu');
+      let k3 = k + '#' + (o.ngay || o.ref || 'x'), n = 2; while (dmVB[k3]) k3 = k + '#' + (o.ngay || o.ref || 'x') + '-' + (n++);
+      dmVB[k3] = o; dmThuTu.push(k3); return;
+    }
+  }
   const c = dmVB[k];
   // Cùng hợp đồng/phụ lục nhưng các văn bản ghi lệch chữ thường trong ký hiệu (06B/2025/HĐ-KTNT và 06B/2025/HĐ-KTrNT): gộp một dòng, ghi chú, cảnh báo
   if (!c && /^(hop_dong|phu_luc_hop_dong)$/.test(o.loai)) {
@@ -903,6 +955,10 @@ const themVB = function (o) {
   }
   const kq = Object.assign({}, goc || c);
   ['ngay', 'co_quan', 'trich_yeu', 'goi', 'loai'].forEach(function (f) { if (!kq[f] || kq[f] === 'khac') kq[f] = (goc === c ? o : c)[f] || kq[f]; });
+  // số đọc lỗi ký tự (5138ˆ) gộp với số đúng (5138A): giữ số đúng, ghi chú
+  const khac = goc === c ? o : c;
+  if (coKyLa(kq.so) && !coKyLa(khac.so)) { kq.ghi_chu_so = (kq.ghi_chu_so ? kq.ghi_chu_so + '; ' : '') + 'Số đọc từ bản scan: ' + kq.so; kq.so = khac.so; }
+  else if (coKyLa(khac.so) && khac.so !== kq.so) kq.ghi_chu_so = (kq.ghi_chu_so ? kq.ghi_chu_so + '; ' : '') + khac.nguon + ' ghi ' + khac.so + ' (lỗi đọc ký tự)';
   // giữ đủ các nguồn đã gộp (Mẫu 02 nạp trước nên phải giữ qua nhiều lần gộp)
   kq.nguon_khac = [c.nguon, o.nguon].concat(String(c.nguon_khac || '').split('; '), String(o.nguon_khac || '').split('; ')).filter(function (v) { return v && v !== kq.nguon; }).filter(function (v, i, a) { return a.indexOf(v) === i; }).join('; ');
   dmVB[k] = kq;
@@ -1002,6 +1058,10 @@ const themGoi = function (o) {
 const ngayVB = function (x) { return String(x.d.ngay_van_ban || ''); };
 // 1. QĐ phê duyệt KHLCNT (file gốc), theo ngày ban hành; QĐ điều chỉnh, bổ sung sau thay tên, hủy gói
 const khlcnt = docs.filter(function (x) { return x.d.loai_ho_so === 'ke_hoach_lcnt' && x.d.lcnt && Array.isArray(x.d.lcnt.goi_thau) && x.d.lcnt.goi_thau.length; }).sort(function (a, b) { return ngayVB(a).localeCompare(ngayVB(b)); });
+// Mọi file gốc QĐ KHLCNT (kể cả file chưa bóc được danh sách gói): dùng để xét "thiếu file KHLCNT" (người dùng chốt 16/12/2026)
+const khlcntGoc = docs.filter(function (x) { return x.d.loai_ho_so === 'ke_hoach_lcnt' && has(x.d.so_van_ban) && !khongVaoDM(x); });
+const khlcntChuaGoi = khlcntGoc.filter(function (x) { return khlcnt.indexOf(x) < 0; });
+const tenKH = function (x) { return (x.d.so_van_ban || x.src) + (x.d.ngay_van_ban ? ' ngày ' + ngay(x.d.ngay_van_ban) : ''); };
 khlcnt.forEach(function (x) {
   const qd = 'QĐ KHLCNT ' + (x.d.so_van_ban || x.src) + (x.d.ngay_van_ban ? ' ngày ' + ngay(x.d.ngay_van_ban) : '');
   x.d.lcnt.goi_thau.forEach(function (gt) {
@@ -1042,14 +1102,32 @@ dsVB.filter(function (v) { return laCon(v) && v.loai !== 'hop_dong'; }).forEach(
   if (v.loai === 'phu_luc_hop_dong' && so0(v.so)) { let c = hds.filter(function (h) { return so0(h.so) === so0(v.so); }); if (c.length > 1) c = c.filter(function (h) { return duoi(h.so) === duoi(v.so); }); if (c.length === 1 && c[0].goi_key) { v.goi_key = c[0].goi_key; return; } }
   const r = theoTen(v); if (r) gan(v, r[0], r[1]);
 });
+// KHLCNT được nhắc tới (Mẫu 02, dẫn chiếu) mà hồ sơ không có file gốc: so với MỌI file gốc KHLCNT (cùng số, kể cả khác ký tự đọc lỗi, hoặc cùng phần số trước dấu /);
+// mỗi văn bản một dòng R09 riêng (dm.thieu_khlcnt → Phan_Nhom_Ho_So → thieu_nhom), ghi rõ được dẫn chiếu ở đâu (người dùng chốt 16/12/2026)
+const thieuKHLCNT = [];
+if (khlcntGoc.length) {
+  const soKH = khlcntGoc.map(function (x) { return chuanSoVB(x.d.so_van_ban); });
+  const da = {};
+  dsVB.forEach(function (v) {
+    if (v.loai !== 'ke_hoach_lcnt' || !has(v.so) || v.ban_goc) return;
+    const s0 = chuanSoVB(v.so);
+    if (soKH.some(function (s) { return khopSo(s, s0) || s.split('/')[0] === s0.split('/')[0]; }) || da[s0]) return;
+    da[s0] = 1;
+    const nguon = [v.nguon].concat(String(v.nguon_khac || '').split('; ')).filter(Boolean).map(function (t) { return t.replace(/^dan chieu trong /, 'dẫn chiếu trong '); }).join('; ');
+    thieuKHLCNT.push({ ma: 'khlcnt-' + s0.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/Đ/g, 'D').toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 40), muc: 'Trung bình', noi_dung: 'THIEU FILE KHLCNT: ' + v.so + (v.ngay ? ' ngày ' + ngay(v.ngay) : '') + ' (' + (v.trich_yeu || 'phê duyệt kế hoạch lựa chọn nhà thầu') + ') chỉ có ' + nguon + ', hồ sơ không có file; đề nghị kiểm tra, bổ sung file (nếu là văn bản của dự án) hoặc xác nhận số hiệu' });
+  });
+}
+// File KHLCNT có trong hồ sơ nhưng chưa bóc được danh sách gói thầu: báo riêng (gói "không có trong KHLCNT" có thể nằm trong các file này)
+khlcntChuaGoi.forEach(function (x) { thieuKHLCNT.push({ ma: 'khlcnt-chua-boc-goi-' + x.ref, muc: 'Trung bình', noi_dung: 'KHLCNT CHUA BOC DUOC DANH SACH GOI: file ' + x.src + ' (' + tenKH(x) + ') chưa đọc được danh sách gói thầu; đề nghị kiểm tra, đối chiếu gói thầu với file này' }); });
+const ghiChuChuaGoi = khlcntChuaGoi.length ? '; chưa đối chiếu được với KHLCNT ' + khlcntChuaGoi.map(tenKH).join(', ') + ' (chưa bóc được danh sách gói)' : '';
+const canhChuaGoi = khlcntChuaGoi.length ? '; chua doi chieu duoc voi KHLCNT ' + khlcntChuaGoi.map(tenKH).join(', ') + ' (chua boc duoc danh sach goi)' : '';
 if (!khlcnt.length && goiDM.length) {
-  const dc = dsVB.filter(function (v) { return v.loai === 'ke_hoach_lcnt' && has(v.so); }).map(function (v) { return v.so + (v.ngay ? ' ngày ' + ngay(v.ngay) : ''); });
-  goiDM.forEach(function (g) { g.ghi_chu = 'Tên gói theo ' + g.nguon + ', chưa đối chiếu KHLCNT'; });
-  canhGoi.push('CHUA DOI CHIEU KHLCNT: ho so khong co file QD phe duyet ke hoach lua chon nha thau' + (dc.length ? ' (' + dc.join('; ') + ' chi co dan chieu)' : '') + '; ten goi thau o Phu luc 01 tam lay theo Mau 02/QTDA, QD ket qua lua chon nha thau, hop dong; de nghi CDT bo sung QD KHLCNT');
+  const dc = dsVB.filter(function (v) { return v.loai === 'ke_hoach_lcnt' && has(v.so) && !v.ban_goc; }).map(function (v) { return v.so + (v.ngay ? ' ngày ' + ngay(v.ngay) : ''); });
+  goiDM.forEach(function (g) { g.ghi_chu = 'Tên gói theo ' + g.nguon + ', chưa đối chiếu KHLCNT' + ghiChuChuaGoi; });
+  if (khlcntChuaGoi.length) canhGoi.push('CHUA DOI CHIEU KHLCNT: ho so co file QD phe duyet ke hoach lua chon nha thau ' + khlcntChuaGoi.map(tenKH).join(', ') + ' nhung chua boc duoc danh sach goi thau; ten goi thau o Phu luc 01 tam lay theo Mau 02/QTDA, QD ket qua lua chon nha thau, hop dong');
+  else canhGoi.push('CHUA DOI CHIEU KHLCNT: ho so khong co file QD phe duyet ke hoach lua chon nha thau' + (dc.length ? ' (' + dc.join('; ') + ' chi co dan chieu)' : '') + '; ten goi thau o Phu luc 01 tam lay theo Mau 02/QTDA, QD ket qua lua chon nha thau, hop dong; de nghi CDT bo sung QD KHLCNT');
 } else if (khlcnt.length) {
-  const soKH = khlcnt.map(function (x) { return chuanSoVB(x.d.so_van_ban); });
-  const thieuKH = dsVB.filter(function (v) { return v.loai === 'ke_hoach_lcnt' && has(v.so) && !v.ban_goc && soKH.indexOf(chuanSoVB(v.so)) < 0 && !soKH.some(function (s) { return s.split('/')[0] === chuanSoVB(v.so).split('/')[0]; }); }).map(function (v) { return v.so; }).filter(function (s, i, a) { return a.indexOf(s) === i; }).map(function (s) { return { so: s }; }).map(function (v) { return v.so; });
-  goiDM.filter(function (g) { return g.uu > 1 && !g.huy; }).forEach(function (g) { g.ghi_chu = 'Gói không có trong KHLCNT ' + khlcnt.map(function (x) { return x.d.so_van_ban; }).join(', ') + ' (tên theo ' + g.nguon + ')' + (thieuKH.length ? '; hồ sơ thiếu file KHLCNT ' + thieuKH.join(', ') : ''); canhGoi.push('GOI KHONG CO TRONG KHLCNT: ' + g.ten + ' (theo ' + g.nguon + ')' + (thieuKH.length ? '; ho so con thieu file KHLCNT ' + thieuKH.join(', ') : '')); });
+  goiDM.filter(function (g) { return g.uu > 1 && !g.huy; }).forEach(function (g) { g.ghi_chu = 'Gói không có trong KHLCNT ' + khlcnt.map(function (x) { return x.d.so_van_ban; }).join(', ') + ' (tên theo ' + g.nguon + ')' + ghiChuChuaGoi; canhGoi.push('GOI KHONG CO TRONG KHLCNT: ' + g.ten + ' (theo ' + g.nguon + ')' + canhChuaGoi); });
 }
 // ---- Cột Số tiền của Phụ lục 01 (người dùng chốt 01/12/2026) ----
 // QĐ/NQ phê duyệt chủ trương (báo cáo đề xuất chủ trương, báo cáo NCTKT), QĐ phê duyệt/điều chỉnh dự án (BCKTKT, BCNCKT): tổng mức đầu tư được duyệt;
@@ -1144,10 +1222,18 @@ if (!khlcnt.length && goiDM.length) {
 const QUAN_TRONG = ['chu_truong', 'phe_duyet_du_an', 'dieu_chinh_du_an', 'quyet_dinh_du_an', 'ke_hoach_lcnt', 'ket_qua_lcnt', 'du_toan', 'hop_dong', 'phu_luc_hop_dong', 'thanh_ly'];
 const thieuGoc = dsVB.filter(function (v) { return !v.ban_goc && QUAN_TRONG.indexOf(v.loai) >= 0; });
 // ô Google Sheets tối đa 50.000 ký tự: quá 45.000 thì rút gọn nguồn dẫn chiếu (giữ dấu Mẫu 02), ghi chú dẫn chiếu
-const dmObj = { ds: dsVB, goi: goiDM.map(function (g) { return { key: g.key, ma: g.ma, so_hien: g.so_hien, ten: g.ten, nguon: g.nguon, khlcnt: g.uu === 1, stt: g.stt, hd_ngay: g.hd_ngay, huy: g.huy, ghi_chu: g.ghi_chu || '' }; }), canh_bao: dmCanh.concat(canhGoi) };
+const dmObj = { thieu_khlcnt: thieuKHLCNT, ds: dsVB, goi: goiDM.map(function (g) { return { key: g.key, ma: g.ma, so_hien: g.so_hien, ten: g.ten, nguon: g.nguon, khlcnt: g.uu === 1, stt: g.stt, hd_ngay: g.hd_ngay, huy: g.huy, ghi_chu: g.ghi_chu || '' }; }), canh_bao: dmCanh.concat(canhGoi) };
 let dmStr = JSON.stringify(dmObj);
-if (dmStr.length > 45000) { dsVB.forEach(function (v) { v.nguon_khac = /Mau 02/.test(String(v.nguon_khac || '')) ? 'Mau 02/QTDA' : ''; if (!v.ban_goc) v.ghi_chu = 'Không có bản gốc trong hồ sơ – dẫn chiếu từ ' + String(v.nguon).slice(0, 60); }); dmStr = JSON.stringify(dmObj); }
-if (dmStr.length > 49000) { dmObj.canh_bao.push('DANH MUC VAN BAN QUA DAI (' + dsVB.length + ' van ban): da cat bot, chuyen vien bo sung tay Phu luc 01'); while (dmStr.length > 49000 && dsVB.length) { dsVB.pop(); dmStr = JSON.stringify(dmObj); } }
+// Loc_Thong_Tin chia ô thành tối đa 8 khóa x 45.000 ký tự (người dùng chốt 16/12/2026: không bỏ dòng nào khỏi danh mục chỉ vì dài).
+// Chừa chỗ cho Phan_Nhom_Ho_So thêm trường; quá dài thì rút gọn trường mô tả trước; vẫn quá thì bỏ dòng dẫn chiếu (không có bản gốc, không phải Mẫu 02) từ cuối; dòng có bản gốc không bao giờ bỏ
+const DM_TOI_DA = 320000;
+if (dmStr.length > DM_TOI_DA) { dsVB.forEach(function (v) { v.nguon_khac = /Mau 02/.test(String(v.nguon_khac || '')) ? 'Mau 02/QTDA' : ''; if (!v.ban_goc) v.ghi_chu = 'Không có bản gốc trong hồ sơ – dẫn chiếu từ ' + String(v.nguon).slice(0, 60); v.trich_yeu = String(v.trich_yeu || '').slice(0, 200); }); dmStr = JSON.stringify(dmObj); }
+if (dmStr.length > DM_TOI_DA) {
+  let bo = 0;
+  for (let i = dsVB.length - 1; i >= 0 && dmStr.length > DM_TOI_DA; i--) { const v = dsVB[i]; if (v.ban_goc || /Mau 02/.test(String(v.nguon || ''))) continue; dsVB.splice(i, 1); bo++; if (bo % 10 === 0) dmStr = JSON.stringify(dmObj); }
+  dmStr = JSON.stringify(dmObj);
+  if (bo) dmObj.canh_bao.push('DANH MUC VAN BAN QUA DAI: da bo ' + bo + ' van ban chi co dan chieu (giu moi van ban co ban goc va dong Mau 02); chuyen vien bo sung tay Phu luc 01 neu can'), dmStr = JSON.stringify(dmObj);
+}
 dat('danh_muc_vb_json', dmStr, 'tu_dong');
 // Chủ trương, QĐ phê duyệt dự án khi hồ sơ không có file gốc: lấy theo dẫn chiếu (ghi rõ nguồn)
 const fmtVB = function (v) { return v.so + (v.ngay ? ' ngày ' + ngay(v.ngay) : '') + (v.co_quan ? ' của ' + v.co_quan : ''); };

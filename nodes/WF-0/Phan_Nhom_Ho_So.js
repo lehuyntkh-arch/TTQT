@@ -8,7 +8,8 @@ const did = String($('Gop_Config').first().json.dossier_id || '');
 const has = function (v) { return v !== null && v !== undefined && String(v).trim() !== ''; };
 const boDau = function (s) { return String(s || '').toLowerCase().replace(/\s+/g, ' ').trim(); };
 const ngay = function (s) { const m = String(s || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? (+m[3]) + '/' + (+m[2]) + '/' + m[1] : (has(s) ? String(s) : ''); };
-const chuanSoVB = function (v) { return String(v || '').normalize('NFC').toUpperCase().replace(/^\s*SỐ\s*:?/, '').replace(/[\s\-–_.()]/g, '').replace(/(^|\/)0+(\d)/g, '$1$2'); };
+// giống hệt chuanSoVB của Tong_Hop_Thong_Tin (bỏ dấu thanh, ký tự lạ thành '?')
+const chuanSoVB = function (v) { return String(v || '').normalize('NFC').toUpperCase().replace(/^\s*SỐ\s*:?/, '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').normalize('NFC').replace(/[\s\-–_.()]/g, '').replace(/(^|\/)0+(\d)/g, '$1$2').replace(/[^0-9A-ZĐ\/&,:+?]/g, '?'); };
 const cu = {}; try { $('Doc_TTDA_Cu').all().forEach(function (i) { const r = i.json || {}; if (String(r.dossier_id) === did && r.key) cu[String(r.key)] = String(r.value === null || r.value === undefined ? '' : r.value); }); } catch (e) { }
 const ghep = function (k) { let s = cu[k] || ''; for (let m = 2; m <= 8; m++) s += cu[k + '__' + m] || ''; return s; };
 const itemKey = function (k) { return items.filter(function (i) { return i.json._dich === 'ttda' && i.json.key === k; })[0]; };
@@ -73,6 +74,8 @@ if (dm && Array.isArray(dm.ds)) {
   kiem('nhom-2', 'Trung bình', '2: QD/NQ phe duyet (dieu chinh) chu truong dau tu hoac bao cao nghien cuu tien kha thi', function (v) { return v.loai === 'chu_truong'; });
   kiem('nhom-3', 'Cao', '3: QD phe duyet (dieu chinh) du an (BCKTKT/BCNCKT)', function (v) { return /^(phe_duyet_du_an|quyet_dinh_du_an|dieu_chinh_du_an)$/.test(v.loai); });
   kiem('nhom-5', 'Trung bình', '5: QD phe duyet ke hoach lua chon nha thau', function (v) { return v.loai === 'ke_hoach_lcnt'; });
+  // KHLCNT được nhắc tới mà không có file, file KHLCNT chưa bóc được gói (Tong_Hop_Thong_Tin dựng, mỗi văn bản một dòng)
+  (Array.isArray(dm.thieu_khlcnt) ? dm.thieu_khlcnt : []).forEach(function (t) { if (t && t.ma) thieu.push(t); });
   kiem('nhom-6', 'Trung bình', '6: QD phe duyet ket qua lua chon nha thau', function (v) { return v.loai === 'ket_qua_lcnt'; });
   kiem('nhom-7', 'Cao', '7: hop dong', function (v) { return v.loai === 'hop_dong'; });
   kiem('nhom-8-ht', 'Trung bình', '8: bien ban nghiem thu hoan thanh cong trinh/hang muc dua vao su dung', function (v) { return v.loai === 'nghiem_thu' && v.loai_con === 'hoan_thanh_dua_vao_su_dung'; });

@@ -1,6 +1,33 @@
 const j = $input.first().json;
 const ctx = j.ctx;
 const d = j.data || null;
+// Số hiệu đọc từ bản scan có ký tự lạ ở chỗ một chữ cái (5588ˆ, 12^): tên file mang cùng số với chữ cái đúng chỗ đó thì sửa theo tên file
+// (người dùng chốt 16/12/2026); số đọc nguyên văn giữ ở so_van_ban_doc, ghi Run_Log
+const suaSo = [];
+const suaSoTheoTen = function (so, ten) {
+  if (!so || !ten) return so;
+  const bo = function (c) { return c.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D'); };
+  const ky = Array.from(String(so).normalize('NFC'));
+  const la = function (c) { return /[^0-9A-Za-z\/\-–._\s()&,:+]/.test(bo(c)); };
+  if (!ky.some(la)) return so;
+  let pat = '', nhom = [];
+  ky.forEach(function (c, i) {
+    const b = bo(c);
+    if (la(c)) { pat += '([A-Za-z])'; nhom.push(i); }
+    else if (/[\/\-–._\s]/.test(b)) pat += '[\\/\\-–._\\s]*';
+    else pat += b.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  });
+  const m = new RegExp('(?:^|[^0-9A-Za-z])' + pat + '(?![0-9A-Za-z])', 'i').exec(bo(String(ten).normalize('NFC')));
+  if (!m) return so;
+  nhom.forEach(function (i, k) { ky[i] = m[k + 1].toUpperCase(); });
+  const moi = ky.join('');
+  suaSo.push(so + ' -> ' + moi);
+  return moi;
+};
+if (d && ctx && ctx.ten_file) {
+  if (d.so_van_ban) { const s1 = suaSoTheoTen(d.so_van_ban, ctx.ten_file); if (s1 !== d.so_van_ban) { d.so_van_ban_doc = d.so_van_ban; d.so_van_ban = s1; } }
+  if (d.hop_dong && d.hop_dong.so_hop_dong) { const s2 = suaSoTheoTen(d.hop_dong.so_hop_dong, ctx.ten_file); if (s2 !== d.hop_dong.so_hop_dong) { d.hop_dong.so_hop_dong_doc = d.hop_dong.so_hop_dong; d.hop_dong.so_hop_dong = s2; } }
+}
 const loi = j.loi || null;
 const f6 = String(ctx.file_id || '').slice(-6);
 const now = new Date().toISOString();
@@ -94,6 +121,6 @@ const lyFree = [];
 add('runlog', {
   thoi_diem: now, workflow: 'SW-File_Boc_Tach', node: j.nguon === 'excel' ? ('Mau_Bang' + (j.tp_vao ? ' (nhan dien sheet tra_phi)' : (j.token_vao ? ' (nhan dien sheet mien_phi)' : ''))) : ('Gemini_Boc_Tach' + (j.mo_hinh ? ' (' + String(j.mo_hinh).replace('models/', '') + ')' : '')),
   trang_thai: loi ? 'loi' : (flags.length > 0 ? 'can_xem' : 'xong'),
-  token_vao: j.token_vao || 0, token_ra: j.token_ra || 0, ghi_chu: ctx.ten_file + ' | ' + dg + (j.tp_vao || j.tp_ra ? ' | tra_phi vao ' + (j.tp_vao || 0) + ', ra ' + (j.tp_ra || 0) : '') + (lyFree.length ? ' | khoa mien phi: ' + lyFree.join('; ') : '') + (d && d.ten_sheet ? ' | sheet ' + (dg === 'KHOI_LUONG' ? 'khoi luong ' : 'chi phi ') + d.ten_sheet : '') + (d && Array.isArray(d.phan_loai_sheet) && d.phan_loai_sheet.length ? ' | phan loai ' + d.phan_loai_sheet.length + ' sheet: ' + d.phan_loai_sheet.map(function (x) { return x.ten + '=' + x.loai + (x.dung ? '*' : ''); }).join(', ').slice(0, 1500) : '') + (d && Array.isArray(d.danh_sach_mau) && d.danh_sach_mau.length ? ' | doc mau ' + d.danh_sach_mau.slice().sort().join(', ') + '/QTDA (boc so lieu: ' + ['01', '02', '03', '04', '05', '07'].filter(function (m) { return d.danh_sach_mau.indexOf(m) >= 0; }).join(', ') + '; chua ho tro: ' + (d.danh_sach_mau.filter(function (m) { return ['01', '02', '03', '04', '05', '07'].indexOf(m) < 0; }).join(', ') || 'khong') + ')' : '') + (d && Array.isArray(d.van_ban_dan_chieu) && d.van_ban_dan_chieu.length ? ' | dan chieu ' + d.van_ban_dan_chieu.length + ' van ban' : '')
+  token_vao: j.token_vao || 0, token_ra: j.token_ra || 0, ghi_chu: ctx.ten_file + ' | ' + dg + (j.tp_vao || j.tp_ra ? ' | tra_phi vao ' + (j.tp_vao || 0) + ', ra ' + (j.tp_ra || 0) : '') + (lyFree.length ? ' | khoa mien phi: ' + lyFree.join('; ') : '') + (suaSo.length ? ' | sua so hieu theo ten file: ' + suaSo.join('; ') : '') + (d && d.ten_sheet ? ' | sheet ' + (dg === 'KHOI_LUONG' ? 'khoi luong ' : 'chi phi ') + d.ten_sheet : '') + (d && Array.isArray(d.phan_loai_sheet) && d.phan_loai_sheet.length ? ' | phan loai ' + d.phan_loai_sheet.length + ' sheet: ' + d.phan_loai_sheet.map(function (x) { return x.ten + '=' + x.loai + (x.dung ? '*' : ''); }).join(', ').slice(0, 1500) : '') + (d && Array.isArray(d.danh_sach_mau) && d.danh_sach_mau.length ? ' | doc mau ' + d.danh_sach_mau.slice().sort().join(', ') + '/QTDA (boc so lieu: ' + ['01', '02', '03', '04', '05', '07'].filter(function (m) { return d.danh_sach_mau.indexOf(m) >= 0; }).join(', ') + '; chua ho tro: ' + (d.danh_sach_mau.filter(function (m) { return ['01', '02', '03', '04', '05', '07'].indexOf(m) < 0; }).join(', ') || 'khong') + ')' : '') + (d && Array.isArray(d.van_ban_dan_chieu) && d.van_ban_dan_chieu.length ? ' | dan chieu ' + d.van_ban_dan_chieu.length + ' van ban' : '')
 });
 return out;
