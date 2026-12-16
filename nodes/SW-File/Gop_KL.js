@@ -10,8 +10,9 @@ else if (c0.content && Array.isArray(c0.content.parts)) { text = c0.content.part
 const u = j.usageMetadata || {};
 base.token_vao = (base.token_vao || 0) + (u.promptTokenCount || 0);
 base.token_ra = (base.token_ra || 0) + (u.candidatesTokenCount || 0) + (u.thoughtsTokenCount || 0);
-// Gemini_Boc_KL dùng khóa trả phí
-base.tp_vao = (base.tp_vao || 0) + (u.promptTokenCount || 0); base.tp_ra = (base.tp_ra || 0) + (u.candidatesTokenCount || 0) + (u.thoughtsTokenCount || 0);
+// Gemini_Boc_KL_Free (khóa miễn phí, Kiem_Free_KL gắn _nhanh) hoặc Gemini_Boc_KL (khóa trả phí): chỉ đếm token trả phí khi đi nhánh trả phí
+const mienPhi = j._nhanh === 'mien_phi';
+if (!mienPhi) { base.tp_vao = (base.tp_vao || 0) + (u.promptTokenCount || 0); base.tp_ra = (base.tp_ra || 0) + (u.candidatesTokenCount || 0) + (u.thoughtsTokenCount || 0); }
 const fr = c0.finishReason || j.finishReason || null;
 base.flags = Array.isArray(base.flags) ? base.flags : [];
 const mh = String(cfg.MODEL_MANH || '').replace('models/', '');
@@ -105,6 +106,6 @@ base.data = Object.assign({}, base.data, { kl: {
   cot: ['stt', 'ma_hieu', 'ten', 'don_vi', 'kl', 'don_gia', 'thanh_tien', 'kl_truoc', 'kl_ky_nay', 'kl_luy_ke', 'tt_luy_ke', 'thay_doi', 'loai', 'nhom'],
   rows: rows
 } });
-base.mo_hinh = String(base.mo_hinh || '') + ' + khoi luong ' + mh + ' tra_phi';
+base.mo_hinh = String(base.mo_hinh || '') + ' + khoi luong ' + mh + (mienPhi ? ' mien_phi' : ' tra_phi');
 delete base._kl_loai; delete base._kl_goi; delete base.can_manh; delete base.ly_do_manh;
 return [{ json: base }];

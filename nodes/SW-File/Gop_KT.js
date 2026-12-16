@@ -15,7 +15,9 @@ const fr = c0.finishReason || j.finishReason || null;
 base.flags = Array.isArray(base.flags) ? base.flags : [];
 base.token_vao = (base.token_vao || 0) + tokVao;
 base.token_ra = (base.token_ra || 0) + tokRa;
-base.tp_vao = (base.tp_vao || 0) + tokVao; base.tp_ra = (base.tp_ra || 0) + tokRa;
+// Gemini_Boc_KT_Free (khóa miễn phí, Kiem_Free_KT gắn _nhanh) hoặc Gemini_Boc_KT (khóa trả phí): chỉ đếm token trả phí khi đi nhánh trả phí
+const mienPhi = j._nhanh === 'mien_phi';
+if (!mienPhi) { base.tp_vao = (base.tp_vao || 0) + tokVao; base.tp_ra = (base.tp_ra || 0) + tokRa; }
 delete base._kt;
 function suaJson(s) {
   s = s.slice(s.indexOf('{'), s.lastIndexOf('}') + 1);
@@ -101,5 +103,5 @@ const ct = {
 if (!ct.chi_tiet.length) base.flags.push({ loai: 'GHI_CHU', mo_ta: 'Bao cao kiem toan: khong tim thay bang tong hop chi phi dau tu chi tiet (co cot gia tri kiem toan); chi co bang theo khoan muc' });
 base.flags.push({ loai: 'GHI_CHU', mo_ta: 'So lieu chi tiet bao cao kiem toan doc tu file bang ' + cfg.MODEL_MANH + ' (' + ct.chi_tiet.length + ' dong chi phi, ' + ct.cong_no_hop_dong.length + ' dong cong no, ' + ct.dieu_chinh.length + ' dong dieu chinh' + (ct.ho_so_cdt_dinh_kem ? '; bo qua ho so CDT dinh kem tr.' + ct.ho_so_cdt_dinh_kem : '') + '): chuyen vien doi chieu voi ban giay truoc khi ky' });
 base.data = Object.assign({}, base.data, { kiem_toan_ct: ct });
-base.mo_hinh = String(base.mo_hinh || '') + ' + kiem toan ' + ct.mo_hinh + ' tra_phi';
+base.mo_hinh = String(base.mo_hinh || '') + ' + kiem toan ' + ct.mo_hinh + (mienPhi ? ' mien_phi' : ' tra_phi');
 return [{ json: base }];

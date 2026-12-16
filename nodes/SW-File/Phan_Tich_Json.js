@@ -4,7 +4,7 @@ const cfg = ctx.cfg || {};
 let lan2 = false;
 try { lan2 = $('Can_Doc_Manh').isExecuted === true; } catch (e) { lan2 = false; }
 const j = $input.first().json;
-// Nhánh gọi: Gemini_Boc_Tach_Free (khóa miễn phí, Kiem_Free gắn _nhanh) hoặc Gemini_Boc_Tach (khóa trả phí)
+// Nhánh gọi: Gemini_Boc_Tach_Free (khóa miễn phí, Kiem_Free gắn _nhanh; lỗi hạn mức phút thì Cho_Free_Tach chờ rồi gọi lại) hoặc Gemini_Boc_Tach (khóa trả phí)
 const nhanh = j._nhanh === 'mien_phi' ? 'mien_phi' : 'tra_phi';
 const c = (j.candidates && j.candidates[0]) ? j.candidates[0] : j;
 let text = '';

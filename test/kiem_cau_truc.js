@@ -5,6 +5,8 @@
 // 4. Khối chọn bảng chi phí giống hệt ở WF-B và WF-C; 5. docs/ban_do_node.md khớp workflows/, docs/muc_luc_ham.md khớp nodes/ (quên chạy npm run ban-do thì báo)
 // 6. Code node không có điều kiện theo một hồ sơ cụ thể ('TEST-…', so dossier_id với chuỗi) ngoài chú thích (AGENTS.md, Nguyên tắc số 1 điểm 4)
 // 7. Không có chuỗi giống khóa API, token, khóa riêng trong kho; 8. Sheets sau trigger lịch có thử lại; 9. Xoa_<X>_Tinh có nhánh xóa hết
+// 10. Khóa miễn phí trước (người dùng chốt 16/12/2026): node Gemini gắn khóa trả phí Gemini_TTQT phải có node <tên>_Free gắn Gemini_TTQT_Free cùng mô hình, cùng lời nhắc,
+//     và đường vào node trả phí chỉ đi qua nhánh lỗi của khóa miễn phí (trừ SW-NT Gemini_Tra_Phi: Chon_Bac chọn bậc; WF-L Doc_TXT: không sửa WF-L)
 const fs = require('fs'), path = require('path');
 const { GOC, tenFile, promptCua } = require('../scripts/chung');
 const CRED = ['GSheets_TTQT', 'GDrive_TTQT', 'Gemini_TTQT', 'Gemini_TTQT_Free'];
@@ -116,6 +118,28 @@ fs.readdirSync(path.join(GOC, 'workflows')).filter(function (f) { return /\.json
       // Trong 2 bước sau node phải có Sheets clear
       const b1 = sau(n.name), b2 = [].concat.apply([], b1.map(sau));
       if (!b1.concat(b2).some(function (x) { const m = ten[x]; return m && /googleSheets/.test(m.type) && (m.parameters || {}).operation === 'clear'; })) loi.push(wf + ' / ' + n.name + ': có xoa_het nhưng không nối tới node Sheets làm trống tab (clear)');
+    });
+  });
+})();
+(function () {
+  const BO_QUA = ['SW-NT/Gemini_Tra_Phi', 'WF-L/Doc_TXT'];
+  fs.readdirSync(path.join(GOC, 'workflows')).filter(function (f) { return /\.json$/.test(f); }).forEach(function (f) {
+    const w = JSON.parse(fs.readFileSync(path.join(GOC, 'workflows', f), 'utf8'));
+    const wf = w.name.split('_')[0], ten = {}; w.nodes.forEach(function (n) { ten[n.name] = n; });
+    const truoc = function (x) { const o = []; Object.keys(w.connections || {}).forEach(function (s) { ((w.connections[s] || {}).main || []).forEach(function (c) { (c || []).forEach(function (t) { if (t.node === x) o.push(s); }); }); }); return o; };
+    w.nodes.filter(function (n) { return /googleGemini/.test(n.type) && n.credentials && Object.keys(n.credentials).some(function (k) { return (n.credentials[k] || {}).name === 'Gemini_TTQT'; }); }).forEach(function (n) {
+      if (BO_QUA.indexOf(wf + '/' + n.name) >= 0) return;
+      const f2 = ten[n.name + '_Free'];
+      if (!f2) { loi.push(wf + ' / ' + n.name + ': gọi thẳng khóa trả phí, thiếu node ' + n.name + '_Free (khóa miễn phí trước)'); return; }
+      const cr = Object.keys(f2.credentials || {}).map(function (k) { return (f2.credentials[k] || {}).name; });
+      if (cr.indexOf('Gemini_TTQT_Free') < 0) loi.push(wf + ' / ' + n.name + '_Free: không gắn Gemini_TTQT_Free');
+      const p = n.parameters || {}, q = f2.parameters || {};
+      if (JSON.stringify(p.modelId) !== JSON.stringify(q.modelId)) loi.push(wf + ' / ' + n.name + '_Free: mô hình khác node trả phí');
+      const thamChieu = "={{ $('" + n.name + "').params.text }}";
+      if (p.text !== undefined && q.text !== p.text && q.text !== thamChieu) loi.push(wf + ' / ' + n.name + '_Free: lời nhắc khác node trả phí');
+      if (JSON.stringify(p.messages) !== JSON.stringify(q.messages)) loi.push(wf + ' / ' + n.name + '_Free: messages khác node trả phí');
+      // Node trả phí chỉ nhận đầu vào từ nhánh lỗi của khóa miễn phí (Free_Loi…, Re_Free_…)
+      truoc(n.name).forEach(function (s) { if (!/^(Free_Loi|Re_Free_)/.test(s)) loi.push(wf + ' / ' + n.name + ': nhận đầu vào thẳng từ ' + s + ', không qua nhánh lỗi khóa miễn phí'); });
     });
   });
 })();

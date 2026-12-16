@@ -33,6 +33,7 @@ Bot TTQT phải chạy đúng với BẤT KỲ hồ sơ thẩm tra quyết toán
 - renameNode trên n8n không sửa `$('Tên cũ')` trong code: `test/kiem_cau_truc.js` bắt lỗi này.
 - Doi_Xls, Giai_Nen_Mau, Nen_File cần image ttqt-n8n (docker/). Sửa docker/Dockerfile hoặc dung_image.yml sẽ dựng lại image: hỏi người dùng trước.
 - Credentials chỉ dùng: GSheets_TTQT, GDrive_TTQT, Gemini_TTQT, Gemini_TTQT_Free. Không bao giờ ghi khóa API hay mật khẩu vào kho.
+- Khóa Gemini (người dùng chốt 16/12/2026): mọi lần gọi Gemini dùng khóa miễn phí Gemini_TTQT_Free trước; chỉ khi lỗi, trả rỗng hoặc hết hạn mức mới gọi lại khóa trả phí Gemini_TTQT. Thêm node Gemini mới thì thêm cặp X_Free → Kiem → X (mẫu ở SW-File); `npm run kiem` báo lỗi nếu thiếu.
 - Sau mỗi thay đổi: sửa mục liên quan trong `docs/thiet_ke_quy_trinh.md` và thêm một dòng vào Nhật ký (mục 8, giữ 10 dòng gần nhất, dòng cũ chuyển sang `docs/nhat_ky.md`), commit cùng lúc với code. Thêm, bỏ, đổi vai trò workflow hoặc node quan trọng thì sửa `CLAUDE.md`.
 
 ## Kết nối cần có

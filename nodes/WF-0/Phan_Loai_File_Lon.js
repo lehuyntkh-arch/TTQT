@@ -14,6 +14,8 @@ const THAP = { ban_ve: 'bản vẽ', thuyet_minh_bien_phap: 'thuyết minh biệ
 const NHOM = Object.keys(CAO).concat(Object.keys(THAP)).concat(['bao_cao', 'bien_ban_khac', 'khac']);
 let nhom = d && NHOM.indexOf(String(d.nhom || '')) >= 0 ? String(d.nhom) : null;
 let nguon = m.can_thumb ? 'anh xem truoc cua Google Drive' : m.nguon_anh;
+// Khóa miễn phí trước (người dùng chốt 16/12/2026): Gemini_Trang_Dau_Free lỗi thì Gemini_Trang_Dau (khóa trả phí) đọc lại; ghi lý do vào cờ
+if (d && j._nhanh !== 'mien_phi') { let lyF = ''; try { lyF = String($('Kiem_Free_Trang_Dau').item.json._free_loi || ''); } catch (e) { } nguon += ' (Gemini khóa trả phí' + (lyF ? ', khóa miễn phí lỗi: ' + lyF.slice(0, 120) : '') + ')'; }
 if (!nhom) {
   // Không xem được trang đầu: phân loại theo tên file và thư mục
   const t = String(m.duong_dan || '').toLowerCase();

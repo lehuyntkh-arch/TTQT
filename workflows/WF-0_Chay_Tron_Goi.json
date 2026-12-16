@@ -965,7 +965,7 @@
         -200
       ],
       "parameters": {
-        "jsCode": "// Phân loại theo trang đầu (Gemini chỉ nhận diện loại; quyết định đọc hay bỏ qua do code)\n// Nhóm phải đọc: QĐ, tờ trình, hợp đồng, phụ lục, dự toán, nghiệm thu hoàn thành đưa vào sử dụng, nghiệm thu A-B, nghiệm thu hạng mục/thiết bị, thanh lý, kiểm toán.\n// Nhóm bỏ qua: bản vẽ (thiết kế, biện pháp, hoàn công), thuyết minh biện pháp, nhật ký, nghiệm thu vật liệu, nghiệm thu công việc, năng lực nhà thầu.\nconst m = $('Tach_Anh_Trang_Dau').item.json;\nconst j = $input.item.json || {};\nconst c = (j.candidates && j.candidates[0]) ? j.candidates[0] : j;\nlet text = '';\nif (typeof j.text === 'string') { text = j.text; }\nelse if (c && c.content && Array.isArray(c.content.parts)) { text = c.content.parts.map(function (p) { return p.text || ''; }).join(''); }\nlet d = null;\nif (text && text.indexOf('{') >= 0) { try { d = JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1)); } catch (e) { d = null; } }\nconst CAO = { hop_dong: 'hợp đồng', phu_luc_hop_dong: 'phụ lục hợp đồng', quyet_dinh: 'quyết định', to_trinh: 'tờ trình', du_toan: 'dự toán', nghiem_thu_hoan_thanh: 'biên bản nghiệm thu hoàn thành đưa vào sử dụng', nghiem_thu_ab: 'biên bản nghiệm thu A-B', nghiem_thu_hang_muc: 'biên bản nghiệm thu hạng mục/thiết bị', thanh_ly: 'thanh lý hợp đồng', bao_cao_kiem_toan: 'báo cáo kiểm toán' };\nconst THAP = { ban_ve: 'bản vẽ', thuyet_minh_bien_phap: 'thuyết minh biện pháp thi công', nhat_ky: 'nhật ký', nghiem_thu_vat_lieu: 'nghiệm thu vật liệu', nghiem_thu_cong_viec: 'nghiệm thu công việc xây dựng', nang_luc_nha_thau: 'năng lực nhà thầu' };\nconst NHOM = Object.keys(CAO).concat(Object.keys(THAP)).concat(['bao_cao', 'bien_ban_khac', 'khac']);\nlet nhom = d && NHOM.indexOf(String(d.nhom || '')) >= 0 ? String(d.nhom) : null;\nlet nguon = m.can_thumb ? 'anh xem truoc cua Google Drive' : m.nguon_anh;\nif (!nhom) {\n  // Không xem được trang đầu: phân loại theo tên file và thư mục\n  const t = String(m.duong_dan || '').toLowerCase();\n  if (/phụ lục|phu luc|plhđ|plhd/.test(t)) nhom = 'phu_luc_hop_dong';\n  else if (/hợp đồng|hop dong|hđ|\\bhd\\b/.test(t)) nhom = 'hop_dong';\n  else if (/quyết định|quyet dinh|qđ|\\bqd\\b/.test(t)) nhom = 'quyet_dinh';\n  else if (/tờ trình|to trinh/.test(t)) nhom = 'to_trinh';\n  else if (/bản vẽ|ban ve/.test(t)) nhom = 'ban_ve';\n  else if (/nhật ký|nhat ky/.test(t)) nhom = 'nhat_ky';\n  else if (/biện pháp|bien phap|bptc|thuyết minh|thuyet minh/.test(t)) nhom = 'thuyet_minh_bien_phap';\n  else if (/vật liệu|vat lieu|vldv/.test(t)) nhom = 'nghiem_thu_vat_lieu';\n  else if (/nt cvxd|nghiệm thu công việc|nghiem thu cong viec/.test(t)) nhom = 'nghiem_thu_cong_viec';\n  else if (/hoàn công|hoan cong/.test(t)) nhom = 'ban_ve';\n  else if (/năng lực|nang luc|chứng chỉ|chung chi|cchn|atlđ|atld|an toàn lao động/.test(t)) nhom = 'nang_luc_nha_thau';\n  else nhom = 'khac';\n  nguon = 'ten file (khong xem duoc trang dau' + (j.error ? ': ' + String(j.error.message || j.error).slice(0, 80) : '') + ')';\n}\nconst mb = Math.round((Number(m.dung_luong) || 0) / 1048576 * 10) / 10;\nconst loai = (d && d.loai_tai_lieu) ? String(d.loai_tai_lieu) : (CAO[nhom] || THAP[nhom] || nhom);\nconst tt = [];\nif (d && d.so_van_ban) tt.push('số ' + d.so_van_ban);\nif (d && d.ngay_van_ban) tt.push('ngày ' + d.ngay_van_ban);\nif (d && d.trich_yeu) tt.push(String(d.trich_yeu).slice(0, 200));\nconst lon = !!m.lon;\n// File <= 40 MB không thuộc nhóm bỏ qua: đưa sang bóc tách đầy đủ\nif ((!lon && !THAP[nhom]) || nhom === 'hop_dong' || nhom === 'phu_luc_hop_dong') { return { json: { _dich: 'doc', dossier_id: m.dossier_id, package_id: m.package_id, file_id: m.file_id, ten_file: m.ten_file, duong_dan: m.duong_dan, loai_trang_dau: loai } }; }\n// File PDF > 40 MB thuộc nhóm phải đọc (dự toán, QĐ, tờ trình, kiểm toán...): bóc tách N trang đầu (SW-File ghép PDF nhỏ từ ảnh scan các trang đầu), kèm cờ cho chuyên viên (người dùng chốt 02/12/2026; N theo khóa TRANG_DAU_FILE_LON, mặc định 20)\nif (lon && CAO[nhom] && /\\.pdf$/i.test(String(m.ten_file || ''))) {\n  let N = 20;\n  try { $('Doc_Config').all().forEach(function (r) { if (r.json && r.json.key === 'TRANG_DAU_FILE_LON' && Number(r.json.value) > 0) N = Math.round(Number(r.json.value)); }); } catch (e) { }\n  let mo2 = 'File ' + loai + ' ' + mb + ' MB vượt ngưỡng 40 MB: hệ thống chỉ bóc tách ' + N + ' trang đầu (ghép từ ảnh scan). Phần sau trang ' + N + ' chưa đọc; nếu số liệu cần thiết nằm sau, hoặc Run_Log báo không tách được trang (PDF không phải ảnh scan JPEG), tách các trang cần thiết thành file ≤ 40 MB đưa vào Ho_So rồi chạy lại WF-0.';\n  if (tt.length) mo2 += ' Trang đầu: ' + tt.join(', ') + '.';\n  return { json: { _dich: 'doc', dossier_id: m.dossier_id, package_id: m.package_id, file_id: m.file_id, ten_file: m.ten_file, duong_dan: m.duong_dan, loai_trang_dau: loai, trang_dau: N,\n    _co: { dossier_id: m.dossier_id, package_id: m.package_id, ref_id: 'FL' + String(m.file_id).slice(-6), loai_co: 'FILE_LON_TRANG_DAU', muc_do: 'Trung bình', ten_file: m.ten_file, duong_dan: m.duong_dan, dung_luong_mb: mb, loai_tai_lieu: loai, mo_ta: mo2, nguoi_xu_ly: '', trang_thai: 'mo' } } };\n}\nlet muc, mo;\nif (THAP[nhom]) { muc = 'Thấp'; mo = 'Không cần cho quyết toán: ' + loai + ' (' + mb + ' MB), đã bỏ qua, không bóc tách.'; }\nelse if (CAO[nhom]) { muc = 'Cao'; mo = 'Cần đọc: ' + loai + ' nhưng file ' + mb + ' MB vượt ngưỡng 40 MB nên chưa bóc tách. Tách riêng các trang cần thiết thành file nhỏ (≤ 40 MB) đưa vào Ho_So rồi chạy lại WF-0.'; }\nelse { muc = 'Trung bình'; mo = 'Cần xem: ' + loai + ' (' + mb + ' MB > 40 MB) không thuộc nhóm phải đọc cũng không thuộc nhóm bỏ qua; chuyên viên quyết định có cần tách trang để đọc không.'; }\nif (tt.length) mo += ' Trang đầu: ' + tt.join(', ') + '.';\nmo += ' Nhận diện theo: ' + nguon + '.';\nreturn { json: { _dich: 'flag', dossier_id: m.dossier_id, package_id: m.package_id, ref_id: 'FL' + String(m.file_id).slice(-6), loai_co: 'FILE_LON', muc_do: muc, ten_file: m.ten_file, duong_dan: m.duong_dan, dung_luong_mb: mb, loai_tai_lieu: loai, mo_ta: mo, nguoi_xu_ly: '', trang_thai: 'mo' } };\n",
+        "jsCode": "// Phân loại theo trang đầu (Gemini chỉ nhận diện loại; quyết định đọc hay bỏ qua do code)\n// Nhóm phải đọc: QĐ, tờ trình, hợp đồng, phụ lục, dự toán, nghiệm thu hoàn thành đưa vào sử dụng, nghiệm thu A-B, nghiệm thu hạng mục/thiết bị, thanh lý, kiểm toán.\n// Nhóm bỏ qua: bản vẽ (thiết kế, biện pháp, hoàn công), thuyết minh biện pháp, nhật ký, nghiệm thu vật liệu, nghiệm thu công việc, năng lực nhà thầu.\nconst m = $('Tach_Anh_Trang_Dau').item.json;\nconst j = $input.item.json || {};\nconst c = (j.candidates && j.candidates[0]) ? j.candidates[0] : j;\nlet text = '';\nif (typeof j.text === 'string') { text = j.text; }\nelse if (c && c.content && Array.isArray(c.content.parts)) { text = c.content.parts.map(function (p) { return p.text || ''; }).join(''); }\nlet d = null;\nif (text && text.indexOf('{') >= 0) { try { d = JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1)); } catch (e) { d = null; } }\nconst CAO = { hop_dong: 'hợp đồng', phu_luc_hop_dong: 'phụ lục hợp đồng', quyet_dinh: 'quyết định', to_trinh: 'tờ trình', du_toan: 'dự toán', nghiem_thu_hoan_thanh: 'biên bản nghiệm thu hoàn thành đưa vào sử dụng', nghiem_thu_ab: 'biên bản nghiệm thu A-B', nghiem_thu_hang_muc: 'biên bản nghiệm thu hạng mục/thiết bị', thanh_ly: 'thanh lý hợp đồng', bao_cao_kiem_toan: 'báo cáo kiểm toán' };\nconst THAP = { ban_ve: 'bản vẽ', thuyet_minh_bien_phap: 'thuyết minh biện pháp thi công', nhat_ky: 'nhật ký', nghiem_thu_vat_lieu: 'nghiệm thu vật liệu', nghiem_thu_cong_viec: 'nghiệm thu công việc xây dựng', nang_luc_nha_thau: 'năng lực nhà thầu' };\nconst NHOM = Object.keys(CAO).concat(Object.keys(THAP)).concat(['bao_cao', 'bien_ban_khac', 'khac']);\nlet nhom = d && NHOM.indexOf(String(d.nhom || '')) >= 0 ? String(d.nhom) : null;\nlet nguon = m.can_thumb ? 'anh xem truoc cua Google Drive' : m.nguon_anh;\n// Khóa miễn phí trước (người dùng chốt 16/12/2026): Gemini_Trang_Dau_Free lỗi thì Gemini_Trang_Dau (khóa trả phí) đọc lại; ghi lý do vào cờ\nif (d && j._nhanh !== 'mien_phi') { let lyF = ''; try { lyF = String($('Kiem_Free_Trang_Dau').item.json._free_loi || ''); } catch (e) { } nguon += ' (Gemini khóa trả phí' + (lyF ? ', khóa miễn phí lỗi: ' + lyF.slice(0, 120) : '') + ')'; }\nif (!nhom) {\n  // Không xem được trang đầu: phân loại theo tên file và thư mục\n  const t = String(m.duong_dan || '').toLowerCase();\n  if (/phụ lục|phu luc|plhđ|plhd/.test(t)) nhom = 'phu_luc_hop_dong';\n  else if (/hợp đồng|hop dong|hđ|\\bhd\\b/.test(t)) nhom = 'hop_dong';\n  else if (/quyết định|quyet dinh|qđ|\\bqd\\b/.test(t)) nhom = 'quyet_dinh';\n  else if (/tờ trình|to trinh/.test(t)) nhom = 'to_trinh';\n  else if (/bản vẽ|ban ve/.test(t)) nhom = 'ban_ve';\n  else if (/nhật ký|nhat ky/.test(t)) nhom = 'nhat_ky';\n  else if (/biện pháp|bien phap|bptc|thuyết minh|thuyet minh/.test(t)) nhom = 'thuyet_minh_bien_phap';\n  else if (/vật liệu|vat lieu|vldv/.test(t)) nhom = 'nghiem_thu_vat_lieu';\n  else if (/nt cvxd|nghiệm thu công việc|nghiem thu cong viec/.test(t)) nhom = 'nghiem_thu_cong_viec';\n  else if (/hoàn công|hoan cong/.test(t)) nhom = 'ban_ve';\n  else if (/năng lực|nang luc|chứng chỉ|chung chi|cchn|atlđ|atld|an toàn lao động/.test(t)) nhom = 'nang_luc_nha_thau';\n  else nhom = 'khac';\n  nguon = 'ten file (khong xem duoc trang dau' + (j.error ? ': ' + String(j.error.message || j.error).slice(0, 80) : '') + ')';\n}\nconst mb = Math.round((Number(m.dung_luong) || 0) / 1048576 * 10) / 10;\nconst loai = (d && d.loai_tai_lieu) ? String(d.loai_tai_lieu) : (CAO[nhom] || THAP[nhom] || nhom);\nconst tt = [];\nif (d && d.so_van_ban) tt.push('số ' + d.so_van_ban);\nif (d && d.ngay_van_ban) tt.push('ngày ' + d.ngay_van_ban);\nif (d && d.trich_yeu) tt.push(String(d.trich_yeu).slice(0, 200));\nconst lon = !!m.lon;\n// File <= 40 MB không thuộc nhóm bỏ qua: đưa sang bóc tách đầy đủ\nif ((!lon && !THAP[nhom]) || nhom === 'hop_dong' || nhom === 'phu_luc_hop_dong') { return { json: { _dich: 'doc', dossier_id: m.dossier_id, package_id: m.package_id, file_id: m.file_id, ten_file: m.ten_file, duong_dan: m.duong_dan, loai_trang_dau: loai } }; }\n// File PDF > 40 MB thuộc nhóm phải đọc (dự toán, QĐ, tờ trình, kiểm toán...): bóc tách N trang đầu (SW-File ghép PDF nhỏ từ ảnh scan các trang đầu), kèm cờ cho chuyên viên (người dùng chốt 02/12/2026; N theo khóa TRANG_DAU_FILE_LON, mặc định 20)\nif (lon && CAO[nhom] && /\\.pdf$/i.test(String(m.ten_file || ''))) {\n  let N = 20;\n  try { $('Doc_Config').all().forEach(function (r) { if (r.json && r.json.key === 'TRANG_DAU_FILE_LON' && Number(r.json.value) > 0) N = Math.round(Number(r.json.value)); }); } catch (e) { }\n  let mo2 = 'File ' + loai + ' ' + mb + ' MB vượt ngưỡng 40 MB: hệ thống chỉ bóc tách ' + N + ' trang đầu (ghép từ ảnh scan). Phần sau trang ' + N + ' chưa đọc; nếu số liệu cần thiết nằm sau, hoặc Run_Log báo không tách được trang (PDF không phải ảnh scan JPEG), tách các trang cần thiết thành file ≤ 40 MB đưa vào Ho_So rồi chạy lại WF-0.';\n  if (tt.length) mo2 += ' Trang đầu: ' + tt.join(', ') + '.';\n  return { json: { _dich: 'doc', dossier_id: m.dossier_id, package_id: m.package_id, file_id: m.file_id, ten_file: m.ten_file, duong_dan: m.duong_dan, loai_trang_dau: loai, trang_dau: N,\n    _co: { dossier_id: m.dossier_id, package_id: m.package_id, ref_id: 'FL' + String(m.file_id).slice(-6), loai_co: 'FILE_LON_TRANG_DAU', muc_do: 'Trung bình', ten_file: m.ten_file, duong_dan: m.duong_dan, dung_luong_mb: mb, loai_tai_lieu: loai, mo_ta: mo2, nguoi_xu_ly: '', trang_thai: 'mo' } } };\n}\nlet muc, mo;\nif (THAP[nhom]) { muc = 'Thấp'; mo = 'Không cần cho quyết toán: ' + loai + ' (' + mb + ' MB), đã bỏ qua, không bóc tách.'; }\nelse if (CAO[nhom]) { muc = 'Cao'; mo = 'Cần đọc: ' + loai + ' nhưng file ' + mb + ' MB vượt ngưỡng 40 MB nên chưa bóc tách. Tách riêng các trang cần thiết thành file nhỏ (≤ 40 MB) đưa vào Ho_So rồi chạy lại WF-0.'; }\nelse { muc = 'Trung bình'; mo = 'Cần xem: ' + loai + ' (' + mb + ' MB > 40 MB) không thuộc nhóm phải đọc cũng không thuộc nhóm bỏ qua; chuyên viên quyết định có cần tách trang để đọc không.'; }\nif (tt.length) mo += ' Trang đầu: ' + tt.join(', ') + '.';\nmo += ' Nhận diện theo: ' + nguon + '.';\nreturn { json: { _dich: 'flag', dossier_id: m.dossier_id, package_id: m.package_id, ref_id: 'FL' + String(m.file_id).slice(-6), loai_co: 'FILE_LON', muc_do: muc, ten_file: m.ten_file, duong_dan: m.duong_dan, dung_luong_mb: mb, loai_tai_lieu: loai, mo_ta: mo, nguoi_xu_ly: '', trang_thai: 'mo' } };\n",
         "language": "javaScript",
         "mode": "runOnceForEachItem"
       }
@@ -3135,6 +3135,101 @@
         "resume": "timeInterval",
         "unit": "seconds"
       }
+    },
+    {
+      "id": "free-gemini-trang-dau-free-19",
+      "name": "Gemini_Trang_Dau_Free",
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.2,
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput",
+      "position": [
+        3300,
+        -420
+      ],
+      "parameters": {
+        "binaryPropertyName": "data",
+        "inputType": "binary",
+        "modelId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Gop_Config').first().json.model_re }}"
+        },
+        "operation": "analyze",
+        "options": {
+          "maxOutputTokens": 1500
+        },
+        "resource": "image",
+        "simplify": false,
+        "text": "=Ảnh này là trang đầu của một tài liệu trong hồ sơ quyết toán vốn đầu tư dự án. Tên file: {{ $('Tach_Anh_Trang_Dau').item.json.duong_dan }}. Chỉ dùng những gì nhìn thấy trên ảnh, không suy đoán, không chép lại nội dung. Trả về DUY NHẤT một đối tượng JSON: {\"nhom\": một trong hop_dong, phu_luc_hop_dong, quyet_dinh, to_trinh, du_toan, nghiem_thu_hoan_thanh, nghiem_thu_ab, nghiem_thu_hang_muc, thanh_ly, bao_cao_kiem_toan, ban_ve, thuyet_minh_bien_phap, nhat_ky, nghiem_thu_vat_lieu, nghiem_thu_cong_viec, nang_luc_nha_thau, bao_cao, bien_ban_khac, khac; \"loai_tai_lieu\": tên loại tài liệu ngắn gọn bằng tiếng Việt; \"so_van_ban\": số hiệu hoặc null; \"ngay_van_ban\": YYYY-MM-DD hoặc null; \"trich_yeu\": trích yếu hoặc tiêu đề, tối đa 30 từ, hoặc null}. Quy ước: quyet_dinh chỉ dùng cho quyết định của cơ quan nhà nước hoặc chủ đầu tư; du_toan là dự toán, hồ sơ dự toán hạng mục, quyết định phê duyệt thiết kế - dự toán; nghiem_thu_hoan_thanh là nghiệm thu hoàn thành công trình/hạng mục để đưa vào sử dụng; nghiem_thu_ab là nghiệm thu khối lượng hoàn thành giữa chủ đầu tư và nhà thầu làm cơ sở thanh toán; nghiem_thu_hang_muc là nghiệm thu hoàn thành hạng mục công trình, lắp đặt hoặc vận hành thiết bị; nghiem_thu_cong_viec là biên bản/hồ sơ nghiệm thu công việc xây dựng; nghiem_thu_vat_lieu là nghiệm thu vật liệu, thiết bị đầu vào; ban_ve gồm bản vẽ thiết kế, bản vẽ biện pháp thi công, bản vẽ hoàn công; thuyet_minh_bien_phap là thuyết minh biện pháp thi công, thuyết minh kỹ thuật thi công; nang_luc_nha_thau gồm chứng chỉ hành nghề, chứng nhận an toàn lao động, hồ sơ năng lực, quyết định phân công nhân sự của nhà thầu."
+      },
+      "credentials": {
+        "googlePalmApi": {
+          "id": "UnRKo3IVM9Wka4rQ",
+          "name": "Gemini_TTQT_Free"
+        }
+      }
+    },
+    {
+      "id": "free-kiem-free-trang-dau-20",
+      "name": "Kiem_Free_Trang_Dau",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3520,
+        -420
+      ],
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Khóa miễn phí trước (người dùng chốt 16/12/2026): Gemini_Trang_Dau_Free có nội dung thì dùng luôn; lỗi (hết hạn mức, quá tải, mô hình không có ở gói miễn phí...)\n// thì Gemini_Trang_Dau (khóa trả phí) đọc lại với cùng đầu vào. Khóa miễn phí đã tự thử lại 1 lần sau 5 giây.\nconst j = $input.item.json || {};\nconst c = (j.candidates && j.candidates[0]) ? j.candidates[0] : {};\nconst coNoiDung = !j.error && ((typeof j.text === 'string' && j.text.length > 0) || (c.content && Array.isArray(c.content.parts) && c.content.parts.length > 0));\nif (coNoiDung) { return { json: Object.assign({}, j, { _nhanh: 'mien_phi', _free_kq: 'ok' }) }; }\nconst loi = j.error ? (typeof j.error === 'string' ? j.error : JSON.stringify(j.error)) : 'khong tra ve noi dung' + (c.finishReason ? ' (' + c.finishReason + ')' : '');\nlet goc = null;\ntry { goc = $('Tai_Anh_Drive').item; } catch (e) { goc = null; }\nif (!goc || !goc.binary) { try { goc = $('Can_Anh_Drive').item; } catch (e) { } }\nconst ra = { json: Object.assign({}, (goc && goc.json) || {}, { _free_kq: 'tra_phi', _free_loi: loi.replace(/\\s+/g, ' ').slice(0, 300) }) };\nif (goc && goc.binary) ra.binary = goc.binary;\nreturn ra;\n"
+      }
+    },
+    {
+      "id": "free-free-loi-trang-dau-21",
+      "name": "Free_Loi_Trang_Dau",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        3740,
+        -420
+      ],
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "f1",
+              "leftValue": "={{ $json._free_kq !== 'ok' }}",
+              "operator": {
+                "operation": "true",
+                "singleValue": true,
+                "type": "boolean"
+              },
+              "rightValue": true
+            }
+          ],
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          }
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "free-gop-trang-dau-22",
+      "name": "Gop_Trang_Dau",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3,
+      "position": [
+        4180,
+        -310
+      ],
+      "parameters": {}
     }
   ],
   "connections": {
@@ -3347,7 +3442,7 @@
         ],
         [
           {
-            "node": "Gemini_Trang_Dau",
+            "node": "Gemini_Trang_Dau_Free",
             "type": "main",
             "index": 0
           }
@@ -3369,7 +3464,7 @@
       "main": [
         [
           {
-            "node": "Gemini_Trang_Dau",
+            "node": "Gemini_Trang_Dau_Free",
             "type": "main",
             "index": 0
           }
@@ -3380,7 +3475,7 @@
       "main": [
         [
           {
-            "node": "Phan_Loai_File_Lon",
+            "node": "Gop_Trang_Dau",
             "type": "main",
             "index": 0
           }
@@ -4356,12 +4451,63 @@
           }
         ]
       ]
+    },
+    "Gemini_Trang_Dau_Free": {
+      "main": [
+        [
+          {
+            "node": "Kiem_Free_Trang_Dau",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Kiem_Free_Trang_Dau": {
+      "main": [
+        [
+          {
+            "node": "Free_Loi_Trang_Dau",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Free_Loi_Trang_Dau": {
+      "main": [
+        [
+          {
+            "node": "Gemini_Trang_Dau",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Gop_Trang_Dau",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Gop_Trang_Dau": {
+      "main": [
+        [
+          {
+            "node": "Phan_Loai_File_Lon",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "settings": {
     "executionOrder": "v1",
     "availableInMCP": true
   },
-  "versionId": "82c1c53a-6549-4c9e-a878-fd0d53e75b99",
-  "updatedAt": "2026-12-16T01:55:58.898Z"
+  "versionId": "61f02cbe-d390-4bab-b2b7-250b26c8d708",
+  "updatedAt": "2026-12-16T02:34:57.593Z"
 }

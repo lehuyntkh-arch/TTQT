@@ -80,9 +80,20 @@ if (dg === 'KBNN_CONG_NO_TAI_SAN' && !(d && (d.mau_qtda || d.mau_01 || d.mau_03 
 flags.forEach(function (f) {
   add('review', { ref_id: ref, loai_co: f.loai, mo_ta: f.mo_ta, nguoi_xu_ly: '', trang_thai: 'mo' });
 });
+// Khóa miễn phí trước (người dùng chốt 16/12/2026): ghi lý do khóa miễn phí không dùng được (nhánh nào phải chờ hoặc chuyển khóa trả phí)
+const lyFree = [];
+[['Kiem_Free', 'Cho_Free_Tach', 'boc tach'], ['Kiem_Free_Cot', 'Cho_Free_Cot', 'nhan dien sheet'], ['Kiem_Free_Mau', 'Cho_Free_Mau', 'bo mau'], ['Kiem_Free_KL', 'Cho_Free_KL', 'khoi luong'], ['Kiem_Free_KT', 'Cho_Free_KT', 'kiem toan']].forEach(function (k) {
+  try {
+    if (!$(k[0]).isExecuted) return;
+    const x = $(k[0]).last().json || {};
+    const daCho = $(k[1]).isExecuted;
+    if (x._free_kq && x._free_kq !== 'ok') lyFree.push(k[2] + (daCho ? ' (da cho)' : '') + ': ' + String(x._free_loi || '').slice(0, 160));
+    else if (daCho) lyFree.push(k[2] + ': cho roi dung lai khoa mien phi');
+  } catch (e) { }
+});
 add('runlog', {
-  thoi_diem: now, workflow: 'SW-File_Boc_Tach', node: j.nguon === 'excel' ? ('Mau_Bang' + (j.tp_vao ? ' (nhan dien sheet tra_phi)' : '')) : ('Gemini_Boc_Tach' + (j.mo_hinh ? ' (' + String(j.mo_hinh).replace('models/', '') + ')' : '')),
+  thoi_diem: now, workflow: 'SW-File_Boc_Tach', node: j.nguon === 'excel' ? ('Mau_Bang' + (j.tp_vao ? ' (nhan dien sheet tra_phi)' : (j.token_vao ? ' (nhan dien sheet mien_phi)' : ''))) : ('Gemini_Boc_Tach' + (j.mo_hinh ? ' (' + String(j.mo_hinh).replace('models/', '') + ')' : '')),
   trang_thai: loi ? 'loi' : (flags.length > 0 ? 'can_xem' : 'xong'),
-  token_vao: j.token_vao || 0, token_ra: j.token_ra || 0, ghi_chu: ctx.ten_file + ' | ' + dg + (j.tp_vao || j.tp_ra ? ' | tra_phi vao ' + (j.tp_vao || 0) + ', ra ' + (j.tp_ra || 0) : '') + (d && d.ten_sheet ? ' | sheet ' + (dg === 'KHOI_LUONG' ? 'khoi luong ' : 'chi phi ') + d.ten_sheet : '') + (d && Array.isArray(d.phan_loai_sheet) && d.phan_loai_sheet.length ? ' | phan loai ' + d.phan_loai_sheet.length + ' sheet: ' + d.phan_loai_sheet.map(function (x) { return x.ten + '=' + x.loai + (x.dung ? '*' : ''); }).join(', ').slice(0, 1500) : '') + (d && Array.isArray(d.danh_sach_mau) && d.danh_sach_mau.length ? ' | doc mau ' + d.danh_sach_mau.slice().sort().join(', ') + '/QTDA (boc so lieu: ' + ['01', '02', '03', '04', '05', '07'].filter(function (m) { return d.danh_sach_mau.indexOf(m) >= 0; }).join(', ') + '; chua ho tro: ' + (d.danh_sach_mau.filter(function (m) { return ['01', '02', '03', '04', '05', '07'].indexOf(m) < 0; }).join(', ') || 'khong') + ')' : '') + (d && Array.isArray(d.van_ban_dan_chieu) && d.van_ban_dan_chieu.length ? ' | dan chieu ' + d.van_ban_dan_chieu.length + ' van ban' : '')
+  token_vao: j.token_vao || 0, token_ra: j.token_ra || 0, ghi_chu: ctx.ten_file + ' | ' + dg + (j.tp_vao || j.tp_ra ? ' | tra_phi vao ' + (j.tp_vao || 0) + ', ra ' + (j.tp_ra || 0) : '') + (lyFree.length ? ' | khoa mien phi: ' + lyFree.join('; ') : '') + (d && d.ten_sheet ? ' | sheet ' + (dg === 'KHOI_LUONG' ? 'khoi luong ' : 'chi phi ') + d.ten_sheet : '') + (d && Array.isArray(d.phan_loai_sheet) && d.phan_loai_sheet.length ? ' | phan loai ' + d.phan_loai_sheet.length + ' sheet: ' + d.phan_loai_sheet.map(function (x) { return x.ten + '=' + x.loai + (x.dung ? '*' : ''); }).join(', ').slice(0, 1500) : '') + (d && Array.isArray(d.danh_sach_mau) && d.danh_sach_mau.length ? ' | doc mau ' + d.danh_sach_mau.slice().sort().join(', ') + '/QTDA (boc so lieu: ' + ['01', '02', '03', '04', '05', '07'].filter(function (m) { return d.danh_sach_mau.indexOf(m) >= 0; }).join(', ') + '; chua ho tro: ' + (d.danh_sach_mau.filter(function (m) { return ['01', '02', '03', '04', '05', '07'].indexOf(m) < 0; }).join(', ') || 'khong') + ')' : '') + (d && Array.isArray(d.van_ban_dan_chieu) && d.van_ban_dan_chieu.length ? ' | dan chieu ' + d.van_ban_dan_chieu.length + ' van ban' : '')
 });
 return out;

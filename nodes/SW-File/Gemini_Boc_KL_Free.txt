@@ -1,0 +1,39 @@
+=Tài liệu là {{ $json._kl_loai === 'nghiem_thu' ? 'BIÊN BẢN NGHIỆM THU KHỐI LƯỢNG HOÀN THÀNH (kèm bảng khối lượng nghiệm thu)' : ($json._kl_loai === 'phu_luc_hop_dong' ? 'PHỤ LỤC HỢP ĐỒNG (kèm bảng khối lượng, giá điều chỉnh)' : 'HỢP ĐỒNG (kèm bảng khối lượng, bảng giá hợp đồng)') }} của gói thầu thi công xây dựng và/hoặc cung cấp, lắp đặt thiết bị của dự án đầu tư công. Tài liệu thường là bản scan, nhiều trang bảng khổ ngang bị xoay 90 độ: hãy xoay để đọc.
+
+NHIỆM VỤ: tìm BẢNG KHỐI LƯỢNG CHI TIẾT (bảng giá hợp đồng, bảng khối lượng và đơn giá, bảng tính giá trị, bảng xác định giá trị khối lượng hoàn thành, danh mục thiết bị) và chép TOÀN BỘ các dòng của bảng, đúng thứ tự, kể cả dòng tiêu đề nhóm, hạng mục, dòng cộng. Không tóm tắt, không gộp dòng, không bỏ dòng, không tự cộng, không suy đoán, không bịa dòng. Bảng kéo dài nhiều trang thì chép nối tiếp hết các trang. Tài liệu có nhiều bảng (bảng tổng hợp và bảng chi tiết từng hạng mục) thì chép bảng CHI TIẾT NHẤT có khối lượng và đơn giá; chỉ chép bảng tổng hợp khi không có bảng chi tiết.
+
+QUY ƯỚC SỐ: số tiền (đơn giá, thành tiền) là số nguyên đơn vị đồng, không dấu phân cách; bảng ghi đơn vị nghìn đồng, triệu đồng thì quy đổi ra đồng. Khối lượng là số thập phân viết theo JSON (dấu chấm thập phân): bảng ghi "1.234,56" thì chép 1234.56; "12,5" thì 12.5. Ô trống, gạch ngang thì null. Số âm (giảm trừ) ghi dấu trừ.
+
+TRẢ VỀ DUY NHẤT MỘT JSON:
+{
+ "loai_van_ban": "hop_dong" | "phu_luc_hop_dong" | "nghiem_thu" | "khac",
+ "so_hop_dong": số hợp đồng chép nguyên văn (phụ lục, biên bản thì số hợp đồng gốc được nêu),
+ "so_phu_luc": số/ký hiệu phụ lục (chỉ khi là phụ lục),
+ "dot_nghiem_thu": số đợt/lần nghiệm thu như biên bản ghi (chỉ khi là biên bản; ví dụ 1, 2, "cuối", "hoàn thành"),
+ "ngay": ngày văn bản YYYY-MM-DD (không đủ ngày tháng năm thì null),
+ "tu_ngay", "den_ngay": thời gian thực hiện khối lượng được nghiệm thu nếu biên bản ghi (YYYY-MM-DD hoặc null),
+ "goi_thau": ký hiệu và tên gói thầu chép nguyên văn,
+ "co_bang": true nếu tìm thấy bảng khối lượng chi tiết, false nếu không,
+ "trang_bang": các trang có bảng, ví dụ "12-30",
+ "tong_bang_vnd": số TỔNG CỘNG cuối bảng như bảng ghi (biên bản: tổng giá trị kỳ này; nếu bảng chỉ có lũy kế thì tổng lũy kế), không có thì null,
+ "tong_sau_thue_vnd": tổng sau thuế nếu bảng ghi, không có thì null,
+ "rows": [ [stt, ma_hieu, ten, don_vi, kl, don_gia, thanh_tien, kl_truoc, kl_ky_nay, kl_luy_ke, tt_luy_ke, thay_doi, loai, nhom], ... ],
+ "uncertain": [ "mô tả ngắn chỗ đọc không chắc (số trang, dòng)" ]
+}
+Mỗi phần tử rows là MỘT MẢNG 14 phần tử theo đúng thứ tự trên (không dùng object, để tiết kiệm độ dài):
+- stt: số thứ tự như bảng ghi (chuỗi), không có thì null.
+- ma_hieu: mã hiệu đơn giá/định mức (ví dụ AB.11213, AF.61120) hoặc mã, ký hiệu, model thiết bị; không có thì null.
+- ten: nội dung công việc hoặc tên thiết bị chép NGUYÊN VĂN, đầy đủ quy cách, thông số, xuất xứ nếu ghi cùng ô.
+- don_vi: đơn vị tính như bảng ghi (m3, m2, tấn, cái, bộ, hệ thống...).
+- kl: HỢP ĐỒNG: khối lượng hợp đồng. PHỤ LỤC: khối lượng SAU điều chỉnh của phụ lục. BIÊN BẢN: khối lượng theo hợp đồng nếu bảng có cột đó, không có thì null.
+- don_gia: đơn giá (đồng). Phụ lục: đơn giá sau điều chỉnh. Biên bản: đơn giá thanh toán.
+- thanh_tien: HỢP ĐỒNG: thành tiền. PHỤ LỤC: thành tiền sau điều chỉnh. BIÊN BẢN: thành tiền của khối lượng thực hiện KỲ NÀY (bảng chỉ có một cột thành tiền thì chép cột đó).
+- kl_truoc: BIÊN BẢN: khối lượng lũy kế đến hết kỳ trước (null nếu không có cột hoặc không phải biên bản).
+- kl_ky_nay: BIÊN BẢN: khối lượng thực hiện kỳ này (bảng chỉ có một cột khối lượng nghiệm thu thì chép vào đây). Hợp đồng, phụ lục: null.
+- kl_luy_ke: BIÊN BẢN: khối lượng lũy kế đến hết kỳ này (null nếu không có cột).
+- tt_luy_ke: BIÊN BẢN: thành tiền lũy kế đến hết kỳ này (null nếu không có cột).
+- thay_doi: chỉ với PHỤ LỤC: "giu" (không đổi), "tang", "giam" (khối lượng hoặc đơn giá thay đổi so với hợp đồng), "moi" (công việc phát sinh mới, không có trong hợp đồng), "bo" (bỏ, không thực hiện); căn cứ cột khối lượng/giá trước và sau điều chỉnh hoặc ghi chú của bảng; không xác định được thì null. Hợp đồng, biên bản: null.
+- loai: "nhom" = dòng tiêu đề nhóm, hạng mục, phần (không có khối lượng); "xl" = công tác xây dựng, xây lắp, lắp đặt, vận chuyển, thí nghiệm, chạy thử; "tb" = dòng mua sắm, cung cấp thiết bị (máy móc, thiết bị có model, xuất xứ; kể cả dòng thiết bị trọn gói đã gồm lắp đặt); "khac" = khoản tính theo tỷ lệ hoặc khoản chung (chi phí hạng mục chung, chi phí chung, lán trại, nhà tạm, thuế GTGT, dự phòng, giảm giá); "tong" = dòng cộng, cộng nhóm, tổng cộng, làm tròn.
+- nhom: tên dòng tiêu đề nhóm/hạng mục gần nhất phía trên dòng này, chép nguyên văn (dòng loai "nhom" thì ghi tên nhóm cha của nó hoặc null).
+
+Nếu không tìm thấy bảng khối lượng chi tiết thì co_bang = false và rows = []. Không chép lại nội dung điều khoản hợp đồng.

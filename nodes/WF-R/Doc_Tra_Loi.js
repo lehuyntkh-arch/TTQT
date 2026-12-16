@@ -41,4 +41,4 @@ if (o && (o.ket_luan || o.nhan_xet || o.noi_dung_bao_cao)) {
 }
 s += '\n(' + (job.file_id ? 'đọc kèm file gốc ' + job.ten_file : 'chỉ dữ liệu đã bóc') + (job.loi_file ? '; ' + job.loi_file : '') + ')';
 const luc = new Date(Date.now() + 7 * 3600000).toISOString().replace('T', ' ').slice(0, 16);
-return [{ json: { finding_id: job.finding_id, dossier_id: job.dossier_id, status: 'Ý kiến riêng', ai_ra_soat: s.slice(0, 45000), ai_noi_dung_bc: nd.slice(0, 45000), ai_da_ra: daRa, ai_luc: luc, _raw: raw, _tt: tt, _tok_in: tokIn, _tok_out: tokOut, _ok: daRa.indexOf('LOI|') !== 0 } }];
+return [{ json: { finding_id: job.finding_id, dossier_id: job.dossier_id, status: 'Ý kiến riêng', ai_ra_soat: s.slice(0, 45000), ai_noi_dung_bc: nd.slice(0, 45000), ai_da_ra: daRa, ai_luc: luc, _raw: raw, _tt: tt, _tok_in: tokIn, _tok_out: tokOut, _tra_phi: j._nhanh !== 'mien_phi', _ok: daRa.indexOf('LOI|') !== 0 } }];

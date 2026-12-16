@@ -148,7 +148,7 @@ if (mq && mq.m03) {
   const sn = (mq.m03.theo_nam || []).reduce(function (s, n) { return s + (n.da_giai_ngan_vnd || 0); }, 0);
   if (lk.da_giai_ngan_vnd !== null && lk.da_giai_ngan_vnd !== undefined && (mq.m03.theo_nam || []).length && sn !== lk.da_giai_ngan_vnd) flags.push({ loai: 'SUM_MISMATCH', mo_ta: 'Mau 03/QTDA: tong giai ngan cac nam ' + sn + ' khac luy ke ' + lk.da_giai_ngan_vnd + ' (thieu hoac thua dong nam?)' });
 }
-return [{ json: { ctx: ctx, nguon: 'excel', loi: null, flags: flags, token_vao: tokVao, token_ra: tokRa, tp_vao: tokVao, tp_ra: tokRa, data: {
+return [{ json: { ctx: ctx, nguon: 'excel', loi: null, flags: flags, token_vao: tokVao, token_ra: tokRa, tp_vao: j._nhanh === 'mien_phi' ? 0 : tokVao, tp_ra: j._nhanh === 'mien_phi' ? 0 : tokRa, data: {
   doc_group: map.doc_group || 'CHI_PHI',
   ten_mau: map.ten_mau || null,
   ghi_chu: map.ghi_chu || null,

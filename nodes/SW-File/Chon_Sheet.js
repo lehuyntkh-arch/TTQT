@@ -9,7 +9,7 @@ const c0 = (j.candidates && j.candidates[0]) ? j.candidates[0] : j;
 let text = '';
 if (typeof j.text === 'string') text = j.text;
 else if (c0.content && Array.isArray(c0.content.parts)) text = c0.content.parts.map(function (p) { return p.text || ''; }).join('');
-const goc = { ctx: ctx, danh_sach_mau: mb.danh_sach_mau || [], mau_qtda: mb.mau_qtda || null, usageMetadata: j.usageMetadata || null };
+const goc = { ctx: ctx, danh_sach_mau: mb.danh_sach_mau || [], mau_qtda: mb.mau_qtda || null, usageMetadata: j.usageMetadata || null, _nhanh: j._nhanh || null };
 if (mb.loi) return [{ json: Object.assign(goc, { loi: mb.loi, ma_tran: [], kl_ds: [], phan_loai_sheet: [], canh_bao: [] }) }];
 let pl = null, loiAI = null;
 if (j.error) loiAI = 'Gemini phan loai sheet loi: ' + String(j.error.message || j.error).slice(0, 200);

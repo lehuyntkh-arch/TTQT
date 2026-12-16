@@ -236,7 +236,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "// Chon_Sheet đã chọn sheet bảng chi phí (theo phân loại sheet của Gemini) và bản đồ cột; Gemini_Nhan_Dien_Cot nay phân loại cả file\nconst mb = $('Chon_Sheet').first().json;\nconst ctx = mb.ctx;\nconst j = $input.first().json;\nconst c0 = (j.candidates && j.candidates[0]) ? j.candidates[0] : j;\nlet text = '';\nif (typeof j.text === 'string') { text = j.text; }\nelse if (c0.content && Array.isArray(c0.content.parts)) { text = c0.content.parts.map(function (p) { return p.text || ''; }).join(''); }\nconst u = j.usageMetadata || {};\nconst tokVao = u.promptTokenCount || 0;\nconst tokRa = (u.candidatesTokenCount || 0) + (u.thoughtsTokenCount || 0);\nlet loi = mb.loi || null;\nlet map = null;\n// Mẫu 04/QTDA (Thông tư 73/2026/TT-BTC): vị trí cột lấy theo dòng đánh số cột của mẫu, không phụ thuộc Gemini\nif (!loi && mb.ban_do_co_dinh) { map = Object.assign({ doc_group: 'CHI_PHI', ten_mau: '04/QTDA' }, mb.ban_do_co_dinh); }\nelse if (!loi) {\n  if (j.error) { loi = String(j.error.message || j.error); }\n  else if (!text) { loi = 'Gemini khong tra ve ban do cot'; }\n  else {\n    try { map = JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1)); }\n    catch (e) { loi = 'Khong parse duoc ban do cot'; }\n  }\n}\nif (loi || !map) {\n  return [{ json: { ctx: ctx, nguon: 'excel', data: mb.mau_qtda ? { doc_group: 'KBNN_CONG_NO_TAI_SAN', ten_mau: 'QTDA', mau_qtda: mb.mau_qtda, danh_sach_mau: mb.danh_sach_mau || [], rows: [], uncertain_fields: [], risk_hint: null } : null, loi: loi || 'Khong co ban do cot', flags: [], token_vao: tokVao, token_ra: tokRa, tp_vao: tokVao, tp_ra: tokRa } }];\n}\nconst str = function (v) { return (v === null || v === undefined) ? '' : String(v).replace(/\\s+/g, ' ').trim(); };\nconst toVnd = function (v) {\n  if (v === null || v === undefined || typeof v === 'boolean') { return null; }\n  if (typeof v === 'number') { return Math.round(v); }\n  let s = String(v).trim();\n  if (s === '') { return null; }\n  const am = (s.charAt(0) === '(' && s.charAt(s.length - 1) === ')') || s.charAt(0) === '-';\n  s = s.replace(/,[0-9]{1,2}$/, '');\n  const so = s.replace(/[^0-9]/g, '');\n  if (so === '') { return null; }\n  const n = parseInt(so, 10);\n  return am ? -n : n;\n};\nconst col = map.cot || {};\nconst cell = function (r, k) { const idx = col[k]; return Number.isInteger(idx) ? r[idx] : null; };\nconst bat = Number.isInteger(map.dong_du_lieu_dau) ? map.dong_du_lieu_dau : 0;\nconst mt = mb.ma_tran;\nconst laLaMa = function (c) { return /^[IVXL]+\\.?$/i.test(c); };\nconst laSo = function (c) { return /^[0-9]+([.][0-9]+)*\\.?$/.test(c); };\nconst maTiep = function (tu) {\n  for (let k = tu + 1; k < mt.length; k++) {\n    const c = str(cell(mt[k], 'code'));\n    const n = str(cell(mt[k], 'name'));\n    if (c !== '' || n !== '') { return c; }\n  }\n  return '';\n};\n// Dòng không phải khoản mục chi phí trong bảng CĐT lập: lịch sử tạm ứng/thanh toán, dòng \"+\" diễn giải, dòng lặp lại tên dòng trên\nconst dongThanhToan = /^(tạm ứng|thu hồi tạm ứng|hoàn ứng|thanh toán\\b|thanh toán \\(|quyết toán \\(|giải ngân|đợt \\d)/i;\nconst recs = [];\nconst boQua = [];\nlet tong = null;\nlet cha = '';\nlet tenTruoc = '';\nfor (let i = bat; i < mt.length; i++) {\n  const r = mt[i] || [];\n  const rec = {\n    code: str(cell(r, 'code')).replace(/\\.$/, ''),\n    name: str(cell(r, 'name')),\n    tmdt_vnd: toVnd(cell(r, 'tmdt_vnd')),\n    approved_budget_vnd: toVnd(cell(r, 'approved_budget_vnd')),\n    winning_bid_or_contract_vnd: toVnd(cell(r, 'winning_bid_or_contract_vnd')),\n    cdt_settlement_vnd: toVnd(cell(r, 'cdt_settlement_vnd')),\n    verified_settlement_vnd: toVnd(cell(r, 'verified_settlement_vnd')),\n    paid_amount_vnd: toVnd(cell(r, 'paid_amount_vnd')),\n    variance_reason: str(cell(r, 'variance_reason')) || null,\n    parent_code: '',\n    is_summary_group: false\n  };\n  if (rec.code === '' && rec.name === '' && rec.cdt_settlement_vnd === null && rec.approved_budget_vnd === null) { continue; }\n  // dòng Tổng gộp ô Số TT + Nội dung: chữ \"Tổng số\" nằm ở cột mã\n  if (rec.name === '' && /^t(ổ|o)ng/i.test(rec.code)) { rec.name = rec.code; rec.code = ''; }\n  if (rec.name === '' || /ngày\\s+\\d*\\s*tháng/i.test(rec.name)) { continue; }\n  if (/^(người lập|kế toán|ghi chú|chủ đầu tư)/i.test(rec.name) || /^(người lập|ghi chú)/i.test(rec.code)) { break; }\n  const ten = rec.name.toLowerCase();\n  if (ten.indexOf('tổng') === 0 || ten.indexOf('tong') === 0) {\n    rec.is_summary_group = true;\n    if (tong === null) { tong = rec; }\n    recs.push(rec);\n    continue;\n  }\n  if (dongThanhToan.test(rec.name)) { boQua.push(rec.name); continue; }\n  if (/^\\+/.test(rec.name)) { boQua.push(rec.name); continue; }\n  if (rec.code === '' && tenTruoc && rec.name.slice(0, 25).toLowerCase() === tenTruoc.slice(0, 25).toLowerCase()) { boQua.push(rec.name); continue; }\n  tenTruoc = rec.name;\n  if (laLaMa(rec.code)) {\n    rec.code = rec.code.replace(/\\.$/, '');\n    cha = rec.code;\n    // dòng con có mã dạng II.1, III.2 (06/12/2026: TEST-DS07 mục II Xây dựng / II.1 Chi phí xây dựng bị cộng hai lần)\n    rec.is_summary_group = laSo(maTiep(i)) || maTiep(i) === '' || String(maTiep(i)).indexOf(rec.code + '.') === 0;\n    if (rec.is_summary_group) {\n      // nhóm không có dòng con có mã: dòng con không mã (vd \"Chi phí quản lý dự án\") vẫn là chi tiết\n      let coCon = false;\n      for (let k = i + 1; k < mt.length; k++) { const c = str(cell(mt[k], 'code')); const n = str(cell(mt[k], 'name')); if (laLaMa(c)) break; if (n !== '' && !dongThanhToan.test(n) && !/^\\+/.test(n)) { coCon = true; break; } }\n      rec.is_summary_group = coCon;\n    }\n  } else {\n    rec.parent_code = cha;\n  }\n  recs.push(rec);\n}\nconst cong = function (khoa) {\n  let s = 0;\n  let dem = 0;\n  recs.forEach(function (r) {\n    if (!r.is_summary_group && r[khoa] !== null) { s = s + r[khoa]; dem = dem + 1; }\n  });\n  return dem > 0 ? s : null;\n};\nconst tongChiTiet = {\n  approved_budget_vnd: cong('approved_budget_vnd'),\n  cdt_settlement_vnd: cong('cdt_settlement_vnd'),\n  verified_settlement_vnd: cong('verified_settlement_vnd'),\n  paid_amount_vnd: cong('paid_amount_vnd')\n};\nconst flags = [];\nif (tong) {\n  ['cdt_settlement_vnd', 'verified_settlement_vnd'].forEach(function (k) {\n    if (tong[k] !== null && tongChiTiet[k] !== null && tong[k] !== tongChiTiet[k]) {\n      flags.push({ loai: 'SUM_MISMATCH', mo_ta: 'Cot ' + k + ': tong cac dong chi tiet = ' + tongChiTiet[k] + ', dong tong cua bang = ' + tong[k] + ', lech ' + (tongChiTiet[k] - tong[k]) });\n    }\n  });\n} else {\n  flags.push({ loai: 'KHONG_CO_DONG_TONG', mo_ta: 'Khong tim thay dong tong de doi chieu' });\n}\nif (boQua.length) { flags.push({ loai: 'GHI_CHU', mo_ta: 'Bo qua ' + boQua.length + ' dong khong phai khoan muc chi phi (tam ung, thanh toan tung dot, dong dien giai \"+\", dong lap): ' + boQua.slice(0, 6).join('; ') }); }\nif (recs.length === 0) { flags.push({ loai: 'MANUAL', mo_ta: 'Khong doc duoc dong du lieu nao theo ban do cot' }); }\n// Đối chiếu chéo giữa các mẫu trong cùng bộ hồ sơ CĐT (Mẫu 01, 03, 04/QTDA)\nconst mq = mb.mau_qtda || null;\nif (mq && mq.m01) {\n  const t01 = mq.m01.tong_de_nghi_vnd;\n  const t04 = tong ? tong.cdt_settlement_vnd : tongChiTiet.cdt_settlement_vnd;\n  if (t01 !== null && t04 !== null && t01 !== t04) flags.push({ loai: 'SUM_MISMATCH', mo_ta: 'Mau 01/QTDA de nghi quyet toan ' + t01 + ' khac bang chi tiet (' + (mb.ten_sheet || '') + ') ' + t04 + ', lech ' + (t04 - t01) });\n}\nif (mq && mq.m01 && mq.m03 && mq.m03.luy_ke) {\n  const a = mq.m01.tong_giai_ngan_vnd, b = mq.m03.luy_ke.da_giai_ngan_vnd;\n  if (a !== null && b !== null && a !== b) flags.push({ loai: 'SUM_MISMATCH', mo_ta: 'So da giai ngan Mau 01/QTDA ' + a + ' khac Mau 03/QTDA ' + b });\n}\nif (mq && mq.m03) {\n  const lk = mq.m03.luy_ke || {};\n  if (lk.da_giai_ngan_vnd !== null && lk.da_giai_ngan_kbnn_vnd !== null && lk.da_giai_ngan_vnd !== undefined && lk.da_giai_ngan_kbnn_vnd !== undefined && lk.da_giai_ngan_vnd !== lk.da_giai_ngan_kbnn_vnd) flags.push({ loai: 'SUM_MISMATCH', mo_ta: 'Mau 03/QTDA: so giai ngan cua CDT ' + lk.da_giai_ngan_vnd + ' khac so cua co quan thanh toan ' + lk.da_giai_ngan_kbnn_vnd });\n  const sn = (mq.m03.theo_nam || []).reduce(function (s, n) { return s + (n.da_giai_ngan_vnd || 0); }, 0);\n  if (lk.da_giai_ngan_vnd !== null && lk.da_giai_ngan_vnd !== undefined && (mq.m03.theo_nam || []).length && sn !== lk.da_giai_ngan_vnd) flags.push({ loai: 'SUM_MISMATCH', mo_ta: 'Mau 03/QTDA: tong giai ngan cac nam ' + sn + ' khac luy ke ' + lk.da_giai_ngan_vnd + ' (thieu hoac thua dong nam?)' });\n}\nreturn [{ json: { ctx: ctx, nguon: 'excel', loi: null, flags: flags, token_vao: tokVao, token_ra: tokRa, tp_vao: tokVao, tp_ra: tokRa, data: {\n  doc_group: map.doc_group || 'CHI_PHI',\n  ten_mau: map.ten_mau || null,\n  ghi_chu: map.ghi_chu || null,\n  ten_sheet: mb.ten_sheet || null,\n  so_dong_nguon: mt.length,\n  rows: recs,\n  tong_chi_tiet: tongChiTiet,\n  dong_tong: tong,\n  gia_tri_vnd: tong ? tong.cdt_settlement_vnd : tongChiTiet.cdt_settlement_vnd,\n  mau_qtda: mq,\n  danh_sach_mau: mb.danh_sach_mau || [],\n  uncertain_fields: [],\n  risk_hint: null\n} } }];\n"
+        "jsCode": "// Chon_Sheet đã chọn sheet bảng chi phí (theo phân loại sheet của Gemini) và bản đồ cột; Gemini_Nhan_Dien_Cot nay phân loại cả file\nconst mb = $('Chon_Sheet').first().json;\nconst ctx = mb.ctx;\nconst j = $input.first().json;\nconst c0 = (j.candidates && j.candidates[0]) ? j.candidates[0] : j;\nlet text = '';\nif (typeof j.text === 'string') { text = j.text; }\nelse if (c0.content && Array.isArray(c0.content.parts)) { text = c0.content.parts.map(function (p) { return p.text || ''; }).join(''); }\nconst u = j.usageMetadata || {};\nconst tokVao = u.promptTokenCount || 0;\nconst tokRa = (u.candidatesTokenCount || 0) + (u.thoughtsTokenCount || 0);\nlet loi = mb.loi || null;\nlet map = null;\n// Mẫu 04/QTDA (Thông tư 73/2026/TT-BTC): vị trí cột lấy theo dòng đánh số cột của mẫu, không phụ thuộc Gemini\nif (!loi && mb.ban_do_co_dinh) { map = Object.assign({ doc_group: 'CHI_PHI', ten_mau: '04/QTDA' }, mb.ban_do_co_dinh); }\nelse if (!loi) {\n  if (j.error) { loi = String(j.error.message || j.error); }\n  else if (!text) { loi = 'Gemini khong tra ve ban do cot'; }\n  else {\n    try { map = JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1)); }\n    catch (e) { loi = 'Khong parse duoc ban do cot'; }\n  }\n}\nif (loi || !map) {\n  return [{ json: { ctx: ctx, nguon: 'excel', data: mb.mau_qtda ? { doc_group: 'KBNN_CONG_NO_TAI_SAN', ten_mau: 'QTDA', mau_qtda: mb.mau_qtda, danh_sach_mau: mb.danh_sach_mau || [], rows: [], uncertain_fields: [], risk_hint: null } : null, loi: loi || 'Khong co ban do cot', flags: [], token_vao: tokVao, token_ra: tokRa, tp_vao: tokVao, tp_ra: tokRa } }];\n}\nconst str = function (v) { return (v === null || v === undefined) ? '' : String(v).replace(/\\s+/g, ' ').trim(); };\nconst toVnd = function (v) {\n  if (v === null || v === undefined || typeof v === 'boolean') { return null; }\n  if (typeof v === 'number') { return Math.round(v); }\n  let s = String(v).trim();\n  if (s === '') { return null; }\n  const am = (s.charAt(0) === '(' && s.charAt(s.length - 1) === ')') || s.charAt(0) === '-';\n  s = s.replace(/,[0-9]{1,2}$/, '');\n  const so = s.replace(/[^0-9]/g, '');\n  if (so === '') { return null; }\n  const n = parseInt(so, 10);\n  return am ? -n : n;\n};\nconst col = map.cot || {};\nconst cell = function (r, k) { const idx = col[k]; return Number.isInteger(idx) ? r[idx] : null; };\nconst bat = Number.isInteger(map.dong_du_lieu_dau) ? map.dong_du_lieu_dau : 0;\nconst mt = mb.ma_tran;\nconst laLaMa = function (c) { return /^[IVXL]+\\.?$/i.test(c); };\nconst laSo = function (c) { return /^[0-9]+([.][0-9]+)*\\.?$/.test(c); };\nconst maTiep = function (tu) {\n  for (let k = tu + 1; k < mt.length; k++) {\n    const c = str(cell(mt[k], 'code'));\n    const n = str(cell(mt[k], 'name'));\n    if (c !== '' || n !== '') { return c; }\n  }\n  return '';\n};\n// Dòng không phải khoản mục chi phí trong bảng CĐT lập: lịch sử tạm ứng/thanh toán, dòng \"+\" diễn giải, dòng lặp lại tên dòng trên\nconst dongThanhToan = /^(tạm ứng|thu hồi tạm ứng|hoàn ứng|thanh toán\\b|thanh toán \\(|quyết toán \\(|giải ngân|đợt \\d)/i;\nconst recs = [];\nconst boQua = [];\nlet tong = null;\nlet cha = '';\nlet tenTruoc = '';\nfor (let i = bat; i < mt.length; i++) {\n  const r = mt[i] || [];\n  const rec = {\n    code: str(cell(r, 'code')).replace(/\\.$/, ''),\n    name: str(cell(r, 'name')),\n    tmdt_vnd: toVnd(cell(r, 'tmdt_vnd')),\n    approved_budget_vnd: toVnd(cell(r, 'approved_budget_vnd')),\n    winning_bid_or_contract_vnd: toVnd(cell(r, 'winning_bid_or_contract_vnd')),\n    cdt_settlement_vnd: toVnd(cell(r, 'cdt_settlement_vnd')),\n    verified_settlement_vnd: toVnd(cell(r, 'verified_settlement_vnd')),\n    paid_amount_vnd: toVnd(cell(r, 'paid_amount_vnd')),\n    variance_reason: str(cell(r, 'variance_reason')) || null,\n    parent_code: '',\n    is_summary_group: false\n  };\n  if (rec.code === '' && rec.name === '' && rec.cdt_settlement_vnd === null && rec.approved_budget_vnd === null) { continue; }\n  // dòng Tổng gộp ô Số TT + Nội dung: chữ \"Tổng số\" nằm ở cột mã\n  if (rec.name === '' && /^t(ổ|o)ng/i.test(rec.code)) { rec.name = rec.code; rec.code = ''; }\n  if (rec.name === '' || /ngày\\s+\\d*\\s*tháng/i.test(rec.name)) { continue; }\n  if (/^(người lập|kế toán|ghi chú|chủ đầu tư)/i.test(rec.name) || /^(người lập|ghi chú)/i.test(rec.code)) { break; }\n  const ten = rec.name.toLowerCase();\n  if (ten.indexOf('tổng') === 0 || ten.indexOf('tong') === 0) {\n    rec.is_summary_group = true;\n    if (tong === null) { tong = rec; }\n    recs.push(rec);\n    continue;\n  }\n  if (dongThanhToan.test(rec.name)) { boQua.push(rec.name); continue; }\n  if (/^\\+/.test(rec.name)) { boQua.push(rec.name); continue; }\n  if (rec.code === '' && tenTruoc && rec.name.slice(0, 25).toLowerCase() === tenTruoc.slice(0, 25).toLowerCase()) { boQua.push(rec.name); continue; }\n  tenTruoc = rec.name;\n  if (laLaMa(rec.code)) {\n    rec.code = rec.code.replace(/\\.$/, '');\n    cha = rec.code;\n    // dòng con có mã dạng II.1, III.2 (06/12/2026: TEST-DS07 mục II Xây dựng / II.1 Chi phí xây dựng bị cộng hai lần)\n    rec.is_summary_group = laSo(maTiep(i)) || maTiep(i) === '' || String(maTiep(i)).indexOf(rec.code + '.') === 0;\n    if (rec.is_summary_group) {\n      // nhóm không có dòng con có mã: dòng con không mã (vd \"Chi phí quản lý dự án\") vẫn là chi tiết\n      let coCon = false;\n      for (let k = i + 1; k < mt.length; k++) { const c = str(cell(mt[k], 'code')); const n = str(cell(mt[k], 'name')); if (laLaMa(c)) break; if (n !== '' && !dongThanhToan.test(n) && !/^\\+/.test(n)) { coCon = true; break; } }\n      rec.is_summary_group = coCon;\n    }\n  } else {\n    rec.parent_code = cha;\n  }\n  recs.push(rec);\n}\nconst cong = function (khoa) {\n  let s = 0;\n  let dem = 0;\n  recs.forEach(function (r) {\n    if (!r.is_summary_group && r[khoa] !== null) { s = s + r[khoa]; dem = dem + 1; }\n  });\n  return dem > 0 ? s : null;\n};\nconst tongChiTiet = {\n  approved_budget_vnd: cong('approved_budget_vnd'),\n  cdt_settlement_vnd: cong('cdt_settlement_vnd'),\n  verified_settlement_vnd: cong('verified_settlement_vnd'),\n  paid_amount_vnd: cong('paid_amount_vnd')\n};\nconst flags = [];\nif (tong) {\n  ['cdt_settlement_vnd', 'verified_settlement_vnd'].forEach(function (k) {\n    if (tong[k] !== null && tongChiTiet[k] !== null && tong[k] !== tongChiTiet[k]) {\n      flags.push({ loai: 'SUM_MISMATCH', mo_ta: 'Cot ' + k + ': tong cac dong chi tiet = ' + tongChiTiet[k] + ', dong tong cua bang = ' + tong[k] + ', lech ' + (tongChiTiet[k] - tong[k]) });\n    }\n  });\n} else {\n  flags.push({ loai: 'KHONG_CO_DONG_TONG', mo_ta: 'Khong tim thay dong tong de doi chieu' });\n}\nif (boQua.length) { flags.push({ loai: 'GHI_CHU', mo_ta: 'Bo qua ' + boQua.length + ' dong khong phai khoan muc chi phi (tam ung, thanh toan tung dot, dong dien giai \"+\", dong lap): ' + boQua.slice(0, 6).join('; ') }); }\nif (recs.length === 0) { flags.push({ loai: 'MANUAL', mo_ta: 'Khong doc duoc dong du lieu nao theo ban do cot' }); }\n// Đối chiếu chéo giữa các mẫu trong cùng bộ hồ sơ CĐT (Mẫu 01, 03, 04/QTDA)\nconst mq = mb.mau_qtda || null;\nif (mq && mq.m01) {\n  const t01 = mq.m01.tong_de_nghi_vnd;\n  const t04 = tong ? tong.cdt_settlement_vnd : tongChiTiet.cdt_settlement_vnd;\n  if (t01 !== null && t04 !== null && t01 !== t04) flags.push({ loai: 'SUM_MISMATCH', mo_ta: 'Mau 01/QTDA de nghi quyet toan ' + t01 + ' khac bang chi tiet (' + (mb.ten_sheet || '') + ') ' + t04 + ', lech ' + (t04 - t01) });\n}\nif (mq && mq.m01 && mq.m03 && mq.m03.luy_ke) {\n  const a = mq.m01.tong_giai_ngan_vnd, b = mq.m03.luy_ke.da_giai_ngan_vnd;\n  if (a !== null && b !== null && a !== b) flags.push({ loai: 'SUM_MISMATCH', mo_ta: 'So da giai ngan Mau 01/QTDA ' + a + ' khac Mau 03/QTDA ' + b });\n}\nif (mq && mq.m03) {\n  const lk = mq.m03.luy_ke || {};\n  if (lk.da_giai_ngan_vnd !== null && lk.da_giai_ngan_kbnn_vnd !== null && lk.da_giai_ngan_vnd !== undefined && lk.da_giai_ngan_kbnn_vnd !== undefined && lk.da_giai_ngan_vnd !== lk.da_giai_ngan_kbnn_vnd) flags.push({ loai: 'SUM_MISMATCH', mo_ta: 'Mau 03/QTDA: so giai ngan cua CDT ' + lk.da_giai_ngan_vnd + ' khac so cua co quan thanh toan ' + lk.da_giai_ngan_kbnn_vnd });\n  const sn = (mq.m03.theo_nam || []).reduce(function (s, n) { return s + (n.da_giai_ngan_vnd || 0); }, 0);\n  if (lk.da_giai_ngan_vnd !== null && lk.da_giai_ngan_vnd !== undefined && (mq.m03.theo_nam || []).length && sn !== lk.da_giai_ngan_vnd) flags.push({ loai: 'SUM_MISMATCH', mo_ta: 'Mau 03/QTDA: tong giai ngan cac nam ' + sn + ' khac luy ke ' + lk.da_giai_ngan_vnd + ' (thieu hoac thua dong nam?)' });\n}\nreturn [{ json: { ctx: ctx, nguon: 'excel', loi: null, flags: flags, token_vao: tokVao, token_ra: tokRa, tp_vao: j._nhanh === 'mien_phi' ? 0 : tokVao, tp_ra: j._nhanh === 'mien_phi' ? 0 : tokRa, data: {\n  doc_group: map.doc_group || 'CHI_PHI',\n  ten_mau: map.ten_mau || null,\n  ghi_chu: map.ghi_chu || null,\n  ten_sheet: mb.ten_sheet || null,\n  so_dong_nguon: mt.length,\n  rows: recs,\n  tong_chi_tiet: tongChiTiet,\n  dong_tong: tong,\n  gia_tri_vnd: tong ? tong.cdt_settlement_vnd : tongChiTiet.cdt_settlement_vnd,\n  mau_qtda: mq,\n  danh_sach_mau: mb.danh_sach_mau || [],\n  uncertain_fields: [],\n  risk_hint: null\n} } }];\n"
       }
     },
     {
@@ -251,7 +251,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "const j = $input.first().json;\nconst ctx = j.ctx;\nconst d = j.data || null;\nconst loi = j.loi || null;\nconst f6 = String(ctx.file_id || '').slice(-6);\nconst now = new Date().toISOString();\n// KHOI_LUONG: Excel chỉ có bảng khối lượng HĐ/PL/nghiệm thu (data.kl_ds); CHI_PHI_GOI: Mẫu 04 lập riêng một gói (rows_goi, không ghi Raw_Chi_Phi_CDT)\nconst pre = { PHAP_LY: 'PL', HOP_DONG: 'HD', CHI_PHI: 'CP', CHI_PHI_GOI: 'CP', KHOI_LUONG: 'KL', KBNN_CONG_NO_TAI_SAN: 'KB', KIEM_TOAN: 'KT', KHAC: 'KH' };\nlet dg = 'KHONG_DOC_DUOC';\nif (d) { dg = pre[d.doc_group] ? d.doc_group : 'KHAC'; }\nconst ref = (pre[dg] || 'XX') + '-' + f6;\nconst tier = (dg === 'KHAC' || dg === 'KHONG_DOC_DUOC') ? 3 : 1;\nconst base = { dossier_id: ctx.dossier_id, package_id: ctx.package_id };\nconst out = [];\nconst add = function (dich, obj) { out.push({ json: Object.assign({ _dich: dich }, base, obj) }); };\nconst hop = (d && d.hop_dong) ? d.hop_dong : {};\nconst nz = function (v) { return (v === undefined || v === '') ? null : v; };\nlet tien = d ? nz(d.gia_tri_vnd) : null;\nif (tien === null && hop.gia_tri_hop_dong_vnd !== undefined) { tien = hop.gia_tri_hop_dong_vnd; }\nadd('manifest', {\n  ref_id: ref, tier: tier, doc_group: dg,\n  doc_no: d ? (nz(d.so_van_ban) || nz(hop.so_hop_dong)) : null,\n  doc_date: d ? (nz(d.ngay_van_ban) || nz(hop.ngay_hop_dong)) : null,\n  title: d ? (nz(d.trich_yeu) || nz(d.ten_mau) || ctx.ten_file) : ctx.ten_file,\n  headline_amount_vnd: tien,\n  risk_hint: d ? nz(d.risk_hint) : null,\n  source_file: ctx.ten_file, updated_at: now\n});\nif (d) {\n  const payload = JSON.stringify(d);\n  const kich = 45000;\n  const soManh = Math.ceil(payload.length / kich);\n  let h = 0;\n  for (let i = 0; i < payload.length; i++) { h = (h * 31 + payload.charCodeAt(i)) % 1000000007; }\n  for (let m = 0; m < soManh; m++) {\n    add('exact', {\n      ref_id: ref, store_type: j.nguon === 'excel' ? 'bang_chi_phi' : 'trich_xuat_json',\n      chunk_no: m + 1, chunk_total: soManh, checksum: String(h),\n      payload_json: payload.slice(m * kich, (m + 1) * kich), source_file: ctx.ten_file\n    });\n  }\n}\nif (d && (dg === 'PHAP_LY' || dg === 'KIEM_TOAN')) {\n  add('raw_phap_ly', {\n    ref_id: ref, stt: '', doc_content: nz(d.trich_yeu), doc_number: nz(d.so_van_ban), doc_date: nz(d.ngay_van_ban),\n    issuing_authority: nz(d.co_quan_ban_hanh), amount_vnd: tien, signer_name: nz(d.nguoi_ky), signer_title: nz(d.chuc_vu_nguoi_ky),\n    category_tag: dg === 'KIEM_TOAN' ? 'kiem_toan' : ((d.phap_ly && d.phap_ly.loai_van_ban) || nz(d.loai_ho_so) || null)\n  });\n}\nif (d && dg === 'HOP_DONG') {\n  add('raw_hop_dong', {\n    ref_id: ref, package_name: nz(hop.ten_goi_thau), contractor_name: nz(hop.nha_thau), selection_method: nz(hop.hinh_thuc_lua_chon),\n    contract_number: nz(hop.so_hop_dong) || nz(d.so_van_ban), contract_date: nz(hop.ngay_hop_dong) || nz(d.ngay_van_ban),\n    contract_value_vnd: nz(hop.gia_tri_hop_dong_vnd),\n    addendums: hop.la_phu_luc ? ('Phu luc cua hop dong ' + (hop.hop_dong_goc_so || '')) : null,\n    acceptance_date: null, acceptance_value_vnd: null, liquidation_date: null, liquidation_value_vnd: null\n  });\n}\n// d.bo_mau: bảng chi phí Mẫu 04/QTDA đọc từ PDF scan (tờ trình kèm mẫu biểu, Gop_Bo_Mau) dù file được phân loại là tờ trình\nif (d && (dg === 'CHI_PHI' || d.bo_mau) && Array.isArray(d.rows)) {\n  d.rows.forEach(function (r) {\n    add('raw_chi_phi', {\n      ref_id: ref, code: r.code, parent_code: r.parent_code, name: r.name, is_summary_group: r.is_summary_group,\n      approved_budget_vnd: r.approved_budget_vnd, winning_bid_or_contract_vnd: r.winning_bid_or_contract_vnd,\n      cdt_settlement_vnd: r.cdt_settlement_vnd, verified_settlement_vnd: r.verified_settlement_vnd,\n      paid_amount_vnd: r.paid_amount_vnd, variance_reason: r.variance_reason,\n      tmdt_vnd: r.tmdt_vnd === undefined ? null : r.tmdt_vnd\n    });\n  });\n}\nconst flags = [];\nif (loi) { flags.push({ loai: 'MANUAL', mo_ta: loi }); }\nif (Array.isArray(j.flags)) { j.flags.forEach(function (f) { flags.push(f); }); }\nif (d && Array.isArray(d.uncertain_fields) && d.uncertain_fields.length > 0) {\n  flags.push({ loai: 'MISSING_FIELD', mo_ta: 'Truong chua doc ro: ' + d.uncertain_fields.join(', ') });\n}\nif (d && d.risk_hint) { flags.push({ loai: 'RISK_HINT', mo_ta: String(d.risk_hint) }); }\nif (dg === 'KHAC') { flags.push({ loai: 'KHONG_PHAN_LOAI', mo_ta: 'Chua phan loai duoc tai lieu (tang 3)' }); }\nif (dg === 'KBNN_CONG_NO_TAI_SAN' && !(d && (d.mau_qtda || d.mau_01 || d.mau_03 || d.mau_05))) { flags.push({ loai: 'GHI_CHU', mo_ta: 'Chua co bang Raw cho nhom nay, du lieu nam trong Exact_Store' }); }\nflags.forEach(function (f) {\n  add('review', { ref_id: ref, loai_co: f.loai, mo_ta: f.mo_ta, nguoi_xu_ly: '', trang_thai: 'mo' });\n});\nadd('runlog', {\n  thoi_diem: now, workflow: 'SW-File_Boc_Tach', node: j.nguon === 'excel' ? ('Mau_Bang' + (j.tp_vao ? ' (nhan dien sheet tra_phi)' : '')) : ('Gemini_Boc_Tach' + (j.mo_hinh ? ' (' + String(j.mo_hinh).replace('models/', '') + ')' : '')),\n  trang_thai: loi ? 'loi' : (flags.length > 0 ? 'can_xem' : 'xong'),\n  token_vao: j.token_vao || 0, token_ra: j.token_ra || 0, ghi_chu: ctx.ten_file + ' | ' + dg + (j.tp_vao || j.tp_ra ? ' | tra_phi vao ' + (j.tp_vao || 0) + ', ra ' + (j.tp_ra || 0) : '') + (d && d.ten_sheet ? ' | sheet ' + (dg === 'KHOI_LUONG' ? 'khoi luong ' : 'chi phi ') + d.ten_sheet : '') + (d && Array.isArray(d.phan_loai_sheet) && d.phan_loai_sheet.length ? ' | phan loai ' + d.phan_loai_sheet.length + ' sheet: ' + d.phan_loai_sheet.map(function (x) { return x.ten + '=' + x.loai + (x.dung ? '*' : ''); }).join(', ').slice(0, 1500) : '') + (d && Array.isArray(d.danh_sach_mau) && d.danh_sach_mau.length ? ' | doc mau ' + d.danh_sach_mau.slice().sort().join(', ') + '/QTDA (boc so lieu: ' + ['01', '02', '03', '04', '05', '07'].filter(function (m) { return d.danh_sach_mau.indexOf(m) >= 0; }).join(', ') + '; chua ho tro: ' + (d.danh_sach_mau.filter(function (m) { return ['01', '02', '03', '04', '05', '07'].indexOf(m) < 0; }).join(', ') || 'khong') + ')' : '') + (d && Array.isArray(d.van_ban_dan_chieu) && d.van_ban_dan_chieu.length ? ' | dan chieu ' + d.van_ban_dan_chieu.length + ' van ban' : '')\n});\nreturn out;\n"
+        "jsCode": "const j = $input.first().json;\nconst ctx = j.ctx;\nconst d = j.data || null;\nconst loi = j.loi || null;\nconst f6 = String(ctx.file_id || '').slice(-6);\nconst now = new Date().toISOString();\n// KHOI_LUONG: Excel chỉ có bảng khối lượng HĐ/PL/nghiệm thu (data.kl_ds); CHI_PHI_GOI: Mẫu 04 lập riêng một gói (rows_goi, không ghi Raw_Chi_Phi_CDT)\nconst pre = { PHAP_LY: 'PL', HOP_DONG: 'HD', CHI_PHI: 'CP', CHI_PHI_GOI: 'CP', KHOI_LUONG: 'KL', KBNN_CONG_NO_TAI_SAN: 'KB', KIEM_TOAN: 'KT', KHAC: 'KH' };\nlet dg = 'KHONG_DOC_DUOC';\nif (d) { dg = pre[d.doc_group] ? d.doc_group : 'KHAC'; }\nconst ref = (pre[dg] || 'XX') + '-' + f6;\nconst tier = (dg === 'KHAC' || dg === 'KHONG_DOC_DUOC') ? 3 : 1;\nconst base = { dossier_id: ctx.dossier_id, package_id: ctx.package_id };\nconst out = [];\nconst add = function (dich, obj) { out.push({ json: Object.assign({ _dich: dich }, base, obj) }); };\nconst hop = (d && d.hop_dong) ? d.hop_dong : {};\nconst nz = function (v) { return (v === undefined || v === '') ? null : v; };\nlet tien = d ? nz(d.gia_tri_vnd) : null;\nif (tien === null && hop.gia_tri_hop_dong_vnd !== undefined) { tien = hop.gia_tri_hop_dong_vnd; }\nadd('manifest', {\n  ref_id: ref, tier: tier, doc_group: dg,\n  doc_no: d ? (nz(d.so_van_ban) || nz(hop.so_hop_dong)) : null,\n  doc_date: d ? (nz(d.ngay_van_ban) || nz(hop.ngay_hop_dong)) : null,\n  title: d ? (nz(d.trich_yeu) || nz(d.ten_mau) || ctx.ten_file) : ctx.ten_file,\n  headline_amount_vnd: tien,\n  risk_hint: d ? nz(d.risk_hint) : null,\n  source_file: ctx.ten_file, updated_at: now\n});\nif (d) {\n  const payload = JSON.stringify(d);\n  const kich = 45000;\n  const soManh = Math.ceil(payload.length / kich);\n  let h = 0;\n  for (let i = 0; i < payload.length; i++) { h = (h * 31 + payload.charCodeAt(i)) % 1000000007; }\n  for (let m = 0; m < soManh; m++) {\n    add('exact', {\n      ref_id: ref, store_type: j.nguon === 'excel' ? 'bang_chi_phi' : 'trich_xuat_json',\n      chunk_no: m + 1, chunk_total: soManh, checksum: String(h),\n      payload_json: payload.slice(m * kich, (m + 1) * kich), source_file: ctx.ten_file\n    });\n  }\n}\nif (d && (dg === 'PHAP_LY' || dg === 'KIEM_TOAN')) {\n  add('raw_phap_ly', {\n    ref_id: ref, stt: '', doc_content: nz(d.trich_yeu), doc_number: nz(d.so_van_ban), doc_date: nz(d.ngay_van_ban),\n    issuing_authority: nz(d.co_quan_ban_hanh), amount_vnd: tien, signer_name: nz(d.nguoi_ky), signer_title: nz(d.chuc_vu_nguoi_ky),\n    category_tag: dg === 'KIEM_TOAN' ? 'kiem_toan' : ((d.phap_ly && d.phap_ly.loai_van_ban) || nz(d.loai_ho_so) || null)\n  });\n}\nif (d && dg === 'HOP_DONG') {\n  add('raw_hop_dong', {\n    ref_id: ref, package_name: nz(hop.ten_goi_thau), contractor_name: nz(hop.nha_thau), selection_method: nz(hop.hinh_thuc_lua_chon),\n    contract_number: nz(hop.so_hop_dong) || nz(d.so_van_ban), contract_date: nz(hop.ngay_hop_dong) || nz(d.ngay_van_ban),\n    contract_value_vnd: nz(hop.gia_tri_hop_dong_vnd),\n    addendums: hop.la_phu_luc ? ('Phu luc cua hop dong ' + (hop.hop_dong_goc_so || '')) : null,\n    acceptance_date: null, acceptance_value_vnd: null, liquidation_date: null, liquidation_value_vnd: null\n  });\n}\n// d.bo_mau: bảng chi phí Mẫu 04/QTDA đọc từ PDF scan (tờ trình kèm mẫu biểu, Gop_Bo_Mau) dù file được phân loại là tờ trình\nif (d && (dg === 'CHI_PHI' || d.bo_mau) && Array.isArray(d.rows)) {\n  d.rows.forEach(function (r) {\n    add('raw_chi_phi', {\n      ref_id: ref, code: r.code, parent_code: r.parent_code, name: r.name, is_summary_group: r.is_summary_group,\n      approved_budget_vnd: r.approved_budget_vnd, winning_bid_or_contract_vnd: r.winning_bid_or_contract_vnd,\n      cdt_settlement_vnd: r.cdt_settlement_vnd, verified_settlement_vnd: r.verified_settlement_vnd,\n      paid_amount_vnd: r.paid_amount_vnd, variance_reason: r.variance_reason,\n      tmdt_vnd: r.tmdt_vnd === undefined ? null : r.tmdt_vnd\n    });\n  });\n}\nconst flags = [];\nif (loi) { flags.push({ loai: 'MANUAL', mo_ta: loi }); }\nif (Array.isArray(j.flags)) { j.flags.forEach(function (f) { flags.push(f); }); }\nif (d && Array.isArray(d.uncertain_fields) && d.uncertain_fields.length > 0) {\n  flags.push({ loai: 'MISSING_FIELD', mo_ta: 'Truong chua doc ro: ' + d.uncertain_fields.join(', ') });\n}\nif (d && d.risk_hint) { flags.push({ loai: 'RISK_HINT', mo_ta: String(d.risk_hint) }); }\nif (dg === 'KHAC') { flags.push({ loai: 'KHONG_PHAN_LOAI', mo_ta: 'Chua phan loai duoc tai lieu (tang 3)' }); }\nif (dg === 'KBNN_CONG_NO_TAI_SAN' && !(d && (d.mau_qtda || d.mau_01 || d.mau_03 || d.mau_05))) { flags.push({ loai: 'GHI_CHU', mo_ta: 'Chua co bang Raw cho nhom nay, du lieu nam trong Exact_Store' }); }\nflags.forEach(function (f) {\n  add('review', { ref_id: ref, loai_co: f.loai, mo_ta: f.mo_ta, nguoi_xu_ly: '', trang_thai: 'mo' });\n});\n// Khóa miễn phí trước (người dùng chốt 16/12/2026): ghi lý do khóa miễn phí không dùng được (nhánh nào phải chờ hoặc chuyển khóa trả phí)\nconst lyFree = [];\n[['Kiem_Free', 'Cho_Free_Tach', 'boc tach'], ['Kiem_Free_Cot', 'Cho_Free_Cot', 'nhan dien sheet'], ['Kiem_Free_Mau', 'Cho_Free_Mau', 'bo mau'], ['Kiem_Free_KL', 'Cho_Free_KL', 'khoi luong'], ['Kiem_Free_KT', 'Cho_Free_KT', 'kiem toan']].forEach(function (k) {\n  try {\n    if (!$(k[0]).isExecuted) return;\n    const x = $(k[0]).last().json || {};\n    const daCho = $(k[1]).isExecuted;\n    if (x._free_kq && x._free_kq !== 'ok') lyFree.push(k[2] + (daCho ? ' (da cho)' : '') + ': ' + String(x._free_loi || '').slice(0, 160));\n    else if (daCho) lyFree.push(k[2] + ': cho roi dung lai khoa mien phi');\n  } catch (e) { }\n});\nadd('runlog', {\n  thoi_diem: now, workflow: 'SW-File_Boc_Tach', node: j.nguon === 'excel' ? ('Mau_Bang' + (j.tp_vao ? ' (nhan dien sheet tra_phi)' : (j.token_vao ? ' (nhan dien sheet mien_phi)' : ''))) : ('Gemini_Boc_Tach' + (j.mo_hinh ? ' (' + String(j.mo_hinh).replace('models/', '') + ')' : '')),\n  trang_thai: loi ? 'loi' : (flags.length > 0 ? 'can_xem' : 'xong'),\n  token_vao: j.token_vao || 0, token_ra: j.token_ra || 0, ghi_chu: ctx.ten_file + ' | ' + dg + (j.tp_vao || j.tp_ra ? ' | tra_phi vao ' + (j.tp_vao || 0) + ', ra ' + (j.tp_ra || 0) : '') + (lyFree.length ? ' | khoa mien phi: ' + lyFree.join('; ') : '') + (d && d.ten_sheet ? ' | sheet ' + (dg === 'KHOI_LUONG' ? 'khoi luong ' : 'chi phi ') + d.ten_sheet : '') + (d && Array.isArray(d.phan_loai_sheet) && d.phan_loai_sheet.length ? ' | phan loai ' + d.phan_loai_sheet.length + ' sheet: ' + d.phan_loai_sheet.map(function (x) { return x.ten + '=' + x.loai + (x.dung ? '*' : ''); }).join(', ').slice(0, 1500) : '') + (d && Array.isArray(d.danh_sach_mau) && d.danh_sach_mau.length ? ' | doc mau ' + d.danh_sach_mau.slice().sort().join(', ') + '/QTDA (boc so lieu: ' + ['01', '02', '03', '04', '05', '07'].filter(function (m) { return d.danh_sach_mau.indexOf(m) >= 0; }).join(', ') + '; chua ho tro: ' + (d.danh_sach_mau.filter(function (m) { return ['01', '02', '03', '04', '05', '07'].indexOf(m) < 0; }).join(', ') || 'khong') + ')' : '') + (d && Array.isArray(d.van_ban_dan_chieu) && d.van_ban_dan_chieu.length ? ' | dan chieu ' + d.van_ban_dan_chieu.length + ' van ban' : '')\n});\nreturn out;\n"
       }
     },
     {
@@ -753,7 +753,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "const ctx = $('Gop_Config').first().json;\nconst cfg = ctx.cfg || {};\n// Lần 2: kết quả đọc lại bằng MODEL_MANH (sau Can_Doc_Manh) quay về đây\nlet lan2 = false;\ntry { lan2 = $('Can_Doc_Manh').isExecuted === true; } catch (e) { lan2 = false; }\nconst j = $input.first().json;\n// Nhánh gọi: Gemini_Boc_Tach_Free (khóa miễn phí, Kiem_Free gắn _nhanh) hoặc Gemini_Boc_Tach (khóa trả phí)\nconst nhanh = j._nhanh === 'mien_phi' ? 'mien_phi' : 'tra_phi';\nconst c = (j.candidates && j.candidates[0]) ? j.candidates[0] : j;\nlet text = '';\nif (typeof j.text === 'string') { text = j.text; }\nelse if (c.content && Array.isArray(c.content.parts)) { text = c.content.parts.map(function (p) { return p.text || ''; }).join(''); }\nconst u = j.usageMetadata || {};\nconst tokVao = u.promptTokenCount || Math.max((u.totalTokenCount || 0) - (u.candidatesTokenCount || 0) - (u.thoughtsTokenCount || 0), 0);\nconst tokRa = (u.candidatesTokenCount || 0) + (u.thoughtsTokenCount || 0);\nconst fr = c.finishReason || j.finishReason || null;\n// Sua cac loi JSON hay gap cua mo hinh: rao markdown, dau phay thua, xuong dong trong chuoi, dau \" chua escape trong chuoi\nfunction suaJson(s) {\n  s = s.slice(s.indexOf('{'), s.lastIndexOf('}') + 1);\n  let o = '', trong = false;\n  for (let i = 0; i < s.length; i++) {\n    const ch = s[i];\n    if (trong) {\n      if (ch === '\\\\') {\n        // escape hợp lệ giữ nguyên; \\u thiếu chữ số hex (mô hình viết hỏng, vd \\u1ecệ) hoặc escape lạ thì bỏ\n        const nx = s[i + 1] || '';\n        if (nx === 'u') { const h = s.slice(i + 2, i + 6); if (/^[0-9a-fA-F]{4}$/.test(h)) { o += s.slice(i, i + 6); i += 5; continue; } i += 1 + h.match(/^[0-9a-fA-F]*/)[0].length; continue; }\n        if ('\"\\\\/bfnrt'.indexOf(nx) >= 0 && nx) { o += ch + nx; i++; continue; }\n        continue;\n      }\n      if (ch === '\\n' || ch === '\\r' || ch === '\\t') { o += ' '; continue; }\n      if (ch === '\"') {\n        let k = i + 1; while (k < s.length && /\\s/.test(s[k])) { k++; }\n        const sau = s[k];\n        if (sau === ',' || sau === ':' || sau === '}' || sau === ']' || k >= s.length) { trong = false; o += ch; }\n        else { o += '\\\\\"'; }\n        continue;\n      }\n      o += ch;\n    } else {\n      if (ch === '\"') { trong = true; }\n      o += ch;\n    }\n  }\n  return o.replace(/,\\s*([}\\]])/g, '$1');\n}\nlet data = null;\nlet loi = null;\nconst flags = [];\nif (j.error) { loi = 'Loi goi Gemini: ' + String(j.error.message || j.error); }\nelse if (!text) { loi = 'Loi goi Gemini: khong tra ve noi dung' + (fr ? ' (finishReason ' + fr + ')' : ''); }\nelse {\n  const tho = text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1);\n  try { data = JSON.parse(tho); }\n  catch (e1) {\n    try { data = JSON.parse(suaJson(text)); flags.push({ loai: 'GHI_CHU', mo_ta: 'JSON tu Gemini bi loi cu phap, da tu sua; nen doi chieu lai voi file' }); }\n    catch (e2) {\n      loi = fr === 'MAX_TOKENS' ? 'Khong parse duoc JSON tu Gemini (het maxOutputTokens, can tang gioi han)' : 'Loi goi Gemini: tra ve JSON hong, can goi lai';\n    }\n  }\n}\nif (!loi && fr === 'MAX_TOKENS') { flags.push({ loai: 'MANUAL', mo_ta: 'Gemini dung vi het maxOutputTokens, ket qua co the thieu truong' }); }\nlet moHinh = (lan2 ? cfg.MODEL_MANH : (cfg.MODEL_BOC || cfg.MODEL_RE)) + ' ' + nhanh;\nlet tv = tokVao, tr = tokRa;\n// Token của khóa trả phí (Gemini_TTQT) ghi riêng để Run_Log cho thấy chi phí thật (người dùng chốt 06/12/2026)\nlet tpv = nhanh === 'tra_phi' ? tokVao : 0, tpr = nhanh === 'tra_phi' ? tokRa : 0;\nif (lan2) {\n  // Cộng token lần đọc bằng mô hình rẻ; lần đọc mạnh hỏng mà lần rẻ đã có kết quả thì giữ kết quả rẻ\n  const r1 = $('Can_Doc_Manh').first().json || {};\n  tv += r1.token_vao || 0; tr += r1.token_ra || 0;\n  tpv += r1.tp_vao || 0; tpr += r1.tp_ra || 0;\n  if (loi && r1.data && !r1.loi) {\n    data = r1.data; flags.length = 0;\n    (r1.flags || []).forEach(function (f) { flags.push(f); });\n    flags.push({ loai: 'GHI_CHU', mo_ta: 'Doc lai bang ' + cfg.MODEL_MANH + ' bi loi (' + loi.slice(0, 120) + '); dung ket qua ' + cfg.MODEL_RE + ', nen doi chieu voi file' });\n    loi = null; moHinh = r1.mo_hinh || cfg.MODEL_RE;\n  }\n}\n// Lần 1 bằng mô hình rẻ: đọc lại bằng MODEL_MANH nếu lỗi hoặc là văn bản quan trọng (hợp đồng, phụ lục, QĐ dự án, KQ LCNT, mẫu QTDA)\n// du_toan: bảng tổng hợp và bảng tính chi tiết dự toán nhiều dòng số, đọc bằng mô hình mạnh (người dùng chốt 02/12/2026)\nconst QT = ['hop_dong', 'phu_luc_hop_dong', 'quyet_dinh_du_an', 'ket_qua_lcnt', 'mau_01_qtda', 'mau_03_qtda', 'mau_05_qtda', 'du_toan'];\nconst laQT = !!(data && (QT.indexOf(String(data.loai_ho_so || '')) >= 0\n  || (data.phap_ly && ['phe_duyet_du_an', 'ket_qua_lua_chon_nha_thau'].indexOf(String(data.phap_ly.loai_van_ban || '')) >= 0)\n  || (data.kbnn && String(data.kbnn.loai || '') === 'tong_hop_quyet_toan')));\nconst canManh = !lan2 && (cfg.MODEL_BOC || cfg.MODEL_RE) !== cfg.MODEL_MANH && !!cfg.MODEL_MANH && (!!loi || laQT);\nconst ra = { json: { ctx: ctx, nguon: 'gemini_van_ban', data: data, loi: loi, flags: flags, token_vao: tv, token_ra: tr, tp_vao: tpv, tp_ra: tpr, mo_hinh: moHinh, can_manh: canManh, ly_do_manh: canManh ? (loi ? 'loi' : 'van_ban_quan_trong') : null } };\nif (canManh) { ra.binary = ($('Ghep_PDF_Trang_Dau').isExecuted ? $('Ghep_PDF_Trang_Dau') : $('Tai_File')).first().binary; }\nreturn [ra];\n"
+        "jsCode": "const ctx = $('Gop_Config').first().json;\nconst cfg = ctx.cfg || {};\n// Lần 2: kết quả đọc lại bằng MODEL_MANH (sau Can_Doc_Manh) quay về đây\nlet lan2 = false;\ntry { lan2 = $('Can_Doc_Manh').isExecuted === true; } catch (e) { lan2 = false; }\nconst j = $input.first().json;\n// Nhánh gọi: Gemini_Boc_Tach_Free (khóa miễn phí, Kiem_Free gắn _nhanh; lỗi hạn mức phút thì Cho_Free_Tach chờ rồi gọi lại) hoặc Gemini_Boc_Tach (khóa trả phí)\nconst nhanh = j._nhanh === 'mien_phi' ? 'mien_phi' : 'tra_phi';\nconst c = (j.candidates && j.candidates[0]) ? j.candidates[0] : j;\nlet text = '';\nif (typeof j.text === 'string') { text = j.text; }\nelse if (c.content && Array.isArray(c.content.parts)) { text = c.content.parts.map(function (p) { return p.text || ''; }).join(''); }\nconst u = j.usageMetadata || {};\nconst tokVao = u.promptTokenCount || Math.max((u.totalTokenCount || 0) - (u.candidatesTokenCount || 0) - (u.thoughtsTokenCount || 0), 0);\nconst tokRa = (u.candidatesTokenCount || 0) + (u.thoughtsTokenCount || 0);\nconst fr = c.finishReason || j.finishReason || null;\n// Sua cac loi JSON hay gap cua mo hinh: rao markdown, dau phay thua, xuong dong trong chuoi, dau \" chua escape trong chuoi\nfunction suaJson(s) {\n  s = s.slice(s.indexOf('{'), s.lastIndexOf('}') + 1);\n  let o = '', trong = false;\n  for (let i = 0; i < s.length; i++) {\n    const ch = s[i];\n    if (trong) {\n      if (ch === '\\\\') {\n        // escape hợp lệ giữ nguyên; \\u thiếu chữ số hex (mô hình viết hỏng, vd \\u1ecệ) hoặc escape lạ thì bỏ\n        const nx = s[i + 1] || '';\n        if (nx === 'u') { const h = s.slice(i + 2, i + 6); if (/^[0-9a-fA-F]{4}$/.test(h)) { o += s.slice(i, i + 6); i += 5; continue; } i += 1 + h.match(/^[0-9a-fA-F]*/)[0].length; continue; }\n        if ('\"\\\\/bfnrt'.indexOf(nx) >= 0 && nx) { o += ch + nx; i++; continue; }\n        continue;\n      }\n      if (ch === '\\n' || ch === '\\r' || ch === '\\t') { o += ' '; continue; }\n      if (ch === '\"') {\n        let k = i + 1; while (k < s.length && /\\s/.test(s[k])) { k++; }\n        const sau = s[k];\n        if (sau === ',' || sau === ':' || sau === '}' || sau === ']' || k >= s.length) { trong = false; o += ch; }\n        else { o += '\\\\\"'; }\n        continue;\n      }\n      o += ch;\n    } else {\n      if (ch === '\"') { trong = true; }\n      o += ch;\n    }\n  }\n  return o.replace(/,\\s*([}\\]])/g, '$1');\n}\nlet data = null;\nlet loi = null;\nconst flags = [];\nif (j.error) { loi = 'Loi goi Gemini: ' + String(j.error.message || j.error); }\nelse if (!text) { loi = 'Loi goi Gemini: khong tra ve noi dung' + (fr ? ' (finishReason ' + fr + ')' : ''); }\nelse {\n  const tho = text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1);\n  try { data = JSON.parse(tho); }\n  catch (e1) {\n    try { data = JSON.parse(suaJson(text)); flags.push({ loai: 'GHI_CHU', mo_ta: 'JSON tu Gemini bi loi cu phap, da tu sua; nen doi chieu lai voi file' }); }\n    catch (e2) {\n      loi = fr === 'MAX_TOKENS' ? 'Khong parse duoc JSON tu Gemini (het maxOutputTokens, can tang gioi han)' : 'Loi goi Gemini: tra ve JSON hong, can goi lai';\n    }\n  }\n}\nif (!loi && fr === 'MAX_TOKENS') { flags.push({ loai: 'MANUAL', mo_ta: 'Gemini dung vi het maxOutputTokens, ket qua co the thieu truong' }); }\nlet moHinh = (lan2 ? cfg.MODEL_MANH : (cfg.MODEL_BOC || cfg.MODEL_RE)) + ' ' + nhanh;\nlet tv = tokVao, tr = tokRa;\n// Token của khóa trả phí (Gemini_TTQT) ghi riêng để Run_Log cho thấy chi phí thật (người dùng chốt 06/12/2026)\nlet tpv = nhanh === 'tra_phi' ? tokVao : 0, tpr = nhanh === 'tra_phi' ? tokRa : 0;\nif (lan2) {\n  // Cộng token lần đọc bằng mô hình rẻ; lần đọc mạnh hỏng mà lần rẻ đã có kết quả thì giữ kết quả rẻ\n  const r1 = $('Can_Doc_Manh').first().json || {};\n  tv += r1.token_vao || 0; tr += r1.token_ra || 0;\n  tpv += r1.tp_vao || 0; tpr += r1.tp_ra || 0;\n  if (loi && r1.data && !r1.loi) {\n    data = r1.data; flags.length = 0;\n    (r1.flags || []).forEach(function (f) { flags.push(f); });\n    flags.push({ loai: 'GHI_CHU', mo_ta: 'Doc lai bang ' + cfg.MODEL_MANH + ' bi loi (' + loi.slice(0, 120) + '); dung ket qua ' + cfg.MODEL_RE + ', nen doi chieu voi file' });\n    loi = null; moHinh = r1.mo_hinh || cfg.MODEL_RE;\n  }\n}\n// Lần 1 bằng mô hình rẻ: đọc lại bằng MODEL_MANH nếu lỗi hoặc là văn bản quan trọng (hợp đồng, phụ lục, QĐ dự án, KQ LCNT, mẫu QTDA)\n// du_toan: bảng tổng hợp và bảng tính chi tiết dự toán nhiều dòng số, đọc bằng mô hình mạnh (người dùng chốt 02/12/2026)\nconst QT = ['hop_dong', 'phu_luc_hop_dong', 'quyet_dinh_du_an', 'ket_qua_lcnt', 'mau_01_qtda', 'mau_03_qtda', 'mau_05_qtda', 'du_toan'];\nconst laQT = !!(data && (QT.indexOf(String(data.loai_ho_so || '')) >= 0\n  || (data.phap_ly && ['phe_duyet_du_an', 'ket_qua_lua_chon_nha_thau'].indexOf(String(data.phap_ly.loai_van_ban || '')) >= 0)\n  || (data.kbnn && String(data.kbnn.loai || '') === 'tong_hop_quyet_toan')));\nconst canManh = !lan2 && (cfg.MODEL_BOC || cfg.MODEL_RE) !== cfg.MODEL_MANH && !!cfg.MODEL_MANH && (!!loi || laQT);\nconst ra = { json: { ctx: ctx, nguon: 'gemini_van_ban', data: data, loi: loi, flags: flags, token_vao: tv, token_ra: tr, tp_vao: tpv, tp_ra: tpr, mo_hinh: moHinh, can_manh: canManh, ly_do_manh: canManh ? (loi ? 'loi' : 'van_ban_quan_trong') : null } };\nif (canManh) { ra.binary = ($('Ghep_PDF_Trang_Dau').isExecuted ? $('Ghep_PDF_Trang_Dau') : $('Tai_File')).first().binary; }\nreturn [ra];\n"
       }
     },
     {
@@ -912,7 +912,7 @@
         432
       ],
       "parameters": {
-        "jsCode": "// Khóa miễn phí trả nội dung thì dùng luôn; lỗi (hết hạn mức 429, quá tải, mô hình không có ở gói miễn phí...) thì chuyển sang khóa trả phí với cùng file\nconst j = $input.first().json || {};\nconst c = (j.candidates && j.candidates[0]) ? j.candidates[0] : {};\nconst coNoiDung = !j.error && ((typeof j.text === 'string' && j.text.length > 0) || (c.content && Array.isArray(c.content.parts) && c.content.parts.length > 0));\nif (coNoiDung) { return [{ json: Object.assign({}, j, { _nhanh: 'mien_phi' }) }]; }\nconst ly = j.error ? String(j.error.message || j.error) : 'khong tra ve noi dung' + (c.finishReason ? ' (' + c.finishReason + ')' : '');\nreturn [{ json: { _free_loi: ly.slice(0, 200) }, binary: ($('Ghep_PDF_Trang_Dau').isExecuted ? $('Ghep_PDF_Trang_Dau') : $('Tai_File')).first().binary }];\n",
+        "jsCode": "// Khóa miễn phí trước (người dùng chốt 16/12/2026): Gemini_Boc_Tach_Free có nội dung thì dùng luôn (_free_kq ok).\n// Hạn mức theo phút hoặc quá tải, lần đầu: Cho_Free_Tach chờ CHO_FREE_GIAY giây (Config, mặc định 60) rồi gọi lại khóa miễn phí (_free_kq cho).\n// Hết hạn mức ngày, mô hình không có ở gói miễn phí, lỗi khác, hoặc đã chờ một lần: Gemini_Boc_Tach (khóa trả phí) đọc với cùng đầu vào (_free_kq tra_phi).\nconst j = $input.first().json || {};\nconst c = (j.candidates && j.candidates[0]) ? j.candidates[0] : {};\nconst coNoiDung = !j.error && ((typeof j.text === 'string' && j.text.length > 0) || (c.content && Array.isArray(c.content.parts) && c.content.parts.length > 0));\nif (coNoiDung) { return [{ json: Object.assign({}, j, { _nhanh: 'mien_phi', _free_kq: 'ok' }) }]; }\nconst loi = j.error ? (typeof j.error === 'string' ? j.error : JSON.stringify(j.error)) : 'khong tra ve noi dung' + (c.finishReason ? ' (' + c.finishReason + ')' : '');\nconst ngay = /per\\s*day|perday|daily|requests_?per_?day|RPD/i.test(loi);\nconst khongCo = /limit:\\s*0\\b|not found|not supported|unsupported/i.test(loi);\nconst phut = /429|resource.?exhausted|too many requests|quota|rate.?limit|per\\s*minute|perminute/i.test(loi);\nconst tam = /50[023]|overloaded|unavailable|internal error|timed? ?out|ECONNRESET|socket hang up|deadline/i.test(loi);\nlet daCho = false; try { daCho = $('Cho_Free_Tach').isExecuted === true; } catch (e) { }\nconst cho = (phut || tam) && !ngay && !khongCo && !daCho;\nconst goc = ($('Ghep_PDF_Trang_Dau').isExecuted ? $('Ghep_PDF_Trang_Dau') : $('Tai_File')).first();\nreturn [{ json: Object.assign({}, goc.json || {}, { _free_kq: cho ? 'cho' : 'tra_phi', _free_loi: loi.replace(/\\s+/g, ' ').slice(0, 300) }), binary: goc.binary }];\n",
         "language": "javaScript",
         "mode": "runOnceForAllItems"
       }
@@ -920,35 +920,65 @@
     {
       "id": "42af5cce-553b-4e96-b837-f2188669a4a2",
       "name": "Free_Loi",
-      "type": "n8n-nodes-base.if",
-      "typeVersion": 2.2,
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.5,
       "position": [
         2072,
         432
       ],
       "parameters": {
-        "conditions": {
-          "combinator": "and",
-          "conditions": [
+        "rules": {
+          "values": [
             {
-              "id": "f1",
-              "leftValue": "={{ !!$json._free_loi }}",
-              "operator": {
-                "operation": "true",
-                "singleValue": true,
-                "type": "boolean"
-              },
-              "rightValue": true
+              "renameOutput": true,
+              "outputKey": "ok",
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json._free_kq }}",
+                    "rightValue": "ok",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "renameOutput": true,
+              "outputKey": "cho",
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json._free_kq }}",
+                    "rightValue": "cho",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
             }
-          ],
-          "options": {
-            "caseSensitive": true,
-            "leftValue": "",
-            "typeValidation": "loose",
-            "version": 2
-          }
+          ]
         },
-        "options": {}
+        "options": {
+          "fallbackOutput": "extra",
+          "renameFallbackOutput": "tra_phi"
+        }
       }
     },
     {
@@ -1046,7 +1076,7 @@
         860
       ],
       "parameters": {
-        "jsCode": "// Ghép số liệu bộ mẫu biểu QTDA (Gemini_Boc_Mau đọc từ PDF scan: tờ trình kèm Mẫu 01, 02, 03, 04, 05, 06, 07; Mẫu 08 vào m01) vào kết quả bóc tách của file\n// Cấu trúc giống đường đọc Excel (Mau_Bang, Ap_Ban_Do_Cot): data.rows -> Raw_Chi_Phi_CDT, data.mau_qtda -> WF-0 Tong_Hop_Thong_Tin (Nguon_Von, Von_Theo_Nam, công nợ, tài sản)\nconst base = JSON.parse(JSON.stringify($('Can_Boc_Mau').first().json));\nconst j = $input.first().json || {};\nconst cfg = (base.ctx && base.ctx.cfg) || {};\nconst c0 = (j.candidates && j.candidates[0]) ? j.candidates[0] : j;\nlet text = '';\nif (typeof j.text === 'string') { text = j.text; }\nelse if (c0.content && Array.isArray(c0.content.parts)) { text = c0.content.parts.map(function (p) { return p.text || ''; }).join(''); }\nconst u = j.usageMetadata || {};\nconst tokVao = u.promptTokenCount || 0;\nconst tokRa = (u.candidatesTokenCount || 0) + (u.thoughtsTokenCount || 0);\nconst fr = c0.finishReason || j.finishReason || null;\nfunction suaJson(s) {\n  s = s.slice(s.indexOf('{'), s.lastIndexOf('}') + 1);\n  let o = '', trong = false;\n  for (let i = 0; i < s.length; i++) {\n    const ch = s[i];\n    if (trong) {\n      if (ch === '\\\\') {\n        const nx = s[i + 1] || '';\n        if (nx === 'u') { const h = s.slice(i + 2, i + 6); if (/^[0-9a-fA-F]{4}$/.test(h)) { o += s.slice(i, i + 6); i += 5; continue; } i += 1 + h.match(/^[0-9a-fA-F]*/)[0].length; continue; }\n        if ('\"\\\\/bfnrt'.indexOf(nx) >= 0 && nx) { o += ch + nx; i++; continue; }\n        continue;\n      }\n      if (ch === '\\n' || ch === '\\r' || ch === '\\t') { o += ' '; continue; }\n      if (ch === '\"') {\n        let k = i + 1; while (k < s.length && /\\s/.test(s[k])) { k++; }\n        const sau = s[k];\n        if (sau === ',' || sau === ':' || sau === '}' || sau === ']' || k >= s.length) { trong = false; o += ch; }\n        else { o += '\\\\\"'; }\n        continue;\n      }\n      o += ch;\n    } else {\n      if (ch === '\"') { trong = true; }\n      o += ch;\n    }\n  }\n  return o.replace(/,\\s*([}\\]])/g, '$1');\n}\nbase.flags = Array.isArray(base.flags) ? base.flags : [];\nbase.token_vao = (base.token_vao || 0) + tokVao;\nbase.token_ra = (base.token_ra || 0) + tokRa;\n// Gemini_Boc_Mau dùng khóa trả phí\nbase.tp_vao = (base.tp_vao || 0) + tokVao; base.tp_ra = (base.tp_ra || 0) + tokRa;\nlet bm = null, loiBM = null;\nif (j.error) { loiBM = String(j.error.message || j.error); }\nelse if (!text) { loiBM = 'khong tra ve noi dung' + (fr ? ' (' + fr + ')' : ''); }\nelse {\n  try { bm = JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1)); }\n  catch (e1) { try { bm = JSON.parse(suaJson(text)); base.flags.push({ loai: 'GHI_CHU', mo_ta: 'JSON bo mau bieu tu Gemini bi loi cu phap, da tu sua; doi chieu lai voi file' }); } catch (e2) { loiBM = 'JSON hong' + (fr === 'MAX_TOKENS' ? ' (het maxOutputTokens)' : ''); } }\n}\nif (!bm) {\n  // Không làm hỏng kết quả bóc tách chính (tờ trình): chỉ gắn cờ để chuyên viên biết và chạy lại\n  base.flags.push({ loai: 'MANUAL', mo_ta: 'Chua boc duoc bo mau bieu QTDA trong file (' + cfg.MODEL_MANH + '): ' + loiBM + '. Xoa dong Exact_Store cua file nay roi chay lai WF-0 de doc lai.' });\n  delete base.can_manh; delete base.ly_do_manh;\n  return [{ json: base }];\n}\nconst so = function (v) {\n  if (v === null || v === undefined || v === '' || typeof v === 'boolean') return null;\n  if (typeof v === 'number') return isFinite(v) ? Math.round(v) : null;\n  const s = String(v).trim(); if (!s || /^[-–—]+$/.test(s)) return null;\n  const am = /^\\(.*\\)$/.test(s) || /^-/.test(s);\n  const d = s.replace(/[^0-9]/g, ''); if (!d) return null;\n  const n = Number(d); return am ? -n : n;\n};\nconst str = function (v) { return v === null || v === undefined ? '' : String(v).replace(/\\s+/g, ' ').trim(); };\nconst mq = {};\nif (bm.mau_01 && typeof bm.mau_01 === 'object') {\n  const m = bm.mau_01;\n  mq.m01 = {\n    nguon_von: (m.nguon_von || []).filter(function (n) { return n && str(n.ten); }).map(function (n) { return { ten: str(n.ten), loai_von: /^(nstw|nsdp|khac)$/.test(n.loai_von) ? n.loai_von : 'khac', cap: 2, tmdt_vnd: so(n.tmdt_vnd), duoc_giao_vnd: so(n.duoc_giao_vnd), da_giai_ngan_vnd: so(n.da_giai_ngan_vnd) }; }),\n    chi_phi: (m.chi_phi || []).filter(function (c) { return c && str(c.ten); }).map(function (c) { return { ma: str(c.ma), ten: str(c.ten), tmdt_vnd: so(c.tmdt_vnd), de_nghi_vnd: so(c.de_nghi_vnd) }; }),\n    tong_mdt_vnd: so(m.tong_mdt_vnd), tong_duoc_giao_vnd: so(m.tong_duoc_giao_vnd), tong_giai_ngan_vnd: so(m.tong_giai_ngan_vnd), tong_de_nghi_vnd: so(m.tong_de_nghi_vnd),\n    ckt_bat_kha_khang_vnd: so(m.ckt_bat_kha_khang_vnd), ckt_khong_tao_ts_vnd: so(m.ckt_khong_tao_ts_vnd), gia_tri_tai_san_vnd: so(m.gia_tri_tai_san_vnd)\n  };\n}\nconst soNam = function (o) { o = o || {}; return { duoc_giao_vnd: so(o.duoc_giao_vnd), da_giai_ngan_vnd: so(o.da_giai_ngan_vnd), tam_ung_vnd: so(o.tam_ung_vnd), duoc_giao_kbnn_vnd: so(o.duoc_giao_kbnn_vnd), da_giai_ngan_kbnn_vnd: so(o.da_giai_ngan_kbnn_vnd), tam_ung_kbnn_vnd: so(o.tam_ung_kbnn_vnd), chenh_lech_vnd: null }; };\nif (mq.m01) {\n  // dòng nguồn vốn cha (Vốn NSNN) bằng tổng các dòng con (NSĐP/ngân sách tỉnh): bỏ dòng cha để không cộng trùng\n  const nv = mq.m01.nguon_von;\n  nv.forEach(function (n) { n.ten = n.ten.replace(/^[-+\\s]+/, '').replace(/\\s*:\\s*/g, ': ').trim(); });\n  if (nv.length > 1) {\n    const bo = nv.filter(function (n) { const khac = nv.filter(function (x) { return x !== n; }); return n.tmdt_vnd !== null && khac.reduce(function (a, x) { return a + (x.tmdt_vnd || 0); }, 0) === n.tmdt_vnd; });\n    // hai dòng bằng nhau (Vốn NSNN = Ngân sách tỉnh): bỏ dòng tổng quát (\"ngân sách nhà nước\"), giữ dòng chi tiết\n    const b = bo.filter(function (x) { return /nhà nước|nsnn/i.test(x.ten); })[0] || (bo.length < nv.length ? bo[0] : null);\n    if (b) { mq.m01.nguon_von = nv.filter(function (x) { return x !== b; }); base.flags.push({ loai: 'GHI_CHU', mo_ta: 'Mau 01/QTDA (doc tu PDF): bo dong nguon von \"' + b.ten + '\" vi bang tong cac dong con' }); }\n  }\n  const last = mq.m01.nguon_von.length === 1 ? mq.m01.nguon_von[0] : null;\n  if (last && /ngân sách (tỉnh|huyện|xã|địa phương)/i.test(last.ten)) last.loai_von = 'nsdp';\n}\nif (bm.mau_03 && typeof bm.mau_03 === 'object') {\n  mq.m03 = { luy_ke: bm.mau_03.luy_ke ? soNam(bm.mau_03.luy_ke) : null, theo_nam: (bm.mau_03.theo_nam || []).filter(function (n) { return n && str(n.nam); }).map(function (n) { return Object.assign({ nam: str(n.nam) }, soNam(n)); }) };\n}\nif (mq.m03 && mq.m03.luy_ke && mq.m03.theo_nam.length > 1) {\n  const lk = mq.m03.luy_ke;\n  const giong = function (n) { return n.da_giai_ngan_vnd === lk.da_giai_ngan_vnd && n.duoc_giao_vnd === lk.duoc_giao_vnd; };\n  const nghi = mq.m03.theo_nam.filter(giong);\n  nghi.forEach(function (n) {\n    const con = mq.m03.theo_nam.filter(function (x) { return x !== n; });\n    if (con.reduce(function (a, x) { return a + (x.da_giai_ngan_vnd || 0); }, 0) === lk.da_giai_ngan_vnd) { mq.m03.theo_nam = con; base.flags.push({ loai: 'GHI_CHU', mo_ta: 'Mau 03/QTDA (doc tu PDF): bo dong \"Nam ' + n.nam + '\" vi trung dong luy ke (cac nam con lai cong dung luy ke); chuyen vien kiem tra nam ' + n.nam }); }\n  });\n  const tatCa = [lk].concat(mq.m03.theo_nam);\n  if (tatCa.every(function (n) { return n.tam_ung_vnd !== null && n.tam_ung_vnd === n.da_giai_ngan_vnd; }) && lk.da_giai_ngan_vnd) {\n    tatCa.forEach(function (n) { n.tam_ung_vnd = null; });\n    base.flags.push({ loai: 'MISSING_FIELD', mo_ta: 'Mau 03/QTDA (doc tu PDF): cot tam ung doc ra bang cot tong giai ngan o moi dong, nghi doc nham cot; da bo so tam ung, chuyen vien nhap tay neu co' });\n  }\n}\n// Mẫu 02/QTDA bản scan: danh mục văn bản pháp lý, hợp đồng theo gói (cùng dạng Mau_Bang.boc02 của đường Excel)\nconst ngayISO = function (v) { const s = str(v); let m = s.match(/^(\\d{4})-(\\d{2})-(\\d{2})/); if (m) return m[0]; m = s.match(/(\\d{1,2})[\\/.\\-](\\d{1,2})[\\/.\\-](\\d{4})/); return m ? m[3] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2) : null; };\nif (bm.mau_02 && typeof bm.mau_02 === 'object') {\n  const pl = (Array.isArray(bm.mau_02.phap_ly) ? bm.mau_02.phap_ly : []).filter(function (v) { return v && str(v.ten) && (str(v.so) || str(v.ngay)); }).map(function (v) { return { stt: str(v.stt), ten: str(v.ten), so: str(v.so), ngay: ngayISO(v.ngay), co_quan: str(v.co_quan) }; });\n  const hd = (Array.isArray(bm.mau_02.hop_dong) ? bm.mau_02.hop_dong : []).filter(function (v) { return v && str(v.so); }).map(function (v) { return { goi: str(v.goi).replace(/^gói thầu\\s*:?\\s*/i, ''), loai: /phụ lục/i.test(str(v.ten) + ' ' + str(v.loai)) ? 'phu_luc_hop_dong' : 'hop_dong', ten: str(v.ten), so: str(v.so), ngay: ngayISO(v.ngay), cac_ben: str(v.cac_ben) }; });\n  if (pl.length || hd.length) mq.m02 = { phap_ly: pl, hop_dong: hd, ket_luan: str(bm.mau_02.ket_luan) || null };\n}\nif (bm.mau_05 && Array.isArray(bm.mau_05.tai_san)) {\n  const ts = bm.mau_05.tai_san.filter(function (a) { return a && str(a.ten); }).map(function (a) { return { stt: str(a.stt), ten: str(a.ten), nhom: str(a.nhom), ngan_han: /ngắn hạn|công cụ|dụng cụ/i.test(str(a.nhom)), dvt: str(a.dvt), so_luong: so(a.so_luong), don_gia_vnd: so(a.don_gia_vnd), nguyen_gia_vnd: so(a.nguyen_gia_vnd), ngay_su_dung: str(a.ngay_su_dung), don_vi_tiep_nhan: str(a.don_vi_tiep_nhan) }; });\n  mq.m05 = { tai_san: ts, tong_nguyen_gia_vnd: so(bm.mau_05.tong_nguyen_gia_vnd), don_vi_tiep_nhan: (ts.filter(function (a) { return a.don_vi_tiep_nhan; })[0] || {}).don_vi_tiep_nhan || null };\n  if (mq.m05.tong_nguyen_gia_vnd === null) mq.m05.tong_nguyen_gia_vnd = ts.reduce(function (a, t) { return a + (t.nguyen_gia_vnd || 0); }, 0);\n}\n// Mẫu 06/QTDA: vật tư, vật liệu, thiết bị tồn đọng (giá trị còn lại; nhóm I giao đơn vị tiếp nhận, II xử lý theo quy định). Tổng do code cộng, không lấy số Gemini tự cộng\nif (bm.mau_06 && typeof bm.mau_06 === 'object') {\n  const d6 = (Array.isArray(bm.mau_06.dong) ? bm.mau_06.dong : []).filter(function (d) { return d && str(d.ten) && !/^(không có|không phát sinh)/i.test(str(d.ten)); }).map(function (d) { return { stt: str(d.stt), nhom: /^II$/i.test(str(d.nhom)) ? 'II' : (/^I$/i.test(str(d.nhom)) ? 'I' : ''), ten: str(d.ten), dvt: str(d.dvt), so_luong: so(d.so_luong), don_gia_vnd: so(d.don_gia_vnd), gia_tri_con_lai_vnd: so(d.gia_tri_con_lai_vnd), don_vi: str(d.don_vi) }; });\n  // Gemini trả khung mau_06 rỗng dù file không có Mẫu 06: chỉ nhận khi có dòng, ghi rõ \"không có\", hoặc danh_sach_mau có Mẫu 06\n  const thay06 = (Array.isArray(bm.danh_sach_mau) ? bm.danh_sach_mau : []).some(function (m) { return String((m && m.mau) || '').replace(/\\D/g, '').replace(/^0+/, '') === '6'; });\n  const kc6 = bm.mau_06.khong_co === true || bm.mau_06.khong_co === 'true';\n  if (d6.length || kc6 || thay06) mq.m06 = { dong: d6, tong_gia_tri_vnd: so(bm.mau_06.tong_gia_tri_vnd), khong_co: !d6.length, doc_duoc: true };\n}\nif (mq.m06) {\n  const d6 = mq.m06.dong;\n  const s6 = d6.reduce(function (a, d) { return a + (d.gia_tri_con_lai_vnd || 0); }, 0);\n  if (mq.m06.tong_gia_tri_vnd !== null && d6.length && s6 !== mq.m06.tong_gia_tri_vnd) base.flags.push({ loai: 'SUM_MISMATCH', mo_ta: 'Mau 06/QTDA (doc tu PDF): cong cac dong gia tri con lai ' + s6 + ' khac dong tong ' + mq.m06.tong_gia_tri_vnd });\n}\nif (bm.mau_07 && Array.isArray(bm.mau_07.dong)) {\n  mq.m07 = { dong: bm.mau_07.dong.filter(function (d) { return d && (so(d.de_nghi_vnd) !== null || so(d.da_giai_ngan_vnd) !== null); }).map(function (d) { return { ma: str(d.ma), don_vi: str(d.don_vi), noi_dung: str(d.noi_dung), nhom: str(d.nhom), so_hop_dong: str(d.so_hop_dong), ngay_hop_dong: str(d.ngay_hop_dong), de_nghi_vnd: so(d.de_nghi_vnd), da_giai_ngan_vnd: so(d.da_giai_ngan_vnd), phai_thu_vnd: so(d.phai_thu_vnd), phai_tra_vnd: so(d.phai_tra_vnd) }; }), tong_de_nghi_vnd: so(bm.mau_07.tong_de_nghi_vnd), tong_giai_ngan_vnd: so(bm.mau_07.tong_giai_ngan_vnd) };\n}\nif (mq.m07) {\n  // bỏ dòng nhóm khoản mục (I, II...) và dòng tách thành viên liên danh (1.1, 1.2 dưới hợp đồng 1) để công nợ không cộng trùng\n  const dg = mq.m07.dong, truoc = dg.length;\n  let nhomMa = '';\n  mq.m07.dong = dg.filter(function (d, i) {\n    if (/^[IVXL]+\\.?$/i.test(d.ma)) { nhomMa = d.ma; return false; }\n    const m = d.ma.match(/^(\\d+)\\.\\d+/);\n    if (m) { for (let k = i - 1; k >= 0; k--) { if (/^[IVXL]+\\.?$/i.test(dg[k].ma)) break; if (dg[k].ma === m[1]) return false; } }\n    return true;\n  });\n  if (mq.m07.dong.length < truoc) base.flags.push({ loai: 'GHI_CHU', mo_ta: 'Mau 07/QTDA (doc tu PDF): bo ' + (truoc - mq.m07.dong.length) + ' dong nhom khoan muc va dong tach thanh vien lien danh, giu ' + mq.m07.dong.length + ' dong hop dong' });\n  const s7 = mq.m07.dong.reduce(function (a, d) { return a + (d.de_nghi_vnd || 0); }, 0);\n  if (mq.m07.tong_de_nghi_vnd !== null && s7 !== mq.m07.tong_de_nghi_vnd) base.flags.push({ loai: 'SUM_MISMATCH', mo_ta: 'Mau 07/QTDA (doc tu PDF): cong cac dong hop dong ' + s7 + ' khac dong tong ' + mq.m07.tong_de_nghi_vnd });\n}\n// Mẫu 04: dòng chi phí cho Raw_Chi_Phi_CDT. Giữ một cấp nhóm (như đường Excel) để WF-B, WF-C không cộng trùng:\n// có nhóm La Mã thì nhóm = La Mã, dòng số có con (1 -> 1.1) bị bỏ, dòng lá gắn parent_code = La Mã; không có La Mã thì nhóm = dòng số có con\nconst dongs = (bm.mau_04 && Array.isArray(bm.mau_04.dong)) ? bm.mau_04.dong.filter(function (d) { return d && (str(d.noi_dung) || str(d.stt)); }) : [];\nconst laLaMa = function (c) { return /^[IVXL]+$/i.test(c); };\nconst recs = [], boQua = [];\nlet tong = null;\nif (dongs.length) {\n  const ds = dongs.map(function (d) { return { stt: str(d.stt).replace(/\\.$/, ''), ten: str(d.noi_dung), tm: so(d.tmdt_vnd), dt: so(d.du_toan_vnd), dn: so(d.de_nghi_vnd), gc: /^[-+()\\d.,\\s]*$/.test(str(d.ghi_chu)) ? null : str(d.ghi_chu) }; });\n  const coLaMa = ds.some(function (d) { return laLaMa(d.stt); });\n  const coCon = function (i) { const c = ds[i].stt; if (!c) return false; for (let k = i + 1; k < ds.length; k++) { const s = ds[k].stt; if (laLaMa(s) || /^tong$/i.test(s)) return false; if (s.indexOf(c + '.') === 0) return true; if (!coLaMa && /^\\d+$/.test(s)) return false; } return false; };\n  let cha = '';\n  ds.forEach(function (d, i) {\n    const rec = { code: d.stt, name: d.ten || d.stt, tmdt_vnd: d.tm, approved_budget_vnd: d.dt !== null ? d.dt : d.tm, winning_bid_or_contract_vnd: null, cdt_settlement_vnd: d.dn, verified_settlement_vnd: null, paid_amount_vnd: null, variance_reason: d.gc, parent_code: '', is_summary_group: false };\n    if (/^tong$/i.test(d.stt) || /^t(ổ|o)ng/i.test(d.ten)) { rec.code = ''; rec.name = /^t(ổ|o)ng/i.test(d.ten) ? d.ten : 'Tổng cộng'; rec.is_summary_group = true; if (!tong) { tong = rec; recs.push(rec); } return; }\n    if (coLaMa ? laLaMa(d.stt) : (/^\\d+$/.test(d.stt) && coCon(i))) {\n      cha = d.stt;\n      let conLa = false;\n      for (let k = i + 1; k < ds.length; k++) { if (laLaMa(ds[k].stt) || /^tong$/i.test(ds[k].stt)) break; if (!coLaMa && /^\\d+$/.test(ds[k].stt)) break; conLa = true; break; }\n      rec.is_summary_group = conLa;\n      recs.push(rec); return;\n    }\n    // dòng nhóm trung gian (3.3 có 3.3.1, 3.3.2...; hoặc 1 có 1.1 dưới nhóm La Mã): bỏ, chỉ giữ dòng lá để không cộng trùng\n    if (coCon(i)) { boQua.push(d.stt + ' ' + d.ten); return; }\n    // không có nhóm La Mã: dòng số cấp 1 không có dòng con là khoản mục độc lập, kết thúc nhóm trước\n    if (!coLaMa && /^\\d+$/.test(d.stt)) { cha = ''; }\n    rec.parent_code = cha;\n    recs.push(rec);\n  });\n}\n// danh sách mẫu Gemini thấy trong file (dùng cho R09 đủ bộ mẫu theo Điều 4 TT 73/2026/TT-BTC)\nconst dsMau = [];\n(Array.isArray(bm.danh_sach_mau) ? bm.danh_sach_mau : []).forEach(function (m) { const s = String((m && m.mau) || '').replace(/\\D/g, ''); const k = s ? ('0' + s).slice(-2) : ''; if (k && dsMau.indexOf(k) < 0) dsMau.push(k); });\nif (base.data && base.data.loai_ho_so === 'mau_08_qtda' && dsMau.indexOf('08') < 0) dsMau.push('08');\nconst laMau08 = dsMau.indexOf('08') >= 0;\n// Mẫu 08 bóc vào mau_01 (cùng bảng vốn, chi phí): không tự thêm \"01\" khi file là Mẫu 08\n['01', '03', '04', '05', '06', '07'].forEach(function (k) { const co = k === '04' ? recs.length > 0 : !!mq['m' + k]; if (k === '01' && laMau08) return; if (co && dsMau.indexOf(k) < 0) dsMau.push(k); });\nconst cong = function (k) { let s = 0, n = 0; recs.forEach(function (r) { if (!r.is_summary_group && r[k] !== null) { s += r[k]; n++; } }); return n ? s : null; };\nconst tongChiTiet = { cdt_settlement_vnd: cong('cdt_settlement_vnd'), approved_budget_vnd: cong('approved_budget_vnd'), tmdt_vnd: cong('tmdt_vnd') };\nconst fl = base.flags;\nif (recs.length) {\n  if (tong && tong.cdt_settlement_vnd !== null && tongChiTiet.cdt_settlement_vnd !== null && tong.cdt_settlement_vnd !== tongChiTiet.cdt_settlement_vnd) fl.push({ loai: 'SUM_MISMATCH', mo_ta: 'Mau 04/QTDA (doc tu PDF): tong cac dong chi tiet de nghi quyet toan = ' + tongChiTiet.cdt_settlement_vnd + ', dong tong = ' + tong.cdt_settlement_vnd + ', lech ' + (tongChiTiet.cdt_settlement_vnd - tong.cdt_settlement_vnd) + ' (kiem tra so doc tu ban scan)' });\n  if (!tong) fl.push({ loai: 'KHONG_CO_DONG_TONG', mo_ta: 'Mau 04/QTDA (doc tu PDF): khong thay dong tong de doi chieu' });\n  if (boQua.length) fl.push({ loai: 'GHI_CHU', mo_ta: 'Mau 04/QTDA (doc tu PDF): bo ' + boQua.length + ' dong nhom trung gian de khong cong trung: ' + boQua.slice(0, 6).join('; ') });\n} else if (laMau08) {\n  // Mẫu 08/QTDA (khoản 2 Điều 4 TT 73/2026/TT-BTC) không có Mẫu 04: không báo thiếu bảng chi tiết; chi phí 7 khoản nằm ở mau_qtda.m01.chi_phi\n  fl.push({ loai: 'GHI_CHU', mo_ta: 'Ho so lap theo Mau 08/QTDA (du an quy hoach, chuan bi dau tu, dung thuc hien chua co khoi luong): khong co Mau 04/QTDA, Raw_Chi_Phi_CDT khong co dong tu file nay; chi phi 7 khoan doc vao mau_qtda.m01' });\n} else {\n  fl.push({ loai: 'MANUAL', mo_ta: 'Bo mau bieu trong file khong co bang chi tiet chi phi (Mau 04/QTDA) doc duoc; Raw_Chi_Phi_CDT chua co dong nao tu file nay' });\n}\nif (mq.m01) {\n  const t04 = tong ? tong.cdt_settlement_vnd : tongChiTiet.cdt_settlement_vnd;\n  if (mq.m01.tong_de_nghi_vnd !== null && t04 !== null && mq.m01.tong_de_nghi_vnd !== t04) fl.push({ loai: 'SUM_MISMATCH', mo_ta: 'Mau 01/QTDA de nghi quyet toan ' + mq.m01.tong_de_nghi_vnd + ' khac Mau 04/QTDA ' + t04 + ', lech ' + (t04 - mq.m01.tong_de_nghi_vnd) });\n  const tt = base.data && base.data.to_trinh ? so(base.data.to_trinh.gia_tri_de_nghi_vnd) : null;\n  if (tt !== null && mq.m01.tong_de_nghi_vnd !== null && tt !== mq.m01.tong_de_nghi_vnd) fl.push({ loai: 'SUM_MISMATCH', mo_ta: 'To trinh de nghi quyet toan ' + tt + ' khac Mau 01/QTDA ' + mq.m01.tong_de_nghi_vnd });\n}\nif (mq.m03 && mq.m03.luy_ke && mq.m03.luy_ke.da_giai_ngan_vnd !== null && mq.m03.theo_nam.length) {\n  const sn = mq.m03.theo_nam.reduce(function (s, n) { return s + (n.da_giai_ngan_vnd || 0); }, 0);\n  if (sn !== mq.m03.luy_ke.da_giai_ngan_vnd) fl.push({ loai: 'SUM_MISMATCH', mo_ta: 'Mau 03/QTDA (doc tu PDF): tong giai ngan cac nam ' + sn + ' khac luy ke ' + mq.m03.luy_ke.da_giai_ngan_vnd });\n}\nif (mq.m01 && mq.m03 && mq.m03.luy_ke && mq.m01.tong_giai_ngan_vnd !== null && mq.m03.luy_ke.da_giai_ngan_vnd !== null && mq.m01.tong_giai_ngan_vnd !== mq.m03.luy_ke.da_giai_ngan_vnd) fl.push({ loai: 'SUM_MISMATCH', mo_ta: 'So da giai ngan Mau 01/QTDA ' + mq.m01.tong_giai_ngan_vnd + ' khac Mau 03/QTDA ' + mq.m03.luy_ke.da_giai_ngan_vnd });\n(Array.isArray(bm.uncertain) ? bm.uncertain : []).slice(0, 15).forEach(function (m) { fl.push({ loai: 'MISSING_FIELD', mo_ta: 'Bo mau bieu (PDF scan) chua doc ro: ' + String(m).slice(0, 200) }); });\nfl.push({ loai: 'GHI_CHU', mo_ta: 'So lieu mau bieu QTDA doc tu ban scan PDF bang ' + cfg.MODEL_MANH + ' (mau: ' + (dsMau.join(', ') || 'khong') + '): chuyen vien doi chieu voi ban giay truoc khi ky' });\nbase.data = Object.assign({}, base.data, { bo_mau: true, rows: recs, tong_chi_tiet: tongChiTiet, dong_tong: tong, mau_qtda: Object.keys(mq).length ? mq : null, danh_sach_mau: dsMau, bo_mau_trang: (bm.danh_sach_mau || []).map(function (m) { return (m && m.mau ? 'Mau ' + m.mau : '?') + ' tr.' + ((m && m.trang) || '?'); }).join('; ') });\nbase.mo_hinh = String(base.mo_hinh || '') + ' + bo mau ' + String(cfg.MODEL_MANH || '').replace('models/', '') + ' tra_phi';\ndelete base.can_manh; delete base.ly_do_manh;\nreturn [{ json: base }];\n",
+        "jsCode": "// Ghép số liệu bộ mẫu biểu QTDA (Gemini_Boc_Mau đọc từ PDF scan: tờ trình kèm Mẫu 01, 02, 03, 04, 05, 06, 07; Mẫu 08 vào m01) vào kết quả bóc tách của file\n// Cấu trúc giống đường đọc Excel (Mau_Bang, Ap_Ban_Do_Cot): data.rows -> Raw_Chi_Phi_CDT, data.mau_qtda -> WF-0 Tong_Hop_Thong_Tin (Nguon_Von, Von_Theo_Nam, công nợ, tài sản)\nconst base = JSON.parse(JSON.stringify($('Can_Boc_Mau').first().json));\nconst j = $input.first().json || {};\nconst cfg = (base.ctx && base.ctx.cfg) || {};\nconst c0 = (j.candidates && j.candidates[0]) ? j.candidates[0] : j;\nlet text = '';\nif (typeof j.text === 'string') { text = j.text; }\nelse if (c0.content && Array.isArray(c0.content.parts)) { text = c0.content.parts.map(function (p) { return p.text || ''; }).join(''); }\nconst u = j.usageMetadata || {};\nconst tokVao = u.promptTokenCount || 0;\nconst tokRa = (u.candidatesTokenCount || 0) + (u.thoughtsTokenCount || 0);\nconst fr = c0.finishReason || j.finishReason || null;\nfunction suaJson(s) {\n  s = s.slice(s.indexOf('{'), s.lastIndexOf('}') + 1);\n  let o = '', trong = false;\n  for (let i = 0; i < s.length; i++) {\n    const ch = s[i];\n    if (trong) {\n      if (ch === '\\\\') {\n        const nx = s[i + 1] || '';\n        if (nx === 'u') { const h = s.slice(i + 2, i + 6); if (/^[0-9a-fA-F]{4}$/.test(h)) { o += s.slice(i, i + 6); i += 5; continue; } i += 1 + h.match(/^[0-9a-fA-F]*/)[0].length; continue; }\n        if ('\"\\\\/bfnrt'.indexOf(nx) >= 0 && nx) { o += ch + nx; i++; continue; }\n        continue;\n      }\n      if (ch === '\\n' || ch === '\\r' || ch === '\\t') { o += ' '; continue; }\n      if (ch === '\"') {\n        let k = i + 1; while (k < s.length && /\\s/.test(s[k])) { k++; }\n        const sau = s[k];\n        if (sau === ',' || sau === ':' || sau === '}' || sau === ']' || k >= s.length) { trong = false; o += ch; }\n        else { o += '\\\\\"'; }\n        continue;\n      }\n      o += ch;\n    } else {\n      if (ch === '\"') { trong = true; }\n      o += ch;\n    }\n  }\n  return o.replace(/,\\s*([}\\]])/g, '$1');\n}\nbase.flags = Array.isArray(base.flags) ? base.flags : [];\nbase.token_vao = (base.token_vao || 0) + tokVao;\nbase.token_ra = (base.token_ra || 0) + tokRa;\n// Gemini_Boc_Mau_Free (khóa miễn phí, Kiem_Free_Mau gắn _nhanh) hoặc Gemini_Boc_Mau (khóa trả phí): chỉ đếm token trả phí khi đi nhánh trả phí\nconst mienPhi = j._nhanh === 'mien_phi';\nif (!mienPhi) { base.tp_vao = (base.tp_vao || 0) + tokVao; base.tp_ra = (base.tp_ra || 0) + tokRa; }\nlet bm = null, loiBM = null;\nif (j.error) { loiBM = String(j.error.message || j.error); }\nelse if (!text) { loiBM = 'khong tra ve noi dung' + (fr ? ' (' + fr + ')' : ''); }\nelse {\n  try { bm = JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1)); }\n  catch (e1) { try { bm = JSON.parse(suaJson(text)); base.flags.push({ loai: 'GHI_CHU', mo_ta: 'JSON bo mau bieu tu Gemini bi loi cu phap, da tu sua; doi chieu lai voi file' }); } catch (e2) { loiBM = 'JSON hong' + (fr === 'MAX_TOKENS' ? ' (het maxOutputTokens)' : ''); } }\n}\nif (!bm) {\n  // Không làm hỏng kết quả bóc tách chính (tờ trình): chỉ gắn cờ để chuyên viên biết và chạy lại\n  base.flags.push({ loai: 'MANUAL', mo_ta: 'Chua boc duoc bo mau bieu QTDA trong file (' + cfg.MODEL_MANH + '): ' + loiBM + '. Xoa dong Exact_Store cua file nay roi chay lai WF-0 de doc lai.' });\n  delete base.can_manh; delete base.ly_do_manh;\n  return [{ json: base }];\n}\nconst so = function (v) {\n  if (v === null || v === undefined || v === '' || typeof v === 'boolean') return null;\n  if (typeof v === 'number') return isFinite(v) ? Math.round(v) : null;\n  const s = String(v).trim(); if (!s || /^[-–—]+$/.test(s)) return null;\n  const am = /^\\(.*\\)$/.test(s) || /^-/.test(s);\n  const d = s.replace(/[^0-9]/g, ''); if (!d) return null;\n  const n = Number(d); return am ? -n : n;\n};\nconst str = function (v) { return v === null || v === undefined ? '' : String(v).replace(/\\s+/g, ' ').trim(); };\nconst mq = {};\nif (bm.mau_01 && typeof bm.mau_01 === 'object') {\n  const m = bm.mau_01;\n  mq.m01 = {\n    nguon_von: (m.nguon_von || []).filter(function (n) { return n && str(n.ten); }).map(function (n) { return { ten: str(n.ten), loai_von: /^(nstw|nsdp|khac)$/.test(n.loai_von) ? n.loai_von : 'khac', cap: 2, tmdt_vnd: so(n.tmdt_vnd), duoc_giao_vnd: so(n.duoc_giao_vnd), da_giai_ngan_vnd: so(n.da_giai_ngan_vnd) }; }),\n    chi_phi: (m.chi_phi || []).filter(function (c) { return c && str(c.ten); }).map(function (c) { return { ma: str(c.ma), ten: str(c.ten), tmdt_vnd: so(c.tmdt_vnd), de_nghi_vnd: so(c.de_nghi_vnd) }; }),\n    tong_mdt_vnd: so(m.tong_mdt_vnd), tong_duoc_giao_vnd: so(m.tong_duoc_giao_vnd), tong_giai_ngan_vnd: so(m.tong_giai_ngan_vnd), tong_de_nghi_vnd: so(m.tong_de_nghi_vnd),\n    ckt_bat_kha_khang_vnd: so(m.ckt_bat_kha_khang_vnd), ckt_khong_tao_ts_vnd: so(m.ckt_khong_tao_ts_vnd), gia_tri_tai_san_vnd: so(m.gia_tri_tai_san_vnd)\n  };\n}\nconst soNam = function (o) { o = o || {}; return { duoc_giao_vnd: so(o.duoc_giao_vnd), da_giai_ngan_vnd: so(o.da_giai_ngan_vnd), tam_ung_vnd: so(o.tam_ung_vnd), duoc_giao_kbnn_vnd: so(o.duoc_giao_kbnn_vnd), da_giai_ngan_kbnn_vnd: so(o.da_giai_ngan_kbnn_vnd), tam_ung_kbnn_vnd: so(o.tam_ung_kbnn_vnd), chenh_lech_vnd: null }; };\nif (mq.m01) {\n  // dòng nguồn vốn cha (Vốn NSNN) bằng tổng các dòng con (NSĐP/ngân sách tỉnh): bỏ dòng cha để không cộng trùng\n  const nv = mq.m01.nguon_von;\n  nv.forEach(function (n) { n.ten = n.ten.replace(/^[-+\\s]+/, '').replace(/\\s*:\\s*/g, ': ').trim(); });\n  if (nv.length > 1) {\n    const bo = nv.filter(function (n) { const khac = nv.filter(function (x) { return x !== n; }); return n.tmdt_vnd !== null && khac.reduce(function (a, x) { return a + (x.tmdt_vnd || 0); }, 0) === n.tmdt_vnd; });\n    // hai dòng bằng nhau (Vốn NSNN = Ngân sách tỉnh): bỏ dòng tổng quát (\"ngân sách nhà nước\"), giữ dòng chi tiết\n    const b = bo.filter(function (x) { return /nhà nước|nsnn/i.test(x.ten); })[0] || (bo.length < nv.length ? bo[0] : null);\n    if (b) { mq.m01.nguon_von = nv.filter(function (x) { return x !== b; }); base.flags.push({ loai: 'GHI_CHU', mo_ta: 'Mau 01/QTDA (doc tu PDF): bo dong nguon von \"' + b.ten + '\" vi bang tong cac dong con' }); }\n  }\n  const last = mq.m01.nguon_von.length === 1 ? mq.m01.nguon_von[0] : null;\n  if (last && /ngân sách (tỉnh|huyện|xã|địa phương)/i.test(last.ten)) last.loai_von = 'nsdp';\n}\nif (bm.mau_03 && typeof bm.mau_03 === 'object') {\n  mq.m03 = { luy_ke: bm.mau_03.luy_ke ? soNam(bm.mau_03.luy_ke) : null, theo_nam: (bm.mau_03.theo_nam || []).filter(function (n) { return n && str(n.nam); }).map(function (n) { return Object.assign({ nam: str(n.nam) }, soNam(n)); }) };\n}\nif (mq.m03 && mq.m03.luy_ke && mq.m03.theo_nam.length > 1) {\n  const lk = mq.m03.luy_ke;\n  const giong = function (n) { return n.da_giai_ngan_vnd === lk.da_giai_ngan_vnd && n.duoc_giao_vnd === lk.duoc_giao_vnd; };\n  const nghi = mq.m03.theo_nam.filter(giong);\n  nghi.forEach(function (n) {\n    const con = mq.m03.theo_nam.filter(function (x) { return x !== n; });\n    if (con.reduce(function (a, x) { return a + (x.da_giai_ngan_vnd || 0); }, 0) === lk.da_giai_ngan_vnd) { mq.m03.theo_nam = con; base.flags.push({ loai: 'GHI_CHU', mo_ta: 'Mau 03/QTDA (doc tu PDF): bo dong \"Nam ' + n.nam + '\" vi trung dong luy ke (cac nam con lai cong dung luy ke); chuyen vien kiem tra nam ' + n.nam }); }\n  });\n  const tatCa = [lk].concat(mq.m03.theo_nam);\n  if (tatCa.every(function (n) { return n.tam_ung_vnd !== null && n.tam_ung_vnd === n.da_giai_ngan_vnd; }) && lk.da_giai_ngan_vnd) {\n    tatCa.forEach(function (n) { n.tam_ung_vnd = null; });\n    base.flags.push({ loai: 'MISSING_FIELD', mo_ta: 'Mau 03/QTDA (doc tu PDF): cot tam ung doc ra bang cot tong giai ngan o moi dong, nghi doc nham cot; da bo so tam ung, chuyen vien nhap tay neu co' });\n  }\n}\n// Mẫu 02/QTDA bản scan: danh mục văn bản pháp lý, hợp đồng theo gói (cùng dạng Mau_Bang.boc02 của đường Excel)\nconst ngayISO = function (v) { const s = str(v); let m = s.match(/^(\\d{4})-(\\d{2})-(\\d{2})/); if (m) return m[0]; m = s.match(/(\\d{1,2})[\\/.\\-](\\d{1,2})[\\/.\\-](\\d{4})/); return m ? m[3] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2) : null; };\nif (bm.mau_02 && typeof bm.mau_02 === 'object') {\n  const pl = (Array.isArray(bm.mau_02.phap_ly) ? bm.mau_02.phap_ly : []).filter(function (v) { return v && str(v.ten) && (str(v.so) || str(v.ngay)); }).map(function (v) { return { stt: str(v.stt), ten: str(v.ten), so: str(v.so), ngay: ngayISO(v.ngay), co_quan: str(v.co_quan) }; });\n  const hd = (Array.isArray(bm.mau_02.hop_dong) ? bm.mau_02.hop_dong : []).filter(function (v) { return v && str(v.so); }).map(function (v) { return { goi: str(v.goi).replace(/^gói thầu\\s*:?\\s*/i, ''), loai: /phụ lục/i.test(str(v.ten) + ' ' + str(v.loai)) ? 'phu_luc_hop_dong' : 'hop_dong', ten: str(v.ten), so: str(v.so), ngay: ngayISO(v.ngay), cac_ben: str(v.cac_ben) }; });\n  if (pl.length || hd.length) mq.m02 = { phap_ly: pl, hop_dong: hd, ket_luan: str(bm.mau_02.ket_luan) || null };\n}\nif (bm.mau_05 && Array.isArray(bm.mau_05.tai_san)) {\n  const ts = bm.mau_05.tai_san.filter(function (a) { return a && str(a.ten); }).map(function (a) { return { stt: str(a.stt), ten: str(a.ten), nhom: str(a.nhom), ngan_han: /ngắn hạn|công cụ|dụng cụ/i.test(str(a.nhom)), dvt: str(a.dvt), so_luong: so(a.so_luong), don_gia_vnd: so(a.don_gia_vnd), nguyen_gia_vnd: so(a.nguyen_gia_vnd), ngay_su_dung: str(a.ngay_su_dung), don_vi_tiep_nhan: str(a.don_vi_tiep_nhan) }; });\n  mq.m05 = { tai_san: ts, tong_nguyen_gia_vnd: so(bm.mau_05.tong_nguyen_gia_vnd), don_vi_tiep_nhan: (ts.filter(function (a) { return a.don_vi_tiep_nhan; })[0] || {}).don_vi_tiep_nhan || null };\n  if (mq.m05.tong_nguyen_gia_vnd === null) mq.m05.tong_nguyen_gia_vnd = ts.reduce(function (a, t) { return a + (t.nguyen_gia_vnd || 0); }, 0);\n}\n// Mẫu 06/QTDA: vật tư, vật liệu, thiết bị tồn đọng (giá trị còn lại; nhóm I giao đơn vị tiếp nhận, II xử lý theo quy định). Tổng do code cộng, không lấy số Gemini tự cộng\nif (bm.mau_06 && typeof bm.mau_06 === 'object') {\n  const d6 = (Array.isArray(bm.mau_06.dong) ? bm.mau_06.dong : []).filter(function (d) { return d && str(d.ten) && !/^(không có|không phát sinh)/i.test(str(d.ten)); }).map(function (d) { return { stt: str(d.stt), nhom: /^II$/i.test(str(d.nhom)) ? 'II' : (/^I$/i.test(str(d.nhom)) ? 'I' : ''), ten: str(d.ten), dvt: str(d.dvt), so_luong: so(d.so_luong), don_gia_vnd: so(d.don_gia_vnd), gia_tri_con_lai_vnd: so(d.gia_tri_con_lai_vnd), don_vi: str(d.don_vi) }; });\n  // Gemini trả khung mau_06 rỗng dù file không có Mẫu 06: chỉ nhận khi có dòng, ghi rõ \"không có\", hoặc danh_sach_mau có Mẫu 06\n  const thay06 = (Array.isArray(bm.danh_sach_mau) ? bm.danh_sach_mau : []).some(function (m) { return String((m && m.mau) || '').replace(/\\D/g, '').replace(/^0+/, '') === '6'; });\n  const kc6 = bm.mau_06.khong_co === true || bm.mau_06.khong_co === 'true';\n  if (d6.length || kc6 || thay06) mq.m06 = { dong: d6, tong_gia_tri_vnd: so(bm.mau_06.tong_gia_tri_vnd), khong_co: !d6.length, doc_duoc: true };\n}\nif (mq.m06) {\n  const d6 = mq.m06.dong;\n  const s6 = d6.reduce(function (a, d) { return a + (d.gia_tri_con_lai_vnd || 0); }, 0);\n  if (mq.m06.tong_gia_tri_vnd !== null && d6.length && s6 !== mq.m06.tong_gia_tri_vnd) base.flags.push({ loai: 'SUM_MISMATCH', mo_ta: 'Mau 06/QTDA (doc tu PDF): cong cac dong gia tri con lai ' + s6 + ' khac dong tong ' + mq.m06.tong_gia_tri_vnd });\n}\nif (bm.mau_07 && Array.isArray(bm.mau_07.dong)) {\n  mq.m07 = { dong: bm.mau_07.dong.filter(function (d) { return d && (so(d.de_nghi_vnd) !== null || so(d.da_giai_ngan_vnd) !== null); }).map(function (d) { return { ma: str(d.ma), don_vi: str(d.don_vi), noi_dung: str(d.noi_dung), nhom: str(d.nhom), so_hop_dong: str(d.so_hop_dong), ngay_hop_dong: str(d.ngay_hop_dong), de_nghi_vnd: so(d.de_nghi_vnd), da_giai_ngan_vnd: so(d.da_giai_ngan_vnd), phai_thu_vnd: so(d.phai_thu_vnd), phai_tra_vnd: so(d.phai_tra_vnd) }; }), tong_de_nghi_vnd: so(bm.mau_07.tong_de_nghi_vnd), tong_giai_ngan_vnd: so(bm.mau_07.tong_giai_ngan_vnd) };\n}\nif (mq.m07) {\n  // bỏ dòng nhóm khoản mục (I, II...) và dòng tách thành viên liên danh (1.1, 1.2 dưới hợp đồng 1) để công nợ không cộng trùng\n  const dg = mq.m07.dong, truoc = dg.length;\n  let nhomMa = '';\n  mq.m07.dong = dg.filter(function (d, i) {\n    if (/^[IVXL]+\\.?$/i.test(d.ma)) { nhomMa = d.ma; return false; }\n    const m = d.ma.match(/^(\\d+)\\.\\d+/);\n    if (m) { for (let k = i - 1; k >= 0; k--) { if (/^[IVXL]+\\.?$/i.test(dg[k].ma)) break; if (dg[k].ma === m[1]) return false; } }\n    return true;\n  });\n  if (mq.m07.dong.length < truoc) base.flags.push({ loai: 'GHI_CHU', mo_ta: 'Mau 07/QTDA (doc tu PDF): bo ' + (truoc - mq.m07.dong.length) + ' dong nhom khoan muc va dong tach thanh vien lien danh, giu ' + mq.m07.dong.length + ' dong hop dong' });\n  const s7 = mq.m07.dong.reduce(function (a, d) { return a + (d.de_nghi_vnd || 0); }, 0);\n  if (mq.m07.tong_de_nghi_vnd !== null && s7 !== mq.m07.tong_de_nghi_vnd) base.flags.push({ loai: 'SUM_MISMATCH', mo_ta: 'Mau 07/QTDA (doc tu PDF): cong cac dong hop dong ' + s7 + ' khac dong tong ' + mq.m07.tong_de_nghi_vnd });\n}\n// Mẫu 04: dòng chi phí cho Raw_Chi_Phi_CDT. Giữ một cấp nhóm (như đường Excel) để WF-B, WF-C không cộng trùng:\n// có nhóm La Mã thì nhóm = La Mã, dòng số có con (1 -> 1.1) bị bỏ, dòng lá gắn parent_code = La Mã; không có La Mã thì nhóm = dòng số có con\nconst dongs = (bm.mau_04 && Array.isArray(bm.mau_04.dong)) ? bm.mau_04.dong.filter(function (d) { return d && (str(d.noi_dung) || str(d.stt)); }) : [];\nconst laLaMa = function (c) { return /^[IVXL]+$/i.test(c); };\nconst recs = [], boQua = [];\nlet tong = null;\nif (dongs.length) {\n  const ds = dongs.map(function (d) { return { stt: str(d.stt).replace(/\\.$/, ''), ten: str(d.noi_dung), tm: so(d.tmdt_vnd), dt: so(d.du_toan_vnd), dn: so(d.de_nghi_vnd), gc: /^[-+()\\d.,\\s]*$/.test(str(d.ghi_chu)) ? null : str(d.ghi_chu) }; });\n  const coLaMa = ds.some(function (d) { return laLaMa(d.stt); });\n  const coCon = function (i) { const c = ds[i].stt; if (!c) return false; for (let k = i + 1; k < ds.length; k++) { const s = ds[k].stt; if (laLaMa(s) || /^tong$/i.test(s)) return false; if (s.indexOf(c + '.') === 0) return true; if (!coLaMa && /^\\d+$/.test(s)) return false; } return false; };\n  let cha = '';\n  ds.forEach(function (d, i) {\n    const rec = { code: d.stt, name: d.ten || d.stt, tmdt_vnd: d.tm, approved_budget_vnd: d.dt !== null ? d.dt : d.tm, winning_bid_or_contract_vnd: null, cdt_settlement_vnd: d.dn, verified_settlement_vnd: null, paid_amount_vnd: null, variance_reason: d.gc, parent_code: '', is_summary_group: false };\n    if (/^tong$/i.test(d.stt) || /^t(ổ|o)ng/i.test(d.ten)) { rec.code = ''; rec.name = /^t(ổ|o)ng/i.test(d.ten) ? d.ten : 'Tổng cộng'; rec.is_summary_group = true; if (!tong) { tong = rec; recs.push(rec); } return; }\n    if (coLaMa ? laLaMa(d.stt) : (/^\\d+$/.test(d.stt) && coCon(i))) {\n      cha = d.stt;\n      let conLa = false;\n      for (let k = i + 1; k < ds.length; k++) { if (laLaMa(ds[k].stt) || /^tong$/i.test(ds[k].stt)) break; if (!coLaMa && /^\\d+$/.test(ds[k].stt)) break; conLa = true; break; }\n      rec.is_summary_group = conLa;\n      recs.push(rec); return;\n    }\n    // dòng nhóm trung gian (3.3 có 3.3.1, 3.3.2...; hoặc 1 có 1.1 dưới nhóm La Mã): bỏ, chỉ giữ dòng lá để không cộng trùng\n    if (coCon(i)) { boQua.push(d.stt + ' ' + d.ten); return; }\n    // không có nhóm La Mã: dòng số cấp 1 không có dòng con là khoản mục độc lập, kết thúc nhóm trước\n    if (!coLaMa && /^\\d+$/.test(d.stt)) { cha = ''; }\n    rec.parent_code = cha;\n    recs.push(rec);\n  });\n}\n// danh sách mẫu Gemini thấy trong file (dùng cho R09 đủ bộ mẫu theo Điều 4 TT 73/2026/TT-BTC)\nconst dsMau = [];\n(Array.isArray(bm.danh_sach_mau) ? bm.danh_sach_mau : []).forEach(function (m) { const s = String((m && m.mau) || '').replace(/\\D/g, ''); const k = s ? ('0' + s).slice(-2) : ''; if (k && dsMau.indexOf(k) < 0) dsMau.push(k); });\nif (base.data && base.data.loai_ho_so === 'mau_08_qtda' && dsMau.indexOf('08') < 0) dsMau.push('08');\nconst laMau08 = dsMau.indexOf('08') >= 0;\n// Mẫu 08 bóc vào mau_01 (cùng bảng vốn, chi phí): không tự thêm \"01\" khi file là Mẫu 08\n['01', '03', '04', '05', '06', '07'].forEach(function (k) { const co = k === '04' ? recs.length > 0 : !!mq['m' + k]; if (k === '01' && laMau08) return; if (co && dsMau.indexOf(k) < 0) dsMau.push(k); });\nconst cong = function (k) { let s = 0, n = 0; recs.forEach(function (r) { if (!r.is_summary_group && r[k] !== null) { s += r[k]; n++; } }); return n ? s : null; };\nconst tongChiTiet = { cdt_settlement_vnd: cong('cdt_settlement_vnd'), approved_budget_vnd: cong('approved_budget_vnd'), tmdt_vnd: cong('tmdt_vnd') };\nconst fl = base.flags;\nif (recs.length) {\n  if (tong && tong.cdt_settlement_vnd !== null && tongChiTiet.cdt_settlement_vnd !== null && tong.cdt_settlement_vnd !== tongChiTiet.cdt_settlement_vnd) fl.push({ loai: 'SUM_MISMATCH', mo_ta: 'Mau 04/QTDA (doc tu PDF): tong cac dong chi tiet de nghi quyet toan = ' + tongChiTiet.cdt_settlement_vnd + ', dong tong = ' + tong.cdt_settlement_vnd + ', lech ' + (tongChiTiet.cdt_settlement_vnd - tong.cdt_settlement_vnd) + ' (kiem tra so doc tu ban scan)' });\n  if (!tong) fl.push({ loai: 'KHONG_CO_DONG_TONG', mo_ta: 'Mau 04/QTDA (doc tu PDF): khong thay dong tong de doi chieu' });\n  if (boQua.length) fl.push({ loai: 'GHI_CHU', mo_ta: 'Mau 04/QTDA (doc tu PDF): bo ' + boQua.length + ' dong nhom trung gian de khong cong trung: ' + boQua.slice(0, 6).join('; ') });\n} else if (laMau08) {\n  // Mẫu 08/QTDA (khoản 2 Điều 4 TT 73/2026/TT-BTC) không có Mẫu 04: không báo thiếu bảng chi tiết; chi phí 7 khoản nằm ở mau_qtda.m01.chi_phi\n  fl.push({ loai: 'GHI_CHU', mo_ta: 'Ho so lap theo Mau 08/QTDA (du an quy hoach, chuan bi dau tu, dung thuc hien chua co khoi luong): khong co Mau 04/QTDA, Raw_Chi_Phi_CDT khong co dong tu file nay; chi phi 7 khoan doc vao mau_qtda.m01' });\n} else {\n  fl.push({ loai: 'MANUAL', mo_ta: 'Bo mau bieu trong file khong co bang chi tiet chi phi (Mau 04/QTDA) doc duoc; Raw_Chi_Phi_CDT chua co dong nao tu file nay' });\n}\nif (mq.m01) {\n  const t04 = tong ? tong.cdt_settlement_vnd : tongChiTiet.cdt_settlement_vnd;\n  if (mq.m01.tong_de_nghi_vnd !== null && t04 !== null && mq.m01.tong_de_nghi_vnd !== t04) fl.push({ loai: 'SUM_MISMATCH', mo_ta: 'Mau 01/QTDA de nghi quyet toan ' + mq.m01.tong_de_nghi_vnd + ' khac Mau 04/QTDA ' + t04 + ', lech ' + (t04 - mq.m01.tong_de_nghi_vnd) });\n  const tt = base.data && base.data.to_trinh ? so(base.data.to_trinh.gia_tri_de_nghi_vnd) : null;\n  if (tt !== null && mq.m01.tong_de_nghi_vnd !== null && tt !== mq.m01.tong_de_nghi_vnd) fl.push({ loai: 'SUM_MISMATCH', mo_ta: 'To trinh de nghi quyet toan ' + tt + ' khac Mau 01/QTDA ' + mq.m01.tong_de_nghi_vnd });\n}\nif (mq.m03 && mq.m03.luy_ke && mq.m03.luy_ke.da_giai_ngan_vnd !== null && mq.m03.theo_nam.length) {\n  const sn = mq.m03.theo_nam.reduce(function (s, n) { return s + (n.da_giai_ngan_vnd || 0); }, 0);\n  if (sn !== mq.m03.luy_ke.da_giai_ngan_vnd) fl.push({ loai: 'SUM_MISMATCH', mo_ta: 'Mau 03/QTDA (doc tu PDF): tong giai ngan cac nam ' + sn + ' khac luy ke ' + mq.m03.luy_ke.da_giai_ngan_vnd });\n}\nif (mq.m01 && mq.m03 && mq.m03.luy_ke && mq.m01.tong_giai_ngan_vnd !== null && mq.m03.luy_ke.da_giai_ngan_vnd !== null && mq.m01.tong_giai_ngan_vnd !== mq.m03.luy_ke.da_giai_ngan_vnd) fl.push({ loai: 'SUM_MISMATCH', mo_ta: 'So da giai ngan Mau 01/QTDA ' + mq.m01.tong_giai_ngan_vnd + ' khac Mau 03/QTDA ' + mq.m03.luy_ke.da_giai_ngan_vnd });\n(Array.isArray(bm.uncertain) ? bm.uncertain : []).slice(0, 15).forEach(function (m) { fl.push({ loai: 'MISSING_FIELD', mo_ta: 'Bo mau bieu (PDF scan) chua doc ro: ' + String(m).slice(0, 200) }); });\nfl.push({ loai: 'GHI_CHU', mo_ta: 'So lieu mau bieu QTDA doc tu ban scan PDF bang ' + cfg.MODEL_MANH + ' (mau: ' + (dsMau.join(', ') || 'khong') + '): chuyen vien doi chieu voi ban giay truoc khi ky' });\nbase.data = Object.assign({}, base.data, { bo_mau: true, rows: recs, tong_chi_tiet: tongChiTiet, dong_tong: tong, mau_qtda: Object.keys(mq).length ? mq : null, danh_sach_mau: dsMau, bo_mau_trang: (bm.danh_sach_mau || []).map(function (m) { return (m && m.mau ? 'Mau ' + m.mau : '?') + ' tr.' + ((m && m.trang) || '?'); }).join('; ') });\nbase.mo_hinh = String(base.mo_hinh || '') + ' + bo mau ' + String(cfg.MODEL_MANH || '').replace('models/', '') + (mienPhi ? ' mien_phi' : ' tra_phi');\ndelete base.can_manh; delete base.ly_do_manh;\nreturn [{ json: base }];\n",
         "language": "javaScript",
         "mode": "runOnceForAllItems"
       }
@@ -1242,7 +1272,7 @@
         980
       ],
       "parameters": {
-        "jsCode": "// Ghép bảng khối lượng chi tiết (Gemini_Boc_KL, MODEL_MANH) vào kết quả bóc tách của file: data.kl -> Exact_Store\n// WF-0 dựng tab Khoi_Luong (hợp đồng + phụ lục) và Nghiem_Thu (biên bản) từ data.kl; WF-B đối chiếu (R13)\nconst base = JSON.parse(JSON.stringify($('Can_Boc_KL').first().json));\nconst j = $input.first().json || {};\nconst cfg = (base.ctx && base.ctx.cfg) || {};\nconst c0 = (j.candidates && j.candidates[0]) ? j.candidates[0] : j;\nlet text = '';\nif (typeof j.text === 'string') { text = j.text; }\nelse if (c0.content && Array.isArray(c0.content.parts)) { text = c0.content.parts.map(function (p) { return p.text || ''; }).join(''); }\nconst u = j.usageMetadata || {};\nbase.token_vao = (base.token_vao || 0) + (u.promptTokenCount || 0);\nbase.token_ra = (base.token_ra || 0) + (u.candidatesTokenCount || 0) + (u.thoughtsTokenCount || 0);\n// Gemini_Boc_KL dùng khóa trả phí\nbase.tp_vao = (base.tp_vao || 0) + (u.promptTokenCount || 0); base.tp_ra = (base.tp_ra || 0) + (u.candidatesTokenCount || 0) + (u.thoughtsTokenCount || 0);\nconst fr = c0.finishReason || j.finishReason || null;\nbase.flags = Array.isArray(base.flags) ? base.flags : [];\nconst mh = String(cfg.MODEL_MANH || '').replace('models/', '');\nconst loaiTxt = { hop_dong: 'hop dong', phu_luc_hop_dong: 'phu luc hop dong', nghiem_thu: 'bien ban nghiem thu' }[base._kl_loai] || base._kl_loai;\n// Lấy trường đầu (trước \"rows\") và từng dòng rows còn nguyên vẹn: chịu được JSON bị cắt (MAX_TOKENS)\nfunction layMang(s) {\n  const out = [];\n  const k = s.indexOf('\"rows\"'); if (k < 0) return out;\n  let i = s.indexOf('[', k); if (i < 0) return out;\n  i++;\n  let sau = 0, bat = -1, trongChuoi = false;\n  for (; i < s.length; i++) {\n    const ch = s[i];\n    if (trongChuoi) { if (ch === '\\\\') { i++; continue; } if (ch === '\"') trongChuoi = false; continue; }\n    if (ch === '\"') { trongChuoi = true; continue; }\n    if (ch === '[') { if (sau === 0) bat = i; sau++; }\n    else if (ch === ']') {\n      if (sau === 0) break;\n      sau--;\n      if (sau === 0 && bat >= 0) { try { out.push(JSON.parse(s.slice(bat, i + 1))); } catch (e) { try { out.push(JSON.parse(s.slice(bat, i + 1).replace(/[\\n\\r\\t]/g, ' '))); } catch (e2) { /* bỏ dòng hỏng */ } } bat = -1; }\n    }\n  }\n  return out;\n}\nlet kq = null, loi = null, cat = fr === 'MAX_TOKENS';\nif (j.error) { loi = String(j.error.message || j.error); }\nelse if (!text) { loi = 'khong tra ve noi dung' + (fr ? ' (' + fr + ')' : ''); }\nelse {\n  try { kq = JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1)); }\n  catch (e1) {\n    const dau = text.slice(text.indexOf('{'), Math.max(text.indexOf('\"rows\"'), 0));\n    kq = {};\n    try { kq = JSON.parse(dau.replace(/,\\s*$/, '') + '}'); } catch (e2) { kq = {}; }\n    kq.rows = layMang(text);\n    cat = true;\n    if (!kq.rows.length) { loi = 'JSON hong' + (fr === 'MAX_TOKENS' ? ' (het maxOutputTokens)' : ''); kq = null; }\n  }\n}\nif (!kq) {\n  base.flags.push({ loai: 'MANUAL', mo_ta: 'Chua boc duoc bang khoi luong chi tiet cua ' + loaiTxt + ' (' + mh + '): ' + loi + '. Xoa dong Exact_Store cua file nay (WF-X chi_ref_id) roi chay lai WF-0 de doc lai.' });\n  delete base._kl_loai; delete base._kl_goi; delete base.can_manh; delete base.ly_do_manh;\n  return [{ json: base }];\n}\nconst tien = function (v) {\n  if (v === null || v === undefined || v === '' || typeof v === 'boolean') return null;\n  if (typeof v === 'number') return isFinite(v) ? Math.round(v) : null;\n  const s = String(v).trim(); if (!s || /^[-–—]+$/.test(s)) return null;\n  const am = /^\\(.*\\)$/.test(s) || /^-/.test(s);\n  const d = s.replace(/[,.]\\d{1,2}\\)?$/, '').replace(/[^0-9]/g, ''); if (!d) return null;\n  return am ? -Number(d) : Number(d);\n};\nconst kl = function (v) {\n  if (v === null || v === undefined || v === '' || typeof v === 'boolean') return null;\n  if (typeof v === 'number') return isFinite(v) ? Math.round(v * 1e6) / 1e6 : null;\n  let s = String(v).trim(); if (!s || /^[-–—]+$/.test(s)) return null;\n  const am = /^\\(.*\\)$/.test(s) || /^-/.test(s);\n  s = s.replace(/[^0-9.,]/g, '');\n  if (/,/.test(s) && /\\./.test(s)) { s = s.lastIndexOf(',') > s.lastIndexOf('.') ? s.replace(/\\./g, '').replace(',', '.') : s.replace(/,/g, ''); }\n  else if (/,/.test(s)) { s = s.replace(',', '.'); }\n  else if (/^\\d{1,3}(\\.\\d{3})+$/.test(s)) { s = s.replace(/\\./g, ''); }\n  const n = Number(s); if (!isFinite(n)) return null;\n  return am ? -n : n;\n};\nconst txt = function (v) { return (v === null || v === undefined || v === '') ? null : String(v).trim(); };\nconst LOAI = ['nhom', 'xl', 'tb', 'khac', 'tong'];\nconst TD = ['giu', 'tang', 'giam', 'moi', 'bo'];\nconst rows = (Array.isArray(kq.rows) ? kq.rows : []).filter(Array.isArray).map(function (r) {\n  const lo = String(r[12] || '').toLowerCase();\n  const td = String(r[11] || '').toLowerCase();\n  return [txt(r[0]), txt(r[1]), txt(r[2]), txt(r[3]), kl(r[4]), tien(r[5]), tien(r[6]), kl(r[7]), kl(r[8]), kl(r[9]), tien(r[10]),\n    TD.indexOf(td) >= 0 ? td : null, LOAI.indexOf(lo) >= 0 ? lo : (r[4] === null && r[6] === null ? 'nhom' : 'xl'), txt(r[13])];\n}).filter(function (r) { return r[2] || r[6] !== null; });\nconst fl = base.flags;\nif (kq.co_bang === false || !rows.length) {\n  fl.push({ loai: 'GHI_CHU', mo_ta: 'Khong tim thay bang khoi luong chi tiet trong ' + loaiTxt + ' (' + mh + '); neu bang nam o file rieng thi kiem tra file do da duoc doc' });\n}\nif (cat) { fl.push({ loai: 'KL_CAT', mo_ta: 'Bang khoi luong cua ' + loaiTxt + ' bi cat (het maxOutputTokens hoac JSON hong), moi giu ' + rows.length + ' dong dau: tach file theo trang roi doc lai, hoac nhap bo sung vao Khoi_Luong/Nghiem_Thu' }); }\nconst tong = tien(kq.tong_bang_vnd);\nif (rows.length && tong !== null && !cat) {\n  const laNT = base._kl_loai === 'nghiem_thu';\n  let s = 0, sLk = 0;\n  rows.forEach(function (r) { if (r[12] === 'xl' || r[12] === 'tb' || r[12] === 'khac') { s += r[6] || 0; sLk += r[10] || 0; } });\n  if (s !== tong && !(laNT && sLk === tong)) fl.push({ loai: 'SUM_MISMATCH', mo_ta: 'Bang khoi luong ' + loaiTxt + ': cong thanh tien cac dong ' + s + ' khac tong bang ghi ' + tong + ', lech ' + (s - tong) });\n}\n(Array.isArray(kq.uncertain) ? kq.uncertain : []).slice(0, 10).forEach(function (m) { fl.push({ loai: 'MISSING_FIELD', mo_ta: 'Bang khoi luong (' + loaiTxt + ') chua doc ro: ' + String(m).slice(0, 200) }); });\nbase.data = Object.assign({}, base.data, { kl: {\n  loai: base._kl_loai, loai_goi: base._kl_goi,\n  so_hop_dong: txt(kq.so_hop_dong), so_phu_luc: txt(kq.so_phu_luc), dot: txt(kq.dot_nghiem_thu),\n  ngay: txt(kq.ngay), tu_ngay: txt(kq.tu_ngay), den_ngay: txt(kq.den_ngay), goi_thau: txt(kq.goi_thau),\n  trang_bang: txt(kq.trang_bang), tong_bang_vnd: tong, tong_sau_thue_vnd: tien(kq.tong_sau_thue_vnd), cat: cat,\n  cot: ['stt', 'ma_hieu', 'ten', 'don_vi', 'kl', 'don_gia', 'thanh_tien', 'kl_truoc', 'kl_ky_nay', 'kl_luy_ke', 'tt_luy_ke', 'thay_doi', 'loai', 'nhom'],\n  rows: rows\n} });\nbase.mo_hinh = String(base.mo_hinh || '') + ' + khoi luong ' + mh + ' tra_phi';\ndelete base._kl_loai; delete base._kl_goi; delete base.can_manh; delete base.ly_do_manh;\nreturn [{ json: base }];\n"
+        "jsCode": "// Ghép bảng khối lượng chi tiết (Gemini_Boc_KL, MODEL_MANH) vào kết quả bóc tách của file: data.kl -> Exact_Store\n// WF-0 dựng tab Khoi_Luong (hợp đồng + phụ lục) và Nghiem_Thu (biên bản) từ data.kl; WF-B đối chiếu (R13)\nconst base = JSON.parse(JSON.stringify($('Can_Boc_KL').first().json));\nconst j = $input.first().json || {};\nconst cfg = (base.ctx && base.ctx.cfg) || {};\nconst c0 = (j.candidates && j.candidates[0]) ? j.candidates[0] : j;\nlet text = '';\nif (typeof j.text === 'string') { text = j.text; }\nelse if (c0.content && Array.isArray(c0.content.parts)) { text = c0.content.parts.map(function (p) { return p.text || ''; }).join(''); }\nconst u = j.usageMetadata || {};\nbase.token_vao = (base.token_vao || 0) + (u.promptTokenCount || 0);\nbase.token_ra = (base.token_ra || 0) + (u.candidatesTokenCount || 0) + (u.thoughtsTokenCount || 0);\n// Gemini_Boc_KL_Free (khóa miễn phí, Kiem_Free_KL gắn _nhanh) hoặc Gemini_Boc_KL (khóa trả phí): chỉ đếm token trả phí khi đi nhánh trả phí\nconst mienPhi = j._nhanh === 'mien_phi';\nif (!mienPhi) { base.tp_vao = (base.tp_vao || 0) + (u.promptTokenCount || 0); base.tp_ra = (base.tp_ra || 0) + (u.candidatesTokenCount || 0) + (u.thoughtsTokenCount || 0); }\nconst fr = c0.finishReason || j.finishReason || null;\nbase.flags = Array.isArray(base.flags) ? base.flags : [];\nconst mh = String(cfg.MODEL_MANH || '').replace('models/', '');\nconst loaiTxt = { hop_dong: 'hop dong', phu_luc_hop_dong: 'phu luc hop dong', nghiem_thu: 'bien ban nghiem thu' }[base._kl_loai] || base._kl_loai;\n// Lấy trường đầu (trước \"rows\") và từng dòng rows còn nguyên vẹn: chịu được JSON bị cắt (MAX_TOKENS)\nfunction layMang(s) {\n  const out = [];\n  const k = s.indexOf('\"rows\"'); if (k < 0) return out;\n  let i = s.indexOf('[', k); if (i < 0) return out;\n  i++;\n  let sau = 0, bat = -1, trongChuoi = false;\n  for (; i < s.length; i++) {\n    const ch = s[i];\n    if (trongChuoi) { if (ch === '\\\\') { i++; continue; } if (ch === '\"') trongChuoi = false; continue; }\n    if (ch === '\"') { trongChuoi = true; continue; }\n    if (ch === '[') { if (sau === 0) bat = i; sau++; }\n    else if (ch === ']') {\n      if (sau === 0) break;\n      sau--;\n      if (sau === 0 && bat >= 0) { try { out.push(JSON.parse(s.slice(bat, i + 1))); } catch (e) { try { out.push(JSON.parse(s.slice(bat, i + 1).replace(/[\\n\\r\\t]/g, ' '))); } catch (e2) { /* bỏ dòng hỏng */ } } bat = -1; }\n    }\n  }\n  return out;\n}\nlet kq = null, loi = null, cat = fr === 'MAX_TOKENS';\nif (j.error) { loi = String(j.error.message || j.error); }\nelse if (!text) { loi = 'khong tra ve noi dung' + (fr ? ' (' + fr + ')' : ''); }\nelse {\n  try { kq = JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1)); }\n  catch (e1) {\n    const dau = text.slice(text.indexOf('{'), Math.max(text.indexOf('\"rows\"'), 0));\n    kq = {};\n    try { kq = JSON.parse(dau.replace(/,\\s*$/, '') + '}'); } catch (e2) { kq = {}; }\n    kq.rows = layMang(text);\n    cat = true;\n    if (!kq.rows.length) { loi = 'JSON hong' + (fr === 'MAX_TOKENS' ? ' (het maxOutputTokens)' : ''); kq = null; }\n  }\n}\nif (!kq) {\n  base.flags.push({ loai: 'MANUAL', mo_ta: 'Chua boc duoc bang khoi luong chi tiet cua ' + loaiTxt + ' (' + mh + '): ' + loi + '. Xoa dong Exact_Store cua file nay (WF-X chi_ref_id) roi chay lai WF-0 de doc lai.' });\n  delete base._kl_loai; delete base._kl_goi; delete base.can_manh; delete base.ly_do_manh;\n  return [{ json: base }];\n}\nconst tien = function (v) {\n  if (v === null || v === undefined || v === '' || typeof v === 'boolean') return null;\n  if (typeof v === 'number') return isFinite(v) ? Math.round(v) : null;\n  const s = String(v).trim(); if (!s || /^[-–—]+$/.test(s)) return null;\n  const am = /^\\(.*\\)$/.test(s) || /^-/.test(s);\n  const d = s.replace(/[,.]\\d{1,2}\\)?$/, '').replace(/[^0-9]/g, ''); if (!d) return null;\n  return am ? -Number(d) : Number(d);\n};\nconst kl = function (v) {\n  if (v === null || v === undefined || v === '' || typeof v === 'boolean') return null;\n  if (typeof v === 'number') return isFinite(v) ? Math.round(v * 1e6) / 1e6 : null;\n  let s = String(v).trim(); if (!s || /^[-–—]+$/.test(s)) return null;\n  const am = /^\\(.*\\)$/.test(s) || /^-/.test(s);\n  s = s.replace(/[^0-9.,]/g, '');\n  if (/,/.test(s) && /\\./.test(s)) { s = s.lastIndexOf(',') > s.lastIndexOf('.') ? s.replace(/\\./g, '').replace(',', '.') : s.replace(/,/g, ''); }\n  else if (/,/.test(s)) { s = s.replace(',', '.'); }\n  else if (/^\\d{1,3}(\\.\\d{3})+$/.test(s)) { s = s.replace(/\\./g, ''); }\n  const n = Number(s); if (!isFinite(n)) return null;\n  return am ? -n : n;\n};\nconst txt = function (v) { return (v === null || v === undefined || v === '') ? null : String(v).trim(); };\nconst LOAI = ['nhom', 'xl', 'tb', 'khac', 'tong'];\nconst TD = ['giu', 'tang', 'giam', 'moi', 'bo'];\nconst rows = (Array.isArray(kq.rows) ? kq.rows : []).filter(Array.isArray).map(function (r) {\n  const lo = String(r[12] || '').toLowerCase();\n  const td = String(r[11] || '').toLowerCase();\n  return [txt(r[0]), txt(r[1]), txt(r[2]), txt(r[3]), kl(r[4]), tien(r[5]), tien(r[6]), kl(r[7]), kl(r[8]), kl(r[9]), tien(r[10]),\n    TD.indexOf(td) >= 0 ? td : null, LOAI.indexOf(lo) >= 0 ? lo : (r[4] === null && r[6] === null ? 'nhom' : 'xl'), txt(r[13])];\n}).filter(function (r) { return r[2] || r[6] !== null; });\nconst fl = base.flags;\nif (kq.co_bang === false || !rows.length) {\n  fl.push({ loai: 'GHI_CHU', mo_ta: 'Khong tim thay bang khoi luong chi tiet trong ' + loaiTxt + ' (' + mh + '); neu bang nam o file rieng thi kiem tra file do da duoc doc' });\n}\nif (cat) { fl.push({ loai: 'KL_CAT', mo_ta: 'Bang khoi luong cua ' + loaiTxt + ' bi cat (het maxOutputTokens hoac JSON hong), moi giu ' + rows.length + ' dong dau: tach file theo trang roi doc lai, hoac nhap bo sung vao Khoi_Luong/Nghiem_Thu' }); }\nconst tong = tien(kq.tong_bang_vnd);\nif (rows.length && tong !== null && !cat) {\n  const laNT = base._kl_loai === 'nghiem_thu';\n  let s = 0, sLk = 0;\n  rows.forEach(function (r) { if (r[12] === 'xl' || r[12] === 'tb' || r[12] === 'khac') { s += r[6] || 0; sLk += r[10] || 0; } });\n  if (s !== tong && !(laNT && sLk === tong)) fl.push({ loai: 'SUM_MISMATCH', mo_ta: 'Bang khoi luong ' + loaiTxt + ': cong thanh tien cac dong ' + s + ' khac tong bang ghi ' + tong + ', lech ' + (s - tong) });\n}\n(Array.isArray(kq.uncertain) ? kq.uncertain : []).slice(0, 10).forEach(function (m) { fl.push({ loai: 'MISSING_FIELD', mo_ta: 'Bang khoi luong (' + loaiTxt + ') chua doc ro: ' + String(m).slice(0, 200) }); });\nbase.data = Object.assign({}, base.data, { kl: {\n  loai: base._kl_loai, loai_goi: base._kl_goi,\n  so_hop_dong: txt(kq.so_hop_dong), so_phu_luc: txt(kq.so_phu_luc), dot: txt(kq.dot_nghiem_thu),\n  ngay: txt(kq.ngay), tu_ngay: txt(kq.tu_ngay), den_ngay: txt(kq.den_ngay), goi_thau: txt(kq.goi_thau),\n  trang_bang: txt(kq.trang_bang), tong_bang_vnd: tong, tong_sau_thue_vnd: tien(kq.tong_sau_thue_vnd), cat: cat,\n  cot: ['stt', 'ma_hieu', 'ten', 'don_vi', 'kl', 'don_gia', 'thanh_tien', 'kl_truoc', 'kl_ky_nay', 'kl_luy_ke', 'tt_luy_ke', 'thay_doi', 'loai', 'nhom'],\n  rows: rows\n} });\nbase.mo_hinh = String(base.mo_hinh || '') + ' + khoi luong ' + mh + (mienPhi ? ' mien_phi' : ' tra_phi');\ndelete base._kl_loai; delete base._kl_goi; delete base.can_manh; delete base.ly_do_manh;\nreturn [{ json: base }];\n"
       }
     },
     {
@@ -1513,7 +1543,7 @@
         560
       ],
       "parameters": {
-        "jsCode": "// Chọn bảng trong file Excel theo phân loại TỪNG SHEET của Gemini_Nhan_Dien_Cot (đọc nội dung, người dùng chốt 05/12/2026):\n// - Mẫu 04 chung của dự án -> bảng chi phí (Ap_Ban_Do_Cot -> Raw_Chi_Phi_CDT); Mẫu 04 riêng một gói -> chỉ lưu Exact_Store + cờ (tránh cộng trùng); mẫu trống bỏ.\n// - Bảng giá HĐ, phụ lục, nghiệm thu, quyết toán HĐ -> data.kl_ds (dựng bằng code theo cột Gemini chỉ ra), WF-0 Dung_Khoi_Luong đưa vào Khoi_Luong/Nghiem_Thu.\n// - Sheet ẩn chỉ dùng khi không có sheet hiện cùng loại; sheet của dự án khác, rác, văn bản: chỉ ghi vào danh sách phân loại.\nconst mb = $('Mau_Bang').first().json;\nconst ctx = mb.ctx;\nconst j = $input.first().json || {};\nconst c0 = (j.candidates && j.candidates[0]) ? j.candidates[0] : j;\nlet text = '';\nif (typeof j.text === 'string') text = j.text;\nelse if (c0.content && Array.isArray(c0.content.parts)) text = c0.content.parts.map(function (p) { return p.text || ''; }).join('');\nconst goc = { ctx: ctx, danh_sach_mau: mb.danh_sach_mau || [], mau_qtda: mb.mau_qtda || null, usageMetadata: j.usageMetadata || null };\nif (mb.loi) return [{ json: Object.assign(goc, { loi: mb.loi, ma_tran: [], kl_ds: [], phan_loai_sheet: [], canh_bao: [] }) }];\nlet pl = null, loiAI = null;\nif (j.error) loiAI = 'Gemini phan loai sheet loi: ' + String(j.error.message || j.error).slice(0, 200);\nelse if (!text) loiAI = 'Gemini khong tra ve phan loai sheet' + (c0.finishReason ? ' (' + c0.finishReason + ')' : '');\nelse { try { pl = JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1)); } catch (e) { loiAI = 'Khong parse duoc phan loai sheet cua Gemini'; } }\nconst dsAI = (pl && Array.isArray(pl.sheets)) ? pl.sheets : [];\nconst chuan = function (s) { return String(s || '').normalize('NFC').replace(/\\s+/g, ' ').trim().toLowerCase(); };\nconst aiCua = function (ten, k) { const t = chuan(ten); return dsAI.filter(function (a) { return chuan(a.ten) === t; })[0] || null; };\nconst txt = function (v) { return (v === null || v === undefined || String(v).trim() === '' || String(v).trim().toLowerCase() === 'null') ? null : String(v).replace(/\\s+/g, ' ').trim(); };\nconst tien = function (v) {\n  if (v === null || v === undefined || v === '' || typeof v === 'boolean') return null;\n  if (typeof v === 'number') return isFinite(v) ? Math.round(v) : null;\n  const s = String(v).trim(); if (!s || /^[-–—]+$/.test(s) || !/\\d/.test(s)) return null;\n  const am = /^\\(.*\\)$/.test(s) || /^-/.test(s);\n  const d = s.replace(/[,.]\\d{1,2}\\)?$/, '').replace(/[^0-9]/g, ''); if (!d) return null;\n  return am ? -Number(d) : Number(d);\n};\nconst kl = function (v) {\n  if (v === null || v === undefined || v === '' || typeof v === 'boolean') return null;\n  if (typeof v === 'number') return isFinite(v) ? Math.round(v * 1e6) / 1e6 : null;\n  let s = String(v).trim(); if (!s || /^[-–—]+$/.test(s) || !/\\d/.test(s)) return null;\n  const am = /^\\(.*\\)$/.test(s) || /^-/.test(s);\n  s = s.replace(/[^0-9.,]/g, '');\n  if (/,/.test(s) && /\\./.test(s)) { s = s.lastIndexOf(',') > s.lastIndexOf('.') ? s.replace(/\\./g, '').replace(',', '.') : s.replace(/,/g, ''); }\n  else if (/,/.test(s)) { s = s.replace(',', '.'); }\n  else if (/^\\d{1,3}(\\.\\d{3})+$/.test(s)) { s = s.replace(/\\./g, ''); }\n  const n = Number(s); if (!isFinite(n)) return null;\n  return am ? -n : n;\n};\nconst LOAI_HOP_LE = ['mau04_chung', 'mau04_goi', 'mau_trong', 'mau_qtda_khac', 'bang_gia_hd', 'phu_luc_hd', 'nghiem_thu', 'quyet_toan_goi', 'thanh_toan_dot', 'phat_sinh', 'van_ban', 'khac_du_an', 'rac'];\nconst LOAI_KL = ['bang_gia_hd', 'phu_luc_hd', 'nghiem_thu', 'quyet_toan_goi', 'thanh_toan_dot', 'phat_sinh'];\nconst canh = [];\n// ---- Phân loại từng sheet: theo Gemini; Gemini lỗi thì chỉ nhận Mẫu QTDA theo tiêu đề (code) ----\nconst ds = (mb.sheets || []).map(function (sh) {\n  const a = aiCua(sh.ten) || {};\n  let loai = LOAI_HOP_LE.indexOf(String(a.loai || '')) >= 0 ? String(a.loai) : null;\n  if (!loai) loai = sh.mau === '04' ? 'mau04_chung' : (sh.mau ? (mb.danh_sach_mau.indexOf(sh.mau) >= 0 ? 'mau_qtda_khac' : 'mau_trong') : 'chua_ro');\n  if (sh.bo_qua) loai = 'chua_ro';\n  if (a.dung_du_an === false && loai !== 'rac') loai = 'khac_du_an';\n  return { sh: sh, ten: sh.ten, an: !!sh.an, mau: sh.mau || null, loai: loai, theo_ai: !!a.loai, goi_thau: txt(a.goi_thau), so_hop_dong: txt(a.so_hop_dong), so_phu_luc: txt(a.so_phu_luc), dot: txt(a.dot), ngay: /^\\d{4}-\\d{2}-\\d{2}$/.test(String(a.ngay || '')) ? a.ngay : null, loai_goi: txt(a.loai_goi), dong: Number.isInteger(a.dong_du_lieu_dau) ? a.dong_du_lieu_dau : null, cot: (a.cot && typeof a.cot === 'object') ? a.cot : null, ly_do: txt(a.ly_do), dung: false, ghi_chu: '' };\n});\nif (loiAI) canh.push({ loai: 'MANUAL', mo_ta: loiAI + ': chua phan loai duoc cac sheet theo noi dung, chi doc Mau QTDA theo tieu de. Xoa du lieu file (WF-X chi_ref_id) roi chay lai WF-0 de doc lai.' });\nelse { const thieu = ds.filter(function (o) { return !o.theo_ai; }).map(function (o) { return o.ten; }); if (thieu.length) canh.push({ loai: 'GHI_CHU', mo_ta: 'Gemini khong phan loai ' + thieu.length + ' sheet: ' + thieu.slice(0, 8).join(', ') }); }\nconst ci = function (cot, k) { return cot && Number.isInteger(cot[k]) ? cot[k] : null; };\n// ---- Bảng chi phí Mẫu 04: bản đồ cột theo dòng đánh số cột nếu tiêu đề là Mẫu 04/QTDA, không thì theo Gemini ----\nconst banDo04 = function (o) {\n  const sc = o.sh.so_cot_dong;\n  if (o.mau === '04' && sc && sc.cot && sc.cot['1'] !== undefined && sc.cot['2'] !== undefined) {\n    const c = sc.cot;\n    return { dong_du_lieu_dau: sc.dong + 1, cot: { code: c['1'], name: c['2'], tmdt_vnd: c['3'], approved_budget_vnd: c['4'] !== undefined ? c['4'] : c['3'], cdt_settlement_vnd: c['5'], variance_reason: c['6'], winning_bid_or_contract_vnd: null, verified_settlement_vnd: null, paid_amount_vnd: null } };\n  }\n  if (!o.cot || ci(o.cot, 'name') === null || ci(o.cot, 'cdt_settlement_vnd') === null) return null;\n  const cot = {}; ['code', 'name', 'tmdt_vnd', 'approved_budget_vnd', 'winning_bid_or_contract_vnd', 'cdt_settlement_vnd', 'verified_settlement_vnd', 'paid_amount_vnd', 'variance_reason'].forEach(function (k) { cot[k] = ci(o.cot, k); });\n  return { dong_du_lieu_dau: o.dong !== null ? o.dong : (o.sh.so_cot_dong ? o.sh.so_cot_dong.dong + 1 : 0), cot: cot };\n};\n// số dòng có số tiền khác 0 ở các cột tiền: mẫu không có số liệu là mẫu trống\nconst soDongCoSo = function (o, bd) {\n  let n = 0; const mt = o.sh.ma_tran;\n  for (let i = bd.dong_du_lieu_dau; i < mt.length; i++) {\n    const r = mt[i] || [];\n    if (['tmdt_vnd', 'approved_budget_vnd', 'cdt_settlement_vnd'].some(function (k) { const c = bd.cot[k]; const v = Number.isInteger(c) ? tien(r[c]) : null; return v !== null && v !== 0; })) n++;\n  }\n  return n;\n};\nconst m04 = [];\nds.forEach(function (o) {\n  if (o.loai !== 'mau04_chung' && o.loai !== 'mau04_goi') return;\n  const bd = banDo04(o);\n  if (!bd) { o.ghi_chu = 'khong xac dinh duoc cot chi phi'; canh.push({ loai: 'MANUAL', mo_ta: 'Sheet ' + o.ten + ' (' + o.loai + '): khong xac dinh duoc cot noi dung/de nghi quyet toan, can xem tay' }); return; }\n  const n = soDongCoSo(o, bd);\n  if (!n) { o.loai = 'mau_trong'; o.ghi_chu = 'mau 04 khong co so lieu'; return; }\n  o.bd = bd; o.so_dong_so = n; m04.push(o);\n});\nconst xep = function (a, b) { return (a.an ? 1 : 0) - (b.an ? 1 : 0) || b.so_dong_so - a.so_dong_so; };\nconst chung = m04.filter(function (o) { return o.loai === 'mau04_chung'; }).sort(xep);\nconst rieng = m04.filter(function (o) { return o.loai === 'mau04_goi'; }).sort(xep);\nlet chon = null, chiPhiGoi = false;\nif (chung.length) { chon = chung[0]; chon.dung = true; chung.slice(1).forEach(function (o) { o.ghi_chu = 'khong dung: da co Mau 04 chung ' + chon.ten; }); if (chung.length > 1) canh.push({ loai: 'GHI_CHU', mo_ta: 'File co ' + chung.length + ' bang Mau 04 chung (' + chung.map(function (o) { return o.ten; }).join(', ') + '): dung ' + chon.ten }); }\nelse if (rieng.length) { chon = rieng[0]; chon.dung = true; chiPhiGoi = true; }\nconst mau04Goi = rieng.map(function (o) { return { ten_sheet: o.ten, goi_thau: o.goi_thau, so_hop_dong: o.so_hop_dong, so_dong_co_so: o.so_dong_so }; });\nif (rieng.length) canh.push({ loai: 'MAU04_RIENG_GOI', mo_ta: 'Mau 04 lap rieng theo goi (' + rieng.map(function (o) { return o.ten + (o.goi_thau ? ': ' + o.goi_thau : ''); }).join('; ') + '): chi luu Exact_Store, KHONG dua vao Raw_Chi_Phi_CDT de tranh cong trung voi Mau 04 chung. Neu ho so khong co Mau 04 chung cho ca du an thi can tong hop tay.' });\n// ---- Bảng khối lượng: dựng dòng theo cột Gemini chỉ ra (cùng dạng data.kl của Gop_KL) ----\nconst TONG = /^(tổng|cộng|thuế|vat\\b|giá trị (sau|trước|đề nghị|quyết toán)|làm tròn|bằng (số|chữ))/i;\nconst KY = /^(người lập|đại diện|chủ đầu tư|nhà thầu|tư vấn giám sát|bên [ab]\\b|ghi chú|khánh hòa|ngày\\s+\\d*\\s*tháng)/i;\nconst bangKL = function (o) {\n  const c = o.cot; if (!c) return null;\n  const cTen = ci(c, 'ten'); if (cTen === null) return null;\n  const K = ['kl', 'don_gia', 'thanh_tien', 'kl_truoc', 'kl_ky_nay', 'kl_luy_ke', 'tt_luy_ke'];\n  if (!K.some(function (k) { return ci(c, k) !== null; })) return null;\n  const mt = o.sh.ma_tran;\n  const bat = o.dong !== null ? o.dong : (o.sh.so_cot_dong ? o.sh.so_cot_dong.dong + 1 : 0);\n  const g = function (r, k) { const x = ci(c, k); return x === null ? null : r[x]; };\n  const rows = []; let nhom = '', tong = null;\n  for (let i = bat; i < mt.length; i++) {\n    const r = mt[i] || [];\n    const ten = txt(g(r, 'ten')), stt = txt(g(r, 'stt'));\n    const v = { kl: kl(g(r, 'kl')), dg: tien(g(r, 'don_gia')), tt: tien(g(r, 'thanh_tien')), tr: kl(g(r, 'kl_truoc')), kn: kl(g(r, 'kl_ky_nay')), lk: kl(g(r, 'kl_luy_ke')), tlk: tien(g(r, 'tt_luy_ke')) };\n    const coSo = Object.keys(v).some(function (k) { return v[k] !== null && v[k] !== 0; });\n    if (!ten && !coSo) continue;\n    if (ten && KY.test(ten) && !coSo) { if (rows.length) break; continue; }\n    if (!ten) continue;\n    let loai;\n    if (TONG.test(ten) || (stt && TONG.test(stt))) { if (!coSo) continue; loai = 'tong'; if (tong === null) tong = o.loai === 'quyet_toan_goi' || o.loai === 'nghiem_thu' ? (v.tlk !== null ? v.tlk : v.tt) : (v.tt !== null ? v.tt : v.tlk); }\n    else if (!coSo || (v.kl === null && v.dg === null && v.lk === null && v.kn === null)) { loai = 'nhom'; nhom = ten; }\n    else loai = (o.loai_goi === 'thiet_bi' || /thiết bị/i.test(nhom)) && o.loai_goi !== 'xay_dung' ? 'tb' : 'xl';\n    rows.push([stt, txt(g(r, 'ma_hieu')), ten, txt(g(r, 'don_vi')), v.kl, v.dg, v.tt, v.tr, v.kn, v.lk, v.tlk, null, loai, loai === 'nhom' ? null : (nhom || null)]);\n  }\n  if (!rows.some(function (r) { return r[12] === 'xl' || r[12] === 'tb'; })) return null;\n  const klLoai = { bang_gia_hd: 'hop_dong', phu_luc_hd: 'phu_luc_hop_dong', nghiem_thu: 'nghiem_thu', quyet_toan_goi: 'nghiem_thu', thanh_toan_dot: 'nghiem_thu', phat_sinh: 'phat_sinh' }[o.loai];\n  const loaiGoi = ['xay_dung', 'thiet_bi', 'xay_dung_thiet_bi'].indexOf(o.loai_goi) >= 0 ? o.loai_goi : 'chua_ro';\n  const kq = { loai: klLoai, loai_goi: loaiGoi, nguon: 'excel', ten_sheet: o.ten, loai_sheet: o.loai, so_hop_dong: o.so_hop_dong, so_phu_luc: o.so_phu_luc, dot: o.loai === 'quyet_toan_goi' ? 'quyết toán' : o.dot, ngay: o.ngay, tu_ngay: null, den_ngay: null, goi_thau: o.goi_thau, trang_bang: 'sheet ' + o.ten, tong_bang_vnd: tong, tong_sau_thue_vnd: null, cat: false, cot: ['stt', 'ma_hieu', 'ten', 'don_vi', 'kl', 'don_gia', 'thanh_tien', 'kl_truoc', 'kl_ky_nay', 'kl_luy_ke', 'tt_luy_ke', 'thay_doi', 'loai', 'nhom'], rows: rows };\n  return kq;\n};\nconst klO = ds.filter(function (o) { return LOAI_KL.indexOf(o.loai) >= 0; });\nklO.forEach(function (o) { o.kl = bangKL(o); if (!o.kl) o.ghi_chu = 'khong dung duoc bang khoi luong (thieu cot ten/khoi luong hoac khong co dong so lieu)'; });\nconst coHien = function (loai) { return klO.some(function (o) { return o.kl && !o.an && o.loai === loai; }); };\nconst tomTatKL = function (o) { return o.kl.rows.length + ' dong' + (o.kl.tong_bang_vnd !== null ? ', tong ' + o.kl.tong_bang_vnd : ''); };\n// trùng nội dung (cùng loại, cùng số dòng, cùng tổng): giữ một\nconst daCo = {};\nklO.forEach(function (o) {\n  if (!o.kl) return;\n  if (o.an && coHien(o.loai)) { o.ghi_chu = 'sheet an, da co sheet hien cung loai'; return; }\n  const khoa = o.loai + '|' + o.kl.rows.length + '|' + o.kl.tong_bang_vnd;\n  if (daCo[khoa]) { o.ghi_chu = 'trung noi dung voi sheet ' + daCo[khoa]; return; }\n  daCo[khoa] = o.ten;\n  if (o.loai === 'phat_sinh') { o.ghi_chu = 'bang phat sinh: khong dua vao Khoi_Luong (da nam trong phu luc/quyet toan)'; return; }\n  o.dung = true;\n});\n// Khối lượng nghiệm thu: ưu tiên bảng quyết toán HĐ (03.c/QT), rồi biên bản nghiệm thu; bảng thanh toán từng đợt chỉ dùng khi không có hai loại trên\nconst coQT = klO.some(function (o) { return o.dung && o.loai === 'quyet_toan_goi'; });\nconst coNT = klO.some(function (o) { return o.dung && o.loai === 'nghiem_thu'; });\nklO.forEach(function (o) {\n  if (!o.dung) return;\n  if (o.loai === 'nghiem_thu' && coQT) { o.dung = false; o.ghi_chu = 'da co bang quyet toan hop dong (03.c/QT): dung bang do lam khoi luong nghiem thu'; }\n  if (o.loai === 'thanh_toan_dot' && (coQT || coNT)) { o.dung = false; o.ghi_chu = 'bang thanh toan tung dot: da co bang nghiem thu/quyet toan'; }\n});\nconst klDs = klO.filter(function (o) { return o.dung; }).map(function (o) { return o.kl; });\n// đối chiếu cộng các dòng với dòng tổng của bảng (chỉ cảnh báo, không sửa số; lệch do làm tròn từng dòng bỏ qua).\n// Bảng nghiệm thu/quyết toán có mục phát sinh tăng, giảm ghi số dương nên chỉ ghi chú.\nklO.filter(function (o) { return o.dung && o.kl.tong_bang_vnd !== null; }).forEach(function (o) {\n  const laNT = o.kl.loai === 'nghiem_thu';\n  let s = 0; o.kl.rows.forEach(function (r) { if (r[12] === 'xl' || r[12] === 'tb') s += (laNT ? r[10] : r[6]) || 0; });\n  const lech = s - o.kl.tong_bang_vnd;\n  if (Math.abs(lech) > Math.max(1000, o.kl.rows.length)) canh.push({ loai: laNT ? 'GHI_CHU' : 'SUM_MISMATCH', mo_ta: 'Bang khoi luong sheet ' + o.ten + ': cong ' + (laNT ? 'gia tri luy ke/quyet toan' : 'thanh tien') + ' cac dong ' + s + ' khac dong tong ' + o.kl.tong_bang_vnd + ', lech ' + lech + (laNT ? ' (bang co muc phat sinh tang/giam: kiem tra tay neu can)' : '') });\n});\n// ---- Danh sách phân loại (lưu Exact_Store, hiện trong Run_Log) ----\nconst phanLoai = ds.map(function (o) { return { ten: o.ten, an: o.an, loai: o.loai, dung: o.dung, goi_thau: o.goi_thau, so_hop_dong: o.so_hop_dong, so_phu_luc: o.so_phu_luc, dot: o.dot, ngay: o.ngay, so_dong: o.sh.ma_tran.length, bang: o.kl ? tomTatKL(o) : null, ly_do: o.ly_do, ghi_chu: o.ghi_chu || null }; });\nconst khacDA = ds.filter(function (o) { return o.loai === 'khac_du_an'; }).map(function (o) { return o.ten; });\nif (khacDA.length) canh.push({ loai: 'GHI_CHU', mo_ta: 'Bo qua ' + khacDA.length + ' sheet cua du an/cong trinh khac: ' + khacDA.slice(0, 8).join(', ') });\nconst ra = Object.assign(goc, { loi: null, du_an: pl ? txt(pl.du_an) : null, kl_ds: klDs, phan_loai_sheet: phanLoai, mau04_goi: mau04Goi, chi_phi_goi: chiPhiGoi, canh_bao: canh });\nif (!chon) {\n  // không có bảng chi phí: Ap_Ban_Do_Cot giữ Mẫu QTDA (nếu có), Gan_KL_Excel gắn bảng khối lượng\n  ra.loi = (loiAI && !klDs.length && !mb.mau_qtda) ? loiAI : 'KHONG_CO_BANG_CHI_PHI';\n  ra.ma_tran = []; ra.so_dong = 0; ra.ban_do_co_dinh = null;\n  return [{ json: ra }];\n}\nra.ten_sheet = chon.ten;\nra.ma_tran = chon.sh.ma_tran;\nra.so_dong = chon.sh.ma_tran.length;\nra.ban_do_co_dinh = Object.assign({ ten_mau: chon.mau === '04' ? '04/QTDA' : (chiPhiGoi ? 'bang chi phi rieng goi' : 'bang chi phi (theo Gemini)') }, chon.bd);\nreturn [{ json: ra }];\n",
+        "jsCode": "// Chọn bảng trong file Excel theo phân loại TỪNG SHEET của Gemini_Nhan_Dien_Cot (đọc nội dung, người dùng chốt 05/12/2026):\n// - Mẫu 04 chung của dự án -> bảng chi phí (Ap_Ban_Do_Cot -> Raw_Chi_Phi_CDT); Mẫu 04 riêng một gói -> chỉ lưu Exact_Store + cờ (tránh cộng trùng); mẫu trống bỏ.\n// - Bảng giá HĐ, phụ lục, nghiệm thu, quyết toán HĐ -> data.kl_ds (dựng bằng code theo cột Gemini chỉ ra), WF-0 Dung_Khoi_Luong đưa vào Khoi_Luong/Nghiem_Thu.\n// - Sheet ẩn chỉ dùng khi không có sheet hiện cùng loại; sheet của dự án khác, rác, văn bản: chỉ ghi vào danh sách phân loại.\nconst mb = $('Mau_Bang').first().json;\nconst ctx = mb.ctx;\nconst j = $input.first().json || {};\nconst c0 = (j.candidates && j.candidates[0]) ? j.candidates[0] : j;\nlet text = '';\nif (typeof j.text === 'string') text = j.text;\nelse if (c0.content && Array.isArray(c0.content.parts)) text = c0.content.parts.map(function (p) { return p.text || ''; }).join('');\nconst goc = { ctx: ctx, danh_sach_mau: mb.danh_sach_mau || [], mau_qtda: mb.mau_qtda || null, usageMetadata: j.usageMetadata || null, _nhanh: j._nhanh || null };\nif (mb.loi) return [{ json: Object.assign(goc, { loi: mb.loi, ma_tran: [], kl_ds: [], phan_loai_sheet: [], canh_bao: [] }) }];\nlet pl = null, loiAI = null;\nif (j.error) loiAI = 'Gemini phan loai sheet loi: ' + String(j.error.message || j.error).slice(0, 200);\nelse if (!text) loiAI = 'Gemini khong tra ve phan loai sheet' + (c0.finishReason ? ' (' + c0.finishReason + ')' : '');\nelse { try { pl = JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1)); } catch (e) { loiAI = 'Khong parse duoc phan loai sheet cua Gemini'; } }\nconst dsAI = (pl && Array.isArray(pl.sheets)) ? pl.sheets : [];\nconst chuan = function (s) { return String(s || '').normalize('NFC').replace(/\\s+/g, ' ').trim().toLowerCase(); };\nconst aiCua = function (ten, k) { const t = chuan(ten); return dsAI.filter(function (a) { return chuan(a.ten) === t; })[0] || null; };\nconst txt = function (v) { return (v === null || v === undefined || String(v).trim() === '' || String(v).trim().toLowerCase() === 'null') ? null : String(v).replace(/\\s+/g, ' ').trim(); };\nconst tien = function (v) {\n  if (v === null || v === undefined || v === '' || typeof v === 'boolean') return null;\n  if (typeof v === 'number') return isFinite(v) ? Math.round(v) : null;\n  const s = String(v).trim(); if (!s || /^[-–—]+$/.test(s) || !/\\d/.test(s)) return null;\n  const am = /^\\(.*\\)$/.test(s) || /^-/.test(s);\n  const d = s.replace(/[,.]\\d{1,2}\\)?$/, '').replace(/[^0-9]/g, ''); if (!d) return null;\n  return am ? -Number(d) : Number(d);\n};\nconst kl = function (v) {\n  if (v === null || v === undefined || v === '' || typeof v === 'boolean') return null;\n  if (typeof v === 'number') return isFinite(v) ? Math.round(v * 1e6) / 1e6 : null;\n  let s = String(v).trim(); if (!s || /^[-–—]+$/.test(s) || !/\\d/.test(s)) return null;\n  const am = /^\\(.*\\)$/.test(s) || /^-/.test(s);\n  s = s.replace(/[^0-9.,]/g, '');\n  if (/,/.test(s) && /\\./.test(s)) { s = s.lastIndexOf(',') > s.lastIndexOf('.') ? s.replace(/\\./g, '').replace(',', '.') : s.replace(/,/g, ''); }\n  else if (/,/.test(s)) { s = s.replace(',', '.'); }\n  else if (/^\\d{1,3}(\\.\\d{3})+$/.test(s)) { s = s.replace(/\\./g, ''); }\n  const n = Number(s); if (!isFinite(n)) return null;\n  return am ? -n : n;\n};\nconst LOAI_HOP_LE = ['mau04_chung', 'mau04_goi', 'mau_trong', 'mau_qtda_khac', 'bang_gia_hd', 'phu_luc_hd', 'nghiem_thu', 'quyet_toan_goi', 'thanh_toan_dot', 'phat_sinh', 'van_ban', 'khac_du_an', 'rac'];\nconst LOAI_KL = ['bang_gia_hd', 'phu_luc_hd', 'nghiem_thu', 'quyet_toan_goi', 'thanh_toan_dot', 'phat_sinh'];\nconst canh = [];\n// ---- Phân loại từng sheet: theo Gemini; Gemini lỗi thì chỉ nhận Mẫu QTDA theo tiêu đề (code) ----\nconst ds = (mb.sheets || []).map(function (sh) {\n  const a = aiCua(sh.ten) || {};\n  let loai = LOAI_HOP_LE.indexOf(String(a.loai || '')) >= 0 ? String(a.loai) : null;\n  if (!loai) loai = sh.mau === '04' ? 'mau04_chung' : (sh.mau ? (mb.danh_sach_mau.indexOf(sh.mau) >= 0 ? 'mau_qtda_khac' : 'mau_trong') : 'chua_ro');\n  if (sh.bo_qua) loai = 'chua_ro';\n  if (a.dung_du_an === false && loai !== 'rac') loai = 'khac_du_an';\n  return { sh: sh, ten: sh.ten, an: !!sh.an, mau: sh.mau || null, loai: loai, theo_ai: !!a.loai, goi_thau: txt(a.goi_thau), so_hop_dong: txt(a.so_hop_dong), so_phu_luc: txt(a.so_phu_luc), dot: txt(a.dot), ngay: /^\\d{4}-\\d{2}-\\d{2}$/.test(String(a.ngay || '')) ? a.ngay : null, loai_goi: txt(a.loai_goi), dong: Number.isInteger(a.dong_du_lieu_dau) ? a.dong_du_lieu_dau : null, cot: (a.cot && typeof a.cot === 'object') ? a.cot : null, ly_do: txt(a.ly_do), dung: false, ghi_chu: '' };\n});\nif (loiAI) canh.push({ loai: 'MANUAL', mo_ta: loiAI + ': chua phan loai duoc cac sheet theo noi dung, chi doc Mau QTDA theo tieu de. Xoa du lieu file (WF-X chi_ref_id) roi chay lai WF-0 de doc lai.' });\nelse { const thieu = ds.filter(function (o) { return !o.theo_ai; }).map(function (o) { return o.ten; }); if (thieu.length) canh.push({ loai: 'GHI_CHU', mo_ta: 'Gemini khong phan loai ' + thieu.length + ' sheet: ' + thieu.slice(0, 8).join(', ') }); }\nconst ci = function (cot, k) { return cot && Number.isInteger(cot[k]) ? cot[k] : null; };\n// ---- Bảng chi phí Mẫu 04: bản đồ cột theo dòng đánh số cột nếu tiêu đề là Mẫu 04/QTDA, không thì theo Gemini ----\nconst banDo04 = function (o) {\n  const sc = o.sh.so_cot_dong;\n  if (o.mau === '04' && sc && sc.cot && sc.cot['1'] !== undefined && sc.cot['2'] !== undefined) {\n    const c = sc.cot;\n    return { dong_du_lieu_dau: sc.dong + 1, cot: { code: c['1'], name: c['2'], tmdt_vnd: c['3'], approved_budget_vnd: c['4'] !== undefined ? c['4'] : c['3'], cdt_settlement_vnd: c['5'], variance_reason: c['6'], winning_bid_or_contract_vnd: null, verified_settlement_vnd: null, paid_amount_vnd: null } };\n  }\n  if (!o.cot || ci(o.cot, 'name') === null || ci(o.cot, 'cdt_settlement_vnd') === null) return null;\n  const cot = {}; ['code', 'name', 'tmdt_vnd', 'approved_budget_vnd', 'winning_bid_or_contract_vnd', 'cdt_settlement_vnd', 'verified_settlement_vnd', 'paid_amount_vnd', 'variance_reason'].forEach(function (k) { cot[k] = ci(o.cot, k); });\n  return { dong_du_lieu_dau: o.dong !== null ? o.dong : (o.sh.so_cot_dong ? o.sh.so_cot_dong.dong + 1 : 0), cot: cot };\n};\n// số dòng có số tiền khác 0 ở các cột tiền: mẫu không có số liệu là mẫu trống\nconst soDongCoSo = function (o, bd) {\n  let n = 0; const mt = o.sh.ma_tran;\n  for (let i = bd.dong_du_lieu_dau; i < mt.length; i++) {\n    const r = mt[i] || [];\n    if (['tmdt_vnd', 'approved_budget_vnd', 'cdt_settlement_vnd'].some(function (k) { const c = bd.cot[k]; const v = Number.isInteger(c) ? tien(r[c]) : null; return v !== null && v !== 0; })) n++;\n  }\n  return n;\n};\nconst m04 = [];\nds.forEach(function (o) {\n  if (o.loai !== 'mau04_chung' && o.loai !== 'mau04_goi') return;\n  const bd = banDo04(o);\n  if (!bd) { o.ghi_chu = 'khong xac dinh duoc cot chi phi'; canh.push({ loai: 'MANUAL', mo_ta: 'Sheet ' + o.ten + ' (' + o.loai + '): khong xac dinh duoc cot noi dung/de nghi quyet toan, can xem tay' }); return; }\n  const n = soDongCoSo(o, bd);\n  if (!n) { o.loai = 'mau_trong'; o.ghi_chu = 'mau 04 khong co so lieu'; return; }\n  o.bd = bd; o.so_dong_so = n; m04.push(o);\n});\nconst xep = function (a, b) { return (a.an ? 1 : 0) - (b.an ? 1 : 0) || b.so_dong_so - a.so_dong_so; };\nconst chung = m04.filter(function (o) { return o.loai === 'mau04_chung'; }).sort(xep);\nconst rieng = m04.filter(function (o) { return o.loai === 'mau04_goi'; }).sort(xep);\nlet chon = null, chiPhiGoi = false;\nif (chung.length) { chon = chung[0]; chon.dung = true; chung.slice(1).forEach(function (o) { o.ghi_chu = 'khong dung: da co Mau 04 chung ' + chon.ten; }); if (chung.length > 1) canh.push({ loai: 'GHI_CHU', mo_ta: 'File co ' + chung.length + ' bang Mau 04 chung (' + chung.map(function (o) { return o.ten; }).join(', ') + '): dung ' + chon.ten }); }\nelse if (rieng.length) { chon = rieng[0]; chon.dung = true; chiPhiGoi = true; }\nconst mau04Goi = rieng.map(function (o) { return { ten_sheet: o.ten, goi_thau: o.goi_thau, so_hop_dong: o.so_hop_dong, so_dong_co_so: o.so_dong_so }; });\nif (rieng.length) canh.push({ loai: 'MAU04_RIENG_GOI', mo_ta: 'Mau 04 lap rieng theo goi (' + rieng.map(function (o) { return o.ten + (o.goi_thau ? ': ' + o.goi_thau : ''); }).join('; ') + '): chi luu Exact_Store, KHONG dua vao Raw_Chi_Phi_CDT de tranh cong trung voi Mau 04 chung. Neu ho so khong co Mau 04 chung cho ca du an thi can tong hop tay.' });\n// ---- Bảng khối lượng: dựng dòng theo cột Gemini chỉ ra (cùng dạng data.kl của Gop_KL) ----\nconst TONG = /^(tổng|cộng|thuế|vat\\b|giá trị (sau|trước|đề nghị|quyết toán)|làm tròn|bằng (số|chữ))/i;\nconst KY = /^(người lập|đại diện|chủ đầu tư|nhà thầu|tư vấn giám sát|bên [ab]\\b|ghi chú|khánh hòa|ngày\\s+\\d*\\s*tháng)/i;\nconst bangKL = function (o) {\n  const c = o.cot; if (!c) return null;\n  const cTen = ci(c, 'ten'); if (cTen === null) return null;\n  const K = ['kl', 'don_gia', 'thanh_tien', 'kl_truoc', 'kl_ky_nay', 'kl_luy_ke', 'tt_luy_ke'];\n  if (!K.some(function (k) { return ci(c, k) !== null; })) return null;\n  const mt = o.sh.ma_tran;\n  const bat = o.dong !== null ? o.dong : (o.sh.so_cot_dong ? o.sh.so_cot_dong.dong + 1 : 0);\n  const g = function (r, k) { const x = ci(c, k); return x === null ? null : r[x]; };\n  const rows = []; let nhom = '', tong = null;\n  for (let i = bat; i < mt.length; i++) {\n    const r = mt[i] || [];\n    const ten = txt(g(r, 'ten')), stt = txt(g(r, 'stt'));\n    const v = { kl: kl(g(r, 'kl')), dg: tien(g(r, 'don_gia')), tt: tien(g(r, 'thanh_tien')), tr: kl(g(r, 'kl_truoc')), kn: kl(g(r, 'kl_ky_nay')), lk: kl(g(r, 'kl_luy_ke')), tlk: tien(g(r, 'tt_luy_ke')) };\n    const coSo = Object.keys(v).some(function (k) { return v[k] !== null && v[k] !== 0; });\n    if (!ten && !coSo) continue;\n    if (ten && KY.test(ten) && !coSo) { if (rows.length) break; continue; }\n    if (!ten) continue;\n    let loai;\n    if (TONG.test(ten) || (stt && TONG.test(stt))) { if (!coSo) continue; loai = 'tong'; if (tong === null) tong = o.loai === 'quyet_toan_goi' || o.loai === 'nghiem_thu' ? (v.tlk !== null ? v.tlk : v.tt) : (v.tt !== null ? v.tt : v.tlk); }\n    else if (!coSo || (v.kl === null && v.dg === null && v.lk === null && v.kn === null)) { loai = 'nhom'; nhom = ten; }\n    else loai = (o.loai_goi === 'thiet_bi' || /thiết bị/i.test(nhom)) && o.loai_goi !== 'xay_dung' ? 'tb' : 'xl';\n    rows.push([stt, txt(g(r, 'ma_hieu')), ten, txt(g(r, 'don_vi')), v.kl, v.dg, v.tt, v.tr, v.kn, v.lk, v.tlk, null, loai, loai === 'nhom' ? null : (nhom || null)]);\n  }\n  if (!rows.some(function (r) { return r[12] === 'xl' || r[12] === 'tb'; })) return null;\n  const klLoai = { bang_gia_hd: 'hop_dong', phu_luc_hd: 'phu_luc_hop_dong', nghiem_thu: 'nghiem_thu', quyet_toan_goi: 'nghiem_thu', thanh_toan_dot: 'nghiem_thu', phat_sinh: 'phat_sinh' }[o.loai];\n  const loaiGoi = ['xay_dung', 'thiet_bi', 'xay_dung_thiet_bi'].indexOf(o.loai_goi) >= 0 ? o.loai_goi : 'chua_ro';\n  const kq = { loai: klLoai, loai_goi: loaiGoi, nguon: 'excel', ten_sheet: o.ten, loai_sheet: o.loai, so_hop_dong: o.so_hop_dong, so_phu_luc: o.so_phu_luc, dot: o.loai === 'quyet_toan_goi' ? 'quyết toán' : o.dot, ngay: o.ngay, tu_ngay: null, den_ngay: null, goi_thau: o.goi_thau, trang_bang: 'sheet ' + o.ten, tong_bang_vnd: tong, tong_sau_thue_vnd: null, cat: false, cot: ['stt', 'ma_hieu', 'ten', 'don_vi', 'kl', 'don_gia', 'thanh_tien', 'kl_truoc', 'kl_ky_nay', 'kl_luy_ke', 'tt_luy_ke', 'thay_doi', 'loai', 'nhom'], rows: rows };\n  return kq;\n};\nconst klO = ds.filter(function (o) { return LOAI_KL.indexOf(o.loai) >= 0; });\nklO.forEach(function (o) { o.kl = bangKL(o); if (!o.kl) o.ghi_chu = 'khong dung duoc bang khoi luong (thieu cot ten/khoi luong hoac khong co dong so lieu)'; });\nconst coHien = function (loai) { return klO.some(function (o) { return o.kl && !o.an && o.loai === loai; }); };\nconst tomTatKL = function (o) { return o.kl.rows.length + ' dong' + (o.kl.tong_bang_vnd !== null ? ', tong ' + o.kl.tong_bang_vnd : ''); };\n// trùng nội dung (cùng loại, cùng số dòng, cùng tổng): giữ một\nconst daCo = {};\nklO.forEach(function (o) {\n  if (!o.kl) return;\n  if (o.an && coHien(o.loai)) { o.ghi_chu = 'sheet an, da co sheet hien cung loai'; return; }\n  const khoa = o.loai + '|' + o.kl.rows.length + '|' + o.kl.tong_bang_vnd;\n  if (daCo[khoa]) { o.ghi_chu = 'trung noi dung voi sheet ' + daCo[khoa]; return; }\n  daCo[khoa] = o.ten;\n  if (o.loai === 'phat_sinh') { o.ghi_chu = 'bang phat sinh: khong dua vao Khoi_Luong (da nam trong phu luc/quyet toan)'; return; }\n  o.dung = true;\n});\n// Khối lượng nghiệm thu: ưu tiên bảng quyết toán HĐ (03.c/QT), rồi biên bản nghiệm thu; bảng thanh toán từng đợt chỉ dùng khi không có hai loại trên\nconst coQT = klO.some(function (o) { return o.dung && o.loai === 'quyet_toan_goi'; });\nconst coNT = klO.some(function (o) { return o.dung && o.loai === 'nghiem_thu'; });\nklO.forEach(function (o) {\n  if (!o.dung) return;\n  if (o.loai === 'nghiem_thu' && coQT) { o.dung = false; o.ghi_chu = 'da co bang quyet toan hop dong (03.c/QT): dung bang do lam khoi luong nghiem thu'; }\n  if (o.loai === 'thanh_toan_dot' && (coQT || coNT)) { o.dung = false; o.ghi_chu = 'bang thanh toan tung dot: da co bang nghiem thu/quyet toan'; }\n});\nconst klDs = klO.filter(function (o) { return o.dung; }).map(function (o) { return o.kl; });\n// đối chiếu cộng các dòng với dòng tổng của bảng (chỉ cảnh báo, không sửa số; lệch do làm tròn từng dòng bỏ qua).\n// Bảng nghiệm thu/quyết toán có mục phát sinh tăng, giảm ghi số dương nên chỉ ghi chú.\nklO.filter(function (o) { return o.dung && o.kl.tong_bang_vnd !== null; }).forEach(function (o) {\n  const laNT = o.kl.loai === 'nghiem_thu';\n  let s = 0; o.kl.rows.forEach(function (r) { if (r[12] === 'xl' || r[12] === 'tb') s += (laNT ? r[10] : r[6]) || 0; });\n  const lech = s - o.kl.tong_bang_vnd;\n  if (Math.abs(lech) > Math.max(1000, o.kl.rows.length)) canh.push({ loai: laNT ? 'GHI_CHU' : 'SUM_MISMATCH', mo_ta: 'Bang khoi luong sheet ' + o.ten + ': cong ' + (laNT ? 'gia tri luy ke/quyet toan' : 'thanh tien') + ' cac dong ' + s + ' khac dong tong ' + o.kl.tong_bang_vnd + ', lech ' + lech + (laNT ? ' (bang co muc phat sinh tang/giam: kiem tra tay neu can)' : '') });\n});\n// ---- Danh sách phân loại (lưu Exact_Store, hiện trong Run_Log) ----\nconst phanLoai = ds.map(function (o) { return { ten: o.ten, an: o.an, loai: o.loai, dung: o.dung, goi_thau: o.goi_thau, so_hop_dong: o.so_hop_dong, so_phu_luc: o.so_phu_luc, dot: o.dot, ngay: o.ngay, so_dong: o.sh.ma_tran.length, bang: o.kl ? tomTatKL(o) : null, ly_do: o.ly_do, ghi_chu: o.ghi_chu || null }; });\nconst khacDA = ds.filter(function (o) { return o.loai === 'khac_du_an'; }).map(function (o) { return o.ten; });\nif (khacDA.length) canh.push({ loai: 'GHI_CHU', mo_ta: 'Bo qua ' + khacDA.length + ' sheet cua du an/cong trinh khac: ' + khacDA.slice(0, 8).join(', ') });\nconst ra = Object.assign(goc, { loi: null, du_an: pl ? txt(pl.du_an) : null, kl_ds: klDs, phan_loai_sheet: phanLoai, mau04_goi: mau04Goi, chi_phi_goi: chiPhiGoi, canh_bao: canh });\nif (!chon) {\n  // không có bảng chi phí: Ap_Ban_Do_Cot giữ Mẫu QTDA (nếu có), Gan_KL_Excel gắn bảng khối lượng\n  ra.loi = (loiAI && !klDs.length && !mb.mau_qtda) ? loiAI : 'KHONG_CO_BANG_CHI_PHI';\n  ra.ma_tran = []; ra.so_dong = 0; ra.ban_do_co_dinh = null;\n  return [{ json: ra }];\n}\nra.ten_sheet = chon.ten;\nra.ma_tran = chon.sh.ma_tran;\nra.so_dong = chon.sh.ma_tran.length;\nra.ban_do_co_dinh = Object.assign({ ten_mau: chon.mau === '04' ? '04/QTDA' : (chiPhiGoi ? 'bang chi phi rieng goi' : 'bang chi phi (theo Gemini)') }, chon.bd);\nreturn [{ json: ra }];\n",
         "language": "javaScript",
         "mode": "runOnceForAllItems"
       }
@@ -1630,8 +1660,536 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "// Ghép bảng chi tiết kết quả kiểm toán/thanh tra (Gemini_Boc_KT, MODEL_MANH, khóa trả phí) vào kết quả bóc tách của file: data.kiem_toan_ct -> Exact_Store\n// WF-0 Tong_Hop_Thong_Tin ghép từng dòng vào dòng chi phí (cột kết quả kiểm toán), kiểm tra báo cáo kiểm toán có tự khớp không; WF-B R16, WF-C mục II dùng (người dùng chốt 16/12/2026).\n// Chỉ chép số báo cáo ghi; không tính, không sửa số ở đây.\nconst base = JSON.parse(JSON.stringify($('Can_Boc_KT').first().json));\nconst j = $input.first().json || {};\nconst cfg = (base.ctx && base.ctx.cfg) || {};\nconst c0 = (j.candidates && j.candidates[0]) ? j.candidates[0] : j;\nlet text = '';\nif (typeof j.text === 'string') { text = j.text; }\nelse if (c0.content && Array.isArray(c0.content.parts)) { text = c0.content.parts.map(function (p) { return p.text || ''; }).join(''); }\nconst u = j.usageMetadata || {};\nconst tokVao = u.promptTokenCount || 0;\nconst tokRa = (u.candidatesTokenCount || 0) + (u.thoughtsTokenCount || 0);\nconst fr = c0.finishReason || j.finishReason || null;\nbase.flags = Array.isArray(base.flags) ? base.flags : [];\nbase.token_vao = (base.token_vao || 0) + tokVao;\nbase.token_ra = (base.token_ra || 0) + tokRa;\nbase.tp_vao = (base.tp_vao || 0) + tokVao; base.tp_ra = (base.tp_ra || 0) + tokRa;\ndelete base._kt;\nfunction suaJson(s) {\n  s = s.slice(s.indexOf('{'), s.lastIndexOf('}') + 1);\n  let o = '', trong = false;\n  for (let i = 0; i < s.length; i++) {\n    const ch = s[i];\n    if (trong) {\n      if (ch === '\\\\') {\n        const nx = s[i + 1] || '';\n        if (nx === 'u') { const h = s.slice(i + 2, i + 6); if (/^[0-9a-fA-F]{4}$/.test(h)) { o += s.slice(i, i + 6); i += 5; continue; } i += 1 + h.match(/^[0-9a-fA-F]*/)[0].length; continue; }\n        if ('\"\\\\/bfnrt'.indexOf(nx) >= 0 && nx) { o += ch + nx; i++; continue; }\n        continue;\n      }\n      if (ch === '\\n' || ch === '\\r' || ch === '\\t') { o += ' '; continue; }\n      if (ch === '\"') {\n        let k = i + 1; while (k < s.length && /\\s/.test(s[k])) { k++; }\n        const sau = s[k];\n        if (sau === ',' || sau === ':' || sau === '}' || sau === ']' || k >= s.length) { trong = false; o += ch; }\n        else { o += '\\\\\"'; }\n        continue;\n      }\n      o += ch;\n    } else {\n      if (ch === '\"') { trong = true; }\n      o += ch;\n    }\n  }\n  return o.replace(/,\\s*([}\\]])/g, '$1');\n}\nlet kt = null, loi = null;\nif (j.error) { loi = String(j.error.message || j.error); }\nelse if (!text) { loi = 'khong tra ve noi dung' + (fr ? ' (' + fr + ')' : ''); }\nelse {\n  try { kt = JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1)); }\n  catch (e1) { try { kt = JSON.parse(suaJson(text)); base.flags.push({ loai: 'GHI_CHU', mo_ta: 'JSON chi tiet bao cao kiem toan tu Gemini bi loi cu phap, da tu sua; doi chieu lai voi file' }); } catch (e2) { loi = 'JSON hong' + (fr === 'MAX_TOKENS' ? ' (het maxOutputTokens)' : ''); } }\n}\nif (!kt) {\n  // Không làm hỏng kết quả bóc tách chính (bảng tổng hợp theo khoản mục vẫn dùng được): gắn cờ để chuyên viên biết và chạy lại\n  base.flags.push({ loai: 'MANUAL', mo_ta: 'Chua boc duoc bang chi tiet bao cao kiem toan (' + cfg.MODEL_MANH + '): ' + loi + '. Xoa dong Exact_Store cua file nay roi chay lai WF-0 de doc lai.' });\n  return [{ json: base }];\n}\nconst so = function (v) {\n  if (v === null || v === undefined || v === '' || typeof v === 'boolean') return null;\n  if (typeof v === 'number') return isFinite(v) ? Math.round(v) : null;\n  const s = String(v).trim(); if (!s || /^[-–—]+$/.test(s)) return null;\n  const am = /^\\(.*\\)$/.test(s) || /^-/.test(s);\n  const d = s.replace(/[^0-9]/g, ''); if (!d) return null;\n  const n = Number(d); return am ? -n : n;\n};\n// Khối lượng: số thập phân (dấu phẩy thập phân đổi thành dấu chấm)\nconst kl = function (v) {\n  if (v === null || v === undefined || v === '') return null;\n  if (typeof v === 'number') return isFinite(v) ? v : null;\n  let s = String(v).trim(); const am = /^\\(.*\\)$/.test(s) || /^-/.test(s); s = s.replace(/[()\\s-]/g, '');\n  if (/,\\d+$/.test(s)) s = s.replace(/\\./g, '').replace(',', '.'); else s = s.replace(/,/g, '');\n  const n = Number(s); return isNaN(n) ? null : (am ? -n : n);\n};\nconst str = function (v) { return v === null || v === undefined ? '' : String(v).replace(/\\s+/g, ' ').trim(); };\nconst ngay = function (v) { const m = String(v || '').match(/^(\\d{4})-(\\d{2})-(\\d{2})/); return m && +m[1] > 1900 ? m[0] : null; };\nconst mang = function (a) { return Array.isArray(a) ? a.filter(function (x) { return x && typeof x === 'object'; }) : []; };\nconst ma = function (v) { const s = str(v); return /^t(ổ|o)ng/i.test(s) ? 'TONG' : s; };\nconst ct = {\n  loai: /^(kiem_toan_doc_lap|kiem_toan_nha_nuoc|thanh_tra)$/.test(kt.loai) ? kt.loai : 'kiem_toan_doc_lap',\n  so_bao_cao: str(kt.so_bao_cao) || null, ngay_bao_cao: ngay(kt.ngay_bao_cao), don_vi_kiem_toan: str(kt.don_vi_kiem_toan) || null,\n  hop_dong_kiem_toan: kt.hop_dong_kiem_toan && str(kt.hop_dong_kiem_toan.so) ? { so: str(kt.hop_dong_kiem_toan.so), ngay: ngay(kt.hop_dong_kiem_toan.ngay) } : null,\n  can_cu: (Array.isArray(kt.can_cu) ? kt.can_cu : []).map(str).filter(Boolean).slice(0, 30),\n  y_kien: /^(chap_nhan_toan_phan|ngoai_tru|trai_nguoc|tu_choi|khac)$/.test(kt.y_kien) ? kt.y_kien : null,\n  y_kien_nguyen_van: str(kt.y_kien_nguyen_van) || null,\n  nguyen_nhan_chenh: str(kt.nguyen_nhan_chenh) || null,\n  kien_nghi: (Array.isArray(kt.kien_nghi) ? kt.kien_nghi : []).map(str).filter(Boolean).slice(0, 30),\n  nguon_von: mang(kt.nguon_von).filter(function (r) { return str(r.ten); }).map(function (r) { return { ten: str(r.ten), duoc_duyet_vnd: so(r.duoc_duyet_vnd), de_nghi_vnd: so(r.de_nghi_vnd), kiem_toan_vnd: so(r.kiem_toan_vnd) }; }),\n  tong_hop: mang(kt.tong_hop).filter(function (r) { return str(r.ten); }).map(function (r) { return { ten: str(r.ten), du_toan_vnd: so(r.du_toan_vnd), de_nghi_vnd: so(r.de_nghi_vnd), kiem_toan_vnd: so(r.kiem_toan_vnd) }; }),\n  chi_tiet: mang(kt.chi_tiet).filter(function (r) { return str(r.ten); }).map(function (r) { return { ma: ma(r.ma) || (/^t(ổ|o)ng/i.test(str(r.ten)) ? 'TONG' : ''), ten: str(r.ten), cha: str(r.cha) || null, du_toan_vnd: so(r.du_toan_vnd), de_nghi_vnd: so(r.de_nghi_vnd), kiem_toan_vnd: so(r.kiem_toan_vnd), ghi_chu: str(r.ghi_chu) || null }; }),\n  bang_phu: mang(kt.bang_phu).map(function (b) { return { ten_bang: str(b.ten_bang), dong: mang(b.dong).filter(function (r) { return str(r.ten); }).map(function (r) { return { ma: ma(r.ma) || (/^t(ổ|o)ng/i.test(str(r.ten)) ? 'TONG' : ''), ten: str(r.ten), cha: str(r.cha) || null, kiem_toan_vnd: so(r.kiem_toan_vnd) }; }) }; }).filter(function (b) { return b.dong.length; }),\n  tai_san: mang(kt.tai_san).filter(function (r) { return str(r.ten); }).map(function (r) { return { ten: str(r.ten), de_nghi_vnd: so(r.de_nghi_vnd), kiem_toan_vnd: so(r.kiem_toan_vnd) }; }),\n  cong_no: mang(kt.cong_no).filter(function (r) { return str(r.don_vi); }).map(function (r) { return { loai: r.loai === 'phai_tra' ? 'phai_tra' : 'phai_thu', don_vi: str(r.don_vi), de_nghi_vnd: so(r.de_nghi_vnd), kiem_toan_vnd: so(r.kiem_toan_vnd) }; }),\n  cong_no_hop_dong: mang(kt.cong_no_hop_dong).filter(function (r) { return str(r.don_vi) || str(r.khoan_muc) || ma(r.stt) === 'TONG'; }).map(function (r) { return { stt: ma(r.stt), don_vi: str(r.don_vi), khoan_muc: str(r.khoan_muc), so_hop_dong: str(r.so_hop_dong) || null, ngay_hop_dong: ngay(r.ngay_hop_dong), de_nghi_vnd: so(r.de_nghi_vnd), kiem_toan_vnd: so(r.kiem_toan_vnd), da_giai_ngan_vnd: so(r.da_giai_ngan_vnd), phai_tra_kt_vnd: so(r.phai_tra_kt_vnd), phai_thu_kt_vnd: so(r.phai_thu_kt_vnd) }; }),\n  dieu_chinh: mang(kt.dieu_chinh).filter(function (r) { return str(r.ten); }).slice(0, 60).map(function (r) { return { ten: str(r.ten), dvt: str(r.dvt), kl_de_nghi: kl(r.kl_de_nghi), kl_kiem_toan: kl(r.kl_kiem_toan), don_gia_vnd: so(r.don_gia_vnd), tt_de_nghi_vnd: so(r.tt_de_nghi_vnd), tt_kiem_toan_vnd: so(r.tt_kiem_toan_vnd), chenh_lech_vnd: so(r.chenh_lech_vnd), ly_do: str(r.ly_do) || null }; }),\n  ho_so_cdt_dinh_kem: str(kt.ho_so_cdt_dinh_kem) || null,\n  mo_hinh: String(cfg.MODEL_MANH || '').replace('models/', '')\n};\n(Array.isArray(kt.uncertain) ? kt.uncertain : []).slice(0, 15).forEach(function (m) { base.flags.push({ loai: 'MISSING_FIELD', mo_ta: 'Bao cao kiem toan (chi tiet) chua doc ro: ' + String(m).slice(0, 200) }); });\nif (!ct.chi_tiet.length) base.flags.push({ loai: 'GHI_CHU', mo_ta: 'Bao cao kiem toan: khong tim thay bang tong hop chi phi dau tu chi tiet (co cot gia tri kiem toan); chi co bang theo khoan muc' });\nbase.flags.push({ loai: 'GHI_CHU', mo_ta: 'So lieu chi tiet bao cao kiem toan doc tu file bang ' + cfg.MODEL_MANH + ' (' + ct.chi_tiet.length + ' dong chi phi, ' + ct.cong_no_hop_dong.length + ' dong cong no, ' + ct.dieu_chinh.length + ' dong dieu chinh' + (ct.ho_so_cdt_dinh_kem ? '; bo qua ho so CDT dinh kem tr.' + ct.ho_so_cdt_dinh_kem : '') + '): chuyen vien doi chieu voi ban giay truoc khi ky' });\nbase.data = Object.assign({}, base.data, { kiem_toan_ct: ct });\nbase.mo_hinh = String(base.mo_hinh || '') + ' + kiem toan ' + ct.mo_hinh + ' tra_phi';\nreturn [{ json: base }];\n"
+        "jsCode": "// Ghép bảng chi tiết kết quả kiểm toán/thanh tra (Gemini_Boc_KT, MODEL_MANH, khóa trả phí) vào kết quả bóc tách của file: data.kiem_toan_ct -> Exact_Store\n// WF-0 Tong_Hop_Thong_Tin ghép từng dòng vào dòng chi phí (cột kết quả kiểm toán), kiểm tra báo cáo kiểm toán có tự khớp không; WF-B R16, WF-C mục II dùng (người dùng chốt 16/12/2026).\n// Chỉ chép số báo cáo ghi; không tính, không sửa số ở đây.\nconst base = JSON.parse(JSON.stringify($('Can_Boc_KT').first().json));\nconst j = $input.first().json || {};\nconst cfg = (base.ctx && base.ctx.cfg) || {};\nconst c0 = (j.candidates && j.candidates[0]) ? j.candidates[0] : j;\nlet text = '';\nif (typeof j.text === 'string') { text = j.text; }\nelse if (c0.content && Array.isArray(c0.content.parts)) { text = c0.content.parts.map(function (p) { return p.text || ''; }).join(''); }\nconst u = j.usageMetadata || {};\nconst tokVao = u.promptTokenCount || 0;\nconst tokRa = (u.candidatesTokenCount || 0) + (u.thoughtsTokenCount || 0);\nconst fr = c0.finishReason || j.finishReason || null;\nbase.flags = Array.isArray(base.flags) ? base.flags : [];\nbase.token_vao = (base.token_vao || 0) + tokVao;\nbase.token_ra = (base.token_ra || 0) + tokRa;\n// Gemini_Boc_KT_Free (khóa miễn phí, Kiem_Free_KT gắn _nhanh) hoặc Gemini_Boc_KT (khóa trả phí): chỉ đếm token trả phí khi đi nhánh trả phí\nconst mienPhi = j._nhanh === 'mien_phi';\nif (!mienPhi) { base.tp_vao = (base.tp_vao || 0) + tokVao; base.tp_ra = (base.tp_ra || 0) + tokRa; }\ndelete base._kt;\nfunction suaJson(s) {\n  s = s.slice(s.indexOf('{'), s.lastIndexOf('}') + 1);\n  let o = '', trong = false;\n  for (let i = 0; i < s.length; i++) {\n    const ch = s[i];\n    if (trong) {\n      if (ch === '\\\\') {\n        const nx = s[i + 1] || '';\n        if (nx === 'u') { const h = s.slice(i + 2, i + 6); if (/^[0-9a-fA-F]{4}$/.test(h)) { o += s.slice(i, i + 6); i += 5; continue; } i += 1 + h.match(/^[0-9a-fA-F]*/)[0].length; continue; }\n        if ('\"\\\\/bfnrt'.indexOf(nx) >= 0 && nx) { o += ch + nx; i++; continue; }\n        continue;\n      }\n      if (ch === '\\n' || ch === '\\r' || ch === '\\t') { o += ' '; continue; }\n      if (ch === '\"') {\n        let k = i + 1; while (k < s.length && /\\s/.test(s[k])) { k++; }\n        const sau = s[k];\n        if (sau === ',' || sau === ':' || sau === '}' || sau === ']' || k >= s.length) { trong = false; o += ch; }\n        else { o += '\\\\\"'; }\n        continue;\n      }\n      o += ch;\n    } else {\n      if (ch === '\"') { trong = true; }\n      o += ch;\n    }\n  }\n  return o.replace(/,\\s*([}\\]])/g, '$1');\n}\nlet kt = null, loi = null;\nif (j.error) { loi = String(j.error.message || j.error); }\nelse if (!text) { loi = 'khong tra ve noi dung' + (fr ? ' (' + fr + ')' : ''); }\nelse {\n  try { kt = JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1)); }\n  catch (e1) { try { kt = JSON.parse(suaJson(text)); base.flags.push({ loai: 'GHI_CHU', mo_ta: 'JSON chi tiet bao cao kiem toan tu Gemini bi loi cu phap, da tu sua; doi chieu lai voi file' }); } catch (e2) { loi = 'JSON hong' + (fr === 'MAX_TOKENS' ? ' (het maxOutputTokens)' : ''); } }\n}\nif (!kt) {\n  // Không làm hỏng kết quả bóc tách chính (bảng tổng hợp theo khoản mục vẫn dùng được): gắn cờ để chuyên viên biết và chạy lại\n  base.flags.push({ loai: 'MANUAL', mo_ta: 'Chua boc duoc bang chi tiet bao cao kiem toan (' + cfg.MODEL_MANH + '): ' + loi + '. Xoa dong Exact_Store cua file nay roi chay lai WF-0 de doc lai.' });\n  return [{ json: base }];\n}\nconst so = function (v) {\n  if (v === null || v === undefined || v === '' || typeof v === 'boolean') return null;\n  if (typeof v === 'number') return isFinite(v) ? Math.round(v) : null;\n  const s = String(v).trim(); if (!s || /^[-–—]+$/.test(s)) return null;\n  const am = /^\\(.*\\)$/.test(s) || /^-/.test(s);\n  const d = s.replace(/[^0-9]/g, ''); if (!d) return null;\n  const n = Number(d); return am ? -n : n;\n};\n// Khối lượng: số thập phân (dấu phẩy thập phân đổi thành dấu chấm)\nconst kl = function (v) {\n  if (v === null || v === undefined || v === '') return null;\n  if (typeof v === 'number') return isFinite(v) ? v : null;\n  let s = String(v).trim(); const am = /^\\(.*\\)$/.test(s) || /^-/.test(s); s = s.replace(/[()\\s-]/g, '');\n  if (/,\\d+$/.test(s)) s = s.replace(/\\./g, '').replace(',', '.'); else s = s.replace(/,/g, '');\n  const n = Number(s); return isNaN(n) ? null : (am ? -n : n);\n};\nconst str = function (v) { return v === null || v === undefined ? '' : String(v).replace(/\\s+/g, ' ').trim(); };\nconst ngay = function (v) { const m = String(v || '').match(/^(\\d{4})-(\\d{2})-(\\d{2})/); return m && +m[1] > 1900 ? m[0] : null; };\nconst mang = function (a) { return Array.isArray(a) ? a.filter(function (x) { return x && typeof x === 'object'; }) : []; };\nconst ma = function (v) { const s = str(v); return /^t(ổ|o)ng/i.test(s) ? 'TONG' : s; };\nconst ct = {\n  loai: /^(kiem_toan_doc_lap|kiem_toan_nha_nuoc|thanh_tra)$/.test(kt.loai) ? kt.loai : 'kiem_toan_doc_lap',\n  so_bao_cao: str(kt.so_bao_cao) || null, ngay_bao_cao: ngay(kt.ngay_bao_cao), don_vi_kiem_toan: str(kt.don_vi_kiem_toan) || null,\n  hop_dong_kiem_toan: kt.hop_dong_kiem_toan && str(kt.hop_dong_kiem_toan.so) ? { so: str(kt.hop_dong_kiem_toan.so), ngay: ngay(kt.hop_dong_kiem_toan.ngay) } : null,\n  can_cu: (Array.isArray(kt.can_cu) ? kt.can_cu : []).map(str).filter(Boolean).slice(0, 30),\n  y_kien: /^(chap_nhan_toan_phan|ngoai_tru|trai_nguoc|tu_choi|khac)$/.test(kt.y_kien) ? kt.y_kien : null,\n  y_kien_nguyen_van: str(kt.y_kien_nguyen_van) || null,\n  nguyen_nhan_chenh: str(kt.nguyen_nhan_chenh) || null,\n  kien_nghi: (Array.isArray(kt.kien_nghi) ? kt.kien_nghi : []).map(str).filter(Boolean).slice(0, 30),\n  nguon_von: mang(kt.nguon_von).filter(function (r) { return str(r.ten); }).map(function (r) { return { ten: str(r.ten), duoc_duyet_vnd: so(r.duoc_duyet_vnd), de_nghi_vnd: so(r.de_nghi_vnd), kiem_toan_vnd: so(r.kiem_toan_vnd) }; }),\n  tong_hop: mang(kt.tong_hop).filter(function (r) { return str(r.ten); }).map(function (r) { return { ten: str(r.ten), du_toan_vnd: so(r.du_toan_vnd), de_nghi_vnd: so(r.de_nghi_vnd), kiem_toan_vnd: so(r.kiem_toan_vnd) }; }),\n  chi_tiet: mang(kt.chi_tiet).filter(function (r) { return str(r.ten); }).map(function (r) { return { ma: ma(r.ma) || (/^t(ổ|o)ng/i.test(str(r.ten)) ? 'TONG' : ''), ten: str(r.ten), cha: str(r.cha) || null, du_toan_vnd: so(r.du_toan_vnd), de_nghi_vnd: so(r.de_nghi_vnd), kiem_toan_vnd: so(r.kiem_toan_vnd), ghi_chu: str(r.ghi_chu) || null }; }),\n  bang_phu: mang(kt.bang_phu).map(function (b) { return { ten_bang: str(b.ten_bang), dong: mang(b.dong).filter(function (r) { return str(r.ten); }).map(function (r) { return { ma: ma(r.ma) || (/^t(ổ|o)ng/i.test(str(r.ten)) ? 'TONG' : ''), ten: str(r.ten), cha: str(r.cha) || null, kiem_toan_vnd: so(r.kiem_toan_vnd) }; }) }; }).filter(function (b) { return b.dong.length; }),\n  tai_san: mang(kt.tai_san).filter(function (r) { return str(r.ten); }).map(function (r) { return { ten: str(r.ten), de_nghi_vnd: so(r.de_nghi_vnd), kiem_toan_vnd: so(r.kiem_toan_vnd) }; }),\n  cong_no: mang(kt.cong_no).filter(function (r) { return str(r.don_vi); }).map(function (r) { return { loai: r.loai === 'phai_tra' ? 'phai_tra' : 'phai_thu', don_vi: str(r.don_vi), de_nghi_vnd: so(r.de_nghi_vnd), kiem_toan_vnd: so(r.kiem_toan_vnd) }; }),\n  cong_no_hop_dong: mang(kt.cong_no_hop_dong).filter(function (r) { return str(r.don_vi) || str(r.khoan_muc) || ma(r.stt) === 'TONG'; }).map(function (r) { return { stt: ma(r.stt), don_vi: str(r.don_vi), khoan_muc: str(r.khoan_muc), so_hop_dong: str(r.so_hop_dong) || null, ngay_hop_dong: ngay(r.ngay_hop_dong), de_nghi_vnd: so(r.de_nghi_vnd), kiem_toan_vnd: so(r.kiem_toan_vnd), da_giai_ngan_vnd: so(r.da_giai_ngan_vnd), phai_tra_kt_vnd: so(r.phai_tra_kt_vnd), phai_thu_kt_vnd: so(r.phai_thu_kt_vnd) }; }),\n  dieu_chinh: mang(kt.dieu_chinh).filter(function (r) { return str(r.ten); }).slice(0, 60).map(function (r) { return { ten: str(r.ten), dvt: str(r.dvt), kl_de_nghi: kl(r.kl_de_nghi), kl_kiem_toan: kl(r.kl_kiem_toan), don_gia_vnd: so(r.don_gia_vnd), tt_de_nghi_vnd: so(r.tt_de_nghi_vnd), tt_kiem_toan_vnd: so(r.tt_kiem_toan_vnd), chenh_lech_vnd: so(r.chenh_lech_vnd), ly_do: str(r.ly_do) || null }; }),\n  ho_so_cdt_dinh_kem: str(kt.ho_so_cdt_dinh_kem) || null,\n  mo_hinh: String(cfg.MODEL_MANH || '').replace('models/', '')\n};\n(Array.isArray(kt.uncertain) ? kt.uncertain : []).slice(0, 15).forEach(function (m) { base.flags.push({ loai: 'MISSING_FIELD', mo_ta: 'Bao cao kiem toan (chi tiet) chua doc ro: ' + String(m).slice(0, 200) }); });\nif (!ct.chi_tiet.length) base.flags.push({ loai: 'GHI_CHU', mo_ta: 'Bao cao kiem toan: khong tim thay bang tong hop chi phi dau tu chi tiet (co cot gia tri kiem toan); chi co bang theo khoan muc' });\nbase.flags.push({ loai: 'GHI_CHU', mo_ta: 'So lieu chi tiet bao cao kiem toan doc tu file bang ' + cfg.MODEL_MANH + ' (' + ct.chi_tiet.length + ' dong chi phi, ' + ct.cong_no_hop_dong.length + ' dong cong no, ' + ct.dieu_chinh.length + ' dong dieu chinh' + (ct.ho_so_cdt_dinh_kem ? '; bo qua ho so CDT dinh kem tr.' + ct.ho_so_cdt_dinh_kem : '') + '): chuyen vien doi chieu voi ban giay truoc khi ky' });\nbase.data = Object.assign({}, base.data, { kiem_toan_ct: ct });\nbase.mo_hinh = String(base.mo_hinh || '') + ' + kiem toan ' + ct.mo_hinh + (mienPhi ? ' mien_phi' : ' tra_phi');\nreturn [{ json: base }];\n"
       }
+    },
+    {
+      "id": "free-cho-free-tach-2",
+      "name": "Cho_Free_Tach",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        2072,
+        232
+      ],
+      "parameters": {
+        "resume": "timeInterval",
+        "amount": "={{ Number($('Gop_Config').first().json.cfg.CHO_FREE_GIAY) || 60 }}",
+        "unit": "seconds"
+      },
+      "webhookId": "6c78d6e7-49ee-4128-b0b3-3c110c8ad5c9"
+    },
+    {
+      "id": "free-gemini-boc-mau-free-3",
+      "name": "Gemini_Boc_Mau_Free",
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.2,
+      "onError": "continueRegularOutput",
+      "position": [
+        2732,
+        640
+      ],
+      "parameters": {
+        "binaryPropertyName": "data",
+        "inputType": "binary",
+        "modelId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $(\"Gop_Config\").first().json.cfg.MODEL_MANH }}"
+        },
+        "operation": "analyze",
+        "options": {
+          "maxOutputTokens": 32000
+        },
+        "resource": "document",
+        "simplify": false,
+        "text": "={{ $('Gemini_Boc_Mau').params.text }}"
+      },
+      "credentials": {
+        "googlePalmApi": {
+          "id": "UnRKo3IVM9Wka4rQ",
+          "name": "Gemini_TTQT_Free"
+        }
+      }
+    },
+    {
+      "id": "free-kiem-free-mau-4",
+      "name": "Kiem_Free_Mau",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2952,
+        640
+      ],
+      "parameters": {
+        "jsCode": "// Khóa miễn phí trước (người dùng chốt 16/12/2026): Gemini_Boc_Mau_Free có nội dung thì dùng luôn (_free_kq ok).\n// Hạn mức theo phút hoặc quá tải, lần đầu: Cho_Free_Mau chờ CHO_FREE_GIAY giây (Config, mặc định 60) rồi gọi lại khóa miễn phí (_free_kq cho).\n// Hết hạn mức ngày, mô hình không có ở gói miễn phí, lỗi khác, hoặc đã chờ một lần: Gemini_Boc_Mau (khóa trả phí) đọc với cùng đầu vào (_free_kq tra_phi).\nconst j = $input.first().json || {};\nconst c = (j.candidates && j.candidates[0]) ? j.candidates[0] : {};\nconst coNoiDung = !j.error && ((typeof j.text === 'string' && j.text.length > 0) || (c.content && Array.isArray(c.content.parts) && c.content.parts.length > 0));\nif (coNoiDung) { return [{ json: Object.assign({}, j, { _nhanh: 'mien_phi', _free_kq: 'ok' }) }]; }\nconst loi = j.error ? (typeof j.error === 'string' ? j.error : JSON.stringify(j.error)) : 'khong tra ve noi dung' + (c.finishReason ? ' (' + c.finishReason + ')' : '');\nconst ngay = /per\\s*day|perday|daily|requests_?per_?day|RPD/i.test(loi);\nconst khongCo = /limit:\\s*0\\b|not found|not supported|unsupported/i.test(loi);\nconst phut = /429|resource.?exhausted|too many requests|quota|rate.?limit|per\\s*minute|perminute/i.test(loi);\nconst tam = /50[023]|overloaded|unavailable|internal error|timed? ?out|ECONNRESET|socket hang up|deadline/i.test(loi);\nlet daCho = false; try { daCho = $('Cho_Free_Mau').isExecuted === true; } catch (e) { }\nconst cho = (phut || tam) && !ngay && !khongCo && !daCho;\nconst goc = $('Gan_File_Mau').first();\nreturn [{ json: Object.assign({}, goc.json || {}, { _free_kq: cho ? 'cho' : 'tra_phi', _free_loi: loi.replace(/\\s+/g, ' ').slice(0, 300) }), binary: goc.binary }];\n"
+      }
+    },
+    {
+      "id": "free-re-free-mau-5",
+      "name": "Re_Free_Mau",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.5,
+      "position": [
+        3172,
+        640
+      ],
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "renameOutput": true,
+              "outputKey": "ok",
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json._free_kq }}",
+                    "rightValue": "ok",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "renameOutput": true,
+              "outputKey": "cho",
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json._free_kq }}",
+                    "rightValue": "cho",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra",
+          "renameFallbackOutput": "tra_phi"
+        }
+      }
+    },
+    {
+      "id": "free-cho-free-mau-6",
+      "name": "Cho_Free_Mau",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        3172,
+        440
+      ],
+      "parameters": {
+        "resume": "timeInterval",
+        "amount": "={{ Number($('Gop_Config').first().json.cfg.CHO_FREE_GIAY) || 60 }}",
+        "unit": "seconds"
+      },
+      "webhookId": "684ca96f-944d-49ca-998f-9f0ec9aa89c9"
+    },
+    {
+      "id": "free-gemini-boc-kl-free-7",
+      "name": "Gemini_Boc_KL_Free",
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.2,
+      "onError": "continueRegularOutput",
+      "position": [
+        3612,
+        760
+      ],
+      "parameters": {
+        "binaryPropertyName": "data",
+        "inputType": "binary",
+        "modelId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $(\"Gop_Config\").first().json.cfg.MODEL_MANH }}"
+        },
+        "operation": "analyze",
+        "options": {
+          "maxOutputTokens": 60000
+        },
+        "resource": "document",
+        "simplify": false,
+        "text": "=Tài liệu là {{ $json._kl_loai === 'nghiem_thu' ? 'BIÊN BẢN NGHIỆM THU KHỐI LƯỢNG HOÀN THÀNH (kèm bảng khối lượng nghiệm thu)' : ($json._kl_loai === 'phu_luc_hop_dong' ? 'PHỤ LỤC HỢP ĐỒNG (kèm bảng khối lượng, giá điều chỉnh)' : 'HỢP ĐỒNG (kèm bảng khối lượng, bảng giá hợp đồng)') }} của gói thầu thi công xây dựng và/hoặc cung cấp, lắp đặt thiết bị của dự án đầu tư công. Tài liệu thường là bản scan, nhiều trang bảng khổ ngang bị xoay 90 độ: hãy xoay để đọc.\n\nNHIỆM VỤ: tìm BẢNG KHỐI LƯỢNG CHI TIẾT (bảng giá hợp đồng, bảng khối lượng và đơn giá, bảng tính giá trị, bảng xác định giá trị khối lượng hoàn thành, danh mục thiết bị) và chép TOÀN BỘ các dòng của bảng, đúng thứ tự, kể cả dòng tiêu đề nhóm, hạng mục, dòng cộng. Không tóm tắt, không gộp dòng, không bỏ dòng, không tự cộng, không suy đoán, không bịa dòng. Bảng kéo dài nhiều trang thì chép nối tiếp hết các trang. Tài liệu có nhiều bảng (bảng tổng hợp và bảng chi tiết từng hạng mục) thì chép bảng CHI TIẾT NHẤT có khối lượng và đơn giá; chỉ chép bảng tổng hợp khi không có bảng chi tiết.\n\nQUY ƯỚC SỐ: số tiền (đơn giá, thành tiền) là số nguyên đơn vị đồng, không dấu phân cách; bảng ghi đơn vị nghìn đồng, triệu đồng thì quy đổi ra đồng. Khối lượng là số thập phân viết theo JSON (dấu chấm thập phân): bảng ghi \"1.234,56\" thì chép 1234.56; \"12,5\" thì 12.5. Ô trống, gạch ngang thì null. Số âm (giảm trừ) ghi dấu trừ.\n\nTRẢ VỀ DUY NHẤT MỘT JSON:\n{\n \"loai_van_ban\": \"hop_dong\" | \"phu_luc_hop_dong\" | \"nghiem_thu\" | \"khac\",\n \"so_hop_dong\": số hợp đồng chép nguyên văn (phụ lục, biên bản thì số hợp đồng gốc được nêu),\n \"so_phu_luc\": số/ký hiệu phụ lục (chỉ khi là phụ lục),\n \"dot_nghiem_thu\": số đợt/lần nghiệm thu như biên bản ghi (chỉ khi là biên bản; ví dụ 1, 2, \"cuối\", \"hoàn thành\"),\n \"ngay\": ngày văn bản YYYY-MM-DD (không đủ ngày tháng năm thì null),\n \"tu_ngay\", \"den_ngay\": thời gian thực hiện khối lượng được nghiệm thu nếu biên bản ghi (YYYY-MM-DD hoặc null),\n \"goi_thau\": ký hiệu và tên gói thầu chép nguyên văn,\n \"co_bang\": true nếu tìm thấy bảng khối lượng chi tiết, false nếu không,\n \"trang_bang\": các trang có bảng, ví dụ \"12-30\",\n \"tong_bang_vnd\": số TỔNG CỘNG cuối bảng như bảng ghi (biên bản: tổng giá trị kỳ này; nếu bảng chỉ có lũy kế thì tổng lũy kế), không có thì null,\n \"tong_sau_thue_vnd\": tổng sau thuế nếu bảng ghi, không có thì null,\n \"rows\": [ [stt, ma_hieu, ten, don_vi, kl, don_gia, thanh_tien, kl_truoc, kl_ky_nay, kl_luy_ke, tt_luy_ke, thay_doi, loai, nhom], ... ],\n \"uncertain\": [ \"mô tả ngắn chỗ đọc không chắc (số trang, dòng)\" ]\n}\nMỗi phần tử rows là MỘT MẢNG 14 phần tử theo đúng thứ tự trên (không dùng object, để tiết kiệm độ dài):\n- stt: số thứ tự như bảng ghi (chuỗi), không có thì null.\n- ma_hieu: mã hiệu đơn giá/định mức (ví dụ AB.11213, AF.61120) hoặc mã, ký hiệu, model thiết bị; không có thì null.\n- ten: nội dung công việc hoặc tên thiết bị chép NGUYÊN VĂN, đầy đủ quy cách, thông số, xuất xứ nếu ghi cùng ô.\n- don_vi: đơn vị tính như bảng ghi (m3, m2, tấn, cái, bộ, hệ thống...).\n- kl: HỢP ĐỒNG: khối lượng hợp đồng. PHỤ LỤC: khối lượng SAU điều chỉnh của phụ lục. BIÊN BẢN: khối lượng theo hợp đồng nếu bảng có cột đó, không có thì null.\n- don_gia: đơn giá (đồng). Phụ lục: đơn giá sau điều chỉnh. Biên bản: đơn giá thanh toán.\n- thanh_tien: HỢP ĐỒNG: thành tiền. PHỤ LỤC: thành tiền sau điều chỉnh. BIÊN BẢN: thành tiền của khối lượng thực hiện KỲ NÀY (bảng chỉ có một cột thành tiền thì chép cột đó).\n- kl_truoc: BIÊN BẢN: khối lượng lũy kế đến hết kỳ trước (null nếu không có cột hoặc không phải biên bản).\n- kl_ky_nay: BIÊN BẢN: khối lượng thực hiện kỳ này (bảng chỉ có một cột khối lượng nghiệm thu thì chép vào đây). Hợp đồng, phụ lục: null.\n- kl_luy_ke: BIÊN BẢN: khối lượng lũy kế đến hết kỳ này (null nếu không có cột).\n- tt_luy_ke: BIÊN BẢN: thành tiền lũy kế đến hết kỳ này (null nếu không có cột).\n- thay_doi: chỉ với PHỤ LỤC: \"giu\" (không đổi), \"tang\", \"giam\" (khối lượng hoặc đơn giá thay đổi so với hợp đồng), \"moi\" (công việc phát sinh mới, không có trong hợp đồng), \"bo\" (bỏ, không thực hiện); căn cứ cột khối lượng/giá trước và sau điều chỉnh hoặc ghi chú của bảng; không xác định được thì null. Hợp đồng, biên bản: null.\n- loai: \"nhom\" = dòng tiêu đề nhóm, hạng mục, phần (không có khối lượng); \"xl\" = công tác xây dựng, xây lắp, lắp đặt, vận chuyển, thí nghiệm, chạy thử; \"tb\" = dòng mua sắm, cung cấp thiết bị (máy móc, thiết bị có model, xuất xứ; kể cả dòng thiết bị trọn gói đã gồm lắp đặt); \"khac\" = khoản tính theo tỷ lệ hoặc khoản chung (chi phí hạng mục chung, chi phí chung, lán trại, nhà tạm, thuế GTGT, dự phòng, giảm giá); \"tong\" = dòng cộng, cộng nhóm, tổng cộng, làm tròn.\n- nhom: tên dòng tiêu đề nhóm/hạng mục gần nhất phía trên dòng này, chép nguyên văn (dòng loai \"nhom\" thì ghi tên nhóm cha của nó hoặc null).\n\nNếu không tìm thấy bảng khối lượng chi tiết thì co_bang = false và rows = []. Không chép lại nội dung điều khoản hợp đồng."
+      },
+      "credentials": {
+        "googlePalmApi": {
+          "id": "UnRKo3IVM9Wka4rQ",
+          "name": "Gemini_TTQT_Free"
+        }
+      }
+    },
+    {
+      "id": "free-kiem-free-kl-8",
+      "name": "Kiem_Free_KL",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3832,
+        760
+      ],
+      "parameters": {
+        "jsCode": "// Khóa miễn phí trước (người dùng chốt 16/12/2026): Gemini_Boc_KL_Free có nội dung thì dùng luôn (_free_kq ok).\n// Hạn mức theo phút hoặc quá tải, lần đầu: Cho_Free_KL chờ CHO_FREE_GIAY giây (Config, mặc định 60) rồi gọi lại khóa miễn phí (_free_kq cho).\n// Hết hạn mức ngày, mô hình không có ở gói miễn phí, lỗi khác, hoặc đã chờ một lần: Gemini_Boc_KL (khóa trả phí) đọc với cùng đầu vào (_free_kq tra_phi).\nconst j = $input.first().json || {};\nconst c = (j.candidates && j.candidates[0]) ? j.candidates[0] : {};\nconst coNoiDung = !j.error && ((typeof j.text === 'string' && j.text.length > 0) || (c.content && Array.isArray(c.content.parts) && c.content.parts.length > 0));\nif (coNoiDung) { return [{ json: Object.assign({}, j, { _nhanh: 'mien_phi', _free_kq: 'ok' }) }]; }\nconst loi = j.error ? (typeof j.error === 'string' ? j.error : JSON.stringify(j.error)) : 'khong tra ve noi dung' + (c.finishReason ? ' (' + c.finishReason + ')' : '');\nconst ngay = /per\\s*day|perday|daily|requests_?per_?day|RPD/i.test(loi);\nconst khongCo = /limit:\\s*0\\b|not found|not supported|unsupported/i.test(loi);\nconst phut = /429|resource.?exhausted|too many requests|quota|rate.?limit|per\\s*minute|perminute/i.test(loi);\nconst tam = /50[023]|overloaded|unavailable|internal error|timed? ?out|ECONNRESET|socket hang up|deadline/i.test(loi);\nlet daCho = false; try { daCho = $('Cho_Free_KL').isExecuted === true; } catch (e) { }\nconst cho = (phut || tam) && !ngay && !khongCo && !daCho;\nconst goc = $('Can_Boc_KL').first();\nreturn [{ json: Object.assign({}, goc.json || {}, { _free_kq: cho ? 'cho' : 'tra_phi', _free_loi: loi.replace(/\\s+/g, ' ').slice(0, 300) }), binary: goc.binary }];\n"
+      }
+    },
+    {
+      "id": "free-re-free-kl-9",
+      "name": "Re_Free_KL",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.5,
+      "position": [
+        4052,
+        760
+      ],
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "renameOutput": true,
+              "outputKey": "ok",
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json._free_kq }}",
+                    "rightValue": "ok",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "renameOutput": true,
+              "outputKey": "cho",
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json._free_kq }}",
+                    "rightValue": "cho",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra",
+          "renameFallbackOutput": "tra_phi"
+        }
+      }
+    },
+    {
+      "id": "free-cho-free-kl-10",
+      "name": "Cho_Free_KL",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        4052,
+        560
+      ],
+      "parameters": {
+        "resume": "timeInterval",
+        "amount": "={{ Number($('Gop_Config').first().json.cfg.CHO_FREE_GIAY) || 60 }}",
+        "unit": "seconds"
+      },
+      "webhookId": "cc65c897-ea3e-41e9-934d-fda065a49001"
+    },
+    {
+      "id": "free-gemini-boc-kt-free-11",
+      "name": "Gemini_Boc_KT_Free",
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.2,
+      "onError": "continueRegularOutput",
+      "position": [
+        4052,
+        960
+      ],
+      "parameters": {
+        "binaryPropertyName": "data",
+        "inputType": "binary",
+        "modelId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $(\"Gop_Config\").first().json.cfg.MODEL_MANH }}"
+        },
+        "operation": "analyze",
+        "options": {
+          "maxOutputTokens": 32000
+        },
+        "resource": "document",
+        "simplify": false,
+        "text": "={{ $('Gemini_Boc_KT').params.text }}"
+      },
+      "credentials": {
+        "googlePalmApi": {
+          "id": "UnRKo3IVM9Wka4rQ",
+          "name": "Gemini_TTQT_Free"
+        }
+      }
+    },
+    {
+      "id": "free-kiem-free-kt-12",
+      "name": "Kiem_Free_KT",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4272,
+        960
+      ],
+      "parameters": {
+        "jsCode": "// Khóa miễn phí trước (người dùng chốt 16/12/2026): Gemini_Boc_KT_Free có nội dung thì dùng luôn (_free_kq ok).\n// Hạn mức theo phút hoặc quá tải, lần đầu: Cho_Free_KT chờ CHO_FREE_GIAY giây (Config, mặc định 60) rồi gọi lại khóa miễn phí (_free_kq cho).\n// Hết hạn mức ngày, mô hình không có ở gói miễn phí, lỗi khác, hoặc đã chờ một lần: Gemini_Boc_KT (khóa trả phí) đọc với cùng đầu vào (_free_kq tra_phi).\nconst j = $input.first().json || {};\nconst c = (j.candidates && j.candidates[0]) ? j.candidates[0] : {};\nconst coNoiDung = !j.error && ((typeof j.text === 'string' && j.text.length > 0) || (c.content && Array.isArray(c.content.parts) && c.content.parts.length > 0));\nif (coNoiDung) { return [{ json: Object.assign({}, j, { _nhanh: 'mien_phi', _free_kq: 'ok' }) }]; }\nconst loi = j.error ? (typeof j.error === 'string' ? j.error : JSON.stringify(j.error)) : 'khong tra ve noi dung' + (c.finishReason ? ' (' + c.finishReason + ')' : '');\nconst ngay = /per\\s*day|perday|daily|requests_?per_?day|RPD/i.test(loi);\nconst khongCo = /limit:\\s*0\\b|not found|not supported|unsupported/i.test(loi);\nconst phut = /429|resource.?exhausted|too many requests|quota|rate.?limit|per\\s*minute|perminute/i.test(loi);\nconst tam = /50[023]|overloaded|unavailable|internal error|timed? ?out|ECONNRESET|socket hang up|deadline/i.test(loi);\nlet daCho = false; try { daCho = $('Cho_Free_KT').isExecuted === true; } catch (e) { }\nconst cho = (phut || tam) && !ngay && !khongCo && !daCho;\nconst goc = $('Can_Boc_KT').first();\nreturn [{ json: Object.assign({}, goc.json || {}, { _free_kq: cho ? 'cho' : 'tra_phi', _free_loi: loi.replace(/\\s+/g, ' ').slice(0, 300) }), binary: goc.binary }];\n"
+      }
+    },
+    {
+      "id": "free-re-free-kt-13",
+      "name": "Re_Free_KT",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.5,
+      "position": [
+        4492,
+        960
+      ],
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "renameOutput": true,
+              "outputKey": "ok",
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json._free_kq }}",
+                    "rightValue": "ok",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "renameOutput": true,
+              "outputKey": "cho",
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json._free_kq }}",
+                    "rightValue": "cho",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra",
+          "renameFallbackOutput": "tra_phi"
+        }
+      }
+    },
+    {
+      "id": "free-cho-free-kt-14",
+      "name": "Cho_Free_KT",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        4492,
+        760
+      ],
+      "parameters": {
+        "resume": "timeInterval",
+        "amount": "={{ Number($('Gop_Config').first().json.cfg.CHO_FREE_GIAY) || 60 }}",
+        "unit": "seconds"
+      },
+      "webhookId": "e8dc1131-06d4-42f1-be42-e183e4ab0df8"
+    },
+    {
+      "id": "free-gemini-nhan-dien-cot-free-15",
+      "name": "Gemini_Nhan_Dien_Cot_Free",
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.2,
+      "onError": "continueRegularOutput",
+      "position": [
+        1568,
+        260
+      ],
+      "parameters": {
+        "resource": "text",
+        "operation": "message",
+        "modelId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $(\"Gop_Config\").first().json.cfg.MODEL_MANH }}"
+        },
+        "messages": {
+          "values": [
+            {
+              "role": "user",
+              "content": "={{ $json.sample_text }}"
+            }
+          ]
+        },
+        "simplify": false,
+        "jsonOutput": true,
+        "options": {
+          "temperature": 0,
+          "maxOutputTokens": 16000,
+          "systemMessage": "={{ $('Gemini_Nhan_Dien_Cot').params.options.systemMessage }}"
+        }
+      },
+      "credentials": {
+        "googlePalmApi": {
+          "id": "UnRKo3IVM9Wka4rQ",
+          "name": "Gemini_TTQT_Free"
+        }
+      }
+    },
+    {
+      "id": "free-kiem-free-cot-16",
+      "name": "Kiem_Free_Cot",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1788,
+        260
+      ],
+      "parameters": {
+        "jsCode": "// Khóa miễn phí trước (người dùng chốt 16/12/2026): Gemini_Nhan_Dien_Cot_Free có nội dung thì dùng luôn (_free_kq ok).\n// Hạn mức theo phút hoặc quá tải, lần đầu: Cho_Free_Cot chờ CHO_FREE_GIAY giây (Config, mặc định 60) rồi gọi lại khóa miễn phí (_free_kq cho).\n// Hết hạn mức ngày, mô hình không có ở gói miễn phí, lỗi khác, hoặc đã chờ một lần: Gemini_Nhan_Dien_Cot (khóa trả phí) đọc với cùng đầu vào (_free_kq tra_phi).\nconst j = $input.first().json || {};\nconst c = (j.candidates && j.candidates[0]) ? j.candidates[0] : {};\nconst coNoiDung = !j.error && ((typeof j.text === 'string' && j.text.length > 0) || (c.content && Array.isArray(c.content.parts) && c.content.parts.length > 0));\nif (coNoiDung) { return [{ json: Object.assign({}, j, { _nhanh: 'mien_phi', _free_kq: 'ok' }) }]; }\nconst loi = j.error ? (typeof j.error === 'string' ? j.error : JSON.stringify(j.error)) : 'khong tra ve noi dung' + (c.finishReason ? ' (' + c.finishReason + ')' : '');\nconst ngay = /per\\s*day|perday|daily|requests_?per_?day|RPD/i.test(loi);\nconst khongCo = /limit:\\s*0\\b|not found|not supported|unsupported/i.test(loi);\nconst phut = /429|resource.?exhausted|too many requests|quota|rate.?limit|per\\s*minute|perminute/i.test(loi);\nconst tam = /50[023]|overloaded|unavailable|internal error|timed? ?out|ECONNRESET|socket hang up|deadline/i.test(loi);\nlet daCho = false; try { daCho = $('Cho_Free_Cot').isExecuted === true; } catch (e) { }\nconst cho = (phut || tam) && !ngay && !khongCo && !daCho;\nconst goc = $('Mau_Bang').first();\nreturn [{ json: Object.assign({}, goc.json || {}, { _free_kq: cho ? 'cho' : 'tra_phi', _free_loi: loi.replace(/\\s+/g, ' ').slice(0, 300) }), binary: goc.binary }];\n"
+      }
+    },
+    {
+      "id": "free-re-free-cot-17",
+      "name": "Re_Free_Cot",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.5,
+      "position": [
+        2008,
+        260
+      ],
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "renameOutput": true,
+              "outputKey": "ok",
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json._free_kq }}",
+                    "rightValue": "ok",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "renameOutput": true,
+              "outputKey": "cho",
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json._free_kq }}",
+                    "rightValue": "cho",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra",
+          "renameFallbackOutput": "tra_phi"
+        }
+      }
+    },
+    {
+      "id": "free-cho-free-cot-18",
+      "name": "Cho_Free_Cot",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        2008,
+        60
+      ],
+      "parameters": {
+        "resume": "timeInterval",
+        "amount": "={{ Number($('Gop_Config').first().json.cfg.CHO_FREE_GIAY) || 60 }}",
+        "unit": "seconds"
+      },
+      "webhookId": "1608264e-b80f-4735-9f29-dd4e2ca887e1"
     }
   ],
   "connections": {
@@ -1690,7 +2248,7 @@
       "main": [
         [
           {
-            "node": "Gemini_Nhan_Dien_Cot",
+            "node": "Gemini_Nhan_Dien_Cot_Free",
             "type": "main",
             "index": 0
           }
@@ -1856,14 +2414,21 @@
       "main": [
         [
           {
-            "node": "Gemini_Boc_Tach",
+            "node": "Phan_Tich_Json",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "Phan_Tich_Json",
+            "node": "Cho_Free_Tach",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Gemini_Boc_Tach",
             "type": "main",
             "index": 0
           }
@@ -1892,7 +2457,7 @@
       "main": [
         [
           {
-            "node": "Gemini_Boc_Mau",
+            "node": "Gemini_Boc_Mau_Free",
             "type": "main",
             "index": 0
           }
@@ -1987,7 +2552,7 @@
       "main": [
         [
           {
-            "node": "Gemini_Boc_KL",
+            "node": "Gemini_Boc_KL_Free",
             "type": "main",
             "index": 0
           }
@@ -2188,7 +2753,7 @@
       "main": [
         [
           {
-            "node": "Gemini_Boc_KT",
+            "node": "Gemini_Boc_KT_Free",
             "type": "main",
             "index": 0
           }
@@ -2223,6 +2788,249 @@
           }
         ]
       ]
+    },
+    "Cho_Free_Tach": {
+      "main": [
+        [
+          {
+            "node": "Gemini_Boc_Tach_Free",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini_Boc_Mau_Free": {
+      "main": [
+        [
+          {
+            "node": "Kiem_Free_Mau",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Kiem_Free_Mau": {
+      "main": [
+        [
+          {
+            "node": "Re_Free_Mau",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Re_Free_Mau": {
+      "main": [
+        [
+          {
+            "node": "Gop_Bo_Mau",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Cho_Free_Mau",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Gemini_Boc_Mau",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cho_Free_Mau": {
+      "main": [
+        [
+          {
+            "node": "Gemini_Boc_Mau_Free",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini_Boc_KL_Free": {
+      "main": [
+        [
+          {
+            "node": "Kiem_Free_KL",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Kiem_Free_KL": {
+      "main": [
+        [
+          {
+            "node": "Re_Free_KL",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Re_Free_KL": {
+      "main": [
+        [
+          {
+            "node": "Gop_KL",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Cho_Free_KL",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Gemini_Boc_KL",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cho_Free_KL": {
+      "main": [
+        [
+          {
+            "node": "Gemini_Boc_KL_Free",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini_Boc_KT_Free": {
+      "main": [
+        [
+          {
+            "node": "Kiem_Free_KT",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Kiem_Free_KT": {
+      "main": [
+        [
+          {
+            "node": "Re_Free_KT",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Re_Free_KT": {
+      "main": [
+        [
+          {
+            "node": "Gop_KT",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Cho_Free_KT",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Gemini_Boc_KT",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cho_Free_KT": {
+      "main": [
+        [
+          {
+            "node": "Gemini_Boc_KT_Free",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini_Nhan_Dien_Cot_Free": {
+      "main": [
+        [
+          {
+            "node": "Kiem_Free_Cot",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Kiem_Free_Cot": {
+      "main": [
+        [
+          {
+            "node": "Re_Free_Cot",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Re_Free_Cot": {
+      "main": [
+        [
+          {
+            "node": "Chon_Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Cho_Free_Cot",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Gemini_Nhan_Dien_Cot",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cho_Free_Cot": {
+      "main": [
+        [
+          {
+            "node": "Gemini_Nhan_Dien_Cot_Free",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "settings": {
@@ -2230,6 +3038,6 @@
     "availableInMCP": true,
     "saveDataSuccessExecution": "none"
   },
-  "versionId": "e4e0af4e-467c-4cb2-b583-2f9e6090f020",
-  "updatedAt": "2026-12-16T01:54:41.993Z"
+  "versionId": "bded2813-d90f-402b-bef0-24e9c7169f81",
+  "updatedAt": "2026-12-16T02:34:56.228Z"
 }

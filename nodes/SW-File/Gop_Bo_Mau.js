@@ -42,8 +42,9 @@ function suaJson(s) {
 base.flags = Array.isArray(base.flags) ? base.flags : [];
 base.token_vao = (base.token_vao || 0) + tokVao;
 base.token_ra = (base.token_ra || 0) + tokRa;
-// Gemini_Boc_Mau dùng khóa trả phí
-base.tp_vao = (base.tp_vao || 0) + tokVao; base.tp_ra = (base.tp_ra || 0) + tokRa;
+// Gemini_Boc_Mau_Free (khóa miễn phí, Kiem_Free_Mau gắn _nhanh) hoặc Gemini_Boc_Mau (khóa trả phí): chỉ đếm token trả phí khi đi nhánh trả phí
+const mienPhi = j._nhanh === 'mien_phi';
+if (!mienPhi) { base.tp_vao = (base.tp_vao || 0) + tokVao; base.tp_ra = (base.tp_ra || 0) + tokRa; }
 let bm = null, loiBM = null;
 if (j.error) { loiBM = String(j.error.message || j.error); }
 else if (!text) { loiBM = 'khong tra ve noi dung' + (fr ? ' (' + fr + ')' : ''); }
@@ -212,6 +213,6 @@ if (mq.m01 && mq.m03 && mq.m03.luy_ke && mq.m01.tong_giai_ngan_vnd !== null && m
 (Array.isArray(bm.uncertain) ? bm.uncertain : []).slice(0, 15).forEach(function (m) { fl.push({ loai: 'MISSING_FIELD', mo_ta: 'Bo mau bieu (PDF scan) chua doc ro: ' + String(m).slice(0, 200) }); });
 fl.push({ loai: 'GHI_CHU', mo_ta: 'So lieu mau bieu QTDA doc tu ban scan PDF bang ' + cfg.MODEL_MANH + ' (mau: ' + (dsMau.join(', ') || 'khong') + '): chuyen vien doi chieu voi ban giay truoc khi ky' });
 base.data = Object.assign({}, base.data, { bo_mau: true, rows: recs, tong_chi_tiet: tongChiTiet, dong_tong: tong, mau_qtda: Object.keys(mq).length ? mq : null, danh_sach_mau: dsMau, bo_mau_trang: (bm.danh_sach_mau || []).map(function (m) { return (m && m.mau ? 'Mau ' + m.mau : '?') + ' tr.' + ((m && m.trang) || '?'); }).join('; ') });
-base.mo_hinh = String(base.mo_hinh || '') + ' + bo mau ' + String(cfg.MODEL_MANH || '').replace('models/', '') + ' tra_phi';
+base.mo_hinh = String(base.mo_hinh || '') + ' + bo mau ' + String(cfg.MODEL_MANH || '').replace('models/', '') + (mienPhi ? ' mien_phi' : ' tra_phi');
 delete base.can_manh; delete base.ly_do_manh;
 return [{ json: base }];
