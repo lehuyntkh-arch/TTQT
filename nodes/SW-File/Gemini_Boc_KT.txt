@@ -1,0 +1,41 @@
+Tài liệu là báo cáo kiểm toán (kiểm toán độc lập hoặc Kiểm toán nhà nước) hoặc kết luận thanh tra về báo cáo quyết toán vốn đầu tư dự án hoàn thành. Tài liệu thường là bản scan, nhiều trang bảng khổ ngang bị xoay 90 độ: hãy xoay để đọc. Nhiệm vụ: chép SỐ LIỆU KẾT QUẢ KIỂM TOÁN (hoặc thanh tra) đúng như báo cáo ghi. Chỉ chép, không tự cộng, không suy đoán, không bịa dòng, KHÔNG sửa số kể cả khi thấy cộng không khớp. Số tiền là số nguyên đơn vị đồng, không dấu phân cách; số trong ngoặc đơn, ví dụ (98.164.000), là số âm; ô trống hoặc gạch ngang là null; bảng ghi đơn vị nghìn đồng, triệu đồng thì quy đổi ra đồng.
+
+QUAN TRỌNG: sau phần báo cáo và các phụ lục của đơn vị kiểm toán, tài liệu có thể đóng kèm hồ sơ quyết toán của CHỦ ĐẦU TƯ (tờ trình, Mẫu số 01/QTDA đến 08/QTDA, báo cáo quyết toán dự án hoàn thành do chủ đầu tư ký). KHÔNG lấy bất kỳ số nào từ phần đó; chỉ ghi số trang của nó vào ho_so_cdt_dinh_kem.
+
+Nhận bảng theo TIÊU ĐỀ và TÊN CỘT, không theo số phụ lục (số phụ lục khác nhau giữa các báo cáo). Bảng kéo nhiều trang thì nối đủ, không lặp dòng tiêu đề.
+
+Trả về DUY NHẤT một đối tượng JSON, không kèm giải thích hay dấu markdown, dạng:
+{ "loai": "kiem_toan_doc_lap | kiem_toan_nha_nuoc | thanh_tra",
+"so_bao_cao": "...", "ngay_bao_cao": "YYYY-MM-DD", "don_vi_kiem_toan": "...",
+"hop_dong_kiem_toan": { "so": "...", "ngay": "YYYY-MM-DD" },
+"can_cu": [ "số hiệu nghị định, thông tư về quản lý, thanh toán, quyết toán vốn đầu tư và hệ thống biểu mẫu quyết toán mà báo cáo viện dẫn, chép đúng số hiệu, ví dụ 99/2021/NĐ-CP" ],
+"y_kien": "chap_nhan_toan_phan | ngoai_tru | trai_nguoc | tu_choi | khac",
+"y_kien_nguyen_van": "...",
+"nguyen_nhan_chenh": "...",
+"kien_nghi": [ "..." ],
+"nguon_von": [ { "ten": "...", "duoc_duyet_vnd": 0, "de_nghi_vnd": 0, "kiem_toan_vnd": 0 } ],
+"tong_hop": [ { "ten": "...", "du_toan_vnd": 0, "de_nghi_vnd": 0, "kiem_toan_vnd": 0 } ],
+"chi_tiet": [ { "ma": "A", "ten": "...", "cha": null, "du_toan_vnd": 0, "de_nghi_vnd": 0, "kiem_toan_vnd": 0, "ghi_chu": null } ],
+"bang_phu": [ { "ten_bang": "...", "dong": [ { "ma": "...", "ten": "...", "cha": null, "kiem_toan_vnd": 0 } ] } ],
+"tai_san": [ { "ten": "...", "de_nghi_vnd": 0, "kiem_toan_vnd": 0 } ],
+"cong_no": [ { "loai": "phai_thu | phai_tra", "don_vi": "...", "de_nghi_vnd": 0, "kiem_toan_vnd": 0 } ],
+"cong_no_hop_dong": [ { "stt": "1", "don_vi": "...", "khoan_muc": "...", "so_hop_dong": "...", "ngay_hop_dong": "YYYY-MM-DD", "de_nghi_vnd": 0, "kiem_toan_vnd": 0, "da_giai_ngan_vnd": 0, "phai_tra_kt_vnd": 0, "phai_thu_kt_vnd": 0 } ],
+"dieu_chinh": [ { "ten": "...", "dvt": "...", "kl_de_nghi": 0, "kl_kiem_toan": 0, "don_gia_vnd": 0, "tt_de_nghi_vnd": 0, "tt_kiem_toan_vnd": 0, "chenh_lech_vnd": 0, "ly_do": "..." } ],
+"ho_so_cdt_dinh_kem": "34-43",
+"uncertain": [ "mô tả ngắn từng ô không đọc rõ, kèm trang" ] }
+
+Quy ước từng trường:
+- loai: kiem_toan_doc_lap (công ty kiểm toán), kiem_toan_nha_nuoc (Kiểm toán nhà nước), thanh_tra (kết luận thanh tra).
+- hop_dong_kiem_toan: hợp đồng kiểm toán nếu báo cáo nêu (kể cả số hợp đồng ở dòng chi phí kiểm toán của bảng công nợ); không có thì null.
+- can_cu: chỉ nghị định, thông tư về quản lý chi phí, thanh toán, quyết toán vốn đầu tư công và biểu mẫu quyết toán; không chép luật, chuẩn mực kiểm toán, đơn giá, định mức.
+- y_kien: theo mục "Ý kiến kiểm toán" (chấp nhận toàn phần, ngoại trừ, trái ngược, từ chối đưa ra ý kiến); y_kien_nguyen_van chép đúng câu ý kiến, không quá 80 từ.
+- nguyen_nhan_chenh: câu nhận xét nguyên nhân chênh lệch chi phí đầu tư, không quá 60 từ; không có thì null. kien_nghi: từng kiến nghị của kiểm toán với chủ đầu tư hoặc đơn vị liên quan, mỗi ý không quá 40 từ; không có thì mảng rỗng.
+- nguon_von: bảng nguồn vốn đầu tư trong thân báo cáo (cột tổng mức đầu tư được duyệt, theo báo cáo quyết toán, kết quả kiểm toán); chép mọi dòng có số, dòng tổng có ten bắt đầu bằng "Cộng" hoặc "Tổng".
+- tong_hop: bảng chi phí đầu tư theo khoản mục trong THÂN báo cáo (cột dự toán, theo báo cáo quyết toán, kết quả kiểm toán), gồm cả dòng Cộng.
+- chi_tiet: BẢNG TỔNG HỢP CHI PHÍ ĐẦU TƯ CHI TIẾT (thường ở phụ lục; có dòng nhóm khoản mục A, B, C... hoặc I, II... và các dòng con; có cột giá trị quyết toán/đề nghị và cột giá trị kiểm toán, có thể tách trước thuế, thuế, sau thuế). Chép TỪNG DÒNG đúng thứ tự, kể cả dòng nhóm và dòng Tổng cộng (ma "TONG"). ma là ký hiệu cột số thứ tự như bảng ghi; cha là ma của dòng nhóm chứa dòng này (dòng nhóm, dòng tổng thì null); số tiền lấy cột SAU THUẾ (bảng không tách thuế thì cột tổng); du_toan_vnd là cột dự toán được duyệt; nhiều dòng con dùng chung một ô dự toán (ô trộn) thì ghi số dự toán ở dòng đầu, các dòng sau null và ghi_chu "dự toán chung với dòng trên"; ghi_chu chép cột ghi chú nếu có. Báo cáo không có bảng chi tiết riêng thì chép bảng chi phí đầu tư trong thân báo cáo vào đây.
+- bang_phu: các bảng chi tiết KHÁC có cột giá trị kiểm toán xác nhận cho từng khoản mục (ví dụ bảng chi tiết chi phí quản lý dự án, tư vấn, chi phí khác tính theo định mức): mỗi bảng một phần tử, ten_bang chép tiêu đề bảng; chép từng dòng có số ở cột số liệu kiểm toán xác nhận (hoặc giá trị kiểm toán), gồm dòng nhóm và dòng tổng (ma "TONG"); không chép lại bảng chi_tiet, bảng công nợ, bảng khối lượng.
+- tai_san: bảng giá trị tài sản hình thành (tài sản dài hạn, ngắn hạn, cộng).
+- cong_no: bảng tình hình công nợ trong thân báo cáo; dòng nhóm "Nợ phải thu", "Nợ phải trả" ghi don_vi "TONG" với loai tương ứng.
+- cong_no_hop_dong: bảng thanh toán, công nợ theo từng hợp đồng hoặc nhà thầu (thường ở phụ lục): de_nghi_vnd là giá trị quyết toán của đơn vị, kiem_toan_vnd là số liệu kiểm toán, da_giai_ngan_vnd là vốn đã giải ngân, phai_tra_kt_vnd và phai_thu_kt_vnd là công nợ theo kết quả kiểm toán; dòng Tổng cộng có stt "TONG"; ngày không hợp lệ (ví dụ 00/01/1900) thì null.
+- dieu_chinh: bảng chi tiết chênh lệch khối lượng, giá trị xây lắp, thiết bị: chép từng công việc có số (không chép dòng nhóm, dòng tổng), tối đa 60 dòng; kl_de_nghi là cột khối lượng của đơn vị (đề nghị, quyết toán), kl_kiem_toan là cột khối lượng kiểm toán, KHÔNG lấy cột khối lượng chênh lệch; tt_de_nghi_vnd, tt_kiem_toan_vnd là cột thành tiền tương ứng, chenh_lech_vnd là cột thành tiền chênh lệch; khối lượng là số thập phân (dấu phẩy thập phân trong bảng đổi thành dấu chấm); ly_do chép cột ghi chú hoặc diễn giải nếu có, không quá 30 từ.
+- Bảng nào không có trong tài liệu thì để mảng rỗng; trường không có thì null.

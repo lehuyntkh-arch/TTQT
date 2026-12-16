@@ -252,5 +252,43 @@ kiem(kM4.mau_qtda_co === 'khong' && kM4.vat_tu_ton_dong_vnd === '', 'Không còn
   kiem(xd2.tt === 1800000000 && tb2.tt === 250000000 && !xd2.tt_goi, 'Mẫu 07 đã ghi riêng phần xây dựng, thiết bị của cùng hợp đồng thì giữ nguyên số từng dòng');
 })();
 
+// Báo cáo kiểm toán (người dùng chốt 16/12/2026): số kết quả kiểm toán chép nguyên văn từ bảng chi tiết của báo cáo vào từng dòng chi phí (kể cả dòng nhóm, dòng tổng),
+// dòng báo cáo không có thì để trống (không lấy số chủ đầu tư); báo cáo tự mâu thuẫn (dòng nhóm khác cộng dòng con, bảng phụ khác bảng chi tiết) thì ghi pb.kt.mau_thuan
+(function () {
+  const rows6 = [r('', '', 'Tổng số', 2299000000, true), r('II', '', 'Xây dựng', 2000000000), r('IV', '', 'Quản lý dự án', 50000000),
+    r('V', '', 'Tư vấn', 150000000, true), r('1', 'V', 'Khảo sát địa chất lập báo cáo nghiên cứu khả thi', 40000000), r('2', 'V', 'Tư vấn đấu thầu thiết kế', 10000000), r('3', 'V', 'Giám sát', 100000000),
+    r('VI', '', 'Chi phí khác', 99000000, true), r('1', 'VI', 'Kiểm toán độc lập', 60000000), r('2', 'VI', 'Bảo hiểm', 39000000)];
+  const ct = { so_bao_cao: '01/BCKT', ngay_bao_cao: '2026-01-10', chi_tiet: [
+    { ma: 'A', ten: 'CHI PHÍ XÂY DỰNG', de_nghi_vnd: 2100000000, kiem_toan_vnd: 2000000000 }, { ma: '1', cha: 'A', ten: 'Chi phí xây dựng', de_nghi_vnd: 2100000000, kiem_toan_vnd: 2000000000 },
+    { ma: 'B', ten: 'CHI PHÍ QUẢN LÝ DỰ ÁN', de_nghi_vnd: 50000000, kiem_toan_vnd: 50000000 },
+    { ma: 'C', ten: 'CHI PHÍ TƯ VẤN ĐẦU TƯ XÂY DỰNG', de_nghi_vnd: 150000000, kiem_toan_vnd: 150000000 },
+    { ma: '1', cha: 'C', ten: 'Chi phí khảo sát địa chất', de_nghi_vnd: 40000000, kiem_toan_vnd: 40000000 },
+    { ma: '2', cha: 'C', ten: 'Chi phí lập HSYC, đánh giá HSĐX tư vấn thiết kế', de_nghi_vnd: 10000000, kiem_toan_vnd: 10000000 },
+    { ma: '3', cha: 'C', ten: 'Chi phí giám sát thi công xây dựng', de_nghi_vnd: 100000000, kiem_toan_vnd: 100000000 },
+    { ma: '4', cha: 'C', ten: 'Chi phí thẩm định HSYC', de_nghi_vnd: null, kiem_toan_vnd: null },
+    { ma: 'D', ten: 'CHI PHÍ KHÁC', de_nghi_vnd: 99000000, kiem_toan_vnd: 98000000 },
+    { ma: '1', cha: 'D', ten: 'Chi phí kiểm toán', de_nghi_vnd: 59000000, kiem_toan_vnd: 59000000 }, { ma: '2', cha: 'D', ten: 'Bảo hiểm công trình', de_nghi_vnd: 39000000, kiem_toan_vnd: 39000000 },
+    { ma: 'TONG', ten: 'TỔNG CỘNG', de_nghi_vnd: 2399000000, kiem_toan_vnd: 2298000000 }],
+    bang_phu: [{ ten_bang: 'Bảng chi tiết chi phí khác', dong: [{ ma: 'C', ten: 'CHI PHÍ KHÁC', kiem_toan_vnd: 90000000 }, { ma: '1', cha: 'C', ten: 'Chi phí kiểm toán', kiem_toan_vnd: 59000000 }, { ma: '2', cha: 'C', ten: 'Bảo hiểm công trình', kiem_toan_vnd: 39000000 }] }] };
+  const chay6 = function (them) {
+    const docs6 = [{ doc_group: 'CHI_PHI', loai_ho_so: 'mau_04_qtda', rows: rows6 }, Object.assign({ doc_group: 'KIEM_TOAN', so_van_ban: '01/BCKT', ngay_van_ban: '2026-01-10', kiem_toan: { so_bao_cao: '01/BCKT', gia_tri_kiem_toan_vnd: 2298000000, chi_tiet: [{ khoan_muc: 'Chi phí xây lắp', gia_tri_kiem_toan_vnd: 2000000000 }, { khoan_muc: 'Chi phí tư vấn ĐTXD', gia_tri_kiem_toan_vnd: 150000000 }] } }, them)];
+    const ex6 = docs6.map(function (d, i) { return { dossier_id: DID, ref_id: (i ? 'KT-' : 'CP-') + 'KT' + i, store_type: 'exact', chunk_no: 1, chunk_total: 1, payload_json: JSON.stringify(d), source_file: 'Thu ' + i + '.pdf' }; });
+    const exR6 = chay('nodes/WF-0/Doc_Exact_Store.js', { Doc_Exact_Store_Tho: ex6 }).map(function (i) { return i.json; });
+    const o6 = chay('nodes/WF-0/Tong_Hop_Thong_Tin.js', { Gop_Config: [{ dossier_id: DID }], Doc_Raw_Chi_Phi_CDT: [], Doc_TTDA_Cu: [], Gom_File: [{ dossier_id: DID, _liet_ke: [] }], Loc_Doc_Them: [], Doc_Exact_Store: exR6 });
+    const t6 = {}; o6.forEach(function (i) { if (i.json.key) t6[i.json.key] = i.json.value; });
+    let s6 = t6.phan_bo_json || ''; for (let n = 2; n <= 8; n++) s6 += t6['phan_bo_json__' + n] || '';
+    return JSON.parse(s6);
+  };
+  const p = chay6({ kiem_toan_ct: ct }), kt = function (k) { return (p.rows[k] || {}).kt; };
+  kiem(kt('|II|Xây dựng') === 2000000000 && kt('|IV|Quản lý dự án') === 50000000 && kt('|V|Tư vấn') === 150000000 && kt('|VI|Chi phí khác') === 98000000 && kt('||Tổng số') === 2298000000, 'Kiểm toán: dòng nhóm, dòng khoản mục, dòng tổng lấy đúng số báo cáo ghi');
+  kiem(kt('V|1|Khảo sát địa chất lập báo cáo nghiên cứu') === 40000000 && kt('V|2|Tư vấn đấu thầu thiết kế') === 10000000 && kt('V|3|Giám sát') === 100000000, 'Kiểm toán: dòng con tên khác nhau vẫn ghép đúng (tên, số tiền, độ giống)');
+  kiem(kt('VI|1|Kiểm toán độc lập') === 59000000 && kt('VI|2|Bảo hiểm') === 39000000, 'Kiểm toán: số kiểm toán khác số chủ đầu tư vẫn chép số báo cáo (không lấy số chủ đầu tư)');
+  kiem(p.kt && p.kt.chua_ghep.length === 0, 'Kiểm toán: dòng báo cáo không có số (không thực hiện) không bị báo chưa ghép');
+  const mt = (p.kt && p.kt.mau_thuan) || [];
+  kiem(mt.length === 3 && mt.some(function (s) { return /dòng D "CHI PHÍ KHÁC" ghi giá trị đề nghị 99\.000\.000, cộng các dòng con 98\.000\.000/.test(s); }) && mt.some(function (s) { return /ghi "CHI PHÍ KHÁC" kiểm toán 90\.000\.000, bảng chi tiết chi phí ghi 98\.000\.000/.test(s); }), 'Kiểm toán: báo mâu thuẫn nội bộ (dòng nhóm khác cộng dòng con, bảng phụ khác bảng chi tiết), không báo chỗ đã khớp');
+  const q = chay6({});
+  kiem((q.rows['|V|Tư vấn'] || {}).kt === 150000000 && (q.rows['|II|Xây dựng'] || {}).kt === 2000000000 && (q.rows['V|1|Khảo sát địa chất lập báo cáo nghiên cứu'] || {}).kt === undefined, 'Kiểm toán chỉ có bảng theo khoản mục: ghép vào dòng nhóm, dòng con để trống');
+})();
+
 console.log(loi ? 'Thử ghép gói WF-0: ' + loi + ' lỗi' : 'Thử ghép gói WF-0: không lỗi');
 process.exit(loi ? 1 : 0);

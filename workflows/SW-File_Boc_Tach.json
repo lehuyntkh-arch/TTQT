@@ -185,6 +185,10 @@
       "name": "Gemini_Nhan_Dien_Cot",
       "type": "@n8n/n8n-nodes-langchain.googleGemini",
       "typeVersion": 1.2,
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput",
       "position": [
         1568,
         480
@@ -213,10 +217,6 @@
           "systemMessage": "Bạn là chuyên viên thẩm tra quyết toán vốn đầu tư. Bạn nhận bản tóm tắt TẤT CẢ các sheet của MỘT file Excel trong hồ sơ quyết toán dự án. Mỗi sheet bắt đầu bằng dòng \"=== SHEET <tên sheet> ===\" (có thể kèm [AN] nếu sheet bị ẩn), sau đó là một số dòng của sheet (dòng đầu, vùng tiêu đề cột, dòng cuối; \"...\" là các dòng bị lược). Mỗi dòng có dạng: chỉ số dòng, dấu hai chấm, giá trị các ô cách nhau bằng \" | \"; cột đánh số từ 0 và ô trống vẫn giữ dấu \" | \", nên vị trí ô là chỉ số cột thật.\n\nNhiệm vụ: ĐỌC NỘI DUNG (tiêu đề bảng, tên dự án/gói thầu/hợp đồng, tiêu đề cột, các dòng số liệu) và phân loại TỪNG sheet; không dựa vào tên sheet. Chỉ dùng dữ liệu được cung cấp, không suy đoán, không tính toán. Không bỏ sót sheet nào.\n\nLoại sheet (\"loai\"), chọn MỘT:\n- \"mau04_chung\": Mẫu số 04/QTDA hoặc bảng tương đương \"chi phí đầu tư đề nghị quyết toán\" của TOÀN BỘ dự án: các dòng là khoản mục chi phí của cả dự án (bồi thường hỗ trợ tái định cư, xây dựng, thiết bị, quản lý dự án, tư vấn đầu tư xây dựng, chi phí khác, dự phòng) có cột tổng mức đầu tư/dự toán và cột giá trị đề nghị quyết toán.\n- \"mau04_goi\": bảng cùng dạng Mẫu 04 nhưng chỉ cho MỘT gói thầu, một hợp đồng hoặc một hạng mục/tiểu dự án (tiêu đề hoặc nội dung nêu gói thầu, hợp đồng, hạng mục cụ thể, hoặc chỉ có chi phí của một gói).\n- \"mau_trong\": mẫu biểu chưa điền số liệu (các cột số tiền trống hoặc toàn 0), phiếu kiểm tra, danh mục kiểm tra hồ sơ.\n- \"mau_qtda_khac\": mẫu QTDA khác có số liệu (Mẫu 01, 02, 03, 05, 06, 07, 08/QTDA).\n- \"bang_gia_hd\": bảng giá hợp đồng gốc (bảng khối lượng và đơn giá kèm hợp đồng, phụ lục 01 về giá của hợp đồng ký ban đầu): tên công việc, đơn vị, khối lượng, đơn giá, thành tiền.\n- \"phu_luc_hd\": bảng giá/khối lượng điều chỉnh theo phụ lục hợp đồng (PLHĐ số…) sửa đổi, bổ sung hoặc thay thế bảng giá hợp đồng.\n- \"nghiem_thu\": biên bản nghiệm thu khối lượng hoàn thành có bảng khối lượng (khối lượng hợp đồng, lũy kế đến kỳ trước, thực hiện kỳ này, lũy kế đến hết kỳ này), kể cả nghiệm thu hoàn thành toàn bộ để quyết toán, thanh lý.\n- \"quyet_toan_goi\": bảng tính giá trị quyết toán hợp đồng (Mẫu 03.c/QT hoặc tương đương): khối lượng theo hợp đồng/phụ lục, khối lượng quyết toán, đơn giá, giá trị đề nghị quyết toán của MỘT hợp đồng.\n- \"thanh_toan_dot\": bảng xác định giá trị khối lượng hoàn thành đề nghị thanh toán (Mẫu 03.a/TT), bảng chi tiết hoặc tổng hợp khối lượng thanh toán theo từng đợt.\n- \"phat_sinh\": bảng khối lượng phát sinh ngoài hợp đồng (Mẫu 03.c/TT phát sinh, dự toán phát sinh).\n- \"van_ban\": công văn, tờ trình, bìa hồ sơ, trang chữ, đọc số bằng chữ (không phải bảng số liệu).\n- \"khac_du_an\": bảng của dự án/công trình KHÁC với dự án chính của file.\n- \"rac\": sheet rỗng, danh mục tra cứu, bảng phụ tính toán, ô lỗi #REF!.\n\nVới mỗi sheet trả một đối tượng:\n{ \"ten\": \"tên sheet đúng như dòng === SHEET\", \"loai\": \"...\", \"dung_du_an\": true nếu thuộc dự án chính, false nếu là dự án/công trình khác, null nếu không rõ, \"goi_thau\": \"số và tên gói thầu nếu đọc được, nếu không null\", \"so_hop_dong\": \"số hợp đồng (ví dụ 06/HĐXL) hoặc null\", \"so_phu_luc\": \"số phụ lục hợp đồng của bảng này hoặc null\", \"dot\": \"đợt nghiệm thu/thanh toán (ví dụ \\\"10\\\"), \\\"quyết toán\\\" nếu là nghiệm thu/quyết toán hoàn thành, hoặc null\", \"ngay\": \"ngày lập/ký của bảng, biên bản hoặc phụ lục dạng yyyy-mm-dd, hoặc null\", \"loai_goi\": \"xay_dung, thiet_bi, xay_dung_thiet_bi, tu_van, khac hoặc null\", \"dong_du_lieu_dau\": chỉ số dòng số liệu đầu tiên (sau tiêu đề cột và dòng đánh số cột) hoặc null, \"cot\": {...} hoặc null, \"ly_do\": \"căn cứ phân loại, tối đa 15 từ\" }\n\n\"cot\" (chỉ số cột, số nguyên từ 0, hoặc null nếu bảng không có cột đó):\n- Với mau04_chung, mau04_goi: { \"code\": cột STT/mã khoản mục, \"name\": cột nội dung chi phí, \"tmdt_vnd\": cột tổng mức đầu tư, \"approved_budget_vnd\": cột dự toán được duyệt (không có thì cột tổng mức đầu tư), \"winning_bid_or_contract_vnd\": cột giá trúng thầu/giá hợp đồng, \"cdt_settlement_vnd\": cột giá trị chủ đầu tư đề nghị quyết toán, \"verified_settlement_vnd\": cột giá trị thẩm tra/kiểm toán, \"paid_amount_vnd\": cột đã thanh toán, \"variance_reason\": cột nguyên nhân tăng giảm }\n- Với bang_gia_hd, phu_luc_hd, nghiem_thu, quyet_toan_goi, thanh_toan_dot, phat_sinh: { \"stt\": cột STT, \"ma_hieu\": cột mã hiệu đơn giá/định mức, \"ten\": cột nội dung/tên công việc, \"don_vi\": cột đơn vị tính, \"kl\": cột khối lượng theo hợp đồng/phụ lục, \"don_gia\": cột đơn giá, \"thanh_tien\": cột thành tiền theo hợp đồng/phụ lục, \"kl_truoc\": cột khối lượng lũy kế đến hết kỳ trước, \"kl_ky_nay\": cột khối lượng thực hiện/nghiệm thu kỳ này, \"kl_luy_ke\": cột khối lượng lũy kế đến hết kỳ này (với quyet_toan_goi: cột khối lượng quyết toán), \"tt_luy_ke\": cột giá trị lũy kế đến hết kỳ này (với quyet_toan_goi: cột giá trị đề nghị quyết toán) }. Bảng có nhiều cột khối lượng theo từng đợt thì chọn cột lũy kế/tổng, không chọn cột từng đợt.\n- Các loại khác: null.\n\nTrả về DUY NHẤT một đối tượng JSON: { \"du_an\": \"tên dự án/công trình chính của file hoặc null\", \"sheets\": [ ... ] } theo đúng thứ tự sheet trong dữ liệu.\n"
         }
       },
-      "onError": "continueRegularOutput",
-      "retryOnFail": true,
-      "maxTries": 5,
-      "waitBetweenTries": 5000,
       "credentials": {
         "googlePalmApi": {
           "id": "Bc8dqTf6LD73S423",
@@ -710,6 +710,10 @@
       "name": "Gemini_Boc_Tach",
       "type": "@n8n/n8n-nodes-langchain.googleGemini",
       "typeVersion": 1.2,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput",
       "position": [
         1632,
         672
@@ -730,10 +734,6 @@
         },
         "text": "Bạn là trợ lý bóc tách hồ sơ quyết toán vốn đầu tư dự án. Chỉ dùng thông tin có trong tài liệu, không suy đoán, không chép lại nội dung văn bản, chỉ bóc các trường. Trả về DUY NHẤT một đối tượng JSON, không kèm giải thích hay dấu markdown. Số tiền là số nguyên đơn vị đồng, không dấu phân cách; văn bản hoặc bảng ghi đơn vị nghìn đồng, triệu đồng thì quy đổi ra đồng. Ngày theo dạng YYYY-MM-DD. Trường không có hoặc không đọc rõ thì để null và ghi tên trường vào mảng uncertain_fields. Bước 1: chọn doc_group, một trong: PHAP_LY (quyết định chủ trương, phê duyệt dự án, thiết kế, dự toán, kế hoạch và kết quả lựa chọn nhà thầu, tờ trình và báo cáo thẩm định các quyết định đó, tờ trình đề nghị quyết toán), HOP_DONG (hợp đồng, phụ lục, nghiệm thu, thanh lý), CHI_PHI (bảng chi phí, quyết toán A-B, chứng từ thanh toán), KBNN_CONG_NO_TAI_SAN (Mẫu số 01/QTDA báo cáo tổng hợp quyết toán, Mẫu số 03/QTDA đối chiếu giải ngân, công nợ, tài sản, vật tư tồn đọng), KIEM_TOAN (báo cáo kiểm toán độc lập, kết luận Kiểm toán nhà nước, thanh tra), KHAC. Đồng thời chọn loai_ho_so, một trong: quyet_dinh_du_an (CHỈ quyết định phê duyệt hoặc điều chỉnh dự án, báo cáo nghiên cứu khả thi, báo cáo kinh tế - kỹ thuật; KHÔNG dùng cho quyết định chỉ định thầu, phê duyệt kết quả lựa chọn nhà thầu, kế hoạch lựa chọn nhà thầu), chu_truong (quyết định, nghị quyết phê duyệt hoặc điều chỉnh chủ trương đầu tư; quyết định phê duyệt báo cáo nghiên cứu tiền khả thi), ke_hoach_lcnt (phê duyệt kế hoạch lựa chọn nhà thầu), ket_qua_lcnt (phê duyệt kết quả lựa chọn nhà thầu, chỉ định thầu), du_toan (phê duyệt thiết kế, dự toán; hồ sơ dự toán hạng mục), to_trinh (CHỈ tờ trình đề nghị thẩm tra, phê duyệt quyết toán), tham_dinh (văn bản của quá trình ban hành một quyết định chủ trương, dự án, dự toán, kế hoạch lựa chọn nhà thầu hoặc kết quả lựa chọn nhà thầu mà không phải chính quyết định đó: tờ trình đề nghị thẩm định, phê duyệt; báo cáo, thông báo kết quả thẩm định; văn bản triển khai, chỉ đạo thực hiện quyết định; quyết định phê duyệt hồ sơ mời thầu, hồ sơ yêu cầu; báo cáo đánh giá hồ sơ dự thầu, hồ sơ đề xuất; báo cáo thẩm định kết quả lựa chọn nhà thầu; thông báo kết quả lựa chọn nhà thầu), chung_tu_thanh_toan (giấy đề nghị thanh toán, tạm ứng; giấy rút vốn; ủy nhiệm chi; hóa đơn; bảng xác định giá trị khối lượng hoàn thành đề nghị thanh toán), hop_dong, phu_luc_hop_dong, nghiem_thu (mọi loại biên bản nghiệm thu; biên bản bàn giao công trình đưa vào sử dụng), thanh_ly (thanh lý hợp đồng), bien_ban_thuong_thao (biên bản thương thảo, hoàn thiện hợp đồng), thoa_thuan_lien_danh (thỏa thuận liên danh), khoi_cong (biên bản, thông báo khởi công; biên bản bàn giao mặt bằng thi công), nang_luc (chứng chỉ hành nghề, hồ sơ năng lực, quyết định phân công nhân sự của nhà thầu), mau_01_qtda (báo cáo tổng hợp quyết toán: bảng vốn đầu tư theo nguồn và bảng chi phí 7 khoản), mau_02_qtda (danh mục văn bản: bảng Tên văn bản | Số, ngày ban hành | Cơ quan ban hành, nhóm I văn bản pháp lý, II hợp đồng, phụ lục hợp đồng, III kết luận thanh tra, kiểm toán), mau_03_qtda (bảng đối chiếu số liệu giải ngân, có cột số liệu của chủ đầu tư và của cơ quan thanh toán/Kho bạc), mau_04_qtda (chi tiết chi phí đầu tư đề nghị quyết toán theo nhóm I–VII, có cột nguyên nhân tăng, giảm), mau_05_qtda (chi tiết giá trị tài sản hình thành), mau_06_qtda (chi tiết giá trị vật tư, vật liệu, thiết bị tồn đọng), mau_07_qtda (tình hình công nợ theo từng nhà thầu, cột phải thu, phải trả), mau_08_qtda (báo cáo quyết toán dự án quy hoạch, chuẩn bị đầu tư, dự án dừng thực hiện chưa có khối lượng: mục I văn bản pháp lý, mục II thực hiện đầu tư gồm vốn đầu tư, chi phí đầu tư), khac. Tập scan các biểu báo cáo quyết toán (Thông tư 73/2026/TT-BTC) mà không thấy chữ \"Mẫu số ...\" (đóng tập rồi chụp lại, mất góc trên) thì vẫn nhận theo tiêu đề và cấu trúc cột như trên; tập gồm nhiều biểu thì chọn biểu chiếm nhiều trang nhất, ưu tiên mau_01_qtda nếu có. Bước 2: điền các trường chung: so_van_ban, ngay_van_ban, co_quan_ban_hanh, trich_yeu (không quá 25 từ), gia_tri_vnd (giá trị tiền nổi bật nhất nếu có), nguoi_ky, chuc_vu_nguoi_ky, trang_nguon (số trang có thông tin chính). Bước 3: nếu HOP_DONG điền thêm hop_dong: { so_goi_thau (ký hiệu, số gói như văn bản ghi, ví dụ XL01, 01; không có thì null), ten_goi_thau (tên gói thầu chép nguyên văn như văn bản ghi, không tóm tắt), nha_thau, hinh_thuc_lua_chon, so_hop_dong, ngay_hop_dong, gia_tri_hop_dong_vnd (giá hợp đồng là số tiền chủ đầu tư phải trả cho nhà thầu; với hợp đồng bảo hiểm là PHÍ BẢO HIỂM, không phải số tiền bảo hiểm hay giá trị công trình được bảo hiểm), la_phu_luc (true hoặc false), hop_dong_goc_so, gia_tri_sau_phu_luc_vnd (nếu là phụ lục: tổng giá hợp đồng sau khi điều chỉnh bởi phụ lục này, chỉ chép số văn bản ghi, không tự cộng; không ghi thì null), co_cau_gia (gói thi công gộp cả xây dựng và thiết bị: nếu hợp đồng, phụ lục hoặc bảng giá/bảng tổng hợp giá hợp đồng kèm theo ghi riêng từng phần thì điền { xay_dung_vnd (chi phí xây dựng, kể cả hạng mục chung), thiet_bi_vnd (chi phí thiết bị gồm mua sắm, lắp đặt, chạy thử nếu ghi riêng), khac_vnd (phần khác ghi riêng nếu có), trang (số trang ghi cơ cấu giá) }; là phụ lục thì ghi cơ cấu sau điều chỉnh; chỉ chép số văn bản ghi, không tự tính; không ghi tách thì null) }. Nếu PHAP_LY điền thêm phap_ly: { loai_van_ban (một trong chu_truong, phe_duyet_du_an, thiet_ke_du_toan, ket_qua_lua_chon_nha_thau, dieu_chinh, to_trinh, khac), tong_muc_dau_tu_vnd }. Nếu là quyết định phê duyệt kết quả lựa chọn nhà thầu hoặc kết quả chỉ định thầu (loai_van_ban ket_qua_lua_chon_nha_thau) điền thêm lcnt: { goi_thau: [ { so_goi (số gói như văn bản ghi; không có thì null), ten_goi, nha_thau, gia_trung_thau_vnd, hinh_thuc (đấu thầu rộng rãi, chỉ định thầu, chào hàng cạnh tranh...) } ] } liệt kê đủ mọi gói trong quyết định, mỗi gói một phần tử, giá trúng thầu chép đúng số văn bản ghi. Nếu loai_ho_so là ke_hoach_lcnt (quyết định phê duyệt kế hoạch lựa chọn nhà thầu, kể cả quyết định điều chỉnh, bổ sung kế hoạch lựa chọn nhà thầu) điền thêm lcnt: { khlcnt: true, dieu_chinh_cua (số quyết định kế hoạch lựa chọn nhà thầu được điều chỉnh, bổ sung nếu đây là quyết định điều chỉnh, bổ sung; không thì null), goi_thau: [ { stt (số thứ tự của gói trong bảng), so_goi (ký hiệu, số gói như bảng ghi, ví dụ XL01, TV05; không có thì null), ten_goi, gia_goi_thau_vnd, hinh_thuc, phuong_thuc, loai_hop_dong, thoi_gian_thuc_hien_hop_dong, trang_thai (giu_nguyen, dieu_chinh, bo_sung hoặc huy theo quyết định điều chỉnh, bổ sung ghi; quyết định ban đầu thì giu_nguyen) } ] }: đọc BẢNG PHỤ LỤC kế hoạch lựa chọn nhà thầu (thường ở cuối quyết định, sau chữ ký, có thể nhiều trang, khổ ngang) và liệt kê đủ mọi gói thầu trong bảng, mỗi gói một phần tử, theo đúng thứ tự trong bảng (gồm cả phần công việc đã thực hiện, không áp dụng hình thức lựa chọn nhà thầu, nếu bảng có); ten_goi chép NGUYÊN VĂN cột Tên gói thầu từng chữ, giữ nguyên dấu ngoặc kép, chữ hoa, chữ thường, không tóm tắt, không sửa chính tả, không ghép số gói vào tên; giá gói thầu chép đúng số văn bản ghi. Nếu loai_ho_so là quyet_dinh_du_an hoặc chu_truong điền thêm thong_tin_du_an: { ten_du_an, nhom_du_an (chỉ ghi A, B hoặc C đúng như văn bản ghi; văn bản không ghi thì null), chu_dau_tu, dia_diem, hinh_thuc_dau_tu, noi_dung_quy_mo (tóm tắt không quá 60 từ), thoi_gian_thuc_hien, nguon_von, don_vi_quan_ly_su_dung (đơn vị được giao quản lý, sử dụng hoặc tiếp nhận công trình sau đầu tư nếu văn bản nêu; không có thì null), tong_muc_dau_tu_vnd, co_cau: { boi_thuong_vnd, xay_dung_vnd, thiet_bi_vnd, quan_ly_du_an_vnd, tu_van_vnd, khac_vnd, du_phong_vnd } }. Nếu loai_ho_so là tham_dinh điền tham_dinh: { thuoc (quyết định mà văn bản này phục vụ, một trong: chu_truong, du_an, du_toan, ke_hoach_lcnt, ket_qua_lcnt, khac), van_ban_chinh_so (số quyết định được thẩm định, phê duyệt hoặc triển khai nếu văn bản nêu; không có thì null), goi_thau (ký hiệu và tên gói thầu nếu thuộc lựa chọn nhà thầu; không có thì null) }. Nếu loai_ho_so là to_trinh điền to_trinh: { so, ngay, don_vi_trinh, gia_tri_de_nghi_vnd }. Nếu loai_ho_so là nghiem_thu điền nghiem_thu: { loai_nghiem_thu (một trong: hoan_thanh_dua_vao_su_dung = nghiệm thu hoàn thành công trình hoặc hạng mục công trình để đưa vào sử dụng; hoan_thanh_ky_thuat; hang_muc_thiet_bi = nghiệm thu hoàn thành hạng mục công trình, lắp đặt hoặc vận hành thiết bị; a_b = nghiệm thu khối lượng hoàn thành giữa chủ đầu tư và nhà thầu làm cơ sở thanh toán; hoan_thanh_goi_tu_van = nghiệm thu hoàn thành hợp đồng/gói thầu tư vấn, bảo hiểm; cong_viec = nghiệm thu công việc xây dựng; vat_lieu = nghiệm thu vật liệu, thiết bị đầu vào; khac), ngay_nghiem_thu (chỉ ghi khi văn bản có đủ ngày, tháng, năm), hang_muc, hop_dong_so, goi_thau (ký hiệu và tên gói thầu chép nguyên văn như biên bản ghi; không ghi thì null), gia_tri_nghiem_thu_vnd, so_phu_luc_hop_dong (số lượng phụ lục hợp đồng nếu văn bản nêu), don_vi_tiep_nhan (đơn vị nhận bàn giao, quản lý sử dụng công trình nếu biên bản nêu; không có thì null) }; biên bản nghiệm thu thường kèm phụ lục, bảng kê hạng mục, thiết bị sau phần chữ ký: chỉ đọc phần biên bản từ đầu đến chỗ ký, không bóc bảng kê phía sau. Nếu loai_ho_so là bien_ban_thuong_thao hoặc thoa_thuan_lien_danh điền bien_ban: { hop_dong_so (số hợp đồng nếu biên bản nêu), goi_thau (ký hiệu và tên gói thầu chép nguyên văn như biên bản ghi), cac_ben (tên các bên hoặc các thành viên liên danh), ngay }. Nếu loai_ho_so là khoi_cong điền khoi_cong: { ngay_khoi_cong, ngay_ban_giao_mat_bang }. Nếu loai_ho_so là du_toan, hoặc là quyet_dinh_du_an mà quyết định hay phụ lục kèm theo có bảng tổng mức đầu tư, dự toán chia theo khoản mục, điền du_toan: { tong_du_toan_vnd, hang_muc: [ { ma, ten, cha, gia_tri_vnd } ] }: chép TỪNG DÒNG theo đúng thứ tự của bảng tổng hợp dự toán/tổng mức đầu tư (chi phí bồi thường, xây dựng, thiết bị, quản lý dự án, tư vấn đầu tư xây dựng, chi phí khác, dự phòng) và của các bảng tính chi tiết chi phí quản lý dự án, chi phí tư vấn đầu tư xây dựng, chi phí khác, chi phí dự phòng; ma = số thứ tự hoặc mã dòng như bảng ghi (ví dụ 4, 4.1, IV.2); ten = tên khoản mục chép nguyên văn; cha = ma của dòng khoản mục chứa dòng này (dòng khoản mục lớn thì null); gia_tri_vnd = giá trị SAU THUẾ của dòng (cột tổng cộng hoặc giá trị sau thuế), số nguyên đồng; một dòng có ở cả bảng tổng hợp và bảng chi tiết chỉ chép một lần; khoản tách nhiều dòng (ví dụ thẩm tra báo cáo và thẩm tra dự toán, giám sát thi công và giám sát lắp đặt thiết bị) chép đủ từng dòng; không bóc bảng khối lượng, đơn giá, vật liệu, nhân công, máy. Nếu loai_ho_so là thanh_ly điền thanh_ly: { hop_dong_so, goi_thau (ký hiệu và tên gói thầu chép nguyên văn như biên bản ghi; không ghi thì null), ngay_thanh_ly, gia_tri_thanh_ly_vnd, da_thanh_toan_vnd, con_phai_thanh_toan_vnd }. Nếu loai_ho_so là mau_01_qtda hoặc mau_08_qtda điền mau_01: { nguon_von: [ { ten, loai_von (nstw, nsdp hoặc khac), tmdt_vnd, duoc_giao_vnd, da_giai_ngan_vnd } ], chi_phi: [ { ten, tmdt_vnd, de_nghi_vnd } ], tong_de_nghi_vnd, ckt_bat_kha_khang_vnd, ckt_khong_tao_ts_vnd }. Nếu loai_ho_so là mau_02_qtda điền mau_02: { phap_ly: [ { stt, ten, so, ngay, co_quan } ] (các dòng nhóm I), hop_dong: [ { goi, loai (hop_dong hoặc phu_luc_hop_dong), ten, so, ngay, cac_ben } ] (các dòng nhóm II; dòng tiêu đề gói thầu không là phần tử riêng mà chép nguyên văn tên gói, kể cả ký hiệu gói, vào goi của các dòng đứng dưới), ket_luan (nội dung nhóm III; không có thì null) }, chép từng dòng theo đúng thứ tự trong biểu, tách số ký hiệu và ngày (YYYY-MM-DD) nếu cùng một cột. Nếu loai_ho_so là mau_05_qtda điền mau_05: { tai_san: [ { ten, dvt, so_luong, nguyen_gia_vnd, ngay_su_dung, don_vi_tiep_nhan, ngan_han (true nếu thuộc nhóm tài sản ngắn hạn) } ], tong_nguyen_gia_vnd }. Nếu loai_ho_so là mau_03_qtda điền mau_03: { luy_ke: { duoc_giao_vnd, da_giai_ngan_vnd, tam_ung_vnd, da_giai_ngan_kbnn_vnd }, theo_nam: [ { nam, duoc_giao_vnd, da_giai_ngan_vnd, tam_ung_vnd } ] }. Nếu KIEM_TOAN điền thêm kiem_toan: { don_vi_kiem_toan, so_bao_cao, ngay_bao_cao, gia_tri_de_nghi_vnd, gia_tri_kiem_toan_vnd, chenh_lech_vnd, so_kien_nghi, ket_luan_tom_tat (không quá 40 từ), chi_tiet: [ { khoan_muc (tên khoản mục chi phí như bảng tổng hợp kết quả kiểm toán/thanh tra ghi), gia_tri_de_nghi_vnd, gia_tri_kiem_toan_vnd } ] (chỉ bảng tổng hợp theo khoản mục chi phí; không có thì mảng rỗng) }. Nếu KBNN_CONG_NO_TAI_SAN điền thêm kbnn: { loai (một trong doi_chieu_giai_ngan, cong_no, tai_san, vat_tu_ton_dong, tong_hop_quyet_toan), tong_gia_tri_vnd }. Bước 4: van_ban_dan_chieu là mảng liệt kê các văn bản, hợp đồng, phụ lục CỦA DỰ ÁN NÀY được nhắc tới trong tài liệu (phần căn cứ, nội dung, phụ lục kèm theo) mà không phải chính tài liệu đang đọc; mỗi phần tử { loai (một trong chu_truong, phe_duyet_du_an, dieu_chinh_du_an, ke_hoach_lcnt, ket_qua_lcnt, du_toan, hop_dong, phu_luc_hop_dong, bien_ban_thuong_thao, thoa_thuan_lien_danh, nghiem_thu, thanh_ly, to_trinh, khac), so_ky_hieu, ngay (YYYY-MM-DD; không đủ ngày tháng năm thì null), co_quan_ban_hanh, trich_yeu (không quá 20 từ), gia_tri_vnd (chỉ khi tài liệu ghi rõ số tiền của chính văn bản được nhắc, ví dụ giá hợp đồng sau phụ lục; không thì null), goi_thau (ký hiệu và tên gói thầu như tài liệu ghi; không ghi thì null) }. Không liệt kê luật, nghị định, thông tư, quyết định quy phạm chung; không ghi người ký; chỉ chép đúng như tài liệu ghi, không suy đoán; tối đa 30 phần tử; không có thì mảng rỗng. Bước 5: risk_hint là một câu ngắn nếu có dấu hiệu bất thường (thiếu chữ ký hoặc ngày, số liệu mâu thuẫn trong cùng tài liệu), nếu không thì null. Kết quả có dạng: { \"doc_group\": \"...\", \"loai_ho_so\": \"...\", \"so_van_ban\": \"...\", \"ngay_van_ban\": \"...\", \"co_quan_ban_hanh\": \"...\", \"trich_yeu\": \"...\", \"gia_tri_vnd\": 0, \"nguoi_ky\": \"...\", \"chuc_vu_nguoi_ky\": \"...\", \"trang_nguon\": \"...\", \"risk_hint\": null, \"uncertain_fields\": [], \"van_ban_dan_chieu\": [] } cùng các khối riêng ở bước 3."
       },
-      "onError": "continueRegularOutput",
-      "retryOnFail": true,
-      "maxTries": 3,
-      "waitBetweenTries": 5000,
       "credentials": {
         "googlePalmApi": {
           "id": "Bc8dqTf6LD73S423",
@@ -873,6 +873,8 @@
       "name": "Gemini_Boc_Tach_Free",
       "type": "@n8n/n8n-nodes-langchain.googleGemini",
       "typeVersion": 1.2,
+      "retryOnFail": false,
+      "onError": "continueRegularOutput",
       "position": [
         1632,
         432
@@ -893,8 +895,6 @@
         "simplify": false,
         "text": "={{ $('Gemini_Boc_Tach').params.text }}"
       },
-      "onError": "continueRegularOutput",
-      "retryOnFail": false,
       "credentials": {
         "googlePalmApi": {
           "id": "UnRKo3IVM9Wka4rQ",
@@ -1005,6 +1005,10 @@
       "name": "Gemini_Boc_Mau",
       "type": "@n8n/n8n-nodes-langchain.googleGemini",
       "typeVersion": 1.2,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput",
       "position": [
         2732,
         860
@@ -1025,10 +1029,6 @@
         "simplify": false,
         "text": "Tài liệu là bộ hồ sơ đề nghị quyết toán dự án hoàn thành của chủ đầu tư: tờ trình kèm các mẫu biểu báo cáo quyết toán (theo Thông tư 73/2026/TT-BTC hoặc mẫu tương tự). Tài liệu thường là bản scan, nhiều trang biểu khổ ngang bị xoay 90 độ: hãy xoay để đọc. Nhiệm vụ: tìm và bóc SỐ LIỆU các biểu dưới đây. Chỉ chép đúng số biểu ghi, không tự cộng, không suy đoán, không bịa dòng. Số tiền là số nguyên đơn vị đồng, không dấu phân cách; biểu ghi đơn vị nghìn đồng, triệu đồng thì quy đổi ra đồng. Ô trống hoặc gạch ngang thì null. Biểu không có trong tài liệu thì để null. Không bóc lại nội dung tờ trình.\n\nNHẬN DẠNG BIỂU KHI KHÔNG THẤY CHỮ \"Mẫu số ...\" (hồ sơ đóng tập, chụp lại hay mất góc trên, dấu giáp lai che, trang kẹp gáy): KHÔNG được bỏ qua trang chỉ vì không thấy số hiệu. Nhận dạng theo TIÊU ĐỀ, TÊN CÁC CỘT, DÒNG ĐÁNH SỐ CỘT và CÁC DÒNG CỐ ĐỊNH của biểu theo Thông tư 73/2026/TT-BTC (hướng dẫn Nghị định 193/2026/NĐ-CP); một trang chỉ cần khớp phần lớn dấu hiệu là đủ. Trang tiếp theo của một biểu (không có tiêu đề, chỉ có bảng nối tiếp) thì gán cho biểu đứng trước nếu cùng cấu trúc cột.\n- Mẫu 01/QTDA \"BÁO CÁO Tổng hợp quyết toán vốn đầu tư dự án\" (thường có số .../BC-THQTDA): đầu biểu có các gạch đầu dòng Tên dự án, giá trị tổng mức đầu tư được phê duyệt, Chủ đầu tư; mục \"I. Vốn đầu tư\" bảng 5 cột Số TT | Nội dung | Tổng mức đầu tư hoặc dự toán được phê duyệt hoặc điều chỉnh lần cuối | Số vốn được giao | Số vốn đã giải ngân, các dòng \"Tổng cộng (1+2+3+4)\", \"1 Vốn đầu tư công\", \"1.1 Vốn ngân sách nhà nước\", \"- Vốn ngân sách trung ương\", \"- Vốn ngân sách địa phương\", \"2 Vốn chi thường xuyên\", \"3 Vốn ngân sách nhà nước khác...\", \"4 Vốn khác\"; mục \"II. Chi phí đầu tư\" bảng cột 1 | 2 | 3 | 4 | 5 = 4-3 với đúng 7 dòng: Bồi thường, hỗ trợ, tái định cư; Xây dựng; Thiết bị; Quản lý dự án; Tư vấn; Chi phí khác; Dự phòng; tiếp theo \"III. Chi phí đầu tư được phép không tính vào giá trị tài sản\" (thiệt hại bất khả kháng, chi phí không tạo nên tài sản), \"IV. Giá trị tài sản hình thành\", \"V. Thuyết minh báo cáo quyết toán\". Thấy mục I hoặc II như trên mà không thấy tiêu đề thì vẫn là Mẫu 01.\n- Mẫu 02/QTDA \"DANH MỤC VĂN BẢN\": bảng Số TT | Tên văn bản | Số, ngày, tháng, năm ban hành | Cơ quan ban hành | Ghi chú, nhóm I Các văn bản pháp lý, II Hợp đồng, phụ lục hợp đồng, III Kết luận thanh tra, kiểm toán. Bóc vào mau_02 (xem quy ước mau_02).\n- Mẫu 03/QTDA \"BẢNG ĐỐI CHIẾU SỐ LIỆU\" (tình hình giải ngân, có ký xác nhận của Kho bạc/cơ quan thanh toán): đầu biểu có Tên dự án, Mã dự án, Chủ đầu tư, Cơ quan thanh toán; bảng hai nhóm cột \"Số liệu của chủ đầu tư\" và \"Số liệu của cơ quan thanh toán\", mỗi nhóm gồm Số vốn được giao, Số vốn đã giải ngân (Tổng số, Thanh toán khối lượng hoàn thành, Tạm ứng); dòng đánh số cột 1 | 2 | 3 | 4=5+6 | 5 | 6 | 7 | 8=9+10 | 9 | 10 | 11=8-4 | 12; dòng \"Lũy kế từ khởi công\", \"Chi tiết theo năm\", \"Năm ...\"; phần II \"Nhận xét, giải thích nguyên nhân chênh lệch, kiến nghị của cơ quan thanh toán\". Bản cũ có thể chỉ có cột Kế hoạch vốn/vốn bố trí và vốn thanh toán theo từng năm: vẫn là Mẫu 03.\n- Mẫu 04/QTDA \"CHI TIẾT CHI PHÍ ĐẦU TƯ ĐỀ NGHỊ QUYẾT TOÁN\": bảng 6 cột Số TT | Nội dung chi phí | Tổng mức đầu tư được phê duyệt hoặc điều chỉnh lần cuối | Tổng dự toán được phê duyệt hoặc điều chỉnh lần cuối | Giá trị đề nghị quyết toán | Nguyên nhân tăng, giảm; dòng số cột 1 | 2 | 3 | 4 | 5 | 6; dòng \"Tổng số (I+II+III+IV+V+VI+VII)\" rồi các nhóm la mã I Bồi thường, hỗ trợ, tái định cư; II Xây dựng; III Thiết bị; IV Quản lý dự án; V Tư vấn; VI Chi phí khác; VII Dự phòng, dưới mỗi nhóm là các dòng chi tiết (gói thầu, hạng mục, công việc tư vấn...). Phân biệt với mục II của Mẫu 01: Mẫu 04 có nhóm la mã kèm dòng chi tiết và cột Nguyên nhân tăng, giảm; Mẫu 01 chỉ có 7 dòng tổng và cột \"tăng (+), giảm (-)\" (5 = 4-3).\n- Mẫu 05/QTDA \"CHI TIẾT GIÁ TRỊ TÀI SẢN HÌNH THÀNH\": bảng Số TT | Tên và ký hiệu tài sản; quy mô, công suất (thiết bị ghi chủng loại, xuất xứ, năm sản xuất) | Đơn vị tính | Số lượng | Giá đơn vị | Tổng nguyên giá | Ngày đưa tài sản vào sử dụng | Đơn vị tiếp nhận sử dụng.\n- Mẫu 06/QTDA \"CHI TIẾT GIÁ TRỊ VẬT TƯ, VẬT LIỆU, THIẾT BỊ TỒN ĐỌNG\": bảng Số TT | Danh mục | Đơn vị tính | Số lượng | Giá đơn vị | Giá trị còn lại | Đơn vị tiếp nhận hoặc xử lý, nhóm I giao cho đơn vị tiếp nhận, II xử lý theo quy định; thường ghi \"không có\". Bóc vào mau_06 (xem quy ước mau_06); ghi chú cuối mẫu (\"Trường hợp không có nội dung phát sinh thì ghi cụ thể “không có”\") là chữ in sẵn của mẫu, KHÔNG phải chủ đầu tư ghi không có.\n- Mẫu 07/QTDA \"TÌNH HÌNH CÔNG NỢ CỦA DỰ ÁN\": bảng Số TT | Tên cá nhân, đơn vị thực hiện | Nội dung công việc, hợp đồng thực hiện | Giá trị đề nghị quyết toán | Số vốn đã giải ngân | Công nợ đến ngày khóa sổ (Phải thu | Phải trả) | Ghi chú; dòng số cột 1 | 2 | 3 | 4 | 5 | 6 = 5-4 | 7 = 4-5 | 8; mỗi dòng là một nhà thầu/đơn vị với số và ngày hợp đồng.\n- Mẫu 08/QTDA \"BÁO CÁO Quyết toán vốn đầu tư dự án\" dùng cho dự án quy hoạch, chuẩn bị đầu tư, dự án dừng thực hiện: gồm văn bản pháp lý, vốn đầu tư, chi phí đầu tư cùng cấu trúc như Mẫu 01. Nhận theo tiêu đề \"BÁO CÁO Quyết toán vốn đầu tư dự án\" (không có chữ \"Tổng hợp\") kèm dòng \"(Dùng cho dự án quy hoạch, dự án chuẩn bị đầu tư, dự án dừng thực hiện…)\" và các mục \"I. Văn bản pháp lý\", \"II. Thực hiện đầu tư: 1. Vốn đầu tư, 2. Chi phí đầu tư, 3. Chi phí đầu tư không tính vào giá trị tài sản, 4. Giá trị tài sản hình thành\". Ghi \"08\" (KHÔNG ghi \"01\") trong danh_sach_mau và bóc mục 1 vốn đầu tư, mục 2 chi phí đầu tư, mục 3, 4 vào mau_01 theo quy ước mau_01.\n- Không nhầm với: Mẫu 12/QTDA \"PHIẾU GIAO NHẬN hồ sơ quyết toán\" (danh mục hồ sơ đã nộp/còn thiếu, do cơ quan thẩm tra lập); Mẫu 01/QTDA của Nghị định 193 \"BẢNG TÍNH GIÁ TRỊ QUYẾT TOÁN HỢP ĐỒNG GIỮA CHỦ ĐẦU TƯ VÀ NHÀ THẦU (QUYẾT TOÁN A - B)\" (một gói thầu, một nhà thầu) và Mẫu 02/QTDA của Nghị định 193 (công văn đề nghị nhà thầu bổ sung hồ sơ). Các biểu này không phải biểu của báo cáo quyết toán dự án: ghi vào danh_sach_mau với \"mau\": \"12\", \"ND193-01\", \"ND193-02\" và không bóc số vào mau_01..mau_07.\nVới mỗi phần tử danh_sach_mau, thêm \"cach_nhan\": \"so_hieu\" nếu trang có ghi số hiệu mẫu, \"noi_dung\" nếu nhận ra theo cấu trúc; biểu nhận theo nội dung mà không chắc thì ghi thêm một dòng vào uncertain (ví dụ \"trang 5: nhận là Mẫu 04 theo cấu trúc cột, không thấy số hiệu\"). Nếu số hiệu ghi trên trang mâu thuẫn với cấu trúc (ví dụ ghi Mẫu 03 nhưng bảng là chi tiết chi phí) thì theo CẤU TRÚC và ghi vào uncertain.\nTrả về DUY NHẤT một đối tượng JSON, không kèm giải thích hay dấu markdown, dạng:\n{ \"danh_sach_mau\": [ { \"mau\": \"01\", \"ten\": \"tên biểu\", \"trang\": \"6-7\" } ] (liệt kê mọi biểu thấy trong tài liệu, kể cả Mẫu 02; \"mau\" là số hiệu hai chữ số như biểu ghi, không ghi số hiệu thì đặt theo nội dung: 01 báo cáo tổng hợp quyết toán, 03 vốn đầu tư theo năm/đối chiếu giải ngân, 04 chi tiết chi phí đầu tư đề nghị quyết toán, 05 tài sản hình thành, 06 vật tư, thiết bị tồn đọng, 07 công nợ, 08 báo cáo quyết toán dự án quy hoạch/chuẩn bị đầu tư/dừng thực hiện),\n\"mau_01\": { \"nguon_von\": [ { \"ten\": \"tên dòng nguồn vốn chi tiết nhất có số\", \"loai_von\": \"nstw | nsdp | khac\", \"tmdt_vnd\": 0, \"duoc_giao_vnd\": 0, \"da_giai_ngan_vnd\": 0 } ], \"tong_mdt_vnd\": 0, \"tong_duoc_giao_vnd\": 0, \"tong_giai_ngan_vnd\": 0, \"chi_phi\": [ { \"ma\": \"1\", \"ten\": \"Chi phí thiết bị\", \"tmdt_vnd\": 0, \"de_nghi_vnd\": 0 } ], \"tong_de_nghi_vnd\": 0, \"ckt_bat_kha_khang_vnd\": null, \"ckt_khong_tao_ts_vnd\": null, \"gia_tri_tai_san_vnd\": null },\n\"mau_02\": { \"phap_ly\": [ { \"stt\": \"1\", \"ten\": \"tên văn bản như biểu ghi\", \"so\": \"số ký hiệu\", \"ngay\": \"YYYY-MM-DD\", \"co_quan\": \"cơ quan ban hành\" } ], \"hop_dong\": [ { \"goi\": \"tên gói thầu của dòng tiêu đề gói đứng trên\", \"loai\": \"hop_dong | phu_luc_hop_dong\", \"ten\": \"tên văn bản như biểu ghi\", \"so\": \"số ký hiệu\", \"ngay\": \"YYYY-MM-DD\", \"cac_ben\": \"các bên ký\" } ], \"ket_luan\": null },\n\"mau_03\": { \"luy_ke\": { \"duoc_giao_vnd\": 0, \"da_giai_ngan_vnd\": 0, \"tam_ung_vnd\": 0, \"duoc_giao_kbnn_vnd\": null, \"da_giai_ngan_kbnn_vnd\": null, \"tam_ung_kbnn_vnd\": null }, \"theo_nam\": [ { \"nam\": \"2023\", \"duoc_giao_vnd\": 0, \"da_giai_ngan_vnd\": 0, \"tam_ung_vnd\": 0, \"duoc_giao_kbnn_vnd\": null, \"da_giai_ngan_kbnn_vnd\": null, \"tam_ung_kbnn_vnd\": null } ] },\n\"mau_04\": { \"dong\": [ { \"stt\": \"I\", \"noi_dung\": \"...\", \"tmdt_vnd\": 0, \"du_toan_vnd\": 0, \"de_nghi_vnd\": 0, \"ghi_chu\": null } ] },\n\"mau_05\": { \"tai_san\": [ { \"stt\": \"1\", \"ten\": \"...\", \"nhom\": \"nhóm tài sản đứng trên (dài hạn/ngắn hạn...)\", \"dvt\": \"...\", \"so_luong\": 0, \"don_gia_vnd\": 0, \"nguyen_gia_vnd\": 0, \"ngay_su_dung\": \"YYYY-MM-DD\", \"don_vi_tiep_nhan\": \"...\" } ], \"tong_nguyen_gia_vnd\": 0 },\n\"mau_06\": { \"khong_co\": false, \"dong\": [ { \"stt\": \"1\", \"nhom\": \"I | II\", \"ten\": \"danh mục vật tư, thiết bị\", \"dvt\": \"...\", \"so_luong\": 0, \"don_gia_vnd\": 0, \"gia_tri_con_lai_vnd\": 0, \"don_vi\": \"đơn vị tiếp nhận hoặc cách xử lý\" } ], \"tong_gia_tri_vnd\": null },\n\"mau_07\": { \"dong\": [ { \"ma\": \"1\", \"don_vi\": \"nhà thầu, đơn vị\", \"noi_dung\": \"tên hợp đồng, công việc\", \"nhom\": \"khoản mục chi phí đứng trên\", \"so_hop_dong\": \"...\", \"ngay_hop_dong\": \"YYYY-MM-DD\", \"de_nghi_vnd\": 0, \"da_giai_ngan_vnd\": 0, \"phai_thu_vnd\": null, \"phai_tra_vnd\": null } ], \"tong_de_nghi_vnd\": 0, \"tong_giai_ngan_vnd\": 0 },\n\"uncertain\": [ \"mô tả ngắn từng ô không đọc rõ, kèm trang\" ] }\nQuy ước mau_02: chép TỪNG DÒNG theo đúng thứ tự trong biểu; phap_ly là các dòng thuộc nhóm I (văn bản pháp lý), hop_dong là các dòng thuộc nhóm II (hợp đồng, phụ lục hợp đồng); dòng tiêu đề gói thầu trong nhóm II (ví dụ \"Gói thầu XL01: ...\", \"Gói thầu số 1 ...\") không là phần tử riêng mà chép NGUYÊN VĂN phần tên gói (kể cả ký hiệu gói) vào trường goi của các dòng hợp đồng, phụ lục đứng dưới nó; cột \"Số, ngày, tháng, năm ban hành\" thì tách số ký hiệu vào so, ngày vào ngay (YYYY-MM-DD; không đủ ngày tháng năm thì null); ket_luan là nội dung nhóm III (kết luận thanh tra, kiểm toán), ghi \"không có\" thì null. Quy ước mau_03: luy_ke là dòng \"Lũy kế từ khởi công\", theo_nam là từng dòng \"Năm ...\", không chép dòng lũy kế vào theo_nam; da_giai_ngan_vnd là cột tổng số vốn đã giải ngân (thanh toán), tam_ung_vnd CHỈ là cột tạm ứng chưa thu hồi (thường nhỏ hoặc 0), không lấy cột tổng. Dòng tiêu đề \"Năm XXXX\" thường để trống, số liệu nằm ở dòng con ngay BÊN DƯỚI nó (dòng nguồn vốn, ví dụ \"Vốn ngân sách tỉnh\"): gán số của các dòng con cho năm của dòng tiêu đề đứng NGAY TRÊN chúng (nhiều nguồn thì cộng), tuyệt đối không gán sang năm của dòng tiêu đề kế tiếp; trước khi trả kết quả, đối chiếu lại từng năm với ảnh. Dòng năm kéo dài (ví dụ \"Năm 2024 kéo dài 2025\") là một phần tử riêng của theo_nam, nam ghi nguyên văn \"2024 kéo dài 2025\"; năm không có số giải ngân thì ghi 0 ở cột đó, không bỏ dòng. Quy ước mau_06: có Mẫu 06 trong tài liệu thì luôn trả mau_06 (không có Mẫu 06 thì null); khong_co = true khi chủ đầu tư ghi \"không có\"/\"không phát sinh\" vào biểu hoặc biểu để trống không có dòng nào; dong chép từng dòng vật tư, thiết bị có tên, nhom = \"I\" (giao cho đơn vị tiếp nhận) hoặc \"II\" (xử lý theo quy định) theo dòng nhóm đứng trên, gia_tri_con_lai_vnd là cột Giá trị còn lại; không chép dòng nhóm, dòng số thứ tự để trống; tong_gia_tri_vnd chỉ chép khi biểu có dòng tổng. Quy ước mau_07: chép từng dòng như biểu, ma đúng như cột số thứ tự (I, II, 1, 1.1...). Quy ước mau_01: nguon_von lấy mục \"Vốn đầu tư\" (tổng mức đầu tư, vốn được giao/kế hoạch, đã giải ngân/thanh toán); chi_phi lấy mục \"Chi phí đầu tư đề nghị quyết toán\" theo từng khoản mục (bồi thường, xây dựng, thiết bị, quản lý dự án, tư vấn, khác, dự phòng), tmdt_vnd là cột tổng mức đầu tư hoặc dự toán được duyệt; các khoản ckt_* lấy mục chi phí không tạo nên tài sản, thiệt hại bất khả kháng (ghi \"không có\" thì 0). Quy ước mau_04: chép TỪNG DÒNG theo đúng thứ tự trong biểu, gồm dòng tổng (stt ghi \"TONG\"), dòng nhóm (I, II... hoặc 1, 2 có dòng con) và dòng chi tiết (1, 2, 1.1...); stt chép đúng ký hiệu cột số thứ tự; tmdt_vnd là cột tổng mức đầu tư, du_toan_vnd là cột dự toán hoặc giá trị được duyệt (biểu chỉ có một cột được duyệt thì ghi vào tmdt_vnd và để du_toan_vnd null), de_nghi_vnd là cột giá trị đề nghị quyết toán, ghi_chu là nguyên nhân tăng giảm nếu có; biểu kéo nhiều trang thì nối đủ, không lặp dòng tiêu đề. Nếu tài liệu chỉ có bảng chi tiết chi phí trong thân tờ trình mà không có Mẫu 04 riêng thì lấy bảng đó cho mau_04."
       },
-      "onError": "continueRegularOutput",
-      "retryOnFail": true,
-      "maxTries": 3,
-      "waitBetweenTries": 5000,
       "credentials": {
         "googlePalmApi": {
           "id": "Bc8dqTf6LD73S423",
@@ -1201,6 +1201,10 @@
       "name": "Gemini_Boc_KL",
       "type": "@n8n/n8n-nodes-langchain.googleGemini",
       "typeVersion": 1.2,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput",
       "position": [
         3612,
         980
@@ -1221,10 +1225,6 @@
         "simplify": false,
         "text": "=Tài liệu là {{ $json._kl_loai === 'nghiem_thu' ? 'BIÊN BẢN NGHIỆM THU KHỐI LƯỢNG HOÀN THÀNH (kèm bảng khối lượng nghiệm thu)' : ($json._kl_loai === 'phu_luc_hop_dong' ? 'PHỤ LỤC HỢP ĐỒNG (kèm bảng khối lượng, giá điều chỉnh)' : 'HỢP ĐỒNG (kèm bảng khối lượng, bảng giá hợp đồng)') }} của gói thầu thi công xây dựng và/hoặc cung cấp, lắp đặt thiết bị của dự án đầu tư công. Tài liệu thường là bản scan, nhiều trang bảng khổ ngang bị xoay 90 độ: hãy xoay để đọc.\n\nNHIỆM VỤ: tìm BẢNG KHỐI LƯỢNG CHI TIẾT (bảng giá hợp đồng, bảng khối lượng và đơn giá, bảng tính giá trị, bảng xác định giá trị khối lượng hoàn thành, danh mục thiết bị) và chép TOÀN BỘ các dòng của bảng, đúng thứ tự, kể cả dòng tiêu đề nhóm, hạng mục, dòng cộng. Không tóm tắt, không gộp dòng, không bỏ dòng, không tự cộng, không suy đoán, không bịa dòng. Bảng kéo dài nhiều trang thì chép nối tiếp hết các trang. Tài liệu có nhiều bảng (bảng tổng hợp và bảng chi tiết từng hạng mục) thì chép bảng CHI TIẾT NHẤT có khối lượng và đơn giá; chỉ chép bảng tổng hợp khi không có bảng chi tiết.\n\nQUY ƯỚC SỐ: số tiền (đơn giá, thành tiền) là số nguyên đơn vị đồng, không dấu phân cách; bảng ghi đơn vị nghìn đồng, triệu đồng thì quy đổi ra đồng. Khối lượng là số thập phân viết theo JSON (dấu chấm thập phân): bảng ghi \"1.234,56\" thì chép 1234.56; \"12,5\" thì 12.5. Ô trống, gạch ngang thì null. Số âm (giảm trừ) ghi dấu trừ.\n\nTRẢ VỀ DUY NHẤT MỘT JSON:\n{\n \"loai_van_ban\": \"hop_dong\" | \"phu_luc_hop_dong\" | \"nghiem_thu\" | \"khac\",\n \"so_hop_dong\": số hợp đồng chép nguyên văn (phụ lục, biên bản thì số hợp đồng gốc được nêu),\n \"so_phu_luc\": số/ký hiệu phụ lục (chỉ khi là phụ lục),\n \"dot_nghiem_thu\": số đợt/lần nghiệm thu như biên bản ghi (chỉ khi là biên bản; ví dụ 1, 2, \"cuối\", \"hoàn thành\"),\n \"ngay\": ngày văn bản YYYY-MM-DD (không đủ ngày tháng năm thì null),\n \"tu_ngay\", \"den_ngay\": thời gian thực hiện khối lượng được nghiệm thu nếu biên bản ghi (YYYY-MM-DD hoặc null),\n \"goi_thau\": ký hiệu và tên gói thầu chép nguyên văn,\n \"co_bang\": true nếu tìm thấy bảng khối lượng chi tiết, false nếu không,\n \"trang_bang\": các trang có bảng, ví dụ \"12-30\",\n \"tong_bang_vnd\": số TỔNG CỘNG cuối bảng như bảng ghi (biên bản: tổng giá trị kỳ này; nếu bảng chỉ có lũy kế thì tổng lũy kế), không có thì null,\n \"tong_sau_thue_vnd\": tổng sau thuế nếu bảng ghi, không có thì null,\n \"rows\": [ [stt, ma_hieu, ten, don_vi, kl, don_gia, thanh_tien, kl_truoc, kl_ky_nay, kl_luy_ke, tt_luy_ke, thay_doi, loai, nhom], ... ],\n \"uncertain\": [ \"mô tả ngắn chỗ đọc không chắc (số trang, dòng)\" ]\n}\nMỗi phần tử rows là MỘT MẢNG 14 phần tử theo đúng thứ tự trên (không dùng object, để tiết kiệm độ dài):\n- stt: số thứ tự như bảng ghi (chuỗi), không có thì null.\n- ma_hieu: mã hiệu đơn giá/định mức (ví dụ AB.11213, AF.61120) hoặc mã, ký hiệu, model thiết bị; không có thì null.\n- ten: nội dung công việc hoặc tên thiết bị chép NGUYÊN VĂN, đầy đủ quy cách, thông số, xuất xứ nếu ghi cùng ô.\n- don_vi: đơn vị tính như bảng ghi (m3, m2, tấn, cái, bộ, hệ thống...).\n- kl: HỢP ĐỒNG: khối lượng hợp đồng. PHỤ LỤC: khối lượng SAU điều chỉnh của phụ lục. BIÊN BẢN: khối lượng theo hợp đồng nếu bảng có cột đó, không có thì null.\n- don_gia: đơn giá (đồng). Phụ lục: đơn giá sau điều chỉnh. Biên bản: đơn giá thanh toán.\n- thanh_tien: HỢP ĐỒNG: thành tiền. PHỤ LỤC: thành tiền sau điều chỉnh. BIÊN BẢN: thành tiền của khối lượng thực hiện KỲ NÀY (bảng chỉ có một cột thành tiền thì chép cột đó).\n- kl_truoc: BIÊN BẢN: khối lượng lũy kế đến hết kỳ trước (null nếu không có cột hoặc không phải biên bản).\n- kl_ky_nay: BIÊN BẢN: khối lượng thực hiện kỳ này (bảng chỉ có một cột khối lượng nghiệm thu thì chép vào đây). Hợp đồng, phụ lục: null.\n- kl_luy_ke: BIÊN BẢN: khối lượng lũy kế đến hết kỳ này (null nếu không có cột).\n- tt_luy_ke: BIÊN BẢN: thành tiền lũy kế đến hết kỳ này (null nếu không có cột).\n- thay_doi: chỉ với PHỤ LỤC: \"giu\" (không đổi), \"tang\", \"giam\" (khối lượng hoặc đơn giá thay đổi so với hợp đồng), \"moi\" (công việc phát sinh mới, không có trong hợp đồng), \"bo\" (bỏ, không thực hiện); căn cứ cột khối lượng/giá trước và sau điều chỉnh hoặc ghi chú của bảng; không xác định được thì null. Hợp đồng, biên bản: null.\n- loai: \"nhom\" = dòng tiêu đề nhóm, hạng mục, phần (không có khối lượng); \"xl\" = công tác xây dựng, xây lắp, lắp đặt, vận chuyển, thí nghiệm, chạy thử; \"tb\" = dòng mua sắm, cung cấp thiết bị (máy móc, thiết bị có model, xuất xứ; kể cả dòng thiết bị trọn gói đã gồm lắp đặt); \"khac\" = khoản tính theo tỷ lệ hoặc khoản chung (chi phí hạng mục chung, chi phí chung, lán trại, nhà tạm, thuế GTGT, dự phòng, giảm giá); \"tong\" = dòng cộng, cộng nhóm, tổng cộng, làm tròn.\n- nhom: tên dòng tiêu đề nhóm/hạng mục gần nhất phía trên dòng này, chép nguyên văn (dòng loai \"nhom\" thì ghi tên nhóm cha của nó hoặc null).\n\nNếu không tìm thấy bảng khối lượng chi tiết thì co_bang = false và rows = []. Không chép lại nội dung điều khoản hợp đồng."
       },
-      "onError": "continueRegularOutput",
-      "retryOnFail": true,
-      "maxTries": 3,
-      "waitBetweenTries": 5000,
       "credentials": {
         "googlePalmApi": {
           "id": "Bc8dqTf6LD73S423",
@@ -1297,6 +1297,7 @@
       "name": "Tao_Sheets_Tam",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
+      "onError": "continueRegularOutput",
       "position": [
         1340,
         160
@@ -1326,7 +1327,6 @@
         "specifyBody": "json",
         "url": "=https://www.googleapis.com/drive/v3/files/{{ $('Gop_Config').first().json.file_id }}/copy"
       },
-      "onError": "continueRegularOutput",
       "credentials": {
         "googleDriveOAuth2Api": {
           "id": "D0E9YITOxgcG8ySR",
@@ -1339,6 +1339,7 @@
       "name": "Doc_Sheets_Tam",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
+      "onError": "continueRegularOutput",
       "position": [
         1520,
         160
@@ -1361,7 +1362,6 @@
         "sendQuery": true,
         "url": "=https://sheets.googleapis.com/v4/spreadsheets/{{ $json.id }}"
       },
-      "onError": "continueRegularOutput",
       "credentials": {
         "googleDriveOAuth2Api": {
           "id": "D0E9YITOxgcG8ySR",
@@ -1389,6 +1389,7 @@
       "name": "Sua_Sheets_Tam",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
+      "onError": "continueRegularOutput",
       "position": [
         1880,
         160
@@ -1405,7 +1406,6 @@
         "specifyBody": "json",
         "url": "=https://sheets.googleapis.com/v4/spreadsheets/{{ $json.id }}:batchUpdate"
       },
-      "onError": "continueRegularOutput",
       "credentials": {
         "googleDriveOAuth2Api": {
           "id": "D0E9YITOxgcG8ySR",
@@ -1418,6 +1418,7 @@
       "name": "Xuat_Xlsx_Tam",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
+      "onError": "continueRegularOutput",
       "position": [
         2060,
         160
@@ -1446,7 +1447,6 @@
         "sendQuery": true,
         "url": "=https://www.googleapis.com/drive/v3/files/{{ $('Cat_Sheets_Tam').first().json.id }}/export"
       },
-      "onError": "continueRegularOutput",
       "credentials": {
         "googleDriveOAuth2Api": {
           "id": "D0E9YITOxgcG8ySR",
@@ -1459,6 +1459,8 @@
       "name": "Xoa_Sheets_Tam",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput",
       "position": [
         2240,
         160
@@ -1479,8 +1481,6 @@
         "sendQuery": true,
         "url": "=https://www.googleapis.com/drive/v3/files/{{ $('Cat_Sheets_Tam').first().json.id }}"
       },
-      "onError": "continueRegularOutput",
-      "alwaysOutputData": true,
       "credentials": {
         "googleDriveOAuth2Api": {
           "id": "D0E9YITOxgcG8ySR",
@@ -1531,6 +1531,106 @@
         "jsCode": "// Gắn kết quả phân loại sheet (Chon_Sheet) vào kết quả đọc Excel trước Chuan_Hoa:\n// data.kl_ds (bảng khối lượng HĐ/PL/nghiệm thu/quyết toán, WF-0 Dung_Khoi_Luong), data.phan_loai_sheet, data.mau04_goi.\n// File chỉ có bảng khối lượng: doc_group KHOI_LUONG. Bảng chi phí lập riêng một gói: doc_group CHI_PHI_GOI, dòng ở rows_goi (không vào Raw_Chi_Phi_CDT).\nconst cs = $('Chon_Sheet').first().json;\nconst j = JSON.parse(JSON.stringify($input.first().json || {}));\nj.flags = Array.isArray(j.flags) ? j.flags : [];\nconst klDs = Array.isArray(cs.kl_ds) ? cs.kl_ds : [];\nif (j.loi === 'KHONG_CO_BANG_CHI_PHI') {\n  j.loi = null;\n  j.flags = j.flags.filter(function (f) { return f.loai !== 'MANUAL' || !/ban do cot/i.test(f.mo_ta || ''); });\n}\nif (!j.data && !j.loi) {\n  j.data = { doc_group: klDs.length ? 'KHOI_LUONG' : 'KHAC', ten_mau: null, ghi_chu: klDs.length ? null : 'File Excel khong co bang chi phi, mau QTDA hay bang khoi luong dung duoc (xem phan_loai_sheet)', rows: [], danh_sach_mau: cs.danh_sach_mau || [], uncertain_fields: [], risk_hint: null };\n}\nif (j.data) {\n  if (cs.chi_phi_goi && j.data.doc_group === 'CHI_PHI') {\n    j.data.doc_group = 'CHI_PHI_GOI';\n    j.data.rows_goi = j.data.rows || [];\n    j.data.rows = [];\n    // đối chiếu với Mẫu 01 (cả dự án) không áp cho bảng một gói\n    j.flags = j.flags.filter(function (f) { return !/^Mau 01\\/QTDA de nghi quyet toan/.test(f.mo_ta || ''); });\n  }\n  if (j.data.doc_group === 'KBNN_CONG_NO_TAI_SAN' && klDs.length && !j.data.mau_qtda) j.data.doc_group = 'KHOI_LUONG';\n  if (klDs.length) j.data.kl_ds = klDs;\n  j.data.phan_loai_sheet = cs.phan_loai_sheet || [];\n  if ((cs.mau04_goi || []).length) j.data.mau04_goi = cs.mau04_goi;\n  if (cs.du_an) j.data.du_an_excel = cs.du_an;\n  if (!j.data.ten_sheet && klDs.length) j.data.ten_sheet = klDs.map(function (k) { return k.ten_sheet; }).join(', ');\n}\n(cs.canh_bao || []).forEach(function (f) { j.flags.push(f); });\nif (klDs.length) j.flags.push({ loai: 'GHI_CHU', mo_ta: 'Bang khoi luong doc tu Excel: ' + klDs.map(function (k) { return k.ten_sheet + ' (' + k.loai_sheet + ', ' + k.rows.length + ' dong)'; }).join('; ') });\nreturn [{ json: j }];\n",
         "language": "javaScript",
         "mode": "runOnceForAllItems"
+      }
+    },
+    {
+      "id": "c8628158-2f7d-4b28-a3de-beca153f02d7",
+      "name": "Can_Boc_KT",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3612,
+        1260
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Báo cáo kiểm toán (kiểm toán độc lập, Kiểm toán nhà nước) hoặc kết luận thanh tra (doc_group KIEM_TOAN): đọc thêm một lượt bằng MODEL_MANH\n// (Gemini_Boc_KT) để chép bảng chi tiết kết quả kiểm toán từng dòng chi phí, công nợ theo hợp đồng, tài sản, nguồn vốn, ý kiến, kiến nghị (người dùng chốt 16/12/2026).\n// Báo cáo kiểm toán là nguồn số liệu riêng, chép trung thực; không lấy số của chủ đầu tư bù vào. Config BOC_KIEM_TOAN = khong để tắt.\nconst j = JSON.parse(JSON.stringify($input.first().json || {}));\nconst ctx = j.ctx || {};\nconst cfg = ctx.cfg || {};\nconst d = j.data || null;\nconst tat = /^(khong|tat|0|false)$/i.test(String(cfg.BOC_KIEM_TOAN || '').trim());\n// Báo cáo kết quả kiểm tra công tác nghiệm thu không phải báo cáo kiểm toán quyết toán\nconst laNT = d && (d.loai_ho_so === 'nghiem_thu' || d.nghiem_thu || /nghiệm thu/i.test(String(d.trich_yeu || '')));\nj._kt = !!(d && !j.loi && !tat && d.doc_group === 'KIEM_TOAN' && !laNT && /\\.(pdf|docx)$/i.test(String(ctx.ten_file || '')));\nif (!j._kt) { delete j._kt; return [{ json: j }]; }\nconst bin = ($('Ghep_PDF_Trang_Dau').isExecuted ? $('Ghep_PDF_Trang_Dau') : $('Tai_File')).first().binary;\nreturn [{ json: j, binary: bin }];\n"
+      }
+    },
+    {
+      "id": "c0b7bc46-c577-4b56-93ae-415967916097",
+      "name": "Re_Boc_KT",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        3832,
+        1260
+      ],
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "kt1",
+              "leftValue": "={{ !!$json._kt }}",
+              "operator": {
+                "operation": "true",
+                "singleValue": true,
+                "type": "boolean"
+              },
+              "rightValue": true
+            }
+          ],
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          }
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "9d0e5079-1a8c-46e1-8590-afa90b7264ec",
+      "name": "Gemini_Boc_KT",
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.2,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput",
+      "position": [
+        4052,
+        1180
+      ],
+      "parameters": {
+        "binaryPropertyName": "data",
+        "inputType": "binary",
+        "modelId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $(\"Gop_Config\").first().json.cfg.MODEL_MANH }}"
+        },
+        "operation": "analyze",
+        "options": {
+          "maxOutputTokens": 32000
+        },
+        "resource": "document",
+        "simplify": false,
+        "text": "Tài liệu là báo cáo kiểm toán (kiểm toán độc lập hoặc Kiểm toán nhà nước) hoặc kết luận thanh tra về báo cáo quyết toán vốn đầu tư dự án hoàn thành. Tài liệu thường là bản scan, nhiều trang bảng khổ ngang bị xoay 90 độ: hãy xoay để đọc. Nhiệm vụ: chép SỐ LIỆU KẾT QUẢ KIỂM TOÁN (hoặc thanh tra) đúng như báo cáo ghi. Chỉ chép, không tự cộng, không suy đoán, không bịa dòng, KHÔNG sửa số kể cả khi thấy cộng không khớp. Số tiền là số nguyên đơn vị đồng, không dấu phân cách; số trong ngoặc đơn, ví dụ (98.164.000), là số âm; ô trống hoặc gạch ngang là null; bảng ghi đơn vị nghìn đồng, triệu đồng thì quy đổi ra đồng.\n\nQUAN TRỌNG: sau phần báo cáo và các phụ lục của đơn vị kiểm toán, tài liệu có thể đóng kèm hồ sơ quyết toán của CHỦ ĐẦU TƯ (tờ trình, Mẫu số 01/QTDA đến 08/QTDA, báo cáo quyết toán dự án hoàn thành do chủ đầu tư ký). KHÔNG lấy bất kỳ số nào từ phần đó; chỉ ghi số trang của nó vào ho_so_cdt_dinh_kem.\n\nNhận bảng theo TIÊU ĐỀ và TÊN CỘT, không theo số phụ lục (số phụ lục khác nhau giữa các báo cáo). Bảng kéo nhiều trang thì nối đủ, không lặp dòng tiêu đề.\n\nTrả về DUY NHẤT một đối tượng JSON, không kèm giải thích hay dấu markdown, dạng:\n{ \"loai\": \"kiem_toan_doc_lap | kiem_toan_nha_nuoc | thanh_tra\",\n\"so_bao_cao\": \"...\", \"ngay_bao_cao\": \"YYYY-MM-DD\", \"don_vi_kiem_toan\": \"...\",\n\"hop_dong_kiem_toan\": { \"so\": \"...\", \"ngay\": \"YYYY-MM-DD\" },\n\"can_cu\": [ \"số hiệu nghị định, thông tư về quản lý, thanh toán, quyết toán vốn đầu tư và hệ thống biểu mẫu quyết toán mà báo cáo viện dẫn, chép đúng số hiệu, ví dụ 99/2021/NĐ-CP\" ],\n\"y_kien\": \"chap_nhan_toan_phan | ngoai_tru | trai_nguoc | tu_choi | khac\",\n\"y_kien_nguyen_van\": \"...\",\n\"nguyen_nhan_chenh\": \"...\",\n\"kien_nghi\": [ \"...\" ],\n\"nguon_von\": [ { \"ten\": \"...\", \"duoc_duyet_vnd\": 0, \"de_nghi_vnd\": 0, \"kiem_toan_vnd\": 0 } ],\n\"tong_hop\": [ { \"ten\": \"...\", \"du_toan_vnd\": 0, \"de_nghi_vnd\": 0, \"kiem_toan_vnd\": 0 } ],\n\"chi_tiet\": [ { \"ma\": \"A\", \"ten\": \"...\", \"cha\": null, \"du_toan_vnd\": 0, \"de_nghi_vnd\": 0, \"kiem_toan_vnd\": 0, \"ghi_chu\": null } ],\n\"bang_phu\": [ { \"ten_bang\": \"...\", \"dong\": [ { \"ma\": \"...\", \"ten\": \"...\", \"cha\": null, \"kiem_toan_vnd\": 0 } ] } ],\n\"tai_san\": [ { \"ten\": \"...\", \"de_nghi_vnd\": 0, \"kiem_toan_vnd\": 0 } ],\n\"cong_no\": [ { \"loai\": \"phai_thu | phai_tra\", \"don_vi\": \"...\", \"de_nghi_vnd\": 0, \"kiem_toan_vnd\": 0 } ],\n\"cong_no_hop_dong\": [ { \"stt\": \"1\", \"don_vi\": \"...\", \"khoan_muc\": \"...\", \"so_hop_dong\": \"...\", \"ngay_hop_dong\": \"YYYY-MM-DD\", \"de_nghi_vnd\": 0, \"kiem_toan_vnd\": 0, \"da_giai_ngan_vnd\": 0, \"phai_tra_kt_vnd\": 0, \"phai_thu_kt_vnd\": 0 } ],\n\"dieu_chinh\": [ { \"ten\": \"...\", \"dvt\": \"...\", \"kl_de_nghi\": 0, \"kl_kiem_toan\": 0, \"don_gia_vnd\": 0, \"tt_de_nghi_vnd\": 0, \"tt_kiem_toan_vnd\": 0, \"chenh_lech_vnd\": 0, \"ly_do\": \"...\" } ],\n\"ho_so_cdt_dinh_kem\": \"34-43\",\n\"uncertain\": [ \"mô tả ngắn từng ô không đọc rõ, kèm trang\" ] }\n\nQuy ước từng trường:\n- loai: kiem_toan_doc_lap (công ty kiểm toán), kiem_toan_nha_nuoc (Kiểm toán nhà nước), thanh_tra (kết luận thanh tra).\n- hop_dong_kiem_toan: hợp đồng kiểm toán nếu báo cáo nêu (kể cả số hợp đồng ở dòng chi phí kiểm toán của bảng công nợ); không có thì null.\n- can_cu: chỉ nghị định, thông tư về quản lý chi phí, thanh toán, quyết toán vốn đầu tư công và biểu mẫu quyết toán; không chép luật, chuẩn mực kiểm toán, đơn giá, định mức.\n- y_kien: theo mục \"Ý kiến kiểm toán\" (chấp nhận toàn phần, ngoại trừ, trái ngược, từ chối đưa ra ý kiến); y_kien_nguyen_van chép đúng câu ý kiến, không quá 80 từ.\n- nguyen_nhan_chenh: câu nhận xét nguyên nhân chênh lệch chi phí đầu tư, không quá 60 từ; không có thì null. kien_nghi: từng kiến nghị của kiểm toán với chủ đầu tư hoặc đơn vị liên quan, mỗi ý không quá 40 từ; không có thì mảng rỗng.\n- nguon_von: bảng nguồn vốn đầu tư trong thân báo cáo (cột tổng mức đầu tư được duyệt, theo báo cáo quyết toán, kết quả kiểm toán); chép mọi dòng có số, dòng tổng có ten bắt đầu bằng \"Cộng\" hoặc \"Tổng\".\n- tong_hop: bảng chi phí đầu tư theo khoản mục trong THÂN báo cáo (cột dự toán, theo báo cáo quyết toán, kết quả kiểm toán), gồm cả dòng Cộng.\n- chi_tiet: BẢNG TỔNG HỢP CHI PHÍ ĐẦU TƯ CHI TIẾT (thường ở phụ lục; có dòng nhóm khoản mục A, B, C... hoặc I, II... và các dòng con; có cột giá trị quyết toán/đề nghị và cột giá trị kiểm toán, có thể tách trước thuế, thuế, sau thuế). Chép TỪNG DÒNG đúng thứ tự, kể cả dòng nhóm và dòng Tổng cộng (ma \"TONG\"). ma là ký hiệu cột số thứ tự như bảng ghi; cha là ma của dòng nhóm chứa dòng này (dòng nhóm, dòng tổng thì null); số tiền lấy cột SAU THUẾ (bảng không tách thuế thì cột tổng); du_toan_vnd là cột dự toán được duyệt; nhiều dòng con dùng chung một ô dự toán (ô trộn) thì ghi số dự toán ở dòng đầu, các dòng sau null và ghi_chu \"dự toán chung với dòng trên\"; ghi_chu chép cột ghi chú nếu có. Báo cáo không có bảng chi tiết riêng thì chép bảng chi phí đầu tư trong thân báo cáo vào đây.\n- bang_phu: các bảng chi tiết KHÁC có cột giá trị kiểm toán xác nhận cho từng khoản mục (ví dụ bảng chi tiết chi phí quản lý dự án, tư vấn, chi phí khác tính theo định mức): mỗi bảng một phần tử, ten_bang chép tiêu đề bảng; chép từng dòng có số ở cột số liệu kiểm toán xác nhận (hoặc giá trị kiểm toán), gồm dòng nhóm và dòng tổng (ma \"TONG\"); không chép lại bảng chi_tiet, bảng công nợ, bảng khối lượng.\n- tai_san: bảng giá trị tài sản hình thành (tài sản dài hạn, ngắn hạn, cộng).\n- cong_no: bảng tình hình công nợ trong thân báo cáo; dòng nhóm \"Nợ phải thu\", \"Nợ phải trả\" ghi don_vi \"TONG\" với loai tương ứng.\n- cong_no_hop_dong: bảng thanh toán, công nợ theo từng hợp đồng hoặc nhà thầu (thường ở phụ lục): de_nghi_vnd là giá trị quyết toán của đơn vị, kiem_toan_vnd là số liệu kiểm toán, da_giai_ngan_vnd là vốn đã giải ngân, phai_tra_kt_vnd và phai_thu_kt_vnd là công nợ theo kết quả kiểm toán; dòng Tổng cộng có stt \"TONG\"; ngày không hợp lệ (ví dụ 00/01/1900) thì null.\n- dieu_chinh: bảng chi tiết chênh lệch khối lượng, giá trị xây lắp, thiết bị: chép từng công việc có số (không chép dòng nhóm, dòng tổng), tối đa 60 dòng; kl_de_nghi là cột khối lượng của đơn vị (đề nghị, quyết toán), kl_kiem_toan là cột khối lượng kiểm toán, KHÔNG lấy cột khối lượng chênh lệch; tt_de_nghi_vnd, tt_kiem_toan_vnd là cột thành tiền tương ứng, chenh_lech_vnd là cột thành tiền chênh lệch; khối lượng là số thập phân (dấu phẩy thập phân trong bảng đổi thành dấu chấm); ly_do chép cột ghi chú hoặc diễn giải nếu có, không quá 30 từ.\n- Bảng nào không có trong tài liệu thì để mảng rỗng; trường không có thì null.\n"
+      },
+      "credentials": {
+        "googlePalmApi": {
+          "id": "Bc8dqTf6LD73S423",
+          "name": "Gemini_TTQT"
+        }
+      }
+    },
+    {
+      "id": "04e2b855-537d-47c2-997a-53aa70fb1390",
+      "name": "Gop_KT",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4272,
+        1180
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Ghép bảng chi tiết kết quả kiểm toán/thanh tra (Gemini_Boc_KT, MODEL_MANH, khóa trả phí) vào kết quả bóc tách của file: data.kiem_toan_ct -> Exact_Store\n// WF-0 Tong_Hop_Thong_Tin ghép từng dòng vào dòng chi phí (cột kết quả kiểm toán), kiểm tra báo cáo kiểm toán có tự khớp không; WF-B R16, WF-C mục II dùng (người dùng chốt 16/12/2026).\n// Chỉ chép số báo cáo ghi; không tính, không sửa số ở đây.\nconst base = JSON.parse(JSON.stringify($('Can_Boc_KT').first().json));\nconst j = $input.first().json || {};\nconst cfg = (base.ctx && base.ctx.cfg) || {};\nconst c0 = (j.candidates && j.candidates[0]) ? j.candidates[0] : j;\nlet text = '';\nif (typeof j.text === 'string') { text = j.text; }\nelse if (c0.content && Array.isArray(c0.content.parts)) { text = c0.content.parts.map(function (p) { return p.text || ''; }).join(''); }\nconst u = j.usageMetadata || {};\nconst tokVao = u.promptTokenCount || 0;\nconst tokRa = (u.candidatesTokenCount || 0) + (u.thoughtsTokenCount || 0);\nconst fr = c0.finishReason || j.finishReason || null;\nbase.flags = Array.isArray(base.flags) ? base.flags : [];\nbase.token_vao = (base.token_vao || 0) + tokVao;\nbase.token_ra = (base.token_ra || 0) + tokRa;\nbase.tp_vao = (base.tp_vao || 0) + tokVao; base.tp_ra = (base.tp_ra || 0) + tokRa;\ndelete base._kt;\nfunction suaJson(s) {\n  s = s.slice(s.indexOf('{'), s.lastIndexOf('}') + 1);\n  let o = '', trong = false;\n  for (let i = 0; i < s.length; i++) {\n    const ch = s[i];\n    if (trong) {\n      if (ch === '\\\\') {\n        const nx = s[i + 1] || '';\n        if (nx === 'u') { const h = s.slice(i + 2, i + 6); if (/^[0-9a-fA-F]{4}$/.test(h)) { o += s.slice(i, i + 6); i += 5; continue; } i += 1 + h.match(/^[0-9a-fA-F]*/)[0].length; continue; }\n        if ('\"\\\\/bfnrt'.indexOf(nx) >= 0 && nx) { o += ch + nx; i++; continue; }\n        continue;\n      }\n      if (ch === '\\n' || ch === '\\r' || ch === '\\t') { o += ' '; continue; }\n      if (ch === '\"') {\n        let k = i + 1; while (k < s.length && /\\s/.test(s[k])) { k++; }\n        const sau = s[k];\n        if (sau === ',' || sau === ':' || sau === '}' || sau === ']' || k >= s.length) { trong = false; o += ch; }\n        else { o += '\\\\\"'; }\n        continue;\n      }\n      o += ch;\n    } else {\n      if (ch === '\"') { trong = true; }\n      o += ch;\n    }\n  }\n  return o.replace(/,\\s*([}\\]])/g, '$1');\n}\nlet kt = null, loi = null;\nif (j.error) { loi = String(j.error.message || j.error); }\nelse if (!text) { loi = 'khong tra ve noi dung' + (fr ? ' (' + fr + ')' : ''); }\nelse {\n  try { kt = JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1)); }\n  catch (e1) { try { kt = JSON.parse(suaJson(text)); base.flags.push({ loai: 'GHI_CHU', mo_ta: 'JSON chi tiet bao cao kiem toan tu Gemini bi loi cu phap, da tu sua; doi chieu lai voi file' }); } catch (e2) { loi = 'JSON hong' + (fr === 'MAX_TOKENS' ? ' (het maxOutputTokens)' : ''); } }\n}\nif (!kt) {\n  // Không làm hỏng kết quả bóc tách chính (bảng tổng hợp theo khoản mục vẫn dùng được): gắn cờ để chuyên viên biết và chạy lại\n  base.flags.push({ loai: 'MANUAL', mo_ta: 'Chua boc duoc bang chi tiet bao cao kiem toan (' + cfg.MODEL_MANH + '): ' + loi + '. Xoa dong Exact_Store cua file nay roi chay lai WF-0 de doc lai.' });\n  return [{ json: base }];\n}\nconst so = function (v) {\n  if (v === null || v === undefined || v === '' || typeof v === 'boolean') return null;\n  if (typeof v === 'number') return isFinite(v) ? Math.round(v) : null;\n  const s = String(v).trim(); if (!s || /^[-–—]+$/.test(s)) return null;\n  const am = /^\\(.*\\)$/.test(s) || /^-/.test(s);\n  const d = s.replace(/[^0-9]/g, ''); if (!d) return null;\n  const n = Number(d); return am ? -n : n;\n};\n// Khối lượng: số thập phân (dấu phẩy thập phân đổi thành dấu chấm)\nconst kl = function (v) {\n  if (v === null || v === undefined || v === '') return null;\n  if (typeof v === 'number') return isFinite(v) ? v : null;\n  let s = String(v).trim(); const am = /^\\(.*\\)$/.test(s) || /^-/.test(s); s = s.replace(/[()\\s-]/g, '');\n  if (/,\\d+$/.test(s)) s = s.replace(/\\./g, '').replace(',', '.'); else s = s.replace(/,/g, '');\n  const n = Number(s); return isNaN(n) ? null : (am ? -n : n);\n};\nconst str = function (v) { return v === null || v === undefined ? '' : String(v).replace(/\\s+/g, ' ').trim(); };\nconst ngay = function (v) { const m = String(v || '').match(/^(\\d{4})-(\\d{2})-(\\d{2})/); return m && +m[1] > 1900 ? m[0] : null; };\nconst mang = function (a) { return Array.isArray(a) ? a.filter(function (x) { return x && typeof x === 'object'; }) : []; };\nconst ma = function (v) { const s = str(v); return /^t(ổ|o)ng/i.test(s) ? 'TONG' : s; };\nconst ct = {\n  loai: /^(kiem_toan_doc_lap|kiem_toan_nha_nuoc|thanh_tra)$/.test(kt.loai) ? kt.loai : 'kiem_toan_doc_lap',\n  so_bao_cao: str(kt.so_bao_cao) || null, ngay_bao_cao: ngay(kt.ngay_bao_cao), don_vi_kiem_toan: str(kt.don_vi_kiem_toan) || null,\n  hop_dong_kiem_toan: kt.hop_dong_kiem_toan && str(kt.hop_dong_kiem_toan.so) ? { so: str(kt.hop_dong_kiem_toan.so), ngay: ngay(kt.hop_dong_kiem_toan.ngay) } : null,\n  can_cu: (Array.isArray(kt.can_cu) ? kt.can_cu : []).map(str).filter(Boolean).slice(0, 30),\n  y_kien: /^(chap_nhan_toan_phan|ngoai_tru|trai_nguoc|tu_choi|khac)$/.test(kt.y_kien) ? kt.y_kien : null,\n  y_kien_nguyen_van: str(kt.y_kien_nguyen_van) || null,\n  nguyen_nhan_chenh: str(kt.nguyen_nhan_chenh) || null,\n  kien_nghi: (Array.isArray(kt.kien_nghi) ? kt.kien_nghi : []).map(str).filter(Boolean).slice(0, 30),\n  nguon_von: mang(kt.nguon_von).filter(function (r) { return str(r.ten); }).map(function (r) { return { ten: str(r.ten), duoc_duyet_vnd: so(r.duoc_duyet_vnd), de_nghi_vnd: so(r.de_nghi_vnd), kiem_toan_vnd: so(r.kiem_toan_vnd) }; }),\n  tong_hop: mang(kt.tong_hop).filter(function (r) { return str(r.ten); }).map(function (r) { return { ten: str(r.ten), du_toan_vnd: so(r.du_toan_vnd), de_nghi_vnd: so(r.de_nghi_vnd), kiem_toan_vnd: so(r.kiem_toan_vnd) }; }),\n  chi_tiet: mang(kt.chi_tiet).filter(function (r) { return str(r.ten); }).map(function (r) { return { ma: ma(r.ma) || (/^t(ổ|o)ng/i.test(str(r.ten)) ? 'TONG' : ''), ten: str(r.ten), cha: str(r.cha) || null, du_toan_vnd: so(r.du_toan_vnd), de_nghi_vnd: so(r.de_nghi_vnd), kiem_toan_vnd: so(r.kiem_toan_vnd), ghi_chu: str(r.ghi_chu) || null }; }),\n  bang_phu: mang(kt.bang_phu).map(function (b) { return { ten_bang: str(b.ten_bang), dong: mang(b.dong).filter(function (r) { return str(r.ten); }).map(function (r) { return { ma: ma(r.ma) || (/^t(ổ|o)ng/i.test(str(r.ten)) ? 'TONG' : ''), ten: str(r.ten), cha: str(r.cha) || null, kiem_toan_vnd: so(r.kiem_toan_vnd) }; }) }; }).filter(function (b) { return b.dong.length; }),\n  tai_san: mang(kt.tai_san).filter(function (r) { return str(r.ten); }).map(function (r) { return { ten: str(r.ten), de_nghi_vnd: so(r.de_nghi_vnd), kiem_toan_vnd: so(r.kiem_toan_vnd) }; }),\n  cong_no: mang(kt.cong_no).filter(function (r) { return str(r.don_vi); }).map(function (r) { return { loai: r.loai === 'phai_tra' ? 'phai_tra' : 'phai_thu', don_vi: str(r.don_vi), de_nghi_vnd: so(r.de_nghi_vnd), kiem_toan_vnd: so(r.kiem_toan_vnd) }; }),\n  cong_no_hop_dong: mang(kt.cong_no_hop_dong).filter(function (r) { return str(r.don_vi) || str(r.khoan_muc) || ma(r.stt) === 'TONG'; }).map(function (r) { return { stt: ma(r.stt), don_vi: str(r.don_vi), khoan_muc: str(r.khoan_muc), so_hop_dong: str(r.so_hop_dong) || null, ngay_hop_dong: ngay(r.ngay_hop_dong), de_nghi_vnd: so(r.de_nghi_vnd), kiem_toan_vnd: so(r.kiem_toan_vnd), da_giai_ngan_vnd: so(r.da_giai_ngan_vnd), phai_tra_kt_vnd: so(r.phai_tra_kt_vnd), phai_thu_kt_vnd: so(r.phai_thu_kt_vnd) }; }),\n  dieu_chinh: mang(kt.dieu_chinh).filter(function (r) { return str(r.ten); }).slice(0, 60).map(function (r) { return { ten: str(r.ten), dvt: str(r.dvt), kl_de_nghi: kl(r.kl_de_nghi), kl_kiem_toan: kl(r.kl_kiem_toan), don_gia_vnd: so(r.don_gia_vnd), tt_de_nghi_vnd: so(r.tt_de_nghi_vnd), tt_kiem_toan_vnd: so(r.tt_kiem_toan_vnd), chenh_lech_vnd: so(r.chenh_lech_vnd), ly_do: str(r.ly_do) || null }; }),\n  ho_so_cdt_dinh_kem: str(kt.ho_so_cdt_dinh_kem) || null,\n  mo_hinh: String(cfg.MODEL_MANH || '').replace('models/', '')\n};\n(Array.isArray(kt.uncertain) ? kt.uncertain : []).slice(0, 15).forEach(function (m) { base.flags.push({ loai: 'MISSING_FIELD', mo_ta: 'Bao cao kiem toan (chi tiet) chua doc ro: ' + String(m).slice(0, 200) }); });\nif (!ct.chi_tiet.length) base.flags.push({ loai: 'GHI_CHU', mo_ta: 'Bao cao kiem toan: khong tim thay bang tong hop chi phi dau tu chi tiet (co cot gia tri kiem toan); chi co bang theo khoan muc' });\nbase.flags.push({ loai: 'GHI_CHU', mo_ta: 'So lieu chi tiet bao cao kiem toan doc tu file bang ' + cfg.MODEL_MANH + ' (' + ct.chi_tiet.length + ' dong chi phi, ' + ct.cong_no_hop_dong.length + ' dong cong no, ' + ct.dieu_chinh.length + ' dong dieu chinh' + (ct.ho_so_cdt_dinh_kem ? '; bo qua ho so CDT dinh kem tr.' + ct.ho_so_cdt_dinh_kem : '') + '): chuyen vien doi chieu voi ban giay truoc khi ky' });\nbase.data = Object.assign({}, base.data, { kiem_toan_ct: ct });\nbase.mo_hinh = String(base.mo_hinh || '') + ' + kiem toan ' + ct.mo_hinh + ' tra_phi';\nreturn [{ json: base }];\n"
       }
     }
   ],
@@ -1894,7 +1994,7 @@
         ],
         [
           {
-            "node": "Loi_Goi_Gemini",
+            "node": "Can_Boc_KT",
             "type": "main",
             "index": 0
           }
@@ -2072,6 +2172,57 @@
           }
         ]
       ]
+    },
+    "Can_Boc_KT": {
+      "main": [
+        [
+          {
+            "node": "Re_Boc_KT",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Re_Boc_KT": {
+      "main": [
+        [
+          {
+            "node": "Gemini_Boc_KT",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Loi_Goi_Gemini",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini_Boc_KT": {
+      "main": [
+        [
+          {
+            "node": "Gop_KT",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gop_KT": {
+      "main": [
+        [
+          {
+            "node": "Loi_Goi_Gemini",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "settings": {
@@ -2079,6 +2230,6 @@
     "availableInMCP": true,
     "saveDataSuccessExecution": "none"
   },
-  "versionId": "d8281959-9503-4b59-af44-f5f86d342487",
-  "updatedAt": "2026-12-14T01:49:10.860Z"
+  "versionId": "e4e0af4e-467c-4cb2-b583-2f9e6090f020",
+  "updatedAt": "2026-12-16T01:54:41.993Z"
 }
