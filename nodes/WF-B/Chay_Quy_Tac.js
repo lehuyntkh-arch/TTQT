@@ -358,6 +358,58 @@ if (m !== null && gh[nhom] !== undefined) {
   if (gh[nhom] === undefined) { thieuR11.push('nhóm dự án (nhom_du_an: A, B hoặc C)'); }
   add('R11', da.ngay_hoan_thanh ? 'Thấp' : 'Trung bình', 'thieu-ngay', 'Chưa kiểm tra được thời hạn lập hồ sơ quyết toán theo Điều 21 Nghị định 193/2026/NĐ-CP: thiếu ' + thieuR11.join('; ') + '. Đề nghị chủ đầu tư bổ sung hoặc chuyên viên nhập vào Thong_Tin_Du_An.', null, '');
 }
+// R16 (người dùng chốt 16/12/2026): báo cáo kiểm toán độc lập là nguồn độc lập, báo thực tế theo báo cáo kiểm toán, không lấy theo chủ đầu tư.
+// WF-0 ghép từng dòng kết quả kiểm toán vào dòng chi phí (pb.rows[].kt) và kiểm báo cáo có tự khớp không (pb.kt.mau_thuan).
+// Kết quả thẩm tra khác kết quả kiểm toán (lệch > 1.000 đồng) thì nêu rõ "báo cáo kiểm toán chưa phù hợp"; chuyên viên nhận xét thêm trong báo cáo.
+if (pb.kt && typeof pb.kt === 'object') (function () {
+  const K = pb.kt, nhanKT = 'Báo cáo kiểm toán' + (K.so ? ' số ' + K.so : '') + (K.ngay ? ' ngày ' + String(K.ngay).split('-').reverse().join('/') : '') + (K.don_vi ? ' của ' + K.don_vi : '');
+  const lechKT = function (a, b) { return a !== null && b !== null && Math.abs(a - b) > 1000; };
+  const ktCua = function (r) { const p = pb.rows[khoaDong(r)]; return p && p.kt !== undefined ? { kt: num(p.kt), ten: p.kt_ten || '' } : null; };
+  const conCua = function (g) { return detail.filter(function (r) { return String(r.parent_code) === String(g.code); }); };
+  const ttCua = function (r) { if (isTong(r)) { return tTT; } if (isSum(r)) { const c = conCua(r); return c.length ? c.reduce(function (a, x) { return a + vf(x); }, 0) : vf(r); } return vf(r); };
+  const cdtCua = function (r) { if (isTong(r)) { return tCDT; } if (isSum(r) && num(r.cdt_settlement_vnd) === null) { return sumK(conCua(r), 'cdt_settlement_vnd'); } return z(r.cdt_settlement_vnd); };
+  const tenDong = function (r) { return (isTong(r) ? 'tổng cộng' : 'dòng ' + (r.code ? r.code + ' ' : '') + '"' + String(r.name || '').slice(0, 80) + '"'); };
+  const soSanh = function (r, a) {
+    const tt = ttCua(r), cd = cdtCua(r), kk = isTong(r) ? 'TONG' : khoaKM(r);
+    const dongBC = a.ten && !isTong(r) && String(a.ten).slice(0, 40) !== String(r.name || '').slice(0, 40) ? ' (báo cáo kiểm toán ghi dòng "' + String(a.ten).slice(0, 80) + '")' : '';
+    if (a.kt === null) {
+      if (tt > 1000) { add('R16', 'Trung bình', 'kiem-toan|' + kk, 'Báo cáo kiểm toán chưa phù hợp: ' + nhanKT + ' không ghi kết quả kiểm toán ở ' + tenDong(r) + dongBC + ', trong khi kết quả thẩm tra là ' + fmt(tt) + ' đồng (chủ đầu tư đề nghị ' + fmt(cd) + ' đồng).', tt, K.ref || ''); }
+      return;
+    }
+    const cdtKhac = lechKT(cd, a.kt) ? ' Giá trị chủ đầu tư đề nghị quyết toán trong hồ sơ nộp Sở ' + fmt(cd) + ' đồng, chênh ' + fmt(cd - a.kt) + ' đồng so với kết quả kiểm toán (hồ sơ chủ đầu tư chưa lập theo số kiểm toán).' : ' Giá trị chủ đầu tư đề nghị quyết toán ' + fmt(cd) + ' đồng (theo số kiểm toán).';
+    if (lechKT(tt, a.kt)) { add('R16', 'Cao', 'kiem-toan|' + kk, 'Báo cáo kiểm toán chưa phù hợp: ' + tenDong(r) + dongBC + ', kết quả kiểm toán ' + fmt(a.kt) + ' đồng, kết quả thẩm tra ' + fmt(tt) + ' đồng, chênh lệch (thẩm tra - kiểm toán) ' + fmt(tt - a.kt) + ' đồng (' + nhanKT + ').' + (dongPhi && r === dongPhi && num(r.verified_settlement_vnd) === null ? ' Giá trị thẩm tra là chi phí thẩm tra, phê duyệt quyết toán tính lại theo Điều 20 Nghị định số 193/2026/NĐ-CP.' : '') + cdtKhac, tt - a.kt, K.ref || ''); }
+    else if (lechKT(cd, a.kt)) { add('R16', 'Trung bình', 'kiem-toan|' + kk, 'Hồ sơ chủ đầu tư nộp Sở chưa theo số kiểm toán: ' + tenDong(r) + dongBC + ', kết quả kiểm toán ' + fmt(a.kt) + ' đồng, chủ đầu tư đề nghị ' + fmt(cd) + ' đồng; kết quả thẩm tra ' + fmt(tt) + ' đồng bằng kết quả kiểm toán (' + nhanKT + ').', cd - a.kt, K.ref || ''); }
+  };
+  // dòng con và dòng không thuộc nhóm; dòng nhóm chỉ so khi không dòng con nào có số kiểm toán (báo cáo kiểm toán chỉ ghi theo khoản mục)
+  const coKTCon = function (g) { return conCua(g).some(function (x) { return ktCua(x); }); };
+  cp.forEach(function (r) {
+    if (isTong(r)) { return; }
+    const a = ktCua(r);
+    if (isSum(r)) {
+      if (coKTCon(r)) { return; }
+      if (a) { soSanh(r, a); }
+      else if (cdtCua(r) > 0 || ttCua(r) > 0) { add('R16', 'Trung bình', 'kiem-toan-thieu|' + khoaKM(r), nhanKT + ' không có dòng tương ứng với ' + tenDong(r) + ' (chủ đầu tư đề nghị ' + fmt(cdtCua(r)) + ' đồng, thẩm tra ' + fmt(ttCua(r)) + ' đồng): chuyên viên đối chiếu báo cáo kiểm toán.', null, K.ref || ''); }
+      return;
+    }
+    if (a) { soSanh(r, a); return; }
+    // dòng con chưa có số kiểm toán: chỉ báo khi báo cáo kiểm toán ghi chi tiết đến dòng con của nhóm này (dòng con khác đã ghép)
+    const g = maNhom[String(r.parent_code)];
+    const nhomCoKT = g ? coKTCon(g) : !!K.co_chi_tiet;
+    if (nhomCoKT && (z(r.cdt_settlement_vnd) > 0 || vf(r) > 0)) {
+      add('R16', 'Trung bình', 'kiem-toan-thieu|' + khoaKM(r), nhanKT + ' không có dòng tương ứng với ' + tenDong(r) + ' (chủ đầu tư đề nghị ' + fmt(z(r.cdt_settlement_vnd)) + ' đồng, thẩm tra ' + fmt(vf(r)) + ' đồng): chuyên viên đối chiếu báo cáo kiểm toán.', null, K.ref || '');
+    }
+  });
+  // tổng: dòng tổng của bảng chi phí đã ghép số kiểm toán; không có thì tổng giá trị kiểm toán của báo cáo
+  const aT = tongRow ? ktCua(tongRow) : null;
+  const tKT = aT && aT.kt !== null ? aT.kt : num(K.tong_kt);
+  if (tKT !== null) { soSanh(tongRow || { code: 'TONG', name: 'Tổng cộng' }, { kt: tKT, ten: '' }); }
+  (K.chua_ghep || []).forEach(function (x) {
+    add('R16', 'Trung bình', 'kiem-toan-chua-ghep|' + String(x.ma || '') + '-' + String(x.ten || '').slice(0, 30), nhanKT + ': dòng ' + (x.ma ? x.ma + ' ' : '') + '"' + String(x.ten || '').slice(0, 80) + '" (kết quả kiểm toán ' + (num(x.kt) === null ? 'không ghi' : fmt(num(x.kt)) + ' đồng') + ') không có dòng chi phí tương ứng trong hồ sơ chủ đầu tư nộp Sở: chuyên viên đối chiếu, ghi số kiểm toán vào Phụ lục 02 cột 8 trên file xuất.', num(x.kt), K.ref || '');
+  });
+  (K.mau_thuan || []).forEach(function (s, i) {
+    add('R16', 'Trung bình', 'kiem-toan-mau-thuan-' + (i + 1), 'Báo cáo kiểm toán chưa phù hợp, số liệu trong báo cáo không tự khớp (' + nhanKT + '): ' + s, null, K.ref || '');
+  });
+})();
 // R15 (người dùng chốt 12/12/2026, G4): mẫu báo cáo 12/2026 mục III.2.3 ghi "thanh toán qua Kho bạc Nhà nước theo quy định tại Nghị định số 254/2025/NĐ-CP";
 // chuyên viên chọn giữ Nghị định 254/2025 (▼ Chấp nhận) hay dùng Nghị định 193/2026 (ghi 193 vào y_kien_cv). Dòng R15 không gửi AI rà soát (WF-R bỏ qua), WF-C đọc lựa chọn.
 add('R15', 'Thấp', 'nghi-dinh-thanh-toan', 'Nhận xét mục III.2.3 báo cáo thẩm tra (mẫu 12/2026) ghi: vốn đầu tư thanh toán qua Kho bạc Nhà nước theo quy định tại Nghị định số 254/2025/NĐ-CP ngày 26/9/2025 của Chính phủ. Chọn nghị định đưa vào báo cáo: Nghị định số 254/2025/NĐ-CP hoặc Nghị định số 193/2026/NĐ-CP ngày 01/6/2026 của Chính phủ.', null, '');
@@ -382,6 +434,8 @@ const CHON = '▼ Chấp nhận: đưa vào báo cáo. Bỏ qua: không nêu. Ý
 const hoi = function (f) {
   const r = f.rule_id, m = String(f.message || ''), id = String(f.finding_id);
   if (/\|bang-chi-phi\|/.test(id)) { return '▼ Chấp nhận: dùng bảng chi phí này (chỉ Chấp nhận một bảng; chạy lại WF-B sau khi đổi). Bỏ qua: không dùng bảng này.'; }
+  if (r === 'R16' && /Báo cáo kiểm toán chưa phù hợp|chưa theo số kiểm toán/.test(m)) { return '▼ Chấp nhận: báo cáo thẩm tra nêu báo cáo kiểm toán chưa phù hợp ở nội dung này (chuyên viên nhận xét thêm trong báo cáo). Bỏ qua: không nêu. Ý kiến khác: ghi vào y_kien_cv.'; }
+  if (r === 'R16') { return '▼ Chấp nhận: báo cáo thẩm tra nêu nội dung này, đề nghị chủ đầu tư, đơn vị kiểm toán giải trình. Bỏ qua: đã đối chiếu, không nêu. Ý kiến khác: ghi vào y_kien_cv.'; }
   if (r === 'R15') { return '▼ Chấp nhận: giữ Nghị định số 254/2025/NĐ-CP như mẫu. Dùng Nghị định số 193/2026/NĐ-CP: ghi 193 vào y_kien_cv (dòng này không gửi AI rà soát).'; }
   if (r === 'R04') { return '▼ Chấp nhận chi phí thẩm tra, phê duyệt quyết toán tính lại ' + fmt(phiTinh) + ' đồng? Không đồng ý: ghi số chốt và căn cứ vào y_kien_cv.'; }
   if (r === 'R05' && /đã thanh toán/.test(m)) { return '▼ Chấp nhận: số đã thanh toán đúng, phần vượt thành khoản phải thu. Số đã thanh toán khác: ghi số đúng và căn cứ vào y_kien_cv.'; }
@@ -456,4 +510,6 @@ else { const c = tTT - tPaid; noTra = Math.max(c, 0); noThu = Math.max(-c, 0); }
 lk('no_phai_tra_total', noTra, coTTDong ? 'tung dong Mau 07' : 'tong');
 lk('no_phai_thu_total', noThu, coTTDong ? 'tung dong Mau 07' : 'tong');
 lk('phi_tham_tra_vnd', phiTinh, 'Dieu 20 ND 193/2026');
+// Tổng giá trị kiểm toán (báo cáo kiểm toán độc lập mới nhất, WF-0 pb.kt): WF-C dùng cho mục II
+if (pb.kt && (num(pb.kt.tong_kt) !== null)) { lk('kiem_toan_total', num(pb.kt.tong_kt), 'Bao cao kiem toan ' + String(pb.kt.so || pb.kt.ref || '')); }
 return out;

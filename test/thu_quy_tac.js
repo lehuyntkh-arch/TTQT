@@ -158,5 +158,38 @@ kiem(r09m(chayTT({ mau_qtda_co: '01, 02, 03, 04, 05, 06, 07' }), /mau-06-chua-do
   kiem(r05(g3).length === 1 && /\|I-/.test(r05(g3)[0].finding_id) && r05(g3)[0].amount_vnd === 120000000, 'Không đánh dấu gói thì R05 vẫn xét từng khoản mục như cũ');
 })();
 
+// R16 (người dùng chốt 16/12/2026): báo cáo kiểm toán là nguồn độc lập; kết quả thẩm tra khác kết quả kiểm toán thì nêu "báo cáo kiểm toán chưa phù hợp"
+(function () {
+  const raw = [dong('', 'Tổng số', 0, 1100000000, true), dong('I', 'Chi phí xây dựng', 0, 800000000, false), dong('II', 'Chi phí thiết bị', 0, 200000000, false), dong('III', 'Chi phí tư vấn', 0, 100000000, true), dong('III.1', 'Tư vấn giám sát', 0, 60000000, false), dong('III.2', 'Kiểm toán độc lập', 0, 40000000, false)];
+  raw[4].parent_code = 'III'; raw[5].parent_code = 'III';
+  raw.forEach(function (r, i) { r.row_number = i + 2; });
+  const khoa = { TONG: '||Tổng số', I: '|I|Chi phí xây dựng', II: '|II|Chi phí thiết bị', III: '|III|Chi phí tư vấn', 'III.1': 'III|III.1|Tư vấn giám sát', 'III.2': 'III|III.2|Kiểm toán độc lập' };
+  const chayK = function (kt, thamTra, them) {
+    const rs = JSON.parse(JSON.stringify(raw));
+    Object.keys(thamTra || {}).forEach(function (c) { rs.filter(function (r) { return r.code === c; })[0].verified_settlement_vnd = thamTra[c]; });
+    const rows = {};
+    Object.keys(kt || {}).forEach(function (c) { rows[khoa[c]] = { kt: kt[c], kt_ten: c === 'TONG' ? 'Tổng cộng' : rs.filter(function (r) { return r.code === c; })[0].name }; });
+    const pb = { rows: rows, canh_bao: [] };
+    if (kt) { pb.kt = Object.assign({ so: '01/BCKT-THU', ngay: '2026-10-01', ref: 'KT-THU001', don_vi: 'Công ty kiểm toán thử', co_chi_tiet: true, tong_kt: kt.TONG === undefined ? null : kt.TONG, chua_ghep: [], rieng: [], mau_thuan: [] }, them || {}); }
+    const data = { Form_Ma_Ho_So: [{ dossier_id: 'TEST-THU' }], Doc_Thong_Tin_Du_An: [{ dossier_id: 'TEST-THU', key: 'phan_bo_json', value: JSON.stringify(pb) }, { dossier_id: 'TEST-THU', key: 'nhom_du_an', value: 'C' }, { dossier_id: 'TEST-THU', key: 'co_kiem_toan', value: kt ? 'co' : 'khong' }], Doc_Raw_Chi_Phi_CDT: rs, Doc_Nguon_Von: [], Doc_Von_Theo_Nam: [], Doc_Findings_Cu: [] };
+    const $ = function (n) { return { first: function () { return { json: (data[n] || [{}])[0] || {} }; }, all: function () { if (!(n in data)) { throw new Error('khong co ' + n); } return data[n].map(function (j) { return { json: j }; }); } }; };
+    return new Function('$', 'return (function(){' + code + '})()')($).map(function (i) { return i.json; });
+  };
+  const r16 = function (kq) { return kq.filter(function (f) { return f._dich === 'finding' && f.rule_id === 'R16'; }); };
+  const khop = { TONG: 1100000000, I: 800000000, II: 200000000, 'III.1': 60000000, 'III.2': 40000000 };
+  const k1 = chayK(khop);
+  kiem(r16(k1).length === 0 && k1.some(function (f) { return f._dich === 'lock' && f.key === 'kiem_toan_total' && f.value_vnd === 1100000000; }), 'R16: thẩm tra, CĐT bằng kết quả kiểm toán thì không báo; khóa kiem_toan_total');
+  kiem(r16(chayK(null)).length === 0, 'R16: hồ sơ không có báo cáo kiểm toán thì không chạy');
+  const k2 = r16(chayK(Object.assign({}, khop, { I: 830000000, II: 170000000 })));
+  kiem(k2.length === 2 && k2.every(function (f) { return f.severity === 'Cao' && /^Báo cáo kiểm toán chưa phù hợp/.test(f.message) && /chưa lập theo số kiểm toán/.test(f.message); }) && k2.some(function (f) { return /kết quả kiểm toán 830\.000\.000 đồng, kết quả thẩm tra 800\.000\.000 đồng, chênh lệch \(thẩm tra - kiểm toán\) -30\.000\.000/.test(f.message); }), 'R16: kiểm toán chia xây dựng, thiết bị khác thẩm tra thì báo chưa phù hợp từng dòng (tổng khớp thì không báo tổng)');
+  kiem(k2.length > 0 && /báo cáo kiểm toán chưa phù hợp/.test(k2[0].can_quyet), 'R16: câu hỏi chuyên viên nêu báo cáo kiểm toán chưa phù hợp');
+  const k3 = r16(chayK(Object.assign({}, khop, { 'III.2': 39990000, TONG: 1099990000 }), { 'III.2': 39990000 }));
+  kiem(k3.length === 2 && k3.every(function (f) { return f.severity === 'Trung bình' && /chưa theo số kiểm toán/.test(f.message); }) && k3.some(function (f) { return /\|kiem-toan\|TONG$/.test(f.finding_id); }), 'R16: thẩm tra theo số kiểm toán mà CĐT đề nghị khác thì báo hồ sơ CĐT chưa theo số kiểm toán (dòng và tổng)');
+  const k4 = r16(chayK({ TONG: 1100000000, I: 800000000, II: 200000000, 'III.2': 40000000 }, null, { mau_thuan: ['Bảng thử: dòng tổng ghi 1, cộng 2.'], chua_ghep: [{ ma: '9', ten: 'Chi phí lạ', kt: 5000000 }] }));
+  kiem(k4.length === 3 && k4.some(function (f) { return /kiem-toan-thieu\|III\.1-/.test(f.finding_id); }) && k4.some(function (f) { return /không tự khớp/.test(f.message); }) && k4.some(function (f) { return /kiem-toan-chua-ghep/.test(f.finding_id); }), 'R16: dòng con không có số kiểm toán, báo cáo kiểm toán không tự khớp, dòng kiểm toán không ghép được: mỗi việc một dòng Trung bình');
+  const k5 = r16(chayK({ TONG: 1100000000, I: 800000000, II: 200000000, III: 90000000 }));
+  kiem(k5.length === 1 && k5.some(function (f) { return /\|kiem-toan\|III-/.test(f.finding_id) && f.amount_vnd === 10000000; }), 'R16: báo cáo kiểm toán chỉ ghi theo khoản mục thì so ở dòng nhóm (cộng thẩm tra dòng con)');
+})();
+
 console.log(loi ? 'Thử quy tắc WF-B: ' + loi + ' lỗi' : 'Thử quy tắc WF-B: không lỗi');
 process.exit(loi ? 1 : 0);

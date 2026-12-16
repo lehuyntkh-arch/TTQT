@@ -850,6 +850,8 @@ function dien1212(xml, S) {
       if (soBang === 1) { out.push({ t: b.t, x: thayTrongRun(tx, function (z) { return z.replace(/…+\//g, '     /').replace(/^\s*…+\s*$/, '     ').replace(/^20\d?…$/, String(NAM)); }) }); return; }
       if (phan === 'II') {
         if (truongHop && truongHop !== chon) return;
+        // bảng tổng hợp kết quả kiểm toán (mục II trường hợp 1): số kiểm toán theo báo cáo kiểm toán (WF-0), không lấy theo chủ đầu tư
+        if (chon === 1 && S.ktKhoan && truongHop === 1) { out.push({ t: b.t, x: bangKT(tx, S) }); return; }
         out.push({ t: b.t, x: thayTrongRun(tx, function (z) { return z.replace(/\[…\]/g, '[ĐIỀN TAY]'); }) }); return;
       }
       if (sec === '2.3') {
@@ -871,6 +873,40 @@ function dien1212(xml, S) {
     // mục II: giữ một trong ba trường hợp (E3)
     if (phan === 'II' && (m = tt.match(/^\[Trường hợp (\d)/))) { truongHop = +m[1]; return; }
     if (phan === 'II' && truongHop && truongHop !== chon) return;
+    // mục II trường hợp 1, có báo cáo kiểm toán độc lập đã đọc chi tiết (người dùng chốt 16/12/2026): nêu thực tế theo báo cáo kiểm toán;
+    // kết quả thẩm tra khác kết quả kiểm toán thì nêu "báo cáo kiểm toán chưa phù hợp" (Findings R16), chuyên viên nhận xét thêm
+    if (phan === 'II' && chon === 1 && S.kt) {
+      var K0 = S.kt, dsKT = function (a) { return (Array.isArray(a) ? a : []).map(function (s) { return bo(String(s)); }).filter(Boolean); };
+      var bcKT = 'Báo cáo kiểm toán' + (has(K0.so) ? ' số ' + bo(K0.so) : '') + (has(K0.ngay) ? ' ngày ' + ngayVN(fmtDate(String(K0.ngay))) : '') + (has(K0.don_vi) ? ' của ' + thuongHoaTen(bo(K0.don_vi)) : '');
+      if (/^a\) Kiểm tra tính pháp lý/.test(tt)) {
+        var hdKT = K0.hop_dong_kiem_toan && has(K0.hop_dong_kiem_toan.so) ? 'Hợp đồng kiểm toán số ' + bo(K0.hop_dong_kiem_toan.so) + (has(K0.hop_dong_kiem_toan.ngay) ? ' ngày ' + ngayVN(fmtDate(String(K0.hop_dong_kiem_toan.ngay))) : '') : 'Hợp đồng kiểm toán [CẦN BỔ SUNG: số, ngày hợp đồng kiểm toán]';
+        P(x, tt.replace(/\s*\[nêu cụ thể[^\]]*\]\.?\s*$/, ' ') + hdKT + ' giữa ' + cdt + ' và ' + (has(K0.don_vi) ? thuongHoaTen(bo(K0.don_vi)) : '[CẦN BỔ SUNG: đơn vị kiểm toán]') + '; ' + bcKT + '.');
+        return;
+      }
+      if (/^b\) Đối chiếu nội dung báo cáo kiểm toán/.test(tt)) {
+        out.push(b);
+        var YK = { chap_nhan_toan_phan: 'chấp nhận toàn phần', ngoai_tru: 'ngoại trừ', trai_nguoc: 'trái ngược', tu_choi: 'từ chối đưa ra ý kiến' }[K0.y_kien];
+        PN(x, '- Ý kiến kiểm toán' + (YK ? ' (' + YK + ')' : '') + ': ' + (has(K0.y_kien_nguyen_van) ? '"' + bo(K0.y_kien_nguyen_van) + '".' : '[CẦN BỔ SUNG: ý kiến kiểm toán].'));
+        if (has(K0.nguyen_nhan_chenh)) PN(x, '- Nguyên nhân chênh lệch theo báo cáo kiểm toán: ' + thuong(bo(K0.nguyen_nhan_chenh)) + '.');
+        if (has(S.ktTong)) PN(x, '- Giá trị quyết toán sau kiểm toán: ' + gt(S.ktTong) + '; giá trị chủ đầu tư đề nghị quyết toán trong hồ sơ trình Sở Tài chính: ' + gt(S.tCDT) + (S.tCDT === S.ktTong ? ' (bằng kết quả kiểm toán)' : ', chênh lệch so với kết quả kiểm toán ' + fmt(S.tCDT - S.ktTong) + ' đồng') + '; giá trị thẩm tra: ' + gt(S.tTT) + '.');
+        if (S.fl16.length) { PN(x, '- Kết quả đối chiếu của cơ quan thẩm tra:'); H.dongFl(S.fl16).forEach(function (s) { PN(x, s); }); }
+        else PN(x, '- Kết quả đối chiếu của cơ quan thẩm tra: kết quả thẩm tra phù hợp với kết quả kiểm toán; số liệu trong báo cáo kiểm toán khớp nhau.');
+        return;
+      }
+      if (/^c\) Kiểm tra việc chấp hành các quy định/.test(tt)) {
+        out.push(b);
+        var cc = dsKT(K0.can_cu);
+        PN(x, '- Căn cứ pháp lý về quản lý, thanh toán, quyết toán vốn đầu tư báo cáo kiểm toán viện dẫn: ' + (cc.length ? cc.map(function (s) { return /^\d/.test(s) ? (/NĐ-CP/.test(s) ? 'Nghị định số ' : /TT-/.test(s) ? 'Thông tư số ' : 'văn bản số ') + s : s; }).join('; ') + '.' + KT : 'báo cáo kiểm toán không nêu.' + KT));
+        return;
+      }
+      if (/^d\) Xem xét những kiến nghị của kiểm toán/.test(tt)) {
+        P(x, tt.replace(/\s*\[\(nếu có\)\]/, '').replace(/\s*\(nếu có\)/, ''));
+        var kn = dsKT(K0.kien_nghi);
+        if (kn.length) kn.forEach(function (s) { PN(x, '- ' + hoa(s) + '.'); });
+        else PN(x, '- Báo cáo kiểm toán không nêu kiến nghị đối với chủ đầu tư.');
+        return;
+      }
+    }
     if (/^Kết quả thẩm tra|^Về việc phê duyệt/.test(tt) && /\[Tên dự án\]/.test(t)) { out.push({ t: 'w:p', x: thayTrongRun(x, function (z) { return z.replace(/\[Tên dự án\]/g, ten); }) }); return; }
     // ---- căn cứ ----
     if (/^Căn cứ \[Nghị quyết số/.test(tt)) { P(x, 'Căn cứ ' + ctVB + ' về chủ trương đầu tư dự án ' + ten + ';'); return; }
@@ -991,6 +1027,34 @@ function xoaCho(rx) {
   if (!/<w:tr[\s>]/.test(rx)) return rx;
   var open = rx.match(/^<w:tr(?:\s[^>]*)?>/)[0];
   return open + gridCells(rx.slice(open.length, rx.length - 7)).map(function (c) { return c.ph ? setCell(c.b.x, '') : c.b.x; }).join('') + '</w:tr>';
+}
+// Bảng tổng hợp kết quả kiểm toán (mục II mẫu 12/2026, người dùng chốt 16/12/2026): cột tổng mức đầu tư, báo cáo quyết toán của chủ đầu tư (hồ sơ trình Sở),
+// kết quả kiểm toán (theo báo cáo kiểm toán), chênh lệch kiểm toán - chủ đầu tư. Khoản mục không có số thì bỏ dòng.
+function bangKT(tx, S) {
+  var rows = tblRows(tx), trs = rows.filter(function (r) { return r.t === 'w:tr'; });
+  if (trs.length < 2) return tx;
+  var hdr = gridCells(trs[0].x).filter(function (c) { return c.c0 !== undefined; });
+  var loai = hdr.map(function (h) { var s = h.text.toLowerCase(); return { c0: h.c0, c1: h.c1, k: /chênh lệch/.test(s) ? 'CL' : /kiểm toán/.test(s) ? 'KT' : /tổng mức|dự toán/.test(s) ? 'DT' : /cđt|chủ đầu tư/.test(s) ? 'CDT' : null }; });
+  var tmK = function (c) { return num(S.K[c].tmdt_vnd) ? num(S.K[c].tmdt_vnd) : num(S.K[c].approved_budget_vnd); };
+  return rows.map(function (r) {
+    if (r.t !== 'w:tr' || r === trs[0]) return r.x;
+    var cells = gridCells(r.x), lab = (cells.filter(function (c) { return c.c0 !== undefined; })[0] || {}).text || '';
+    var cat = /^Tổng/i.test(lab.trim()) ? 'TONG' : catOf(lab);
+    if (!cat) return r.x;
+    var v = cat === 'TONG' ? { DT: S.tmdtI, CDT: S.tCDT, KT: S.ktTong } : { DT: tmK(cat), CDT: num(S.K[cat].cdt_settlement_vnd), KT: S.ktKhoan[cat] };
+    if (cat !== 'TONG' && !v.DT && !v.CDT && !v.KT) return '';
+    v.CL = v.KT === null || v.KT === undefined ? null : v.KT - v.CDT;
+    var open = r.x.match(/^<w:tr(?:\s[^>]*)?>/)[0], oSo = { right: true, bold: cat === 'TONG' || nhanDam(r.x) };
+    return open + cells.map(function (c) {
+      if (c.c0 === undefined) return c.b.x;
+      var n = loai.filter(function (h) { return c.c0 >= h.c0 && c.c0 <= h.c1; })[0];
+      if (!n || !n.k || !c.ph && c.text !== '') return c.b.x;
+      var val = v[n.k];
+      // báo cáo kiểm toán không ghi số: khoản mục chủ đầu tư không đề nghị thì ghi "-", có đề nghị thì chuyên viên điền tay theo báo cáo
+      if (val === null || val === undefined) return setCell(c.b.x, (n.k === 'KT' || n.k === 'CL') && num(v.CDT) !== 0 ? '[ĐIỀN TAY]' : '-', oSo);
+      return setCell(c.b.x, num(val) === 0 ? '-' : fmt(val), oSo);
+    }).join('') + '</w:tr>';
+  }).join('');
 }
 function dienBang(tx, S, catMacDinh) {
   var rows = tblRows(tx);
@@ -1323,6 +1387,31 @@ function chuanBi(d) {
   S.vuotTMDT = S.sumDT - S.tmdtI;
   // co_kiem_toan do WF-0 tổng hợp (đã loại văn bản khác dự án) được ưu tiên; chỉ khi trống mới xét Raw_Phap_Ly
   S.coKT = has(da.co_kiem_toan) ? (String(da.co_kiem_toan).toLowerCase() === 'co' || da.co_kiem_toan === true) : (d.pl || []).some(function (r) { return r.category_tag === 'kiem_toan'; });
+  // Báo cáo kiểm toán độc lập (WF-0 phan_bo_json.kt; người dùng chốt 16/12/2026): báo cáo kiểm toán là nguồn độc lập, báo thực tế theo báo cáo kiểm toán,
+  // không lấy theo chủ đầu tư; kết quả thẩm tra khác kết quả kiểm toán thì nêu "báo cáo kiểm toán chưa phù hợp" (WF-B R16), chuyên viên nhận xét thêm.
+  // Số kiểm toán theo khoản mục: dòng nhóm của bảng chi phí có số kiểm toán thì lấy số đó (số báo cáo ghi), không thì cộng dòng con.
+  S.kt = null; S.ktKhoan = null; S.ktTong = null; S.fl16 = fl.filter(function (f) { return f.rule_id === 'R16'; });
+  (function () {
+    var pb0 = {}; try { pb0 = JSON.parse(da.phan_bo_json || '{}'); } catch (e) { pb0 = {}; }
+    if (!S.coKT || !pb0.kt || typeof pb0.kt !== 'object') return;
+    S.kt = pb0.kt;
+    var rp = pb0.rows || {};
+    var khoa = function (r) { return String(r.parent_code || '') + '|' + String(r.code || '') + '|' + String(r.name || '').slice(0, 40); };
+    var ktR = function (r) { var p = rp[khoa(r)]; return p && p.kt !== undefined && p.kt !== null && p.kt !== '' && !isNaN(Number(p.kt)) ? Math.round(Number(p.kt)) : null; };
+    var K = {}; CATS.forEach(function (c) { K[c] = null; });
+    var cong = function (c, v) { K[c] = (K[c] || 0) + v; };
+    var daNhom = {};
+    Object.keys(kh.nhom).forEach(function (code) {
+      var g = kh.nhom[code], c = catOf(g.name); if (!c) return;
+      if (ktR(g) !== null) { cong(c, ktR(g)); daNhom[code] = true; return; }
+      var con = kh.detail.filter(function (r) { return String(r.parent_code) === code && ktR(r) !== null; });
+      if (con.length) { con.forEach(function (r) { cong(c, ktR(r)); }); daNhom[code] = true; }
+    });
+    kh.detail.forEach(function (r) { if (daNhom[String(r.parent_code)]) return; var v = ktR(r); if (v !== null) cong(r._cat || 'KHAC', v); });
+    S.ktKhoan = K;
+    var rT = cp.filter(function (r) { var t = String(r.name || '').toLowerCase(); return r.code === 'TONG' || t.indexOf('tổng') === 0 || t.indexOf('tong') === 0; })[0];
+    S.ktTong = rT && ktR(rT) !== null ? ktR(rT) : (has(pb0.kt.tong_kt) ? num(pb0.kt.tong_kt) : null);
+  })();
   // Câu nhận xét chuẩn rút từ các báo cáo thẩm tra đã ban hành (Nhà khách Tỉnh ủy, Đình Trường Đông, Đài PTTH, Đường Nguyễn Tất Thành)
   var hinhThuc = [];
   (d.hd || []).forEach(function (r) { var h = String(r.selection_method || '').trim(); if (!h || /hợp đồng|trọn gói|đơn giá|theo thời gian|chi phí cộng phí/i.test(h) || !/thầu|chào hàng|mua sắm|tự thực hiện|cộng đồng|đặt hàng|đàm phán|lựa chọn/i.test(h)) return; h = h.charAt(0).toUpperCase() + h.slice(1).toLowerCase(); if (hinhThuc.indexOf(h) < 0) hinhThuc.push(h); });
@@ -1768,5 +1857,5 @@ for (let i = 0; i < items.length; i++) {
 const tenPL = 'PhuLuc_' + did + '_' + tg + '.xlsx';
 const binPL = { data: await this.helpers.prepareBinaryData(phuLuc(S, d), tenPL, XLSX) };
 if (mauPL) binPL.mau = await this.helpers.prepareBinaryData(mauPL, 'MauPhuLuc.xlsx', XLSX);
-out.push({ json: { ten_file: tenPL, vai_tro: 'PL', dossier_id: did, folder_id: tq.xuat_folder_id, cap_phe_duyet: tq.cap_phe_duyet, canh_bao: tq.canh_bao, gia_tri_tham_tra: S.tTT }, binary: binPL });
+out.push({ json: { ten_file: tenPL, vai_tro: 'PL', dossier_id: did, folder_id: tq.xuat_folder_id, cap_phe_duyet: tq.cap_phe_duyet, canh_bao: tq.canh_bao, gia_tri_tham_tra: S.tTT, kt_khoan: S.ktKhoan, kt_tong: S.ktTong }, binary: binPL });
 return out;

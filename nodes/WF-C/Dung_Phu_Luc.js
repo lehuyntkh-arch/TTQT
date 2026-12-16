@@ -469,7 +469,7 @@ function pl02(rows, ctx) {
   var dsPB = Object.keys(pb.rows || {}).map(function (k) { return pb.rows[k]; });
   var timPB = function (name) { var n = boDau(name); var a = dsPB.filter(function (p) { return boDau(p.ten) === n; }); if (!a.length) a = dsPB.filter(function (p) { return n.indexOf(boDau(p.ten).slice(0, 40)) === 0; }); return a.length === 1 ? a[0] : null; };
   var coTT = dsPB.some(function (p) { return p.tt !== undefined; });
-  var coKT = dsPB.some(function (p) { return p.kt !== undefined; });
+  var coKT = dsPB.some(function (p) { return p.kt !== undefined; }) || !!ctx.ktK;
   var dau = -1; for (var i = 0; i < rows.length; i++) { if (rows[i][0] && rows[i][0].v === 1 && rows[i][1] && rows[i][1].v === 2) { dau = i; break; } }
   if (dau < 0) throw new Error('Khong doc duoc bang tham tra chi tiet');
   var out = rows.map(function (r) { return r.slice(); });
@@ -485,18 +485,25 @@ function pl02(rows, ctx) {
       if (r[2] && r[2].v === 0) r[2] = { v: '', s: 2 };
       if (r[3] && r[3].v === 0 && !(p && p.gt !== undefined)) r[3] = { v: '', s: 2 };
       if (coTT && r[8] && !r[8].f && r[8].v === 0 && !(p && p.tt !== undefined)) r[8] = { v: '', s: 2 };
-      r[7] = p && p.kt !== undefined ? { v: num(p.kt), s: 2 } : { v: has(r[7] && r[7].v) && typeof r[7].v === 'string' ? r[7].v : '', s: has(r[7] && r[7].v) && typeof r[7].v === 'string' ? 4 : 2 };
+      r[7] = p && p.kt !== undefined && p.kt !== null && p.kt !== '' ? { v: num(p.kt), s: 2 } : { v: has(r[7] && r[7].v) && typeof r[7].v === 'string' ? r[7].v : '', s: has(r[7] && r[7].v) && typeof r[7].v === 'string' ? 4 : 2 };
     }
   }
+  // cột 8 (người dùng chốt 16/12/2026, thay quy tắc ngày 02/12/2026): ghi đúng số của báo cáo kiểm toán, kể cả dòng khoản mục và dòng tổng
+  // (Soan_File tính theo dòng nhóm của báo cáo, ctx.ktK, ctx.ktT); báo cáo không ghi số thì để trống, không lấy số chủ đầu tư; chỉ khi không có số khoản mục mới cộng dòng con
   if (coKT) {
-    nhomDong.forEach(function (g) { var a = con[g]; out[g][7] = a.length ? { v: 0, f: 'SUM(H' + (a[0] + 1) + ':H' + (a[a.length - 1] + 1) + ')', s: 3 } : { v: '', s: 3 }; });
-    var tong = dau + 1; if (out[tong]) out[tong][7] = { v: 0, f: nhomDong.map(function (g) { return 'H' + (g + 1); }).join('+'), s: 3 };
+    var CATK = ['BT', 'XD', 'TB', 'QLDA', 'TV', 'KHAC', 'DP'];
+    nhomDong.forEach(function (g) {
+      var a = con[g], c = CATK[num(out[g][0].v) - 1], vK = ctx.ktK && c ? ctx.ktK[c] : undefined;
+      if (vK !== undefined && vK !== null) out[g][7] = { v: num(vK), s: 3 };
+      else out[g][7] = a.length && a.some(function (j) { return out[j][7] && typeof out[j][7].v === 'number'; }) ? { v: 0, f: 'SUM(H' + (a[0] + 1) + ':H' + (a[a.length - 1] + 1) + ')', s: 3 } : { v: '', s: 3 };
+    });
+    var tong = dau + 1; if (out[tong]) out[tong][7] = has(ctx.ktT) ? { v: num(ctx.ktT), s: 3 } : { v: 0, f: nhomDong.map(function (g) { return 'H' + (g + 1); }).join('+'), s: 3 };
   }
   if (out[dau + 1] && out[dau + 1][1]) out[dau + 1][1] = { v: 'Tổng cộng (làm tròn)', s: out[dau + 1][1].s };
   // tiêu đề theo mẫu
   out[0] = [{ v: 'Phụ lục 02', s: 11 }]; out[1] = [{ v: 'BẢNG THẨM TRA CHI TIẾT', s: 10 }]; out[2] = [{ v: 'Dự án: ' + ten, s: 11 }];
   out[dau - 1] = ['TT', 'Khoản mục chi phí', 'Tổng dự toán được duyệt', 'Giá trúng thầu', 'Giá trị quyết toán của CĐT', 'Giá trị thẩm tra', 'Chênh lệch TT/TH (-) giảm; (+) tăng', 'Kết quả thực hiện theo Kết luận TT, KT, KTNN (nếu có)', 'Thanh toán', 'Còn phải thanh toán (10=6-9); phải trả (+), thu hồi (-)'].map(function (t) { return { v: t, s: 1 }; });
-  var ghi = ['Nguồn số liệu: cột 3 theo Mẫu số 04/QTDA của chủ đầu tư (tổng dự toán được phê duyệt hoặc điều chỉnh lần cuối; khác quyết định phê duyệt dự toán thì xem cảnh báo R14); cột 4 theo hợp đồng, phụ lục hợp đồng cuối cùng (không có hợp đồng thì theo quyết định phê duyệt kết quả lựa chọn nhà thầu); cột 5 theo Mẫu số 04/QTDA; cột 9 theo Mẫu số 07/QTDA (đối chiếu Mẫu số 03/QTDA); cột 8 theo báo cáo kiểm toán/kết luận thanh tra (nếu có). Ô trống: hồ sơ chưa có số liệu.'];
+  var ghi = ['Nguồn số liệu: cột 3 theo Mẫu số 04/QTDA của chủ đầu tư (tổng dự toán được phê duyệt hoặc điều chỉnh lần cuối; khác quyết định phê duyệt dự toán thì xem cảnh báo R14); cột 4 theo hợp đồng, phụ lục hợp đồng cuối cùng (không có hợp đồng thì theo quyết định phê duyệt kết quả lựa chọn nhà thầu); cột 5 theo Mẫu số 04/QTDA; cột 9 theo Mẫu số 07/QTDA (đối chiếu Mẫu số 03/QTDA); cột 8 ghi đúng số của báo cáo kiểm toán/kết luận thanh tra (nếu có), không lấy theo chủ đầu tư; kết quả thẩm tra khác kết quả kiểm toán thì báo cáo thẩm tra nêu báo cáo kiểm toán chưa phù hợp. Ô trống: hồ sơ chưa có số liệu.'];
   (pb.kiem_toan || []).forEach(function (k) { ghi.push('Kiểm toán/thanh tra: ' + [k.so, k.ngay ? 'ngày ' + ngayVN(k.ngay) : '', k.don_vi].filter(Boolean).join(' ') + (k.kiem_toan_vnd ? '; giá trị kiểm toán ' + String(k.kiem_toan_vnd).replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ' đồng' : '') + (k.ket_luan ? '; ' + k.ket_luan : '')); });
   out.push([]);
   var merge = ['A1:J1', 'A2:J2', 'A3:J3'];
@@ -1174,7 +1181,7 @@ for (let i = 0; i < items.length; i++) {
     const pb = J('phan_bo_json', { rows: {} }); pb.rows = pb.rows || {};
     const dmJ = J('danh_muc_vb_json', { ds: [] }); const dm = (dmJ.ds || []).map(function (v, k) { v.__k = k; return v; });
     const ts = J('tai_san_json', null);
-    const ctx = { goi: Array.isArray(dmJ.goi) ? dmJ.goi : [], ten: String(da.ten_du_an || '[CẦN BỔ SUNG]'), cdt: String(da.chu_dau_tu || ''), htdt: da.hinh_thuc_dau_tu, dvtn: da.don_vi_tiep_nhan, pb: pb, dm: dm, ts: ts, thieu: [], phVB: [], canhTS: (ts && ts.canh_bao) ? ts.canh_bao.slice() : [],
+    const ctx = { goi: Array.isArray(dmJ.goi) ? dmJ.goi : [], ten: String(da.ten_du_an || '[CẦN BỔ SUNG]'), cdt: String(da.chu_dau_tu || ''), htdt: da.hinh_thuc_dau_tu, dvtn: da.don_vi_tiep_nhan, pb: pb, dm: dm, ts: ts, ktK: it.json.kt_khoan || null, ktT: has(it.json.kt_tong) ? it.json.kt_tong : null, thieu: [], phVB: [], canhTS: (ts && ts.canh_bao) ? ts.canh_bao.slice() : [],
       ckt: num(da.ckt_bat_kha_khang_vnd) + num(da.ckt_khong_tao_ts_vnd), ht: has(da.ngay_hoan_thanh) ? da.ngay_hoan_thanh : da.hoan_thanh, nt: rowsOf('Doc_Nghiem_Thu'), nguonVon: rowsOf('Doc_Nguon_Von').map(function (r) { return r.nguon_von; }).filter(has).join('; ') };
     const cu = docWb(files);
     const p2 = pl02(cu['Thẩm tra chi tiết'] || [], ctx);
