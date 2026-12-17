@@ -50,9 +50,42 @@ const kiemWord = function (xml) {
   }
   return loi;
 };
+// Kiểm gói OOXML (.docx, .xlsx): mọi phần có kiểu trong [Content_Types].xml, Override trỏ phần có thật, quan hệ trỏ phần có thật,
+// thuộc tính tùy chỉnh (docProps/custom.xml) đúng chuẩn: pid duy nhất từ 2, có fmtid, tên không trùng (Excel/Word mở được, chốt 17/12/2026)
+const kiemGoi = function (z) {
+  const loi = [], ten = Object.keys(z.files).filter(function (n) { return !z.files[n].dir; });
+  const ct = z.file('[Content_Types].xml') ? z.file('[Content_Types].xml').asText() : '';
+  if (!ct) return ['thiếu [Content_Types].xml'];
+  const def = {}, ov = {};
+  (ct.match(/<Default\b[^>]*>/g) || []).forEach(function (d) { def[(d.match(/Extension="([^"]+)"/) || [])[1].toLowerCase()] = 1; });
+  (ct.match(/<Override\b[^>]*>/g) || []).forEach(function (o) { const pn = (o.match(/PartName="([^"]+)"/) || [])[1]; ov[pn] = 1; if (ten.indexOf(pn.replace(/^\//, '')) < 0) loi.push('Override trỏ phần không có: ' + pn); });
+  ten.forEach(function (n) { if (n === '[Content_Types].xml') return; const e = (n.match(/\.([^./]+)$/) || [])[1]; if (!ov['/' + n] && !(e && def[e.toLowerCase()])) loi.push('phần không có kiểu: ' + n); });
+  ten.filter(function (n) { return /\.rels$/.test(n); }).forEach(function (rn) {
+    const goc = rn.replace(/_rels\/[^/]*\.rels$/, ''), x = z.file(rn).asText(), ids = {};
+    (x.match(/<Relationship\b[^>]*>/g) || []).forEach(function (r) {
+      const id = (r.match(/\sId="([^"]+)"/) || [])[1]; if (ids[id]) loi.push(rn + ': Id trùng ' + id); ids[id] = 1;
+      if (/TargetMode="External"/.test(r)) return;
+      let t = (r.match(/Target="([^"]+)"/) || [])[1] || '';
+      t = t.charAt(0) === '/' ? t.slice(1) : path.posix.normalize(goc + t);
+      if (ten.indexOf(t) < 0) loi.push(rn + ': quan hệ trỏ phần không có ' + t);
+    });
+  });
+  const cx = z.file('docProps/custom.xml');
+  if (cx) {
+    const x = cx.asText(), pid = {}, tn = {};
+    if (!/<Properties\b[^>]*xmlns="http:\/\/schemas\.openxmlformats\.org\/officeDocument\/2006\/custom-properties"/.test(x)) loi.push('custom.xml sai không gian tên');
+    (x.match(/<property\b[^>]*>/g) || []).forEach(function (p) {
+      const id = +((p.match(/\spid="(\d+)"/) || [])[1] || 0), n = (p.match(/\sname="([^"]*)"/) || [])[1];
+      if (id < 2 || pid[id]) loi.push('custom.xml pid sai/trùng ' + id); pid[id] = 1;
+      if (!/fmtid="\{D5CDD505-2E9C-101B-9397-08002B2CF9AE\}"/.test(p)) loi.push('custom.xml thiếu fmtid');
+      if (tn[n]) loi.push('custom.xml trùng tên ' + n); tn[n] = 1;
+    });
+  }
+  return loi;
+};
 (async function () {
   const t = function (n) { return wrap((D[n] || []).map(function (r) { return Object.assign({}, r); })); };
-  KQ.Form_Ma_Ho_So = wrap([{ dossier_id: did }]);
+  KQ.Form_Ma_Ho_So = wrap([{ dossier_id: did, che_do: process.env.CHE_DO || '' }]);
   KQ.Doc_Config = t('Config_He_Thong');
   KQ.Doc_TTDA_Tho = t('Thong_Tin_Du_An');
   KQ.Doc_Raw_CP_Tho = t('Raw_Chi_Phi_CDT');
@@ -81,6 +114,8 @@ const kiemWord = function (xml) {
     const ten = String(it.json.ten_file).replace(/_\d{8}-\d{4}(\.\w+)$/, '$1');
     fs.writeFileSync(path.join(dirRa, ten), it.binary.data._buf);
     console.log(ten, it.binary.data._buf.length, 'byte', it.json.canh_bao ? '| ' + String(it.json.canh_bao).slice(0, 400) : '');
+    const goi = kiemGoi(new (require('pizzip'))(it.binary.data._buf));
+    if (goi.length) { console.log('  LỖI GÓI OOXML (Word/Excel sẽ báo file hỏng): ' + goi.slice(0, 8).join('; ')); process.exitCode = 1; }
     if (/\.docx$/.test(ten)) {
       const z = new (require('pizzip'))(it.binary.data._buf), loi = kiemWord(z.file('word/document.xml').asText());
       if (loi.length) { console.log('  LỖI CẤU TRÚC WORD (Word sẽ báo file hỏng): ' + loi.join('; ')); process.exitCode = 1; }

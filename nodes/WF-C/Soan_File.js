@@ -715,8 +715,11 @@ function dien1212(xml, S) {
     return setPText(x, text);
   };
   var out = [];
-  var P = function (x, text) { out.push({ t: 'w:p', x: ghi(x, text) }); };
-  var PN = function (x, text) { out.push({ t: 'w:p', x: setPText(x, text, { noBold: true }) }); };
+  // ghi lại từng đoạn đã soạn (khóa = phần đầu đoạn mẫu + thứ tự) để đưa vào sheet Thong_Tin_Chung của phụ lục (luồng xuất 3 bước, chốt 17/12/2026)
+  S._doan = []; var demNeo = {};
+  var luuDoan = function (x, text) { var m = pText(x).replace(/\s+/g, ' ').trim(), n = m.slice(0, 50); demNeo[n] = (demNeo[n] || 0) + 1; S._doan.push({ khoa: n + '#' + demNeo[n], mau: m, text: text }); };
+  var P = function (x, text) { luuDoan(x, text); out.push({ t: 'w:p', x: ghi(x, text) }); };
+  var PN = function (x, text) { luuDoan(x, text); out.push({ t: 'w:p', x: setPText(x, text, { noBold: true }) }); };
   // ---- nội dung từng đoạn ----
   var ctVB = (function () {
     if (!has(da.qd_chu_truong)) return '[CẦN BỔ SUNG: văn bản quyết định chủ trương đầu tư]';
@@ -1799,7 +1802,38 @@ function phuLuc(S, d) {
   var r5 = [[{ v: 'PHÁT HIỆN KHI ĐỐI CHIẾU (nội bộ, không kèm hồ sơ trình)', s: 5 }], [{ v: 'Dự án: ' + dvi }], [], H(['STT', 'Quy tắc', 'Mức độ', 'Nội dung', 'Số tiền', 'Trạng thái', 'Ghi chú'])];
   (d.fl || []).filter(function (f) { return f.status !== 'Hết hiệu lực'; }).forEach(function (f, i) { r5.push([{ v: i + 1, s: 4 }, { v: f.rule_id, s: 4 }, { v: f.severity, s: 4 }, { v: f.message, s: 4 }, has(f.amount_vnd) ? { v: num(f.amount_vnd), s: 2 } : { v: '', s: 4 }, { v: f.status, s: 4 }, { v: f.reviewer_note || '', s: 4 }]); });
   sheets.push({ name: 'Phát hiện (nội bộ)', rows: r5, widths: [6, 10, 12, 80, 18, 14, 30] });
+  sheets.push(thongTinChung(S, d));
   return xlsx(sheets);
+}
+// ---- Sheet Thong_Tin_Chung (nội bộ, luồng xuất 3 bước, người dùng chốt 17/12/2026) ----
+// Phụ lục hoàn chỉnh là căn cứ duy nhất để lập báo cáo (WF-C2): sheet này giữ thông tin dự án và nội dung từng đoạn báo cáo hệ thống soạn.
+// Cột: STT | Khóa (không sửa) | Nội dung / đoạn trong mẫu | Hệ thống ghi (không sửa) | Dùng cho báo cáo (chuyên viên sửa ở đây).
+// Dòng "ma_ho_so" là dấu nhận phụ lục của hồ sơ khi chuyên viên đổi tên file.
+var TTC_KHOA = [['ten_du_an', 'Tên dự án'], ['chu_dau_tu', 'Chủ đầu tư'], ['nhom_du_an', 'Nhóm dự án'], ['cap_quan_ly', 'Cấp quản lý'], ['dia_diem', 'Địa điểm xây dựng'],
+  ['hinh_thuc_dau_tu', 'Hình thức đầu tư'], ['noi_dung_quy_mo', 'Nội dung, quy mô đầu tư'], ['thoi_gian_thuc_hien', 'Thời gian thực hiện'], ['khoi_cong', 'Ngày khởi công'], ['hoan_thanh', 'Ngày hoàn thành'],
+  ['qd_chu_truong', 'Văn bản quyết định chủ trương đầu tư'], ['qd_phe_duyet_du_an', 'Quyết định phê duyệt dự án'], ['qd_dieu_chinh_du_an', 'Quyết định điều chỉnh dự án'],
+  ['to_trinh', 'Tờ trình đề nghị quyết toán'], ['ngay_nop_ho_so', 'Ngày nộp hồ sơ'], ['don_vi_tiep_nhan', 'Đơn vị tiếp nhận tài sản'], ['ket_luan_thanh_tra', 'Kết luận thanh tra, kiểm tra']];
+function thongTinChung(S, d) {
+  var T = function (v, s) { return { v: v === null || v === undefined ? '' : v, s: s === undefined ? 4 : s }; };
+  var r = [[T('THÔNG TIN CHUNG (nội bộ, không kèm hồ sơ trình)', 5)], [T('Dự án: ' + S.G('ten_du_an'), 0)],
+    [T('Chuyên viên sửa ở cột E (Dùng cho báo cáo); không sửa cột B, D. Báo cáo (WF-C2) lập theo sheet này và các sheet phụ lục. Ô cột E để trống: bỏ đoạn đó.', 0)], []];
+  var H = function (a) { return a.map(function (t) { return { v: t, s: 1 }; }); };
+  r.push([T('A', 6), T('THÔNG TIN DỰ ÁN', 6)]);
+  r.push(H(['STT', 'Khóa', 'Nội dung', 'Hệ thống ghi', 'Dùng cho báo cáo']));
+  var stt = 0, dong = function (k, ten, v) { v = String(v === null || v === undefined ? '' : v); r.push([T(++stt), T(k), T(ten), T(v), T(v)]); };
+  dong('ma_ho_so', 'Mã hồ sơ (dấu nhận phụ lục của hồ sơ, không sửa)', S.did || '');
+  dong('tham_quyen', 'Thẩm quyền phê duyệt (STC: Giám đốc Sở Tài chính; UBND: Chủ tịch UBND tỉnh)', S.capUB ? 'UBND' : 'STC');
+  TTC_KHOA.forEach(function (k) { dong(k[0], k[1], S.G(k[0])); });
+  dong('nguon_von', 'Nguồn vốn đầu tư', S.nguonVonText);
+  dong('nghi_dinh_thanh_toan', 'Nghị định áp dụng khi thanh toán (dòng R15 Findings)', S.ndThanhToan ? S.ndThanhToan() : '');
+  dong('vat_tu_ton_dong', 'Vật tư, thiết bị tồn đọng (Mẫu 06/QTDA)', S.vatTuChu ? S.vatTuChu() : '');
+  r.push([]);
+  r.push([T('B', 6), T('NỘI DUNG CÁC ĐOẠN BÁO CÁO DO HỆ THỐNG SOẠN', 6)]);
+  r.push(H(['STT', 'Khóa', 'Đoạn trong mẫu', 'Hệ thống ghi', 'Dùng cho báo cáo']));
+  stt = 0;
+  (S._doanBC || []).forEach(function (o) { r.push([T(++stt), T(o.khoa), T(o.mau), T(o.text), T(o.text)]); });
+  if (!(S._doanBC || []).length) r.push([T(''), T(''), T('[Chưa có: mẫu báo cáo không theo mẫu 12/2026 hoặc chưa soạn báo cáo]'), T(''), T('')]);
+  return { name: 'Thong_Tin_Chung', rows: r, widths: [6, 26, 50, 60, 60] };
 }
 // ---- Chạy ----
 const did = String($('Form_Ma_Ho_So').first().json.dossier_id || '').trim();
@@ -1835,6 +1869,9 @@ if (cp.length === 0) { throw new Error('Khong co dong nao trong Raw_Chi_Phi_CDT 
 if (Object.keys(lock).length === 0) { throw new Error('Chua co Locked_Numbers cho dossier_id ' + did + '. Hay chay WF-B_Quy_Tac_Doi_Chieu truoc.'); }
 const d = { coTTDong: coTTDong, da: da, cp: cp, hd: rows('Doc_Raw_Hop_Dong'), pl: rows('Doc_Raw_Phap_Ly'), nv: rows('Doc_Nguon_Von'), vn: rows('Doc_Von_Theo_Nam'), fl: rows('Doc_Findings'), lock: lock };
 const S = chuanBi(d);
+S.did = did;
+// che_do 'phu_luc' (WF-C1, luồng xuất 3 bước): chỉ xuất phụ lục; mẫu báo cáo chính vẫn điền (không xuất) để lấy nội dung từng đoạn vào sheet Thong_Tin_Chung
+const cheDo = String($('Form_Ma_Ho_So').first().json.che_do || '').trim();
 const mau = {};
 $('Chon_Mau').all().forEach(function (i) { mau[i.json.file_id] = i.json; });
 const tq = $('Chon_Mau').first().json;
@@ -1853,6 +1890,9 @@ for (let i = 0; i < items.length; i++) {
   if (meta.vai_tro === 'PL') { mauPL = buf; continue; }
   const files = unzip(buf);
   files.forEach(function (f) { if (f.name === 'word/document.xml') { f.data = Buffer.from(dienMau(f.data.toString('utf8'), S), 'utf8'); } });
+  // báo cáo chính (Phòng khi STC phê duyệt, Tổ thẩm tra khi UBND phê duyệt): giữ nội dung từng đoạn cho Thong_Tin_Chung
+  if (meta.vai_tro === (S.capUB ? 'BC_TO' : 'BC_PHONG')) S._doanBC = S._doan || [];
+  if (cheDo === 'phu_luc' || meta.chi_doc) continue;
   const ten = meta.ten_xuat + '_' + did + '_' + tg + '.docx';
   out.push({ json: { ten_file: ten, vai_tro: meta.vai_tro, dossier_id: did, folder_id: tq.xuat_folder_id, cap_phe_duyet: tq.cap_phe_duyet, canh_bao: tq.canh_bao, gia_tri_tham_tra: S.tTT }, binary: { data: await this.helpers.prepareBinaryData(zipStore(files), ten, DOCX) } });
 }

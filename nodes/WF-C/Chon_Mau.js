@@ -69,6 +69,13 @@ if (pd === 'UBND') {
 // Mẫu phụ lục Excel của Phòng (sheet BC-*, QĐ-*): Dung_Phu_Luc điền số liệu vào chính file mẫu; không có mẫu thì dựng phụ lục như trước
 const idPL = lay(pd === 'UBND' ? 'MAU_PL_UBND' : 'MAU_PL_STC', false);
 if (idPL) ds.push({ file_id: idPL, vai_tro: 'PL', ten_xuat: 'PhuLuc' });
+// che_do 'phu_luc' (WF-C1, luồng xuất 3 bước, chốt 17/12/2026): chỉ xuất phụ lục; tải thêm mẫu báo cáo chính (Phòng / Tổ thẩm tra) để Soan_File
+// lấy nội dung từng đoạn vào sheet Thong_Tin_Chung, không xuất file Word
+if (String($('Form_Ma_Ho_So').first().json.che_do || '').trim() === 'phu_luc') {
+  if (!idPL) throw new Error('Che do chi phu luc: khong tim thay mau phu luc (.xlsx) trong 03_Mau_bieu hoac Config_He_Thong.');
+  ds = ds.filter(function (x) { return x.vai_tro === 'PL' || x.vai_tro === (pd === 'UBND' ? 'BC_TO' : 'BC_PHONG'); });
+  ds.forEach(function (x) { if (x.vai_tro !== 'PL') x.chi_doc = true; });
+}
 canhBao.push('Mau: ' + nguonMau.join('; '));
 chung.canh_bao = canhBao.join(' ');
 return ds.map(function (x) { return { json: Object.assign({}, chung, x) }; });

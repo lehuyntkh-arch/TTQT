@@ -1087,6 +1087,41 @@ function dienSheet(m, sh, K, ten) {
   return { x: x, cuoi: hang, cotCuoi: maxC };
 }
 // sheet không có trong mẫu (Phát hiện nội bộ; 01b, 01c của bộ mẫu không có): ghi theo kiểu nghĩa trên kiểu mặc định của mẫu
+// Dấu hồ sơ ẩn trong file (thuộc tính tùy chỉnh TTQT_ma_ho_so, docProps/custom.xml), người dùng chốt 17/12/2026: WF-C2/WF-C3 nhận
+// phụ lục hoàn chỉnh theo dấu này khi chuyên viên đổi tên file. Đúng chuẩn OOXML để Excel mở được: phần custom.xml có khai báo
+// [Content_Types].xml (Override) và quan hệ trong _rels/.rels; giữ thuộc tính sẵn có của file mẫu, pid không trùng, bắt đầu từ 2.
+function ganDauHoSo(files, ma) {
+  ma = String(ma || '').trim(); if (!ma) return files;
+  var F = {}; files.forEach(function (f) { F[f.name] = f; });
+  var doc = function (n) { return F[n] ? F[n].data.toString('utf8') : ''; };
+  var ghi = function (n, x) { if (F[n]) F[n].data = Buffer.from(x, 'utf8'); else { var f = { name: n, data: Buffer.from(x, 'utf8') }; files.push(f); F[n] = f; } };
+  var TEN = 'TTQT_ma_ho_so', FMT = '{D5CDD505-2E9C-101B-9397-08002B2CF9AE}';
+  var NS = 'http://schemas.openxmlformats.org/officeDocument/2006/custom-properties', VT = 'http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes';
+  var RT = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/custom-properties', CT = 'application/vnd.openxmlformats-officedocument.custom-properties+xml';
+  var rels = doc('_rels/.rels'), dich = 'docProps/custom.xml';
+  // file đã có phần thuộc tính tùy chỉnh (khai báo trong _rels/.rels): dùng đúng phần đó
+  var cu = (rels.match(/<Relationship\b[^>]*\/>/g) || []).filter(function (r) { return thuocTinh(r, 'Type') === RT; })[0];
+  if (cu) dich = thuocTinh(cu, 'Target').replace(/^\//, '');
+  var x = doc(dich), giuLai = '', pid = 1;
+  if (x) {
+    var trong = (x.match(/<(?:\w+:)?Properties\b[^>]*>([\s\S]*)<\/(?:\w+:)?Properties>/) || [])[1] || '';
+    (trong.match(/<(?:\w+:)?property\b[\s\S]*?<\/(?:\w+:)?property>/g) || []).forEach(function (p) {
+      if (thuocTinh(p, 'name') === TEN) return;
+      pid = Math.max(pid, +thuocTinh(p, 'pid') || 1); giuLai += p;
+    });
+    // thuộc tính cũ dùng tiền tố khác vt: không ghép được thì thay cả phần (chỉ mất thuộc tính tùy chỉnh của file mẫu)
+    if (/<\w+:property\b/.test(giuLai) || (giuLai && !/xmlns:vt=/.test(x))) giuLai = '';
+  }
+  ghi(dich, '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Properties xmlns="' + NS + '" xmlns:vt="' + VT + '">' + giuLai +
+    '<property fmtid="' + FMT + '" pid="' + (pid + 1) + '" name="' + TEN + '"><vt:lpwstr>' + esc(ma) + '</vt:lpwstr></property></Properties>');
+  if (!cu) {
+    var so = 0; (rels.match(/\sId="rId(\d+)"/g) || []).forEach(function (q) { so = Math.max(so, +q.match(/\d+/)[0]); });
+    ghi('_rels/.rels', rels.replace('</Relationships>', '<Relationship Id="rId' + (so + 1) + '" Type="' + RT + '" Target="' + dich + '"/></Relationships>'));
+  }
+  var ct = doc('[Content_Types].xml');
+  if (!new RegExp('PartName="/' + dich.replace(/[.\/]/g, '\\$&') + '"').test(ct)) ghi('[Content_Types].xml', ct.replace('</Types>', '<Override PartName="/' + dich + '" ContentType="' + CT + '"/></Types>'));
+  return files;
+}
 function sheetMoi(sh, K) {
   var luoi = {};
   sh.rows.forEach(function (r, i) { (r || []).forEach(function (c, j) { if (c) luoi[colL(j) + (i + 1)] = { v: c.v, s: c.s, f: c.f || null }; }); });
@@ -1195,17 +1230,19 @@ for (let i = 0; i < items.length; i++) {
     ctx.phVB.forEach(function (t) { ph.push([T(++stt), T('R09'), T('Thấp'), T('PHỤ LỤC 01 – ' + t), T(''), T('Mới'), T('Phụ lục 01', 4)]); });
     ctx.canhTS.concat(pb.canh_bao ? [] : []).forEach(function (c) { ph.push([T(++stt), T('R09'), T('Thấp'), T('PHỤ LỤC 03: ' + c), T(''), T('Mới'), T('')]); });
     sh.push({ name: 'Phát hiện (nội bộ)', rows: ph, widths: [6, 10, 12, 80, 18, 14, 30] });
+    // Thong_Tin_Chung của Soan_File (thông tin dự án, nội dung từng đoạn báo cáo): giữ nguyên, thêm cuối
+    const ttc = cu['Thong_Tin_Chung'] ? { name: 'Thong_Tin_Chung', rows: cu['Thong_Tin_Chung'], widths: [6, 26, 50, 60, 60] } : null;
     const mau = it.binary.mau ? unzipStore(await this.helpers.getBinaryDataBuffer(i, 'mau')) : null;
     if (mau) {
       // Điền vào file mẫu phụ lục của Phòng; sheet Phát hiện (nội bộ) thêm cuối
       // mẫu 12/2026: Phụ lục 02 chín cột (pl02Mau), Phụ lục 03 phần A/B, công nợ kèm báo cáo (CN) và kèm quyết định (CNQ)
-      const kq = vaoMau(mau, { VB: sh[0], TT: pl02Mau(p2, ctx), PB: p3[3], CN: cn.bc, CNQ: cn.qd, NH: p3[1], CP: p3[2] }, [sh[sh.length - 1]], ctx.ten);
-      buf = zipStore(kq.files);
+      const kq = vaoMau(mau, { VB: sh[0], TT: pl02Mau(p2, ctx), PB: p3[3], CN: cn.bc, CNQ: cn.qd, NH: p3[1], CP: p3[2] }, [ttc, sh[sh.length - 1]], ctx.ten);
+      buf = zipStore(ganDauHoSo(kq.files, did));
       ['VB', 'TT', 'PB', 'CN'].forEach(function (k) { if (!kq.daDung[k]) canh.push('Mau phu luc khong co sheet ' + k + ': khong dien'); });
-    } else buf = xlsx(sh.concat([cn]));
+    } else buf = zipStore(ganDauHoSo(unzipStore(xlsx(sh.concat([cn], ttc ? [ttc] : []))), did));
     if (ctx.thieu.length) canh.push('Phu luc 01: thieu ' + ctx.thieu.length + ' thanh phan ho so hop dong (xem sheet Phat hien)');
   } catch (e) {
-    buf = zipStore(suaCu(files));
+    buf = zipStore(ganDauHoSo(suaCu(files), did));
     canh.push('Dung_Phu_Luc loi (' + String(e.message || e).slice(0, 150) + '): giu phu luc cua Soan_File');
   }
   const j = Object.assign({}, it.json);

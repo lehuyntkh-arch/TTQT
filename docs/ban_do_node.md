@@ -265,13 +265,27 @@ TTQT: chạy quy tắc đối chiếu bằng code; ghi Findings chỉ dòng cầ
 | Lay_FD_Moi | code | `nodes/WF-B/Lay_FD_Moi.js` (7 dòng); đọc `Doi_Chieu_KL`, `Chay_Quy_Tac` | Ghi_Findings |
 | Ghi_Findings | googleSheets | appendOrUpdate Findings; GSheets_TTQT |  |
 
-## WF-C_Soan_Bao_Cao (`d8yfSNKryWlEPoIw`, 25 node)
+## WF-C1_Xuat_Phu_Luc (`WJJqyR3XwZ0XecLn`, 5 node)
+
+TTQT luồng xuất 3 bước, bước 1: gọi WF-C chế độ chỉ phụ lục (Ket_Qua, sheet Thong_Tin_Chung, dấu hồ sơ ẩn TTQT_ma_ho_so). WF-R tự gọi khi Findings không còn dòng Mới; chạy tay bằng form.
+
+| Node | Loại | Chi tiết | → Tiếp |
+| --- | --- | --- | --- |
+| Form_Nhap_Ma | formTrigger | form "Xuất phụ lục (bước 1 luồng xuất 3 bước)" webhookId 95104a53-471d-4149-8c8a-1e34010d57c7 | Form_Ma_Ho_So |
+| Tu_WF_R | executeWorkflowTrigger | vào: dossier_id | Form_Ma_Ho_So |
+| Form_Ma_Ho_So | code | `nodes/WF-C1/Form_Ma_Ho_So.js` (5 dòng) | Goi_WF_C |
+| Goi_WF_C | executeWorkflow | gọi WF-C_Soan_Bao_Cao | Ket_Qua |
+| Ket_Qua | code | `nodes/WF-C1/Ket_Qua.js` (5 dòng); đọc `Form_Ma_Ho_So` |  |
+
+## WF-C_Soan_Bao_Cao (`d8yfSNKryWlEPoIw`, 27 node)
 
 TTQT: chọn mẫu theo thẩm quyền (QĐ 2475), điền báo cáo thẩm tra và dự thảo quyết định vào file mẫu Word của Sở, dựng phụ lục Excel, tải lên XUAT_FOLDER_ID, ghi Run_Log.
 
 | Node | Loại | Chi tiết | → Tiếp |
 | --- | --- | --- | --- |
-| Form_Ma_Ho_So | formTrigger | form "Soạn báo cáo, dự thảo quyết định và phụ lục" webhookId 8d0b635e-5081-43f2-bbc1-4bde6c0e822d | Doc_Config |
+| Form_Nhap_Ma | formTrigger | form "Soạn báo cáo, dự thảo quyết định và phụ lục" webhookId 8d0b635e-5081-43f2-bbc1-4bde6c0e822d | Form_Ma_Ho_So |
+| Tu_WF_C1 | executeWorkflowTrigger | vào: dossier_id, che_do | Form_Ma_Ho_So |
+| Form_Ma_Ho_So | code | `nodes/WF-C/Form_Ma_Ho_So.js` (5 dòng); đọc `Form_Ma_Ho_So` | Doc_Config |
 | Doc_Config | googleSheets | read Config_He_Thong; GSheets_TTQT; onError continueRegularOutput | Doc_TTDA_Tho |
 | Doc_TTDA_Tho | googleSheets | read Thong_Tin_Du_An; GSheets_TTQT; onError continueRegularOutput | Doc_Thong_Tin_Du_An |
 | Doc_Thong_Tin_Du_An | code | `nodes/WF-C/Doc_Thong_Tin_Du_An.js` (18 dòng); đọc `Doc_TTDA_Tho` | Doc_Raw_CP_Tho |
@@ -283,14 +297,14 @@ TTQT: chọn mẫu theo thẩm quyền (QĐ 2475), điền báo cáo thẩm tra 
 | Doc_Locked_Numbers | googleSheets | read Locked_Numbers; GSheets_TTQT; onError continueRegularOutput | Doc_Nghiem_Thu |
 | Doc_Nghiem_Thu | googleSheets | read Nghiem_Thu; GSheets_TTQT; onError continueRegularOutput | Doc_Findings_Tho |
 | Doc_Findings_Tho | googleSheets | read Findings; GSheets_TTQT; onError continueRegularOutput | Doc_Findings |
-| Chon_Mau | code | `nodes/WF-C/Chon_Mau.js` (75 dòng); đọc `Form_Ma_Ho_So`, `Doc_Config`, `Doc_Thong_Tin_Du_An`, `Liet_Ke_Mau` | Tai_Mau |
+| Chon_Mau | code | `nodes/WF-C/Chon_Mau.js` (82 dòng); đọc `Form_Ma_Ho_So`, `Doc_Config`, `Doc_Thong_Tin_Du_An`, `Liet_Ke_Mau` | Tai_Mau |
 | Doc_Findings | code | `nodes/WF-C/Doc_Findings.js` (27 dòng); đọc `Form_Ma_Ho_So` | Doc_Raw_Chi_Phi_CDT |
 | Tai_Mau | googleDrive | file.download; GDrive_TTQT | Giai_Nen_Mau |
 | Doc_Raw_Chi_Phi_CDT | code | `nodes/WF-C/Doc_Raw_Chi_Phi_CDT.js` (46 dòng); đọc `Form_Ma_Ho_So`, `Doc_Raw_CP_Tho`, `Doc_Findings_Tho`, `Doc_Locked_Numbers` | Liet_Ke_Mau |
 | Giai_Nen_Mau | code | `nodes/WF-C/Giai_Nen_Mau.js` (15 dòng) | Soan_File |
-| Soan_File | code | `nodes/WF-C/Soan_File.js` (1864 dòng); đọc `Form_Ma_Ho_So`, `Chon_Mau` | Dung_Phu_Luc |
+| Soan_File | code | `nodes/WF-C/Soan_File.js` (1904 dòng); đọc `Form_Ma_Ho_So`, `Chon_Mau` | Dung_Phu_Luc |
 | Liet_Ke_Mau | googleDrive | fileFolder.download; đọc `Doc_Config`; GDrive_TTQT; onError continueRegularOutput | Chon_Mau |
-| Dung_Phu_Luc | code | `nodes/WF-C/Dung_Phu_Luc.js` (1217 dòng); đọc `Form_Ma_Ho_So` | Dan_Phu_Luc_Word |
+| Dung_Phu_Luc | code | `nodes/WF-C/Dung_Phu_Luc.js` (1254 dòng); đọc `Form_Ma_Ho_So` | Dan_Phu_Luc_Word |
 | Dan_Phu_Luc_Word | code | `nodes/WF-C/Dan_Phu_Luc_Word.js` (192 dòng) | Nen_File |
 | Nen_File | code | `nodes/WF-C/Nen_File.js` (22 dòng) | Tai_Len_Drive |
 | Tai_Len_Drive | googleDrive | file.upload; GDrive_TTQT | Tao_Run_Log |
