@@ -230,6 +230,7 @@ Người ký và thể thức lấy từ file mẫu Word của Sở, không vi�
 
 **Việc mở:**
 
+- [ ] Luồng xuất 3 bước (phụ lục → báo cáo → quyết định, AI1 rà, AI2 sửa, tối đa 2 vòng): kế hoạch, quyết định đã chốt và trạng thái ở [ke_hoach_xuat_3_buoc.md](ke_hoach_xuat_3_buoc.md) (17/12/2026).
 - [ ] Chạy lại WF-0 (giá trúng thầu theo QĐ, ghép gói theo giá sau phụ lục) và WF-B (tạo dòng R15) cho hồ sơ đang làm trước khi chạy WF-C.
 - [ ] WF-R: 8 node Sheets khác (Doc\_Config, Doc\_Findings, Doc\_Raw, Doc\_TTDA, Doc\_Exact, Ghi\_\*) chưa bật thử lại; SW-NT Lap\_Ke\_Hoach, Chon\_Bac có model mặc định khác SW-File, WF-0, WF-R (chỉ dùng khi Config trống). Làm khi người dùng đồng ý.
 - [ ] Gói thi công gộp có bảng giá Excel không đánh số mục La Mã (ví dụ TEST-DS07): chưa nhận ra mục "thiết bị" để tách phần thiết bị; hiện chỉ cảnh báo chưa đọc được cơ cấu giá.

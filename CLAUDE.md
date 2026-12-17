@@ -4,6 +4,8 @@ Quy tắc làm việc chung cho mọi trợ lý AI nằm trong AGENTS.md (dùng 
 
 @AGENTS.md
 
+**Việc lớn đang làm dở (17/12/2026): luồng xuất 3 bước WF-C1/WF-C2/WF-C3 + SW-KT (AI rà soát). Đọc `docs/ke_hoach_xuat_3_buoc.md` (bảng Trạng thái mục 6) trước khi làm tiếp; cập nhật bảng đó sau mỗi bước.**
+
 ## Cách tra nhanh (tiết kiệm token, người dùng chốt 24/11/2026)
 
 - KHÔNG đọc `workflows/*.json` (100–300 KB). Code từng node: `nodes/<WF>/<Node>.js`, prompt Gemini: `nodes/<WF>/<Node>.txt`. Node đứng đâu, nối với gì, đọc/ghi tab nào, có thử lại không: tìm tên node trong `docs/ban_do_node.md` (tự sinh, đúng bằng workflows/).
