@@ -36,15 +36,19 @@ Luồng:
 | Quyết định | Số từ báo cáo hoàn chỉnh + sheet "QĐ-…" của phụ lục hoàn chỉnh; có WF-KT rà, tối đa 2 vòng |
 | Báo kết quả | Run_Log kèm link file (chưa có kênh email) |
 | WF-C hiện tại | Giữ làm dự phòng (xuất cả 3 file một lần, không AI) |
+| Q2 Sheet thông tin chung | Đồng ý (17/12/2026): WF-C1 thêm sheet nội bộ "Thong_Tin_Chung" vào phụ lục (không dán vào Word), chứa mọi thông tin báo cáo cần mà PL01–PL04 không có; báo cáo, quyết định chỉ tham chiếu phụ lục |
+| Q3 Ho_So_Mau | Thư mục con của 03_Mau_bieu: 03_Mau_bieu/Ho_So_Mau (đề xuất con Nhom_B, Nhom_C). Liet_Ke_Mau chỉ lấy file trực tiếp trong 03_Mau_bieu nên không lẫn. Lưu ý: WF-L quét mọi thư mục con của Phap_Luat, không chạy lại WF-L |
+| Q4 Nhóm A | Dùng bộ mẫu nhóm B |
+| Q5 Bản trước AI | Không giữ; sheet AI_Sua / danh sách cuối văn bản ghi đủ cũ → mới |
 | Quy tắc mới | Phụ lục hoàn chỉnh là nguồn số liệu cho báo cáo; báo cáo hoàn chỉnh là nguồn cho quyết định (thay quy tắc 28/11/2026 "WF-C tính từ tab hệ thống" cho luồng 3 bước) |
 
 ## 3. Câu hỏi còn mở (chờ người dùng)
 
-- Q1. Phụ lục sửa trên máy rồi đưa lại Drive vào đâu để WF-C2 tự tìm? Đề xuất: thư mục Ket_Qua/Hoan_Chinh; WF-C2 lấy file .xlsx mới nhất có sheet "BC-…", WF-C3 lấy file .docx báo cáo mới nhất ở đó.
-- Q2. Thông tin báo cáo cần mà phụ lục không có (mục I thông tin dự án, mục II kiểm toán, nhận xét theo Findings, kiến nghị, câu nghị định thanh toán R15). Đề xuất: WF-C1 thêm sheet nội bộ "Thong_Tin_Chung" vào phụ lục (không dán vào Word) để chuyên viên sửa cùng phụ lục; báo cáo chỉ đọc phụ lục.
-- Q3. Thư mục Ho_So_Mau đặt ở đâu, đặt tên con thế nào. Đề xuất: Phap_Luat/Ho_So_Mau/Nhom_B, Phap_Luat/Ho_So_Mau/Nhom_C; mỗi thư mục có báo cáo (.docx), quyết định (.docx), phụ lục (.xlsx).
-- Q4. Dự án nhóm A dùng bộ mẫu nhóm B (cùng thẩm quyền UBND)? Đề xuất: có.
-- Q5. Giữ bản phụ lục/báo cáo trước khi AI sửa không? Đề xuất: chỉ giữ bản sau AI; sheet AI_Sua / danh sách cuối văn bản ghi đủ nội dung cũ → mới.
+- Q1 (người dùng trả lời 17/12/2026: bản hoàn chỉnh lưu trên máy, tự đồng bộ lên Drive thư mục "A- QUYẾT TOÁN" 1IrY50WPKC2x3cYfow7ZXozNDCMlgIdHc, tên file có thể đổi tùy ý). Đề xuất chờ chốt: nhận file bằng "dấu hồ sơ" thay vì tên —
+  WF-C1 ghi dấu vào phụ lục (ô "Mã hồ sơ" ở sheet Thong_Tin_Chung + thuộc tính ẩn TTQT_ma_ho_so trong file; WF-C2 ghi thuộc tính ẩn vào báo cáo .docx). Excel, Word giữ nguyên dấu khi lưu, đổi tên, Lưu thành.
+  WF-C2 tìm file .xlsx (WF-C3 tìm .docx báo cáo) sửa SAU lần xuất của WF, loại bản gốc chưa sửa trong Ket_Qua, tải vài file mới nhất, chọn file mới nhất có dấu đúng mã hồ sơ; ghi Run_Log tên file đã dùng.
+  Không thấy thì dừng, báo; form có ô dán link để chỉ định file khi cần.
+- Q3a. Trong Ho_So_Mau/Nhom_B, Nhom_C nhận vai trò file theo nội dung (dòng đầu "BÁO CÁO"/"QUYẾT ĐỊNH", .xlsx là phụ lục), không cần đặt tên theo quy ước.
 
 ## 4. Thiết kế kỹ thuật (tóm tắt)
 
@@ -72,7 +76,7 @@ Cách làm: một phiên làm tuần tự (các bước phụ thuộc nhau). Ch�
 
 | # | Bước | Độ khó | Phụ thuộc | Trạng thái |
 | --- | --- | --- | --- | --- |
-| 0 | Chốt Q1–Q5; người dùng tạo Ho_So_Mau (2 bộ), thư mục Hoan_Chinh; thêm khóa Config | Dễ | người dùng | [ ] |
+| 0 | Chốt Q1 (Q2–Q5 đã chốt); người dùng tạo 03_Mau_bieu/Ho_So_Mau (2 bộ); thêm khóa Config HO_SO_MAU_FOLDER_ID, HOAN_CHINH_FOLDER_ID (= A- QUYẾT TOÁN) | Dễ | người dùng | [ ] |
 | 1 | WF-C1: tách phần phụ lục của WF-C thành workflow riêng (Form + Execute), sheet Thong_Tin_Chung (nếu Q2 đồng ý); thử TEST-DS08 | Dễ | 0 | [ ] |
 | 2 | WF-R: node kiểm điều kiện + gọi WF-C1; thử bằng pinData; hỏi rồi publish | Vừa | 1 | [ ] |
 | 3a | SW-KT phần code: đọc file thành ô/đoạn, áp sửa giữ định dạng, chặn sửa số, đánh dấu, kiểm cấu trúc; ca thử trong test/ | Vừa | — | [ ] |
@@ -87,3 +91,4 @@ Cách làm: một phiên làm tuần tự (các bước phụ thuộc nhau). Ch�
 | Ngày | Việc |
 | --- | --- |
 | 17/12/2026 | Lập kế hoạch, chốt 13 mục theo mặc định + 4 mục người dùng điều chỉnh; chờ Q1–Q5 |
+| 17/12/2026 | Người dùng chốt Q2–Q5; Q1: file hoàn chỉnh đồng bộ vào A- QUYẾT TOÁN, tên tùy ý → đề xuất nhận bằng dấu hồ sơ, chờ chốt |
