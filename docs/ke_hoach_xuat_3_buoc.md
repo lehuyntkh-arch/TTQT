@@ -27,7 +27,7 @@ Luồng:
 | Hồ sơ mẫu | Thư mục mới Ho_So_Mau: 1 bộ nhóm B, 1 bộ nhóm C (bộ người dùng ưng ý nhất), Word/Excel. Nhóm A dùng bộ nhóm B (xem Q4) |
 | Khung tham chiếu | Lần đầu đọc bộ mẫu thì AI tóm thành khung (bố cục, cách ghi), lưu lại dùng cho mọi lần sau; bộ mẫu đổi thì tóm lại |
 | AI1 đối chiếu | Phụ lục phản ánh đúng Findings Chấp nhận, không đưa Findings Bỏ qua; bố cục, cách ghi theo hồ sơ mẫu; chỗ bất hợp lý về chữ. Vấn đề mới ngoài Findings: chỉ ghi chú, không tự sửa |
-| AI2 sửa | Chỉ sửa chữ, KHÔNG sửa số tiền (giữ quy tắc: số tiền chỉ tính bằng code). Số nghi sai → danh sách đề xuất cho chuyên viên |
+| AI2 sửa | Chỉ sửa chữ, KHÔNG làm đổi bất kỳ chữ số nào: số tiền, ngày tháng, số hiệu văn bản, số thứ tự (người dùng chốt 19/12/2026, thay quy tắc ngày 17/12/2026 "không sửa số tiền"). Ap\_Sua từ chối mọi đề xuất làm đổi dãy chữ số; chỗ bị từ chối và số nghi sai ghi vào AI\_Sua / danh sách cuối Word để chuyên viên sửa |
 | Đánh dấu chỗ AI sửa | Excel: tô màu ô + sheet "AI_Sua" (ô, cũ → mới, lý do). Word: tô vàng đoạn sửa + danh sách cuối văn bản |
 | Hết 2 vòng chưa đạt | Vẫn xuất, kèm danh sách việc còn tồn |
 | Model | AI1 và AI2 đều Gemini MODEL_MANH (Config), hai lần gọi riêng, lời nhắc riêng: tách quyền review và quyền sửa. Khóa miễn phí trước (cặp X_Free) |
@@ -79,7 +79,7 @@ Cách làm: một phiên làm tuần tự (các bước phụ thuộc nhau). Ch�
 | 0 | Chốt Q1 (Q2–Q5 đã chốt); người dùng tạo 03_Mau_bieu/Ho_So_Mau (2 bộ); thêm khóa Config HO_SO_MAU_FOLDER_ID, HOAN_CHINH_FOLDER_ID (= A- QUYẾT TOÁN) | Dễ | người dùng | [ ] |
 | 1 | WF-C1: tách phần phụ lục của WF-C thành workflow riêng (Form + Execute), sheet Thong_Tin_Chung (nếu Q2 đồng ý); thử TEST-DS08 | Dễ | 0 | [x] 17/12: WF-C1 WJJqyR3XwZ0XecLn gọi WF-C che\_do phu\_luc (không tách code, WF-C dùng chung); Thong_Tin_Chung (A thông tin dự án, B từng đoạn báo cáo, khóa = đầu đoạn mẫu #thứ tự, cột E chuyên viên sửa); dấu TTQT_ma_ho_so; chạy TEST-DS08 13933 xong. Còn: Ket_Qua chưa trả file_id cho SW-KT (thêm ở bước 3c) |
 | 2 | WF-R: node kiểm điều kiện + gọi WF-C1; thử bằng pinData; hỏi rồi publish | Vừa | 1 | [x] 19/12: nhánh Kiem\_Xuat → Quyet\_Xuat → Goi\_WF\_C1 trong bản nháp WF-R, tab Xuat\_Tu\_Dong, WF-C1 ghi kết quả; thử pinData 14417, 14418 đúng. Người dùng đồng ý, đã publish WF-C, WF-C1, WF-R |
-| 3a | SW-KT phần code: đọc file thành ô/đoạn, áp sửa giữ định dạng, chặn sửa số, đánh dấu, kiểm cấu trúc; ca thử trong test/ | Vừa | — | [x] 19/12: nodes/SW-KT/Doc_File.js, Ap_Sua.js (khối `// <ooxml>` giống hệt, kiem_cau_truc so), test/thu_sw_kt.js (24 ca, vào npm run kiem); thử trên phụ lục, báo cáo TEST-DS08 xuất cục bộ: ExcelJS, openpyxl, LibreOffice mở được. Chưa có workflow SW-KT trên n8n (dựng ở 3c). Chặn sửa: mọi dãy chữ số (số tiền, ngày, số hiệu) — chờ người dùng xác nhận. Lưu ý 3c: phụ lục ~3.400 ô (~310 nghìn ký tự JSON), cần gửi AI theo sheet, bỏ ô số không cần |
+| 3a | SW-KT phần code: đọc file thành ô/đoạn, áp sửa giữ định dạng, chặn sửa số, đánh dấu, kiểm cấu trúc; ca thử trong test/ | Vừa | — | [x] 19/12: nodes/SW-KT/Doc_File.js, Ap_Sua.js (khối `// <ooxml>` giống hệt, kiem_cau_truc so), test/thu_sw_kt.js (24 ca, vào npm run kiem); thử trên phụ lục, báo cáo TEST-DS08 xuất cục bộ: ExcelJS, openpyxl, LibreOffice mở được. Chưa có workflow SW-KT trên n8n (dựng ở 3c). Chặn sửa mọi dãy chữ số (số tiền, ngày, số hiệu): người dùng chốt 19/12. Lưu ý 3c: phụ lục ~3.400 ô (~310 nghìn ký tự JSON), cần gửi AI theo sheet, bỏ ô số không cần |
 | 3b | Khung tham chiếu từ Ho_So_Mau (agent phụ đọc bộ mẫu, soạn nháp); lưu và dùng lại | Vừa | 0 | [ ] |
 | 3c | SW-KT phần AI: AI1, AI2 (cặp free/trả phí), vòng ≤ 2, Run_Log token; nối vào WF-C1; thử phụ lục TEST-DS08, đo token | Khó | 3a, 3b | [ ] |
 | 4 | WF-C2: đọc phụ lục hoàn chỉnh thành S, điền mẫu báo cáo (dien1212), dán BC-…, đối chiếu số, SW-KT; thử bằng phụ lục người dùng sửa | Khó | 1, 3c | [ ] |
@@ -92,6 +92,7 @@ Cách làm: một phiên làm tuần tự (các bước phụ thuộc nhau). Ch�
 | --- | --- |
 | 17/12/2026 | Lập kế hoạch, chốt 13 mục theo mặc định + 4 mục người dùng điều chỉnh; chờ Q1–Q5 |
 | 17/12/2026 | Bước 1 xong: WF-C chế độ chỉ phụ lục + trigger Tu_WF_C1, sheet Thong_Tin_Chung, dấu hồ sơ ẩn (kiểm gói OOXML, openpyxl, LibreOffice); WF-C1 tạo mới, chạy TEST-DS08 |
+| 19/12/2026 | Người dùng chốt: AI2 không được đổi bất kỳ chữ số nào (thay "không sửa số tiền" ngày 17/12) |
 | 19/12/2026 | Bước 3a: SW-KT phần code (Doc_File đọc ô/đoạn có mã, Ap_Sua áp sửa chữ giữ định dạng, tô vàng, sheet AI_Sua / danh sách cuối Word, kiểm cấu trúc và không gian tên); thử tự dựng + file TEST-DS08 |
 | 19/12/2026 | Bước 2: WF-R tự gọi WF-C1 (4 điều kiện: hết dòng Mới gồm R15, file yên 5 phút, dấu Findings đổi, không đang xuất); thử pinData xong; người dùng đồng ý, đã publish WF-C, WF-C1, WF-R |
 | 17/12/2026 | Người dùng chốt Q2–Q5; Q1: file hoàn chỉnh đồng bộ vào A- QUYẾT TOÁN, tên tùy ý → đề xuất nhận bằng dấu hồ sơ, chờ chốt |
