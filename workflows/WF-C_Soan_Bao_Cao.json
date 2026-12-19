@@ -394,7 +394,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "const did = String($('Form_Ma_Ho_So').first().json.dossier_id || '');\nconst ten = $input.all().map(function (i) { return i.json.name || i.json.id; }).join('; ');\nconst f = $('Soan_File').first().json;\nreturn [{ json: { thoi_diem: new Date().toISOString(), workflow: 'WF-C_Soan_Bao_Cao', node: 'Tai_Len_Drive', dossier_id: did, trang_thai: 'xong', token_vao: 0, token_ra: 0, ghi_chu: f.cap_phe_duyet + ' | ' + ten + (f.canh_bao ? ' | ' + f.canh_bao : '') } }];"
+        "jsCode": "const did = String($('Form_Ma_Ho_So').first().json.dossier_id || '');\n// tên file kèm ID Drive trong ngoặc vuông (WF-C1 lấy ID file phụ lục cho bước AI rà soát, luồng xuất 3 bước)\nconst ten = $input.all().map(function (i) { return (i.json.name || '') + (i.json.id ? ' [' + i.json.id + ']' : ''); }).join('; ');\nconst f = $('Soan_File').first().json;\nreturn [{ json: { thoi_diem: new Date().toISOString(), workflow: 'WF-C_Soan_Bao_Cao', node: 'Tai_Len_Drive', dossier_id: did, trang_thai: 'xong', token_vao: 0, token_ra: 0, ghi_chu: f.cap_phe_duyet + ' | ' + ten + (f.canh_bao ? ' | ' + f.canh_bao : '') } }];"
       }
     },
     {
@@ -986,6 +986,6 @@
     "availableInMCP": true,
     "saveDataSuccessExecution": "none"
   },
-  "versionId": "4ae89b7e-f97f-4251-8a12-02d0e8fd0a84",
-  "updatedAt": "2026-12-17T22:50:03.954Z"
+  "versionId": "d72424ef-f4db-4085-9517-3fea856961b6",
+  "updatedAt": "2026-12-19T14:55:46.009Z"
 }

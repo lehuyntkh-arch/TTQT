@@ -265,7 +265,7 @@ TTQT: chạy quy tắc đối chiếu bằng code; ghi Findings chỉ dòng cầ
 | Lay_FD_Moi | code | `nodes/WF-B/Lay_FD_Moi.js` (7 dòng); đọc `Doi_Chieu_KL`, `Chay_Quy_Tac` | Ghi_Findings |
 | Ghi_Findings | googleSheets | appendOrUpdate Findings; GSheets_TTQT |  |
 
-## WF-C1_Xuat_Phu_Luc (`WJJqyR3XwZ0XecLn`, 5 node)
+## WF-C1_Xuat_Phu_Luc (`WJJqyR3XwZ0XecLn`, 6 node)
 
 TTQT luồng xuất 3 bước, bước 1: gọi WF-C chế độ chỉ phụ lục (Ket_Qua, sheet Thong_Tin_Chung, dấu hồ sơ ẩn TTQT_ma_ho_so). WF-R tự gọi khi Findings không còn dòng Mới; chạy tay bằng form.
 
@@ -274,8 +274,9 @@ TTQT luồng xuất 3 bước, bước 1: gọi WF-C chế độ chỉ phụ l�
 | Form_Nhap_Ma | formTrigger | form "Xuất phụ lục (bước 1 luồng xuất 3 bước)" webhookId 95104a53-471d-4149-8c8a-1e34010d57c7 | Form_Ma_Ho_So |
 | Tu_WF_R | executeWorkflowTrigger | vào: dossier_id | Form_Ma_Ho_So |
 | Form_Ma_Ho_So | code | `nodes/WF-C1/Form_Ma_Ho_So.js` (5 dòng) | Goi_WF_C |
-| Goi_WF_C | executeWorkflow | gọi WF-C_Soan_Bao_Cao | Ket_Qua |
-| Ket_Qua | code | `nodes/WF-C1/Ket_Qua.js` (5 dòng); đọc `Form_Ma_Ho_So` |  |
+| Goi_WF_C | executeWorkflow | gọi WF-C_Soan_Bao_Cao; onError continueRegularOutput | Ket_Qua |
+| Ket_Qua | code | `nodes/WF-C1/Ket_Qua.js` (12 dòng); đọc `Form_Ma_Ho_So` | Ghi_Xuat_Tu_Dong |
+| Ghi_Xuat_Tu_Dong | googleSheets | appendOrUpdate Xuat_Tu_Dong; GSheets_TTQT; thử lại 3 |  |
 
 ## WF-C_Soan_Bao_Cao (`d8yfSNKryWlEPoIw`, 27 node)
 
@@ -308,7 +309,7 @@ TTQT: chọn mẫu theo thẩm quyền (QĐ 2475), điền báo cáo thẩm tra 
 | Dan_Phu_Luc_Word | code | `nodes/WF-C/Dan_Phu_Luc_Word.js` (192 dòng) | Nen_File |
 | Nen_File | code | `nodes/WF-C/Nen_File.js` (22 dòng) | Tai_Len_Drive |
 | Tai_Len_Drive | googleDrive | file.upload; GDrive_TTQT | Tao_Run_Log |
-| Tao_Run_Log | code | `nodes/WF-C/Tao_Run_Log.js` (4 dòng); đọc `Form_Ma_Ho_So`, `Soan_File` | Ghi_Run_Log |
+| Tao_Run_Log | code | `nodes/WF-C/Tao_Run_Log.js` (5 dòng); đọc `Form_Ma_Ho_So`, `Soan_File` | Ghi_Run_Log |
 | Ghi_Run_Log | googleSheets | append Run_Log; GSheets_TTQT |  |
 
 ## WF-L_Nap_Phap_Luat (`Z0IdUlqh5fdnUrg8`, 7 node)
@@ -325,7 +326,7 @@ TTQT: nạp văn bản trong thư mục Phap_Luat (docx/txt), tách theo Điều
 | Tach_Theo_Dieu | code | `nodes/WF-L/Tach_Theo_Dieu.js` (38 dòng); đọc `Tai_File` | Ghi_Legal_Store |
 | Ghi_Legal_Store | googleSheets | append Legal_Store; GSheets_TTQT |  |
 
-## WF-R_Ra_Soat_Y_Kien (`jTKQftoUX2oBAd50`, 44 node)
+## WF-R_Ra_Soat_Y_Kien (`jTKQftoUX2oBAd50`, 49 node)
 
 TTQT: rà soát nhanh bằng AI các dòng Findings có ý kiến chuyên viên mới (cột y_kien_cv): chỉ gom dữ liệu đã bóc liên quan và mở 1 file gốc liên quan; ghi kết quả vào ai_ra_soat, ai_da_ra, ai_luc; ghi Run_Log.
 
@@ -342,16 +343,21 @@ TTQT: rà soát nhanh bằng AI các dòng Findings có ý kiến chuyên viên 
 | Doc_Raw | googleSheets | read Raw_Chi_Phi_CDT; GSheets_TTQT; onError continueRegularOutput | Doc_TTDA |
 | Kiem_Status | code | `nodes/WF-R/Kiem_Status.js` (7 dòng); đọc `Doc_Findings_Nhanh` | Co_Doi_Status |
 | Doc_TTDA | googleSheets | read Thong_Tin_Du_An; GSheets_TTQT; onError continueRegularOutput | Doc_Exact |
-| Co_Doi_Status | if |  | 0: Ghi_Status · 1: Kiem_Moi |
+| Co_Doi_Status | if |  | 0: Ghi_Status · 1: Kiem_Moi, Kiem_Xuat |
 | Doc_Exact | googleSheets | read Exact_Store; GSheets_TTQT; onError continueRegularOutput | Gom_Ngu_Canh |
 | Ghi_Status | googleSheets | appendOrUpdate Findings; GSheets_TTQT |  |
+| Kiem_Xuat | code | `nodes/WF-R/Kiem_Xuat.js` (32 dòng); đọc `Lay_Gio_File`, `Doc_Findings_Nhanh` | Doc_Xuat_Tu_Dong |
 | Gom_Ngu_Canh | code | `nodes/WF-R/Gom_Ngu_Canh.js` (83 dòng); đọc `Form_Nhap_Ma`, `Doc_Config` | Co_Viec |
 | Ghi_Danh_Dau | googleSheets | appendOrUpdate Findings; GSheets_TTQT | Form_Nhap_Ma |
+| Doc_Xuat_Tu_Dong | googleSheets | read Xuat_Tu_Dong; GSheets_TTQT; thử lại 3 | Quyet_Xuat |
 | Co_Viec | if |  | 0: Loop_Y_Kien · 1: Log_Rong |
+| Quyet_Xuat | code | `nodes/WF-R/Quyet_Xuat.js` (11 dòng); đọc `Kiem_Xuat` | Ghi_Xuat_Tu_Dong |
 | Loop_Y_Kien | splitInBatches |  | 0: Tong_Ket · 1: Lay_Viec |
 | Log_Rong | code | `nodes/WF-R/Log_Rong.js` (5 dòng); đọc `Form_Nhap_Ma` | Ghi_Run_Log |
+| Ghi_Xuat_Tu_Dong | googleSheets | appendOrUpdate Xuat_Tu_Dong; GSheets_TTQT; thử lại 3 | Goi_WF_C1 |
 | Tong_Ket | code | `nodes/WF-R/Tong_Ket.js` (11 dòng); đọc `Doc_Tra_Loi`, `Gom_Ngu_Canh` | Ghi_Run_Log, Tach_Raw |
 | Lay_Viec | code | `nodes/WF-R/Lay_Viec.js` (3 dòng) | Tim_File |
+| Goi_WF_C1 | executeWorkflow | gọi WF-C1_Xuat_Phu_Luc; đọc `Quyet_Xuat`; onError continueRegularOutput |  |
 | Tach_Raw | code | `nodes/WF-R/Tach_Raw.js` (5 dòng); đọc `Doc_Tra_Loi` | Co_Raw |
 | Ghi_Run_Log | googleSheets | append Run_Log; GSheets_TTQT |  |
 | Tim_File | googleDrive | fileFolder.search; GDrive_TTQT; onError continueRegularOutput | Chon_File |

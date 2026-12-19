@@ -1259,6 +1259,161 @@
         },
         "options": {}
       }
+    },
+    {
+      "id": "a38fe042-4283-4747-9e5d-8d79a4099294",
+      "name": "Kiem_Xuat",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1100,
+        960
+      ],
+      "parameters": {
+        "jsCode": "// Luồng xuất 3 bước (người dùng chốt 17/12/2026): tự gọi WF-C1 (xuất phụ lục) khi Findings của hồ sơ đã xử lý xong:\n// (1) không còn dòng \"Mới\"/trống chưa có ý kiến (kể cả R15), không còn ý kiến chuyên viên AI chưa rà xong hoặc rà lỗi, R15 có ý kiến thì phải ghi 193 hoặc 254\n//     (cùng điều kiện với WF-C Doc_Findings); không có dòng đang chờ đặt lại status (Kiem_Status);\n// (2) file TTQT_BoNho đã không đổi trong 5 phút (chuyên viên sửa xong);\n// (3), (4) Findings khác lần xuất trước và không có lần xuất đang chạy: Quyet_Xuat so với tab Xuat_Tu_Dong.\n// Trả về một hồ sơ đủ điều kiện kèm dấu Findings (dau_findings); không có thì [] (dừng nhánh).\nconst now = Date.now(), YEN = 5 * 60 * 1000;\nconst mt = Date.parse(String(($('Lay_Gio_File').first().json || {}).modifiedTime || '')) || 0;\nif (!mt || now - mt < YEN) { return []; }\nconst fl = $('Doc_Findings_Nhanh').all().map(function (i) { return i.json || {}; }).filter(function (f) { return f.finding_id && String(f.dossier_id || '').trim(); });\nconst T = function (v) { return String(v === null || v === undefined ? '' : v).trim(); };\nconst laR15 = function (f) { return /\\|R15\\|/.test(String(f.finding_id)); };\nconst nhom = {};\nfl.forEach(function (f) { const d = T(f.dossier_id); (nhom[d] = nhom[d] || []).push(f); });\n// dấu Findings: nội dung chuyên viên quyết và nội dung phát hiện (đổi khi WF-B chạy lại ra số khác); băm 2 × 32 bit\nconst bam = function (s) { let a = 5381, b = 52711; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = ((a << 5) + a + c) | 0; b = ((b << 5) + b + c * 31) | 0; } return (a >>> 0).toString(16) + (b >>> 0).toString(16); };\nconst out = [];\nObject.keys(nhom).sort().forEach(function (did) {\n  const ds = nhom[did];\n  const chuaXong = ds.some(function (f) {\n    const y = T(f.y_kien_cv), s = T(f.status);\n    if ((y && s !== 'Ý kiến riêng') || (!y && s === 'Ý kiến riêng')) return true; // Kiem_Status sắp đặt lại\n    if (!y && (!s || s === 'Mới')) return true;\n    if (laR15(f)) return !!y && !/193|254/.test(y);\n    return !!y && T(f.ai_da_ra) !== y;\n  });\n  if (chuaXong) return;\n  const chuoi = ds.map(function (f) { return [f.finding_id, f.status, f.y_kien_cv, f.gia_tri_thay_the, f.reviewer_note, f.ai_noi_dung_bc, f.message, f.amount_vnd].map(T).join('\\u0001'); }).sort().join('\\u0002');\n  out.push({ json: { dossier_id: did, dau_findings: bam(chuoi) + '-' + ds.length } });\n});\nreturn out.slice(0, 1);\n",
+        "language": "javaScript",
+        "mode": "runOnceForAllItems"
+      }
+    },
+    {
+      "id": "72725ec9-c767-49a8-91ae-3f987db7cad1",
+      "name": "Doc_Xuat_Tu_Dong",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "alwaysOutputData": true,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "position": [
+        1320,
+        960
+      ],
+      "parameters": {
+        "authentication": "oAuth2",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1Htk_KZfZyaXvKmpX4T9lSmkW3WW-eih47nNRcv_KA6Q"
+        },
+        "operation": "read",
+        "resource": "sheet",
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Xuat_Tu_Dong"
+        }
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "sr7OwZdBJDmop91t",
+          "name": "GSheets_TTQT"
+        }
+      }
+    },
+    {
+      "id": "8f590751-4030-42ec-bb77-cb0ecc370fc5",
+      "name": "Quyet_Xuat",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1540,
+        960
+      ],
+      "parameters": {
+        "jsCode": "// So với lần xuất trước (tab Xuat_Tu_Dong, mỗi hồ sơ một dòng): gọi WF-C1 khi dấu Findings khác lần trước và không có lần xuất đang chạy.\n// Dòng \"dang_xuat\" quá 60 phút coi như lần chạy đó bị ngắt: cho chạy lại, tối đa 2 lần cùng một dấu. Lần xuất lỗi (WF-C1 ghi \"loi\")\n// không tự chạy lại cùng dấu: chuyên viên xem ghi_chu, sửa rồi Findings đổi thì tự xuất lại (hoặc chạy WF-C1 bằng form).\nconst k = $('Kiem_Xuat').first().json, now = Date.now();\nconst T = function (v) { return String(v === null || v === undefined ? '' : v).trim(); };\nconst r = $input.all().map(function (i) { return i.json || {}; }).filter(function (x) { return T(x.dossier_id) === k.dossier_id; })[0] || {};\nconst luc = Date.parse(T(r.luc_goi)) || 0, cungDau = T(r.dau_findings) === k.dau_findings, lan = cungDau ? (+r.so_lan || 0) : 0;\nif (T(r.trang_thai) === 'dang_xuat' && now - luc < 60 * 60000) { return []; }\nif (cungDau && (T(r.trang_thai) === 'xong' || T(r.trang_thai) === 'loi' || lan >= 2)) { return []; }\nreturn [{ json: { dossier_id: k.dossier_id, dau_findings: k.dau_findings, trang_thai: 'dang_xuat', luc_goi: new Date(now).toISOString(), so_lan: lan + 1, luc_xong: '', file_phu_luc: '', ghi_chu: 'WF-R gọi WF-C1 (Findings đã xử lý xong, yên 5 phút)' } }];\n",
+        "language": "javaScript",
+        "mode": "runOnceForAllItems"
+      }
+    },
+    {
+      "id": "8baf19a4-3f54-4b8c-995c-30380d21e30a",
+      "name": "Ghi_Xuat_Tu_Dong",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "position": [
+        1760,
+        960
+      ],
+      "parameters": {
+        "authentication": "oAuth2",
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "matchingColumns": [
+            "dossier_id"
+          ],
+          "schema": [],
+          "value": {}
+        },
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1Htk_KZfZyaXvKmpX4T9lSmkW3WW-eih47nNRcv_KA6Q"
+        },
+        "operation": "appendOrUpdate",
+        "options": {
+          "cellFormat": "RAW",
+          "handlingExtraData": "ignoreIt"
+        },
+        "resource": "sheet",
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Xuat_Tu_Dong"
+        }
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "sr7OwZdBJDmop91t",
+          "name": "GSheets_TTQT"
+        }
+      }
+    },
+    {
+      "id": "643578b5-7d7f-4fb1-bf98-63936341d987",
+      "name": "Goi_WF_C1",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "executeOnce": true,
+      "onError": "continueRegularOutput",
+      "position": [
+        1980,
+        960
+      ],
+      "parameters": {
+        "options": {
+          "waitForSubWorkflow": false
+        },
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "cachedResultName": "WF-C1_Xuat_Phu_Luc",
+          "mode": "id",
+          "value": "WJJqyR3XwZ0XecLn"
+        },
+        "workflowInputs": {
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true,
+          "mappingMode": "defineBelow",
+          "matchingColumns": [],
+          "schema": [
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
+              "displayName": "dossier_id",
+              "id": "dossier_id",
+              "required": false,
+              "type": "string"
+            }
+          ],
+          "value": {
+            "dossier_id": "={{ $('Quyet_Xuat').first().json.dossier_id }}"
+          }
+        }
+      }
     }
   ],
   "connections": {
@@ -1577,6 +1732,11 @@
             "node": "Kiem_Moi",
             "type": "main",
             "index": 0
+          },
+          {
+            "node": "Kiem_Xuat",
+            "type": "main",
+            "index": 0
           }
         ]
       ]
@@ -1773,6 +1933,50 @@
           }
         ]
       ]
+    },
+    "Kiem_Xuat": {
+      "main": [
+        [
+          {
+            "node": "Doc_Xuat_Tu_Dong",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Doc_Xuat_Tu_Dong": {
+      "main": [
+        [
+          {
+            "node": "Quyet_Xuat",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Quyet_Xuat": {
+      "main": [
+        [
+          {
+            "node": "Ghi_Xuat_Tu_Dong",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ghi_Xuat_Tu_Dong": {
+      "main": [
+        [
+          {
+            "node": "Goi_WF_C1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "settings": {
@@ -1780,6 +1984,6 @@
     "availableInMCP": true,
     "saveDataSuccessExecution": "none"
   },
-  "versionId": "0af770ba-5c7f-4d79-95be-7dc543072ef8",
-  "updatedAt": "2026-12-16T02:34:58.356Z"
+  "versionId": "b78d0406-13c9-43de-8b8c-bf8ce135d492",
+  "updatedAt": "2026-12-19T14:55:13.603Z"
 }

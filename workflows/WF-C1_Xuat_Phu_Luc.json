@@ -6,6 +6,7 @@
     {
       "id": "e63830ce-ec1d-4b90-995e-d4cb6ebb0db2",
       "name": "Form_Nhap_Ma",
+      "webhookId": "95104a53-471d-4149-8c8a-1e34010d57c7",
       "type": "n8n-nodes-base.formTrigger",
       "typeVersion": 2.3,
       "position": [
@@ -24,8 +25,7 @@
           ]
         },
         "options": {}
-      },
-      "webhookId": "95104a53-471d-4149-8c8a-1e34010d57c7"
+      }
     },
     {
       "id": "982367a6-24b1-42bc-99dc-cbfa3f5533f6",
@@ -47,6 +47,7 @@
       "name": "Goi_WF_C",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
+      "onError": "continueRegularOutput",
       "position": [
         480,
         300
@@ -106,7 +107,7 @@
       "parameters": {
         "language": "javaScript",
         "mode": "runOnceForAllItems",
-        "jsCode": "// Kết quả WF-C (dòng Run_Log đã ghi: file phụ lục trong Ket_Qua). Bước sau của luồng xuất 3 bước: SW-KT (AI rà soát) nối vào đây.\nconst did = $('Form_Ma_Ho_So').first().json.dossier_id;\nconst r = $input.all().map(function (i) { return i.json; });\nreturn [{ json: { dossier_id: did, xong: true, ghi_chu: r.map(function (x) { return x.ghi_chu || ''; }).filter(Boolean).join(' | ') } }];\n"
+        "jsCode": "// Kết quả WF-C (dòng Run_Log đã ghi) → một dòng tab Xuat_Tu_Dong của hồ sơ: trang_thai xong/loi, file phụ lục \"tên [ID Drive]\".\n// WF-C lỗi (Goi_WF_C bật onError tiếp tục, vd còn dòng Findings \"Mới\") thì ghi loi kèm lý do: WF-R không tự gọi lại cùng dấu Findings.\n// Bước sau của luồng xuất 3 bước: SW-KT (AI rà soát) nối vào đây.\nconst did = $('Form_Ma_Ho_So').first().json.dossier_id;\nconst r = $input.all().map(function (i) { return i.json || {}; });\nconst loi = r.map(function (x) { const e = x.error; return e ? String(typeof e === 'object' ? (e.message || JSON.stringify(e)) : e) : ''; }).filter(Boolean).join(' | ');\nconst gc = r.map(function (x) { return x.ghi_chu || ''; }).filter(Boolean).join(' | ');\nconst file = (gc.match(/PhuLuc_[^\\s|;\\[]+\\.xlsx(?: \\[[^\\]]+\\])?/) || [''])[0];\nconst id = (file.match(/\\[([^\\]]+)\\]/) || [])[1] || '';\nreturn [{ json: { dossier_id: did, trang_thai: loi || !file ? 'loi' : 'xong', luc_xong: new Date().toISOString(), file_phu_luc: file, file_id: id,\n  ghi_chu: loi ? ('WF-C lỗi: ' + loi).slice(0, 500) : (file ? gc : 'WF-C không trả file phụ lục: ' + gc).slice(0, 500) } }];\n"
       }
     },
     {
@@ -127,6 +128,52 @@
               "type": "string"
             }
           ]
+        }
+      }
+    },
+    {
+      "id": "b68ca23a-01bc-4b24-9342-47a33bd933c6",
+      "name": "Ghi_Xuat_Tu_Dong",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "position": [
+        960,
+        300
+      ],
+      "parameters": {
+        "authentication": "oAuth2",
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "matchingColumns": [
+            "dossier_id"
+          ],
+          "schema": [],
+          "value": {}
+        },
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1Htk_KZfZyaXvKmpX4T9lSmkW3WW-eih47nNRcv_KA6Q"
+        },
+        "operation": "appendOrUpdate",
+        "options": {
+          "cellFormat": "RAW",
+          "handlingExtraData": "ignoreIt"
+        },
+        "resource": "sheet",
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Xuat_Tu_Dong"
+        }
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "sr7OwZdBJDmop91t",
+          "name": "GSheets_TTQT"
         }
       }
     }
@@ -175,12 +222,23 @@
           }
         ]
       ]
+    },
+    "Ket_Qua": {
+      "main": [
+        [
+          {
+            "node": "Ghi_Xuat_Tu_Dong",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "settings": {
     "executionOrder": "v1",
     "availableInMCP": true
   },
-  "versionId": "744dff0b-bc04-495f-a143-cf957ffec7b3",
-  "updatedAt": "2026-12-17T22:51:24.447Z"
+  "versionId": "2c9f919d-cacb-41a3-a186-3a3ba1810c90",
+  "updatedAt": "2026-12-19T14:55:44.494Z"
 }
