@@ -78,7 +78,7 @@ Cách làm: một phiên làm tuần tự (các bước phụ thuộc nhau). Ch�
 | --- | --- | --- | --- | --- |
 | 0 | Chốt Q1 (Q2–Q5 đã chốt); người dùng tạo 03_Mau_bieu/Ho_So_Mau (2 bộ); thêm khóa Config HO_SO_MAU_FOLDER_ID, HOAN_CHINH_FOLDER_ID (= A- QUYẾT TOÁN) | Dễ | người dùng | [ ] |
 | 1 | WF-C1: tách phần phụ lục của WF-C thành workflow riêng (Form + Execute), sheet Thong_Tin_Chung (nếu Q2 đồng ý); thử TEST-DS08 | Dễ | 0 | [x] 17/12: WF-C1 WJJqyR3XwZ0XecLn gọi WF-C che\_do phu\_luc (không tách code, WF-C dùng chung); Thong_Tin_Chung (A thông tin dự án, B từng đoạn báo cáo, khóa = đầu đoạn mẫu #thứ tự, cột E chuyên viên sửa); dấu TTQT_ma_ho_so; chạy TEST-DS08 13933 xong. Còn: Ket_Qua chưa trả file_id cho SW-KT (thêm ở bước 3c) |
-| 2 | WF-R: node kiểm điều kiện + gọi WF-C1; thử bằng pinData; hỏi rồi publish | Vừa | 1 | [~] 19/12: nhánh Kiem\_Xuat → Quyet\_Xuat → Goi\_WF\_C1 trong bản nháp WF-R, tab Xuat\_Tu\_Dong, WF-C1 ghi kết quả; thử pinData 14417, 14418 đúng. Còn: publish (n8n đòi WF-C1, WF-C publish trước, chờ người dùng) |
+| 2 | WF-R: node kiểm điều kiện + gọi WF-C1; thử bằng pinData; hỏi rồi publish | Vừa | 1 | [x] 19/12: nhánh Kiem\_Xuat → Quyet\_Xuat → Goi\_WF\_C1 trong bản nháp WF-R, tab Xuat\_Tu\_Dong, WF-C1 ghi kết quả; thử pinData 14417, 14418 đúng. Người dùng đồng ý, đã publish WF-C, WF-C1, WF-R |
 | 3a | SW-KT phần code: đọc file thành ô/đoạn, áp sửa giữ định dạng, chặn sửa số, đánh dấu, kiểm cấu trúc; ca thử trong test/ | Vừa | — | [ ] |
 | 3b | Khung tham chiếu từ Ho_So_Mau (agent phụ đọc bộ mẫu, soạn nháp); lưu và dùng lại | Vừa | 0 | [ ] |
 | 3c | SW-KT phần AI: AI1, AI2 (cặp free/trả phí), vòng ≤ 2, Run_Log token; nối vào WF-C1; thử phụ lục TEST-DS08, đo token | Khó | 3a, 3b | [ ] |
@@ -92,5 +92,5 @@ Cách làm: một phiên làm tuần tự (các bước phụ thuộc nhau). Ch�
 | --- | --- |
 | 17/12/2026 | Lập kế hoạch, chốt 13 mục theo mặc định + 4 mục người dùng điều chỉnh; chờ Q1–Q5 |
 | 17/12/2026 | Bước 1 xong: WF-C chế độ chỉ phụ lục + trigger Tu_WF_C1, sheet Thong_Tin_Chung, dấu hồ sơ ẩn (kiểm gói OOXML, openpyxl, LibreOffice); WF-C1 tạo mới, chạy TEST-DS08 |
-| 19/12/2026 | Bước 2: WF-R tự gọi WF-C1 (4 điều kiện: hết dòng Mới gồm R15, file yên 5 phút, dấu Findings đổi, không đang xuất); thử pinData xong; chờ đồng ý publish WF-R, WF-C1, WF-C |
+| 19/12/2026 | Bước 2: WF-R tự gọi WF-C1 (4 điều kiện: hết dòng Mới gồm R15, file yên 5 phút, dấu Findings đổi, không đang xuất); thử pinData xong; người dùng đồng ý, đã publish WF-C, WF-C1, WF-R |
 | 17/12/2026 | Người dùng chốt Q2–Q5; Q1: file hoàn chỉnh đồng bộ vào A- QUYẾT TOÁN, tên tùy ý → đề xuất nhận bằng dấu hồ sơ, chờ chốt |
