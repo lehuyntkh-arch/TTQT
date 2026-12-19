@@ -11,7 +11,8 @@ try { const s = txt.replace(/^\s*```(?:json)?\s*/i, '').replace(/\s*```\s*$/, ''
 if (!o && j.error) loi = 'AI2 loi Gemini: ' + String(j.error.message || JSON.stringify(j.error)).slice(0, 200);
 const sua = (o && Array.isArray(o.sua) ? o.sua : []).filter(function (s) { return s && s.ma && typeof s.moi === 'string'; })
   .map(function (s) { return { ma: String(s.ma).trim(), cu: String(s.cu == null ? '' : s.cu), moi: s.moi, ly_do: String(s.ly_do || '').slice(0, 300) }; });
-const coSua = {}; sua.forEach(function (s) { coSua[s.ma] = 1; });
+const coSua = {}, saiTheoMa = {}; (a1.json.van_de_chu || []).forEach(function (v) { if (v.sai) saiTheoMa[v.ma] = v.sai; });
+sua.forEach(function (s) { coSua[s.ma] = 1; if (saiTheoMa[s.ma]) s.sai = saiTheoMa[s.ma]; }); // Ap_Sua kiểm đoạn sai có trong ô (chặn nhầm ô)
 const chuaSua = (a1.json.van_de_chu || []).filter(function (v) { return !coSua[v.ma]; })
   .map(function (v) { return { ma: v.ma, cu: v.cu, loai: 'chu', noi_dung: 'AI chưa sửa được' + (loi ? ' (' + loi + ')' : '') + ': ' + v.mo_ta + (v.de_xuat ? ' — Đề xuất: ' + v.de_xuat : '') }; });
 return [{ json: Object.assign({}, a1.json, { sua: sua, ghi_chu: (a1.json.ghi_chu || []).concat(chuaSua), tk2: tk, loi2: loi }), binary: a1.binary }];

@@ -123,6 +123,8 @@ function docDocx(z) {
 // Áp các chỗ AI2 đề xuất sửa (json.sua = [{ma, cu, moi, ly_do}], json.vong) vào file, giữ nguyên bố cục, định dạng (luồng xuất 3 bước, chốt 17/12/2026):
 // - Chỉ sửa chữ: từ chối ô số, ô công thức, đoạn số, trường tự động, khung chữ; từ chối khi dãy chữ số đổi (số tiền, ngày, số hiệu
 //   văn bản chỉ chuyên viên sửa), khi nội dung cũ không khớp file, khi xóa trắng, khi thêm đoạn (xuống dòng trong Word).
+// - Chặn AI nhầm ô (người dùng đồng ý 19/12/2026): từ chối khi đoạn chữ AI1 nêu là sai (s.sai) không có trong ô/đoạn, hoặc nội dung
+//   mới giữ lại chưa đến một nửa nội dung cũ (TOI_THIEU_GIU); chỗ bị từ chối vẫn ghi ở sheet AI_Sua / danh sách cuối Word cho chuyên viên xem.
 // - Không thêm/bớt dòng, cột, đoạn. Excel: ô sửa tô vàng (giữ phông, viền, căn lề), sheet AI_Sua ghi cũ → mới, lý do, kết quả (cả chỗ
 //   bị từ chối, để chuyên viên xem). Word: chỉ phần chữ đổi tô vàng (giữ định dạng phần còn lại), danh sách cuối văn bản sau đoạn TTQT_AI_SUA.
 // - Kiểm cấu trúc sau khi sửa (thẻ đóng mở, bảng Word, số đoạn, đọc lại đúng chữ mới); hỏng thì giữ file cũ, mọi chỗ ghi bị từ chối.
@@ -132,6 +134,25 @@ const CT_SHEET = 'application/vnd.openxmlformats-officedocument.spreadsheetml.wo
 const TD = ['STT', 'Vòng', 'Ô/đoạn', 'Nội dung cũ', 'Nội dung mới (AI đề xuất)', 'Lý do', 'Kết quả'];
 const cat = function (s) { return String(s == null ? '' : s).slice(0, 30000); };
 
+// Tỷ lệ nội dung cũ còn giữ trong nội dung mới: chuỗi con chung dài nhất theo ký tự (chữ thường) / độ dài cũ; chuỗi dài thì theo từ
+const TOI_THIEU_GIU = 0.5;
+function tyLeGiu(cu, moi) {
+  const a = gon(cu).toLowerCase(), b = gon(moi).toLowerCase();
+  if (!a.length) return 1;
+  if (a.length * b.length > 4000000) {
+    const dem = {}; b.split(/[\s.,;:()"«»\-–]+/).forEach(function (w) { if (w) dem[w] = (dem[w] || 0) + 1; });
+    const ws = a.split(/[\s.,;:()"«»\-–]+/).filter(Boolean); let g = 0;
+    ws.forEach(function (w) { if (dem[w]) { dem[w]--; g++; } });
+    return ws.length ? g / ws.length : 1;
+  }
+  let truoc = new Array(b.length + 1).fill(0);
+  for (let i = 1; i <= a.length; i++) {
+    const nay = new Array(b.length + 1).fill(0);
+    for (let k = 1; k <= b.length; k++) nay[k] = a[i - 1] === b[k - 1] ? truoc[k - 1] + 1 : Math.max(truoc[k], nay[k - 1]);
+    truoc = nay;
+  }
+  return truoc[b.length] / a.length;
+}
 // Kiểm chung một đề xuất so với ô/đoạn hiện có; trả lý do từ chối hoặc ''
 function kiemDeXuat(s, o, word) {
   if (!o) return 'không có ô/đoạn ' + s.ma;
@@ -142,11 +163,14 @@ function kiemDeXuat(s, o, word) {
   if (word && (moi.match(/[\r\n]/g) || []).length > (o.chu.match(/\n/g) || []).length) return 'không thêm đoạn';
   if (moi === o.chu) return 'không đổi gì';
   if (chuSo(o.chu).join('|') !== chuSo(moi).join('|')) return 'đổi chữ số (số tiền, ngày, số hiệu chỉ chuyên viên sửa)';
+  if (s.sai && gon(o.chu).toLowerCase().indexOf(gon(s.sai).toLowerCase()) < 0) return 'chữ AI nêu là sai «' + gon(s.sai).slice(0, 80) + '» không có trong ô/đoạn này (AI có thể nhầm ô), chuyên viên xem';
+  const giu = tyLeGiu(o.chu, moi);
+  if (giu < TOI_THIEU_GIU) return 'thay quá nửa nội dung (chỉ giữ ' + Math.round(giu * 100) + '%), AI có thể nhầm ô, chuyên viên xem';
   return '';
 }
 function loc(sua) { // bỏ đề xuất trùng mã (giữ cái đầu)
   const da = {}, kq = [], trung = [];
-  (Array.isArray(sua) ? sua : []).forEach(function (s) { if (!s || !s.ma) return; s = { ma: String(s.ma).trim(), cu: s.cu, moi: s.moi, ly_do: s.ly_do || '' }; if (da[s.ma]) trung.push(s); else { da[s.ma] = 1; kq.push(s); } });
+  (Array.isArray(sua) ? sua : []).forEach(function (s) { if (!s || !s.ma) return; s = { ma: String(s.ma).trim(), cu: s.cu, moi: s.moi, ly_do: s.ly_do || '', sai: s.sai ? String(s.sai) : '' }; if (da[s.ma]) trung.push(s); else { da[s.ma] = 1; kq.push(s); } });
   return { ds: kq, trung: trung };
 }
 

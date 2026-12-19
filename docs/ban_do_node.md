@@ -125,20 +125,20 @@ Luồng xuất 3 bước (bước 3c): AI1 rà file xuất, AI2 sửa chữ, t�
 | Chuan_Bi | code | `nodes/SW-KT/Chuan_Bi.js` (10 dòng); đọc `Form_Ma`, `Doc_Config`, `Goi_SW_KM` | Tai_File |
 | Tai_File | googleDrive | file.download; GDrive_TTQT; thử lại 3 | Doc_File |
 | Doc_File | code | `nodes/SW-KT/Doc_File.js` (142 dòng) | Lap_AI1 |
-| Lap_AI1 | code | `nodes/SW-KT/Lap_AI1.js` (48 dòng); đọc `Chuan_Bi`, `Doc_Findings`, `Ap_Sua` | Gemini_AI1_Free |
+| Lap_AI1 | code | `nodes/SW-KT/Lap_AI1.js` (50 dòng); đọc `Chuan_Bi`, `Doc_Findings`, `Ap_Sua` | Gemini_AI1_Free |
 | Gemini_AI1_Free | googleGemini | text.message; đọc `Lap_AI1`; Gemini_TTQT_Free; onError continueRegularOutput; thử lại 2 | Kiem_Free_AI1 |
 | Kiem_Free_AI1 | code | `nodes/SW-KT/Kiem_Free_AI1.js` (9 dòng); đọc `Lap_AI1` | Free_Loi_AI1 |
 | Free_Loi_AI1 | if |  | 0: Gemini_AI1 · 1: Doc_AI1 |
 | Gemini_AI1 | googleGemini | text.message; đọc `Lap_AI1`; Gemini_TTQT; onError continueRegularOutput; thử lại 2 | Doc_AI1 |
-| Doc_AI1 | code | `nodes/SW-KT/Doc_AI1.js` (31 dòng); đọc `Lap_AI1`, `Doc_File`, `Kiem_Free_AI1`, `Doc_AI1` | Can_Sua |
+| Doc_AI1 | code | `nodes/SW-KT/Doc_AI1.js` (35 dòng); đọc `Lap_AI1`, `Doc_File`, `Kiem_Free_AI1`, `Doc_AI1` | Can_Sua |
 | Can_Sua | if |  | 0: Lap_AI2 · 1: Ap_Sua |
-| Lap_AI2 | code | `nodes/SW-KT/Lap_AI2.js` (16 dòng); đọc `Lap_AI1` | Gemini_AI2_Free |
+| Lap_AI2 | code | `nodes/SW-KT/Lap_AI2.js` (18 dòng); đọc `Lap_AI1` | Gemini_AI2_Free |
 | Gemini_AI2_Free | googleGemini | text.message; đọc `Lap_AI2`; Gemini_TTQT_Free; onError continueRegularOutput; thử lại 2 | Kiem_Free_AI2 |
 | Kiem_Free_AI2 | code | `nodes/SW-KT/Kiem_Free_AI2.js` (9 dòng); đọc `Lap_AI2` | Free_Loi_AI2 |
 | Free_Loi_AI2 | if |  | 0: Gemini_AI2 · 1: Doc_AI2 |
 | Gemini_AI2 | googleGemini | text.message; đọc `Lap_AI2`; Gemini_TTQT; onError continueRegularOutput; thử lại 2 | Doc_AI2 |
-| Doc_AI2 | code | `nodes/SW-KT/Doc_AI2.js` (18 dòng); đọc `Doc_AI1`, `Kiem_Free_AI2` | Ap_Sua |
-| Ap_Sua | code | `nodes/SW-KT/Ap_Sua.js` (334 dòng) | Sau_Sua |
+| Doc_AI2 | code | `nodes/SW-KT/Doc_AI2.js` (19 dòng); đọc `Doc_AI1`, `Kiem_Free_AI2` | Ap_Sua |
+| Ap_Sua | code | `nodes/SW-KT/Ap_Sua.js` (358 dòng) | Sau_Sua |
 | Sau_Sua | code | `nodes/SW-KT/Sau_Sua.js` (7 dòng) | Con_Vong |
 | Con_Vong | if |  | 0: Doc_File · 1: Ket_Thuc |
 | Ket_Thuc | code | `nodes/SW-KT/Ket_Thuc.js` (27 dòng); đọc `Chuan_Bi` | Co_Doi |
@@ -335,7 +335,7 @@ TTQT: chạy quy tắc đối chiếu bằng code; ghi Findings chỉ dòng cầ
 | Lay_FD_Moi | code | `nodes/WF-B/Lay_FD_Moi.js` (7 dòng); đọc `Doi_Chieu_KL`, `Chay_Quy_Tac` | Ghi_Findings |
 | Ghi_Findings | googleSheets | appendOrUpdate Findings; GSheets_TTQT |  |
 
-## WF-C1_Xuat_Phu_Luc (`WJJqyR3XwZ0XecLn`, 6 node)
+## WF-C1_Xuat_Phu_Luc (`WJJqyR3XwZ0XecLn`, 10 node)
 
 TTQT luồng xuất 3 bước, bước 1: gọi WF-C chế độ chỉ phụ lục (Ket_Qua, sheet Thong_Tin_Chung, dấu hồ sơ ẩn TTQT_ma_ho_so). WF-R tự gọi khi Findings không còn dòng Mới; chạy tay bằng form.
 
@@ -345,8 +345,12 @@ TTQT luồng xuất 3 bước, bước 1: gọi WF-C chế độ chỉ phụ l�
 | Tu_WF_R | executeWorkflowTrigger | vào: dossier_id | Form_Ma_Ho_So |
 | Form_Ma_Ho_So | code | `nodes/WF-C1/Form_Ma_Ho_So.js` (5 dòng) | Goi_WF_C |
 | Goi_WF_C | executeWorkflow | gọi WF-C_Soan_Bao_Cao; onError continueRegularOutput | Ket_Qua |
-| Ket_Qua | code | `nodes/WF-C1/Ket_Qua.js` (12 dòng); đọc `Form_Ma_Ho_So` | Ghi_Xuat_Tu_Dong |
-| Ghi_Xuat_Tu_Dong | googleSheets | appendOrUpdate Xuat_Tu_Dong; GSheets_TTQT; thử lại 3 |  |
+| Ket_Qua | code | `nodes/WF-C1/Ket_Qua.js` (14 dòng); đọc `Form_Ma_Ho_So` | Ghi_Xuat_Tu_Dong |
+| Ghi_Xuat_Tu_Dong | googleSheets | appendOrUpdate Xuat_Tu_Dong; GSheets_TTQT; thử lại 3 | Can_KT |
+| Can_KT | if | đọc `Ket_Qua` | Goi_SW_KT |
+| Goi_SW_KT | executeWorkflow | gọi SW-KT_Kiem_Tra_AI; đọc `Ket_Qua`; onError continueRegularOutput | Ket_KT |
+| Ket_KT | code | `nodes/WF-C1/Ket_KT.js` (7 dòng); đọc `Ket_Qua` | Ghi_KT |
+| Ghi_KT | googleSheets | appendOrUpdate Xuat_Tu_Dong; GSheets_TTQT; thử lại 3 |  |
 
 ## WF-C_Soan_Bao_Cao (`d8yfSNKryWlEPoIw`, 27 node)
 

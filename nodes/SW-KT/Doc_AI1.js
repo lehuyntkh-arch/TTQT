@@ -1,5 +1,6 @@
 // Đọc kết quả AI1: {dat, nhan_xet, van_de[{ma, loai chu|so|ghi_chu, mo_ta, de_xuat}]}. Code chỉ kiểm mã có trong file, không tự đánh giá nội dung.
 // Vấn đề "chu" trên ô/đoạn khóa (số, công thức) chuyển thành "so"; mã không có trong file thành ghi chú chung.
+// Vấn đề "chu" không có "sai" (đoạn chữ sai chép nguyên văn) hoặc "sai" không có trong ô/đoạn đó thì thành ghi chú "AI có thể nhầm ô" (người dùng đồng ý 19/12/2026).
 // Ghi chú (so, ghi_chu) đã nêu ở vòng trước thì bỏ (cùng mã, cùng nội dung). Không còn vấn đề "chu" thì Ap_Sua chỉ ghi ghi chú.
 const lap = $('Lap_AI1').last().json, df = $('Doc_File').last(), j = $input.first().json || {};
 const c = (j.candidates && j.candidates[0]) || j;
@@ -21,7 +22,10 @@ const chu = [], ghiChu = [];
   const ma = String(v.ma || '').trim(), e = theoMa[ma];
   let lo = ['chu', 'so', 'ghi_chu'].indexOf(v.loai) >= 0 ? v.loai : 'ghi_chu';
   if (lo === 'chu' && (!e || e.khoa)) lo = e ? 'so' : 'ghi_chu';
-  const x = { ma: e ? ma : (ma ? ma + ' (không có trong file)' : 'chung'), loai: lo, mo_ta: gon(v.mo_ta).slice(0, 500), de_xuat: gon(v.de_xuat).slice(0, 500), cu: e ? e.chu : '' };
+  const sai = gon(v.sai).slice(0, 500);
+  let mt = gon(v.mo_ta).slice(0, 500);
+  if (lo === 'chu' && (!sai || gon(e.chu).toLowerCase().indexOf(sai.toLowerCase()) < 0)) { lo = 'ghi_chu'; mt = 'AI có thể nhầm ô' + (sai ? ' (không thấy «' + sai.slice(0, 80) + '» trong ô này)' : '') + ': ' + mt; }
+  const x = { ma: e ? ma : (ma ? ma + ' (không có trong file)' : 'chung'), loai: lo, sai: sai, mo_ta: mt, de_xuat: gon(v.de_xuat).slice(0, 500), cu: e ? e.chu : '' };
   if (lo === 'chu') { chu.push(x); return; }
   const g = { ma: x.ma, cu: x.cu, loai: lo, noi_dung: x.mo_ta + (x.de_xuat ? ' — Đề xuất: ' + x.de_xuat : '') };
   if (!daNeu[g.ma + '|' + gon(g.noi_dung)]) ghiChu.push(g);
