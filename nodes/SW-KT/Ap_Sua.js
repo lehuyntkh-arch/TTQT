@@ -283,7 +283,7 @@ function suaDocx(z, ds, vong) {
     let i = x.lastIndexOf('<w:sectPr'); const j = x.indexOf('</w:sectPr>', i);
     if (i < 0 || j < 0 || x.slice(j + 11, iB).trim()) i = iB;
     let them = coMoc ? '' : '<w:p><w:r><w:br w:type="page"/></w:r><w:r><w:rPr><w:b/></w:rPr><w:t xml:space="preserve">' + MOC_AI + ': CÁC CHỖ AI ĐỀ XUẤT SỬA (xóa phần này trước khi phát hành)</w:t></w:r></w:p>';
-    them += dsAI.map(function (d) { return dV('Vòng ' + d.vong + ', ' + d.ma + ' (' + d.ket_qua + '): «' + cat(d.cu) + '» → «' + cat(d.moi) + '». Lý do: ' + d.ly_do); }).join('');
+    them += dsAI.map(function (d) { return dV('Vòng ' + d.vong + ', ' + d.ma + ' (' + d.ket_qua + '): «' + cat(d.cu) + '»' + (d.gc ? '. Nội dung: ' : ' → «' + cat(d.moi) + '». Lý do: ') + d.ly_do); }).join('');
     x = x.slice(0, i) + them + x.slice(i);
     z.file('word/document.xml', x);
   }, kiem: function () {
@@ -300,7 +300,11 @@ function suaDocx(z, ds, vong) {
 const items = $input.all(), out = [];
 for (let i = 0; i < items.length; i++) {
   const it = items[i], j = Object.assign({}, it.json), vong = +(j.vong || 1);
-  j.da_sua = []; j.tu_choi = []; j.loi_cau_truc = [];
+  j.da_sua = []; j.tu_choi = []; j.loi_cau_truc = []; j.so_da_sua = 0; j.so_tu_choi = 0;
+  // json.ghi_chu = [{ma, cu, noi_dung, loai}]: vấn đề AI1 chỉ nêu (số, ngoài Findings, AI2 chưa sửa được) → ghi cùng sheet AI_Sua / danh sách cuối Word
+  const gcAI = (Array.isArray(j.ghi_chu) ? j.ghi_chu : []).filter(function (g) { return g && g.noi_dung; });
+  j.so_ghi_chu = 0; j.da_ghi = false;
+  if (!(Array.isArray(j.sua) && j.sua.length) && !gcAI.length) { out.push({ json: j, binary: it.binary, pairedItem: { item: i } }); continue; } // không có gì: giữ nguyên file
   try {
     if (!it.binary || !it.binary.data) throw new Error('khong co file (binary data)');
     const goc = await this.helpers.getBinaryDataBuffer(i, 'data'), z = new PizZip(goc), kieu = kieuFile(z);
@@ -308,7 +312,8 @@ for (let i = 0; i < items.length; i++) {
     const L = loc(j.sua), kq = kieu === 'xlsx' ? suaXlsx(z, L.ds, vong) : suaDocx(z, L.ds, vong);
     kq.tu = kq.tu.concat(L.trung.map(function (s) { return Object.assign({}, s, { ly_do_tu_choi: 'trùng mã, chỉ áp đề xuất đầu tiên' }); }));
     const dsAI = kq.da.map(function (s) { return { vong: vong, ma: s.ma, cu: s.cu, moi: s.moi, ly_do: s.ly_do, ket_qua: 'Đã sửa' }; })
-      .concat(kq.tu.map(function (s) { return { vong: vong, ma: s.ma, cu: s.cu, moi: s.moi, ly_do: s.ly_do, ket_qua: 'Không sửa: ' + s.ly_do_tu_choi }; }));
+      .concat(kq.tu.map(function (s) { return { vong: vong, ma: s.ma, cu: s.cu, moi: s.moi, ly_do: s.ly_do, ket_qua: 'Không sửa: ' + s.ly_do_tu_choi }; }))
+      .concat(gcAI.map(function (g) { return { vong: vong, ma: String(g.ma || ''), cu: String(g.cu || ''), moi: '', ly_do: String(g.noi_dung), ket_qua: 'Ghi chú' + (g.loai === 'so' ? ' về số' : '') + ', chuyên viên xem', gc: true }; }));
     if (dsAI.length) { if (kieu === 'xlsx') ghiSheetAI(z, dsAI); else kq.ghi(dsAI); }
     const loi = kq.kiem();
     ['[Content_Types].xml', 'xl/_rels/workbook.xml.rels'].forEach(function (p) { if (z.file(p)) { const e = canBang(z.file(p).asText()); if (e) loi.push(p + ': ' + e); } });
@@ -316,7 +321,7 @@ for (let i = 0; i < items.length; i++) {
       j.loi_cau_truc = loi; j.tu_choi = kq.da.concat(kq.tu).map(function (s) { return Object.assign({}, s, { ly_do_tu_choi: s.ly_do_tu_choi || 'lỗi cấu trúc sau khi sửa, giữ file cũ' }); });
       out.push({ json: Object.assign(j, { so_da_sua: 0, so_tu_choi: j.tu_choi.length }), binary: it.binary, pairedItem: { item: i } }); continue;
     }
-    j.da_sua = kq.da; j.tu_choi = kq.tu; j.so_da_sua = kq.da.length; j.so_tu_choi = kq.tu.length;
+    j.da_sua = kq.da; j.tu_choi = kq.tu; j.so_da_sua = kq.da.length; j.so_tu_choi = kq.tu.length; j.so_ghi_chu = gcAI.length; j.da_ghi = dsAI.length > 0;
     const buf = z.generate({ type: 'nodebuffer', compression: 'DEFLATE', compressionOptions: { level: 6 } });
     const b = await this.helpers.prepareBinaryData(buf, it.binary.data.fileName || String(j.ten_file || ''), it.binary.data.mimeType);
     out.push({ json: j, binary: { data: b }, pairedItem: { item: i } });

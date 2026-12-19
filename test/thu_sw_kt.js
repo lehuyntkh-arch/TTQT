@@ -1,4 +1,5 @@
 // Thử SW-KT phần code (luồng xuất 3 bước, bước 3a): Doc_File đọc .xlsx/.docx thành ô/đoạn có mã, Ap_Sua áp chỗ sửa chữ của AI2.
+// Bước 3c: Ap_Sua ghi chú (vấn đề AI1 chỉ nêu), không có gì thì giữ nguyên file; chuỗi Doc_AI1 → Doc_AI2 → Sau_Sua → Ket_Thuc với Gemini giả.
 // Dữ liệu tự dựng (không lấy số của một hồ sơ). Cần: npm ci (pizzip, exceljs cùng phiên bản với image ttqt-n8n).
 const fs = require('fs'), path = require('path');
 const PizZip = require('pizzip'), ExcelJS = require('exceljs'), XLSX = require('xlsx');
@@ -10,6 +11,19 @@ const chay = async function (ten, items) {
   return new AF('$', '$input', 'require', fs.readFileSync(path.join(GOC, 'nodes/SW-KT', ten + '.js'), 'utf8'))
     .call({ helpers: h }, function () { throw new Error('không dùng $()'); }, { all: function () { return items; }, first: function () { return items[0]; } }, require);
 };
+// Chạy node có $('Tên') theo từng lần chạy (vòng lặp): R[tên] = [kết quả lần 0, lần 1…]; first/all/last(0, r) chọn lần r
+const chayVong = async function (ten, items, R) {
+  const h = { getBinaryDataBuffer: async function (i) { return items[i].binary.data.buf; }, prepareBinaryData: async function (b, n, m) { return { buf: b, fileName: n, mimeType: m }; } };
+  const $ = function (t) {
+    const ds = R[t] || [], lay = function (r) { const a = ds[r == null ? ds.length - 1 : r]; if (!a) throw new Error('chưa chạy ' + t + ' lần ' + r); return a; };
+    return { isExecuted: ds.length > 0, first: function (b, r) { return lay(r)[0]; }, last: function (b, r) { const a = lay(r); return a[a.length - 1]; }, all: function (b, r) { return lay(r); } };
+  };
+  const ri = (R[ten] || []).length;
+  const out = await new AF('$', '$input', '$runIndex', 'require', fs.readFileSync(path.join(GOC, 'nodes/SW-KT', ten + '.js'), 'utf8'))
+    .call({ helpers: h }, $, { all: function () { return items; }, first: function () { return items[0]; } }, ri, require);
+  (R[ten] = R[ten] || []).push(out); return out;
+};
+const gemGia = function (obj, nhanh, vao, ra) { return [{ json: { candidates: [{ content: { parts: [{ text: '```json\n' + JSON.stringify(obj) + '\n```' }] }, finishReason: 'STOP' }], usageMetadata: { promptTokenCount: vao, candidatesTokenCount: ra, thoughtsTokenCount: 10 }, _nhanh: nhanh } }]; };
 const bin = function (buf, ten, json) { return { json: Object.assign({ ten_file: ten }, json || {}), binary: { data: { buf: buf, fileName: ten, mimeType: 'x' } } }; };
 const theoMa = function (o) { const m = {}; (o || []).forEach(function (e) { m[e.ma] = e; }); return m; };
 let loi = 0;
@@ -122,6 +136,42 @@ const taoXlsx = async function () {
   const aw2 = (await chay('Ap_Sua', [bin(aw.binary.data.buf, 'BC.docx', { vong: 2, sua: [{ ma: 'P1', cu: 'BÁO CÁO THẨM TRA', moi: 'BÁO CÁO KẾT QUẢ THẨM TRA', ly_do: 'vòng 2' }] })]))[0];
   const xw2 = new PizZip(aw2.binary.data.buf).file('word/document.xml').asText();
   kiem(aw2.json.so_da_sua === 1 && (xw2.match(/TTQT_AI_SUA/g) || []).length === 1 && /Vòng 2, P1 \(Đã sửa\)/.test(xw2) && kiemW(xw2).length === 0, 'Ap_Sua Word vòng 2: ghi tiếp danh sách, một tiêu đề');
+
+  // ---- Ghi chú, không có gì (bước 3c) ----
+  const gc = [{ ma: 'PL01!C3', cu: '1234567', noi_dung: 'Số lệch với Mẫu 04', loai: 'so' }, { ma: 'chung', cu: '', noi_dung: 'Thiếu dòng tổng cộng', loai: 'ghi_chu' }];
+  const ag = (await chay('Ap_Sua', [bin(x0, 'PL.xlsx', { vong: 1, sua: [], ghi_chu: gc })]))[0], eg = new ExcelJS.Workbook(); await eg.xlsx.load(ag.binary.data.buf);
+  const sg = eg.getWorksheet('AI_Sua');
+  kiem(ag.json.so_ghi_chu === 2 && ag.json.da_ghi && ag.json.so_da_sua === 0 && sg && sg.rowCount === 3 && sg.getCell('G2').value === 'Ghi chú về số, chuyên viên xem' && sg.getCell('F3').value === 'Thiếu dòng tổng cộng' && kiemGoi(new PizZip(ag.binary.data.buf)).length === 0, 'Ap_Sua Excel: chỉ có ghi chú thì vẫn ghi sheet AI_Sua (Ghi chú…, chuyên viên xem)');
+  const agw = (await chay('Ap_Sua', [bin(w0, 'BC.docx', { vong: 1, ghi_chu: gc })]))[0], xgw = new PizZip(agw.binary.data.buf).file('word/document.xml').asText();
+  kiem(agw.json.da_ghi && /Vòng 1, chung \(Ghi chú, chuyên viên xem\): «»\. Nội dung: Thiếu dòng tổng cộng/.test(xgw) && kiemW(xgw).length === 0, 'Ap_Sua Word: ghi chú vào danh sách cuối văn bản (Nội dung: …)');
+  const it0 = bin(x0, 'PL.xlsx', { vong: 1 }), a0 = (await chay('Ap_Sua', [it0]))[0];
+  kiem(a0.binary === it0.binary && a0.json.da_ghi === false && a0.json.so_ghi_chu === 0, 'Ap_Sua: không có đề xuất, không có ghi chú thì giữ nguyên file (da_ghi false)');
+
+  // ---- Chuỗi AI (Gemini giả): Doc_AI1 → Doc_AI2 → Ap_Sua → Sau_Sua → Ket_Thuc ----
+  const R = { Chuan_Bi: [[{ json: { dossier_id: 'TEST-X', file_id: 'f1', loai: 'PL', model: 'models/m', khung_trang_thai: 'co_san' } }]] };
+  const vao1 = [bin(x0, 'PL.xlsx', { vong: 1 })];
+  const df1 = await chayVong('Doc_File', vao1, R);
+  R.Lap_AI1 = [[{ json: { vong: 1, loai: 'PL', kieu: 'xlsx', model: 'models/m' } }]]; R.Kiem_Free_AI1 = [[{ json: { _free_loi: '' } }]];
+  const v1 = (await chayVong('Doc_AI1', gemGia({ dat: false, nhan_xet: 'x', van_de: [
+    { ma: 'PL01!B3', loai: 'chu', mo_ta: 'Thiếu chữ công trình', de_xuat: 'thêm' }, { ma: 'PL01!B5', loai: 'chu', mo_ta: 'Văn phong' },
+    { ma: 'PL01!C3', loai: 'chu', mo_ta: 'Ô số' }, { ma: 'PL01!Z99', loai: 'chu', mo_ta: 'Không có ô' }, { ma: '', loai: 'ghi_chu', mo_ta: 'Thiếu dòng tổng' }] }, 'mien_phi', 1000, 200), R))[0].json;
+  kiem(v1.van_de_chu.map(function (x) { return x.ma; }).join() === 'PL01!B3,PL01!B5' && v1.van_de_chu[0].cu === 'Chi phí xây dựng' && v1.ghi_chu.map(function (g) { return g.loai + ':' + g.ma; }).join() === 'so:PL01!C3,ghi_chu:PL01!Z99 (không có trong file),ghi_chu:chung' && v1.can_sua && !v1.dat && v1.tk.vao === 1000 && v1.tk.ra === 210 && v1.tk.khoa === 'mien_phi', 'Doc_AI1: vấn đề chữ trên ô khóa thành ghi chú số, mã lạ thành ghi chú, token');
+  R.Kiem_Free_AI2 = [[{ json: { _free_loi: 'het han muc' } }]];
+  const v2 = (await chayVong('Doc_AI2', gemGia({ sua: [{ ma: 'PL01!B3', cu: 'Chi phí xây dựng', moi: 'Chi phí xây dựng công trình', ly_do: 'thêm' }] }, 'tra_phi', 500, 100), R))[0];
+  kiem(v2.json.sua.length === 1 && v2.json.ghi_chu.length === 4 && /^AI chưa sửa được: Văn phong/.test(v2.json.ghi_chu[3].noi_dung) && v2.binary === df1[0].binary && v2.json.tk2.khoa === 'tra_phi' && v2.json.tk2.free_loi === 'het han muc', 'Doc_AI2: đề xuất sửa, vấn đề chữ không có đề xuất thành ghi chú, giữ file của vòng');
+  const ap1 = await chayVong('Ap_Sua', [v2], R), ss1 = (await chayVong('Sau_Sua', ap1, R))[0];
+  kiem(ap1[0].json.so_da_sua === 1 && ap1[0].json.so_ghi_chu === 4 && ss1.json.con_vong === true, 'Sau_Sua: vòng 1 có sửa, chưa đạt thì chạy vòng 2');
+  const df2 = await chayVong('Doc_File', [ss1], R);
+  R.Lap_AI1.push([{ json: { vong: 2, loai: 'PL', kieu: 'xlsx', model: 'models/m' } }]);
+  const w2 = (await chayVong('Doc_AI1', gemGia({ dat: true, van_de: [{ ma: '', loai: 'ghi_chu', mo_ta: 'Thiếu dòng tổng' }, { ma: 'PL01!C3', loai: 'so', mo_ta: 'Ô số mới' }] }, 'mien_phi', 1200, 50), R))[0];
+  kiem(w2.json.dat && !w2.json.can_sua && w2.json.ghi_chu.length === 1 && w2.json.ghi_chu[0].ma === 'PL01!C3' && df2[0].json.o.find(function (e) { return e.ma === 'PL01!B3'; }).chu === 'Chi phí xây dựng công trình', 'Doc_AI1 vòng 2: đọc file đã sửa, bỏ ghi chú trùng vòng trước');
+  const ap2 = await chayVong('Ap_Sua', [w2], R), ss2 = await chayVong('Sau_Sua', ap2, R);
+  const kt = (await chayVong('Ket_Thuc', ss2, R))[0];
+  kiem(ss2[0].json.con_vong === false && kt.json.so_vong === 2 && kt.json.dat && kt.json.so_da_sua === 1 && kt.json.so_ghi_chu === 5 && kt.json.token_vao === 2700 && kt.json.token_ra === 380 && kt.json.co_doi && kt.binary === ap2[0].binary && kt.json.log.length === 4 && kt.json.log[2].node === 'Gemini_AI2' && /khoa mien phi: het han muc/.test(kt.json.log[2].ghi_chu), 'Ket_Thuc: gom 2 vòng (token, sửa, ghi chú), mỗi lần gọi Gemini một dòng Run_Log, file vòng cuối');
+  const eA = new ExcelJS.Workbook(); await eA.xlsx.load(kt.binary.data.buf);
+  kiem(eA.getWorksheet('AI_Sua').rowCount === 7 && eA.getWorksheet('AI_Sua').getCell('B7').value === 2 && kiemGoi(new PizZip(kt.binary.data.buf)).length === 0, 'Chuỗi AI: sheet AI_Sua ghi đủ 2 vòng, gói hợp lệ');
+  const kq = (await chayVong('Ket_Qua', [kt], R))[0].json;
+  kiem(kq.trang_thai === 'xong' && !kq.log && /2 vòng, đạt/.test(kq.tom_tat), 'Ket_Qua: trả tóm tắt, bỏ dòng Run_Log');
   if (process.env.LUU_SW_KT) { fs.writeFileSync(path.join(process.env.LUU_SW_KT, 'pl_vong2.xlsx'), a2.binary.data.buf); fs.writeFileSync(path.join(process.env.LUU_SW_KT, 'bc_vong2.docx'), aw2.binary.data.buf); }
   console.log('Thử SW-KT (đọc file, áp sửa): ' + (loi ? loi + ' lỗi' : 'không lỗi'));
   process.exit(loi ? 1 : 0);

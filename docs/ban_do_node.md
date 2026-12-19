@@ -110,6 +110,44 @@ Bước 3b luồng xuất 3 bước: đọc bộ hồ sơ mẫu Ho_So_Mau (Nhom_
 | Ghi_Run_Log | googleSheets | append Run_Log; GSheets_TTQT; onError continueRegularOutput; thử lại 3 | Ket_Qua |
 | Ket_Qua | code | `nodes/SW-KM/Ket_Qua.js` (16 dòng); đọc `Form_Ma`, `Chon_Thu_Muc`, `Kiem_Khung`, `Doc_Khung_AI` |  |
 
+## SW-KT_Kiem_Tra_AI (`8HdFigeBNN0FQNM6`, 31 node)
+
+Luồng xuất 3 bước (bước 3c): AI1 rà file xuất, AI2 sửa chữ, tối đa 2 vòng; ghi đè file, Run_Log.
+
+| Node | Loại | Chi tiết | → Tiếp |
+| --- | --- | --- | --- |
+| Form_Nhap | formTrigger | form "AI rà soát file xuất (SW-KT)" webhookId ba9f28d2-ab48-49ae-8e20-476c25c04585 | Form_Ma |
+| Tu_WF_Goi | executeWorkflowTrigger | vào: dossier_id, file_id, loai, nhom | Form_Ma |
+| Form_Ma | code | `nodes/SW-KT/Form_Ma.js` (12 dòng) | Doc_Config |
+| Doc_Config | googleSheets | read Config_He_Thong; GSheets_TTQT; onError continueRegularOutput; thử lại 3 | Goi_SW_KM |
+| Goi_SW_KM | executeWorkflow | gọi SW-KM_Khung_Mau; đọc `Form_Ma`; onError continueRegularOutput | Doc_Findings |
+| Doc_Findings | googleSheets | read Findings; GSheets_TTQT; onError continueRegularOutput; thử lại 3 | Chuan_Bi |
+| Chuan_Bi | code | `nodes/SW-KT/Chuan_Bi.js` (10 dòng); đọc `Form_Ma`, `Doc_Config`, `Goi_SW_KM` | Tai_File |
+| Tai_File | googleDrive | file.download; GDrive_TTQT; thử lại 3 | Doc_File |
+| Doc_File | code | `nodes/SW-KT/Doc_File.js` (142 dòng) | Lap_AI1 |
+| Lap_AI1 | code | `nodes/SW-KT/Lap_AI1.js` (48 dòng); đọc `Chuan_Bi`, `Doc_Findings`, `Ap_Sua` | Gemini_AI1_Free |
+| Gemini_AI1_Free | googleGemini | text.message; đọc `Lap_AI1`; Gemini_TTQT_Free; onError continueRegularOutput; thử lại 2 | Kiem_Free_AI1 |
+| Kiem_Free_AI1 | code | `nodes/SW-KT/Kiem_Free_AI1.js` (9 dòng); đọc `Lap_AI1` | Free_Loi_AI1 |
+| Free_Loi_AI1 | if |  | 0: Gemini_AI1 · 1: Doc_AI1 |
+| Gemini_AI1 | googleGemini | text.message; đọc `Lap_AI1`; Gemini_TTQT; onError continueRegularOutput; thử lại 2 | Doc_AI1 |
+| Doc_AI1 | code | `nodes/SW-KT/Doc_AI1.js` (31 dòng); đọc `Lap_AI1`, `Doc_File`, `Kiem_Free_AI1`, `Doc_AI1` | Can_Sua |
+| Can_Sua | if |  | 0: Lap_AI2 · 1: Ap_Sua |
+| Lap_AI2 | code | `nodes/SW-KT/Lap_AI2.js` (16 dòng); đọc `Lap_AI1` | Gemini_AI2_Free |
+| Gemini_AI2_Free | googleGemini | text.message; đọc `Lap_AI2`; Gemini_TTQT_Free; onError continueRegularOutput; thử lại 2 | Kiem_Free_AI2 |
+| Kiem_Free_AI2 | code | `nodes/SW-KT/Kiem_Free_AI2.js` (9 dòng); đọc `Lap_AI2` | Free_Loi_AI2 |
+| Free_Loi_AI2 | if |  | 0: Gemini_AI2 · 1: Doc_AI2 |
+| Gemini_AI2 | googleGemini | text.message; đọc `Lap_AI2`; Gemini_TTQT; onError continueRegularOutput; thử lại 2 | Doc_AI2 |
+| Doc_AI2 | code | `nodes/SW-KT/Doc_AI2.js` (18 dòng); đọc `Doc_AI1`, `Kiem_Free_AI2` | Ap_Sua |
+| Ap_Sua | code | `nodes/SW-KT/Ap_Sua.js` (334 dòng) | Sau_Sua |
+| Sau_Sua | code | `nodes/SW-KT/Sau_Sua.js` (7 dòng) | Con_Vong |
+| Con_Vong | if |  | 0: Doc_File · 1: Ket_Thuc |
+| Ket_Thuc | code | `nodes/SW-KT/Ket_Thuc.js` (27 dòng); đọc `Chuan_Bi` | Co_Doi |
+| Co_Doi | if |  | 0: Cap_Nhat_File · 1: Tao_Run_Log |
+| Cap_Nhat_File | googleDrive | file.update; GDrive_TTQT; onError continueRegularOutput; thử lại 3 | Tao_Run_Log |
+| Tao_Run_Log | code | `nodes/SW-KT/Tao_Run_Log.js` (3 dòng); đọc `Ket_Thuc` | Ghi_Run_Log |
+| Ghi_Run_Log | googleSheets | append Run_Log; GSheets_TTQT; onError continueRegularOutput; thử lại 3 | Ket_Qua |
+| Ket_Qua | code | `nodes/SW-KT/Ket_Qua.js` (8 dòng); đọc `Ket_Thuc`, `Cap_Nhat_File` |  |
+
 ## SW-NT_Bien_Ban_KLHT (`v0aVNWHKMoSeA5jW`, 23 node)
 
 Tìm biên bản nghiệm thu khối lượng hoàn thành trong hồ sơ (kể cả file scan lớn), chọn biên bản cuối từng hợp đồng, bóc bảng theo cửa sổ trang; đọc lại bảng HĐ/PL bị cắt. WF-0 gọi.
