@@ -38,17 +38,20 @@ fs.readdirSync(path.join(GOC, 'workflows')).filter(function (f) { return /\.json
   });
   co.forEach(function (x) { if (!(x in canCo)) loi.push(wf + ': nodes/' + wf + '/' + x + ' không còn node tương ứng'); });
 });
-// 4. Khối chọn bảng chi phí (// <chon-bang> ... // </chon-bang>) giống hệt ở WF-B Chay_Quy_Tac và WF-C Doc_Raw_Chi_Phi_CDT; khối <ooxml> ở SW-KT Doc_File, Ap_Sua
+// 4. Khối chọn bảng chi phí (// <chon-bang> ... // </chon-bang>) giống hệt ở WF-B Chay_Quy_Tac và WF-C Doc_Raw_Chi_Phi_CDT; khối <ooxml> ở SW-KT Doc_File, Ap_Sua, SW-KM Tom_Bo_Mau
 (function () {
   const khoi = function (f) { const p = path.join(GOC, 'nodes', f); if (!fs.existsSync(p)) return null; const s = fs.readFileSync(p, 'utf8'); const a = s.indexOf('// <chon-bang>'), b = s.indexOf('// </chon-bang>'); return a < 0 || b < 0 ? null : s.slice(s.indexOf('\n', a), b); };
   const b = khoi('WF-B/Chay_Quy_Tac.js'), c = khoi('WF-C/Doc_Raw_Chi_Phi_CDT.js');
   if (b === null || c === null) loi.push('thiếu khối <chon-bang> ở WF-B Chay_Quy_Tac hoặc WF-C Doc_Raw_Chi_Phi_CDT');
   else if (b !== c) loi.push('khối chọn bảng chi phí ở WF-B Chay_Quy_Tac và WF-C Doc_Raw_Chi_Phi_CDT khác nhau: sửa cả hai');
-  // Khối hàm đọc/sửa OOXML (// <ooxml> ... // </ooxml>) giống hệt ở SW-KT Doc_File và Ap_Sua
+  // Khối hàm đọc/sửa OOXML (// <ooxml> ... // </ooxml>) giống hệt ở SW-KT Doc_File, Ap_Sua và SW-KM Tom_Bo_Mau
   const kh = function (f) { const p = path.join(GOC, 'nodes', f); if (!fs.existsSync(p)) return null; const s = fs.readFileSync(p, 'utf8'); const a = s.indexOf('// <ooxml>'), e = s.indexOf('// </ooxml>'); return a < 0 || e < 0 ? null : s.slice(a, e); };
   const d = kh('SW-KT/Doc_File.js'), f = kh('SW-KT/Ap_Sua.js');
   if ((d === null) !== (f === null)) loi.push('thiếu khối <ooxml> ở SW-KT Doc_File hoặc Ap_Sua');
   else if (d !== f) loi.push('khối <ooxml> ở SW-KT Doc_File và Ap_Sua khác nhau: sửa cả hai');
+  const t = kh('SW-KM/Tom_Bo_Mau.js');
+  if (t === null) loi.push('thiếu khối <ooxml> ở SW-KM Tom_Bo_Mau');
+  else if (d !== null && t !== d) loi.push('khối <ooxml> ở SW-KM Tom_Bo_Mau khác SW-KT Doc_File: chép lại cho giống hệt');
 })();
 // 5. Bản đồ node tự sinh khớp workflows/
 (function () {

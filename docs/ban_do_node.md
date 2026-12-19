@@ -78,6 +78,38 @@ Sub-workflow TTQT: xử lý một file hồ sơ (tải từ Drive, bóc tách b�
 | Cho_Free_KT | wait | chờ ={{ Number($('Gop_Config').first().json…; đọc `Gop_Config` | Gemini_Boc_KT_Free |
 | Re_Free_KT | switch |  | 0: Gop_KT · 1: Cho_Free_KT · 2: Gemini_Boc_KT |
 
+## SW-KM_Khung_Mau (`QUpYzgeCZwQWl7tO`, 25 node)
+
+Bước 3b luồng xuất 3 bước: đọc bộ hồ sơ mẫu Ho_So_Mau (Nhom_B cho nhóm A/B, Nhom_C cho nhóm C), AI tóm khung tham chiếu, lưu Khung_Tham_Chieu; SW-KT gọi. Không publish khi chưa hỏi.
+
+| Node | Loại | Chi tiết | → Tiếp |
+| --- | --- | --- | --- |
+| Form_Nhap | formTrigger | form "Khung tham chiếu từ hồ sơ mẫu (SW-KM)" webhookId 49b0bbb1-f1b7-4779-a618-7905a718b3f1 | Form_Ma |
+| Tu_SW_KT | executeWorkflowTrigger | vào: nhom, lam_lai, dossier_id | Form_Ma |
+| Form_Ma | code | `nodes/SW-KM/Form_Ma.js` (9 dòng) | Doc_Config |
+| Doc_Config | googleSheets | read Config_He_Thong; GSheets_TTQT; onError continueRegularOutput; thử lại 3 | Tim_Nhom |
+| Tim_Nhom | googleDrive | fileFolder.download; đọc `Doc_Config`; GDrive_TTQT; onError continueRegularOutput | Chon_Thu_Muc |
+| Chon_Thu_Muc | code | `nodes/SW-KM/Chon_Thu_Muc.js` (9 dòng); đọc `Form_Ma` | Co_Thu_Muc |
+| Co_Thu_Muc | if |  | 0: Liet_Ke_Mau · 1: Ket_Qua |
+| Liet_Ke_Mau | googleDrive | fileFolder.download; GDrive_TTQT; onError continueRegularOutput | Doc_Khung |
+| Doc_Khung | googleSheets | read Khung_Tham_Chieu; GSheets_TTQT; onError continueRegularOutput; thử lại 3 | Kiem_Khung |
+| Kiem_Khung | code | `nodes/SW-KM/Kiem_Khung.js` (30 dòng); đọc `Chon_Thu_Muc`, `Doc_Config`, `Liet_Ke_Mau`, `Doc_Khung` | Can_Tom |
+| Can_Tom | if |  | 0: Tach_File · 1: Ket_Qua |
+| Tach_File | code | `nodes/SW-KM/Tach_File.js` (4 dòng) | Tai_File |
+| Tai_File | googleDrive | file.download; GDrive_TTQT; thử lại 3 | Tom_Bo_Mau |
+| Tom_Bo_Mau | code | `nodes/SW-KM/Tom_Bo_Mau.js` (171 dòng); đọc `Kiem_Khung` | Gemini_Tom_Khung_Free |
+| Gemini_Tom_Khung_Free | googleGemini | text.message; đọc `Tom_Bo_Mau`; Gemini_TTQT_Free; onError continueRegularOutput; thử lại 2 | Kiem_Free_Khung |
+| Kiem_Free_Khung | code | `nodes/SW-KM/Kiem_Free_Khung.js` (9 dòng); đọc `Tom_Bo_Mau` | Free_Loi_Khung |
+| Free_Loi_Khung | if |  | 0: Gemini_Tom_Khung · 1: Doc_Khung_AI |
+| Gemini_Tom_Khung | googleGemini | text.message; đọc `Tom_Bo_Mau`; Gemini_TTQT; onError continueRegularOutput; thử lại 2 | Doc_Khung_AI |
+| Doc_Khung_AI | code | `nodes/SW-KM/Doc_Khung_AI.js` (42 dòng); đọc `Tom_Bo_Mau`, `Kiem_Free_Khung`, `Form_Ma` | Co_Khung |
+| Co_Khung | if |  | 0: Tach_Khung · 1: Tao_Run_Log |
+| Tach_Khung | code | `nodes/SW-KM/Tach_Khung.js` (3 dòng) | Ghi_Khung |
+| Ghi_Khung | googleSheets | appendOrUpdate Khung_Tham_Chieu; GSheets_TTQT; thử lại 3 | Tao_Run_Log |
+| Tao_Run_Log | code | `nodes/SW-KM/Tao_Run_Log.js` (3 dòng); đọc `Doc_Khung_AI` | Ghi_Run_Log |
+| Ghi_Run_Log | googleSheets | append Run_Log; GSheets_TTQT; onError continueRegularOutput; thử lại 3 | Ket_Qua |
+| Ket_Qua | code | `nodes/SW-KM/Ket_Qua.js` (16 dòng); đọc `Form_Ma`, `Chon_Thu_Muc`, `Kiem_Khung`, `Doc_Khung_AI` |  |
+
 ## SW-NT_Bien_Ban_KLHT (`v0aVNWHKMoSeA5jW`, 23 node)
 
 Tìm biên bản nghiệm thu khối lượng hoàn thành trong hồ sơ (kể cả file scan lớn), chọn biên bản cuối từng hợp đồng, bóc bảng theo cửa sổ trang; đọc lại bảng HĐ/PL bị cắt. WF-0 gọi.
