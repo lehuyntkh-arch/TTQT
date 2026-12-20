@@ -123,6 +123,8 @@ function docDocx(z) {
 // Áp các chỗ AI2 đề xuất sửa (json.sua = [{ma, cu, moi, ly_do}], json.vong) vào file, giữ nguyên bố cục, định dạng (luồng xuất 3 bước, chốt 17/12/2026):
 // - Chỉ sửa chữ: từ chối ô số, ô công thức, đoạn số, trường tự động, khung chữ; từ chối khi dãy chữ số đổi (số tiền, ngày, số hiệu
 //   văn bản chỉ chuyên viên sửa), khi nội dung cũ không khớp file, khi xóa trắng, khi thêm đoạn (xuống dòng trong Word).
+// - Chặn AI nhầm ô (người dùng đồng ý 19/12/2026): từ chối khi đoạn chữ AI1 nêu là sai (s.sai) không có trong ô/đoạn, hoặc nội dung
+//   mới giữ lại chưa đến một nửa nội dung cũ (TOI_THIEU_GIU); chỗ bị từ chối vẫn ghi ở sheet AI_Sua / danh sách cuối Word cho chuyên viên xem.
 // - Không thêm/bớt dòng, cột, đoạn. Excel: ô sửa tô vàng (giữ phông, viền, căn lề), sheet AI_Sua ghi cũ → mới, lý do, kết quả (cả chỗ
 //   bị từ chối, để chuyên viên xem). Word: chỉ phần chữ đổi tô vàng (giữ định dạng phần còn lại), danh sách cuối văn bản sau đoạn TTQT_AI_SUA.
 // - Kiểm cấu trúc sau khi sửa (thẻ đóng mở, bảng Word, số đoạn, đọc lại đúng chữ mới); hỏng thì giữ file cũ, mọi chỗ ghi bị từ chối.
@@ -132,6 +134,25 @@ const CT_SHEET = 'application/vnd.openxmlformats-officedocument.spreadsheetml.wo
 const TD = ['STT', 'Vòng', 'Ô/đoạn', 'Nội dung cũ', 'Nội dung mới (AI đề xuất)', 'Lý do', 'Kết quả'];
 const cat = function (s) { return String(s == null ? '' : s).slice(0, 30000); };
 
+// Tỷ lệ nội dung cũ còn giữ trong nội dung mới: chuỗi con chung dài nhất theo ký tự (chữ thường) / độ dài cũ; chuỗi dài thì theo từ
+const TOI_THIEU_GIU = 0.5;
+function tyLeGiu(cu, moi) {
+  const a = gon(cu).toLowerCase(), b = gon(moi).toLowerCase();
+  if (!a.length) return 1;
+  if (a.length * b.length > 4000000) {
+    const dem = {}; b.split(/[\s.,;:()"«»\-–]+/).forEach(function (w) { if (w) dem[w] = (dem[w] || 0) + 1; });
+    const ws = a.split(/[\s.,;:()"«»\-–]+/).filter(Boolean); let g = 0;
+    ws.forEach(function (w) { if (dem[w]) { dem[w]--; g++; } });
+    return ws.length ? g / ws.length : 1;
+  }
+  let truoc = new Array(b.length + 1).fill(0);
+  for (let i = 1; i <= a.length; i++) {
+    const nay = new Array(b.length + 1).fill(0);
+    for (let k = 1; k <= b.length; k++) nay[k] = a[i - 1] === b[k - 1] ? truoc[k - 1] + 1 : Math.max(truoc[k], nay[k - 1]);
+    truoc = nay;
+  }
+  return truoc[b.length] / a.length;
+}
 // Kiểm chung một đề xuất so với ô/đoạn hiện có; trả lý do từ chối hoặc ''
 function kiemDeXuat(s, o, word) {
   if (!o) return 'không có ô/đoạn ' + s.ma;
@@ -142,11 +163,14 @@ function kiemDeXuat(s, o, word) {
   if (word && (moi.match(/[\r\n]/g) || []).length > (o.chu.match(/\n/g) || []).length) return 'không thêm đoạn';
   if (moi === o.chu) return 'không đổi gì';
   if (chuSo(o.chu).join('|') !== chuSo(moi).join('|')) return 'đổi chữ số (số tiền, ngày, số hiệu chỉ chuyên viên sửa)';
+  if (s.sai && gon(o.chu).toLowerCase().indexOf(gon(s.sai).toLowerCase()) < 0) return 'chữ AI nêu là sai «' + gon(s.sai).slice(0, 80) + '» không có trong ô/đoạn này (AI có thể nhầm ô), chuyên viên xem';
+  const giu = tyLeGiu(o.chu, moi);
+  if (giu < TOI_THIEU_GIU) return 'thay quá nửa nội dung (chỉ giữ ' + Math.round(giu * 100) + '%), AI có thể nhầm ô, chuyên viên xem';
   return '';
 }
 function loc(sua) { // bỏ đề xuất trùng mã (giữ cái đầu)
   const da = {}, kq = [], trung = [];
-  (Array.isArray(sua) ? sua : []).forEach(function (s) { if (!s || !s.ma) return; s = { ma: String(s.ma).trim(), cu: s.cu, moi: s.moi, ly_do: s.ly_do || '' }; if (da[s.ma]) trung.push(s); else { da[s.ma] = 1; kq.push(s); } });
+  (Array.isArray(sua) ? sua : []).forEach(function (s) { if (!s || !s.ma) return; s = { ma: String(s.ma).trim(), cu: s.cu, moi: s.moi, ly_do: s.ly_do || '', sai: s.sai ? String(s.sai) : '' }; if (da[s.ma]) trung.push(s); else { da[s.ma] = 1; kq.push(s); } });
   return { ds: kq, trung: trung };
 }
 
@@ -283,7 +307,7 @@ function suaDocx(z, ds, vong) {
     let i = x.lastIndexOf('<w:sectPr'); const j = x.indexOf('</w:sectPr>', i);
     if (i < 0 || j < 0 || x.slice(j + 11, iB).trim()) i = iB;
     let them = coMoc ? '' : '<w:p><w:r><w:br w:type="page"/></w:r><w:r><w:rPr><w:b/></w:rPr><w:t xml:space="preserve">' + MOC_AI + ': CÁC CHỖ AI ĐỀ XUẤT SỬA (xóa phần này trước khi phát hành)</w:t></w:r></w:p>';
-    them += dsAI.map(function (d) { return dV('Vòng ' + d.vong + ', ' + d.ma + ' (' + d.ket_qua + '): «' + cat(d.cu) + '» → «' + cat(d.moi) + '». Lý do: ' + d.ly_do); }).join('');
+    them += dsAI.map(function (d) { return dV('Vòng ' + d.vong + ', ' + d.ma + ' (' + d.ket_qua + '): «' + cat(d.cu) + '»' + (d.gc ? '. Nội dung: ' : ' → «' + cat(d.moi) + '». Lý do: ') + d.ly_do); }).join('');
     x = x.slice(0, i) + them + x.slice(i);
     z.file('word/document.xml', x);
   }, kiem: function () {
@@ -300,7 +324,11 @@ function suaDocx(z, ds, vong) {
 const items = $input.all(), out = [];
 for (let i = 0; i < items.length; i++) {
   const it = items[i], j = Object.assign({}, it.json), vong = +(j.vong || 1);
-  j.da_sua = []; j.tu_choi = []; j.loi_cau_truc = [];
+  j.da_sua = []; j.tu_choi = []; j.loi_cau_truc = []; j.so_da_sua = 0; j.so_tu_choi = 0;
+  // json.ghi_chu = [{ma, cu, noi_dung, loai}]: vấn đề AI1 chỉ nêu (số, ngoài Findings, AI2 chưa sửa được) → ghi cùng sheet AI_Sua / danh sách cuối Word
+  const gcAI = (Array.isArray(j.ghi_chu) ? j.ghi_chu : []).filter(function (g) { return g && g.noi_dung; });
+  j.so_ghi_chu = 0; j.da_ghi = false;
+  if (!(Array.isArray(j.sua) && j.sua.length) && !gcAI.length) { out.push({ json: j, binary: it.binary, pairedItem: { item: i } }); continue; } // không có gì: giữ nguyên file
   try {
     if (!it.binary || !it.binary.data) throw new Error('khong co file (binary data)');
     const goc = await this.helpers.getBinaryDataBuffer(i, 'data'), z = new PizZip(goc), kieu = kieuFile(z);
@@ -308,7 +336,8 @@ for (let i = 0; i < items.length; i++) {
     const L = loc(j.sua), kq = kieu === 'xlsx' ? suaXlsx(z, L.ds, vong) : suaDocx(z, L.ds, vong);
     kq.tu = kq.tu.concat(L.trung.map(function (s) { return Object.assign({}, s, { ly_do_tu_choi: 'trùng mã, chỉ áp đề xuất đầu tiên' }); }));
     const dsAI = kq.da.map(function (s) { return { vong: vong, ma: s.ma, cu: s.cu, moi: s.moi, ly_do: s.ly_do, ket_qua: 'Đã sửa' }; })
-      .concat(kq.tu.map(function (s) { return { vong: vong, ma: s.ma, cu: s.cu, moi: s.moi, ly_do: s.ly_do, ket_qua: 'Không sửa: ' + s.ly_do_tu_choi }; }));
+      .concat(kq.tu.map(function (s) { return { vong: vong, ma: s.ma, cu: s.cu, moi: s.moi, ly_do: s.ly_do, ket_qua: 'Không sửa: ' + s.ly_do_tu_choi }; }))
+      .concat(gcAI.map(function (g) { return { vong: vong, ma: String(g.ma || ''), cu: String(g.cu || ''), moi: '', ly_do: String(g.noi_dung), ket_qua: 'Ghi chú' + (g.loai === 'so' ? ' về số' : '') + ', chuyên viên xem', gc: true }; }));
     if (dsAI.length) { if (kieu === 'xlsx') ghiSheetAI(z, dsAI); else kq.ghi(dsAI); }
     const loi = kq.kiem();
     ['[Content_Types].xml', 'xl/_rels/workbook.xml.rels'].forEach(function (p) { if (z.file(p)) { const e = canBang(z.file(p).asText()); if (e) loi.push(p + ': ' + e); } });
@@ -316,7 +345,7 @@ for (let i = 0; i < items.length; i++) {
       j.loi_cau_truc = loi; j.tu_choi = kq.da.concat(kq.tu).map(function (s) { return Object.assign({}, s, { ly_do_tu_choi: s.ly_do_tu_choi || 'lỗi cấu trúc sau khi sửa, giữ file cũ' }); });
       out.push({ json: Object.assign(j, { so_da_sua: 0, so_tu_choi: j.tu_choi.length }), binary: it.binary, pairedItem: { item: i } }); continue;
     }
-    j.da_sua = kq.da; j.tu_choi = kq.tu; j.so_da_sua = kq.da.length; j.so_tu_choi = kq.tu.length;
+    j.da_sua = kq.da; j.tu_choi = kq.tu; j.so_da_sua = kq.da.length; j.so_tu_choi = kq.tu.length; j.so_ghi_chu = gcAI.length; j.da_ghi = dsAI.length > 0;
     const buf = z.generate({ type: 'nodebuffer', compression: 'DEFLATE', compressionOptions: { level: 6 } });
     const b = await this.helpers.prepareBinaryData(buf, it.binary.data.fileName || String(j.ten_file || ''), it.binary.data.mimeType);
     out.push({ json: j, binary: { data: b }, pairedItem: { item: i } });

@@ -107,7 +107,7 @@
       "parameters": {
         "language": "javaScript",
         "mode": "runOnceForAllItems",
-        "jsCode": "// Kết quả WF-C (dòng Run_Log đã ghi) → một dòng tab Xuat_Tu_Dong của hồ sơ: trang_thai xong/loi, file phụ lục \"tên [ID Drive]\".\n// WF-C lỗi (Goi_WF_C bật onError tiếp tục, vd còn dòng Findings \"Mới\") thì ghi loi kèm lý do: WF-R không tự gọi lại cùng dấu Findings.\n// Bước sau của luồng xuất 3 bước: SW-KT (AI rà soát) nối vào đây.\nconst did = $('Form_Ma_Ho_So').first().json.dossier_id;\nconst r = $input.all().map(function (i) { return i.json || {}; });\nconst loi = r.map(function (x) { const e = x.error; return e ? String(typeof e === 'object' ? (e.message || JSON.stringify(e)) : e) : ''; }).filter(Boolean).join(' | ');\nconst gc = r.map(function (x) { return x.ghi_chu || ''; }).filter(Boolean).join(' | ');\nconst file = (gc.match(/PhuLuc_[^\\s|;\\[]+\\.xlsx(?: \\[[^\\]]+\\])?/) || [''])[0];\nconst id = (file.match(/\\[([^\\]]+)\\]/) || [])[1] || '';\nreturn [{ json: { dossier_id: did, trang_thai: loi || !file ? 'loi' : 'xong', luc_xong: new Date().toISOString(), file_phu_luc: file, file_id: id,\n  ghi_chu: loi ? ('WF-C lỗi: ' + loi).slice(0, 500) : (file ? gc : 'WF-C không trả file phụ lục: ' + gc).slice(0, 500) } }];\n"
+        "jsCode": "// Kết quả WF-C (dòng Run_Log đã ghi) → một dòng tab Xuat_Tu_Dong của hồ sơ: trang_thai xong/loi, file phụ lục \"tên [ID Drive]\".\n// WF-C lỗi (Goi_WF_C bật onError tiếp tục, vd còn dòng Findings \"Mới\") thì ghi loi kèm lý do: WF-R không tự gọi lại cùng dấu Findings.\n// Sau đó (bước 3c, 19/12/2026): xong và có file_id thì Can_KT → Goi_SW_KT (AI rà phụ lục, ghi đè cùng file) → Ket_KT → Ghi_KT.\n// nhom cho SW-KM chọn bộ hồ sơ mẫu: WF-C ghi cấp phê duyệt đầu ghi_chu (UBND = dự án nhóm A, B → Nhom_B; STC = nhóm C).\nconst did = $('Form_Ma_Ho_So').first().json.dossier_id;\nconst r = $input.all().map(function (i) { return i.json || {}; });\nconst loi = r.map(function (x) { const e = x.error; return e ? String(typeof e === 'object' ? (e.message || JSON.stringify(e)) : e) : ''; }).filter(Boolean).join(' | ');\nconst gc = r.map(function (x) { return x.ghi_chu || ''; }).filter(Boolean).join(' | ');\nconst file = (gc.match(/PhuLuc_[^\\s|;\\[]+\\.xlsx(?: \\[[^\\]]+\\])?/) || [''])[0];\nconst id = (file.match(/\\[([^\\]]+)\\]/) || [])[1] || '';\nreturn [{ json: { dossier_id: did, trang_thai: loi || !file ? 'loi' : 'xong', luc_xong: new Date().toISOString(), file_phu_luc: file, file_id: id,\n  nhom: /^\\s*UBND/.test(gc) ? 'B' : 'C',\n  ghi_chu: loi ? ('WF-C lỗi: ' + loi).slice(0, 500) : (file ? gc : 'WF-C không trả file phụ lục: ' + gc).slice(0, 500) } }];\n"
       }
     },
     {
@@ -176,6 +176,175 @@
           "name": "GSheets_TTQT"
         }
       }
+    },
+    {
+      "id": "166406ec-482a-47fc-b20f-202df7c67859",
+      "name": "Can_KT",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1200,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "Can_KT1",
+              "leftValue": "={{ $('Ket_Qua').first().json.trang_thai === 'xong' && String($('Ket_Qua').first().json.file_id || '') !== '' }}",
+              "operator": {
+                "operation": "true",
+                "singleValue": true,
+                "type": "boolean"
+              },
+              "rightValue": true
+            }
+          ],
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          }
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "35f85d2e-22b5-4c94-b8cf-53bfe4aba5b0",
+      "name": "Goi_SW_KT",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1440,
+        200
+      ],
+      "parameters": {
+        "options": {
+          "waitForSubWorkflow": true
+        },
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "cachedResultName": "SW-KT_Kiem_Tra_AI",
+          "mode": "id",
+          "value": "8HdFigeBNN0FQNM6"
+        },
+        "workflowInputs": {
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true,
+          "mappingMode": "defineBelow",
+          "matchingColumns": [],
+          "schema": [
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
+              "displayName": "dossier_id",
+              "id": "dossier_id",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
+              "displayName": "file_id",
+              "id": "file_id",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
+              "displayName": "loai",
+              "id": "loai",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
+              "displayName": "nhom",
+              "id": "nhom",
+              "required": false,
+              "type": "string"
+            }
+          ],
+          "value": {
+            "dossier_id": "={{ $('Ket_Qua').first().json.dossier_id }}",
+            "file_id": "={{ $('Ket_Qua').first().json.file_id }}",
+            "loai": "PL",
+            "nhom": "={{ $('Ket_Qua').first().json.nhom }}"
+          }
+        }
+      },
+      "onError": "continueRegularOutput",
+      "executeOnce": true
+    },
+    {
+      "id": "d9ac1a02-fa0f-4293-8ff0-cb99b074f713",
+      "name": "Ket_KT",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1680,
+        200
+      ],
+      "parameters": {
+        "jsCode": "// Kết quả SW-KT (AI rà phụ lục) → nối tóm tắt vào ghi_chu dòng Xuat_Tu_Dong của hồ sơ (Ghi_KT cập nhật theo dossier_id).\n// SW-KT lỗi (Goi_SW_KT bật onError tiếp tục) thì ghi lý do; file phụ lục giữ bản WF-C xuất, trang_thai vẫn xong.\nconst k = $('Ket_Qua').first().json, kt = $input.first().json || {};\nconst e = kt.error;\nconst ai = kt.tom_tat ? 'SW-KT: ' + kt.tom_tat : 'SW-KT lỗi: ' + (e ? String(typeof e === 'object' ? (e.message || JSON.stringify(e)) : e) : 'không trả kết quả') + ' (file giữ bản WF-C xuất)';\nreturn [{ json: { dossier_id: k.dossier_id, ghi_chu: (k.ghi_chu + ' | ' + ai).slice(0, 1000) } }];\n",
+        "language": "javaScript",
+        "mode": "runOnceForAllItems"
+      }
+    },
+    {
+      "id": "3ff66bb1-379e-4075-bc69-994c6c7af38a",
+      "name": "Ghi_KT",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1920,
+        200
+      ],
+      "parameters": {
+        "authentication": "oAuth2",
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "matchingColumns": [
+            "dossier_id"
+          ],
+          "schema": [],
+          "value": {}
+        },
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1Htk_KZfZyaXvKmpX4T9lSmkW3WW-eih47nNRcv_KA6Q"
+        },
+        "operation": "appendOrUpdate",
+        "options": {
+          "cellFormat": "RAW",
+          "handlingExtraData": "ignoreIt"
+        },
+        "resource": "sheet",
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Xuat_Tu_Dong"
+        }
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "sr7OwZdBJDmop91t",
+          "name": "GSheets_TTQT"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
     }
   ],
   "connections": {
@@ -233,12 +402,56 @@
           }
         ]
       ]
+    },
+    "Ghi_Xuat_Tu_Dong": {
+      "main": [
+        [
+          {
+            "node": "Can_KT",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Can_KT": {
+      "main": [
+        [
+          {
+            "node": "Goi_SW_KT",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Goi_SW_KT": {
+      "main": [
+        [
+          {
+            "node": "Ket_KT",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ket_KT": {
+      "main": [
+        [
+          {
+            "node": "Ghi_KT",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "settings": {
     "executionOrder": "v1",
     "availableInMCP": true
   },
-  "versionId": "2c9f919d-cacb-41a3-a186-3a3ba1810c90",
-  "updatedAt": "2026-12-19T14:55:44.494Z"
+  "versionId": "fd01bd07-f9ed-423d-91be-92ff884f0ff5",
+  "updatedAt": "2026-12-19T23:54:28.797Z"
 }

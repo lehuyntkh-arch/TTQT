@@ -5,6 +5,8 @@
 // ghi chú cuối sheet thành đoạn văn; sheet sau sang trang mới; phần phụ lục đặt trong mục trang nằm ngang.
 // Số hiển thị như Excel theo kiểu Việt Nam (1.234.567, số 0 có định dạng số ghi "-", ngày dd/mm/yyyy). File .xlsx vẫn xuất riêng.
 // Không có đoạn "[COPY" (mẫu cũ) hoặc không có file phụ lục theo mẫu: giữ nguyên văn bản, ghi cảnh báo khi cần.
+// WF-C2, WF-C3 (che_do bao_cao, quyet_dinh): văn bản mang binary "pl_hc" (phụ lục chuyên viên đã hoàn chỉnh) thì dán sheet của chính file đó
+// (báo cáo: sheet BC-…; quyết định: sheet QĐ-…); bỏ binary này khỏi đầu ra.
 const PizZip = require('pizzip');
 function xun(s) { return String(s).replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&#(\d+);/g, function (a, n) { return String.fromCharCode(+n); }).replace(/&amp;/g, '&'); }
 function esc(s) { return String(s == null ? '' : s).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '').split('&').join('&amp;').split('<').join('&lt;').split('>').join('&gt;'); }
@@ -175,13 +177,18 @@ for (let i = 0; i < items.length; i++) {
   }
 }
 for (let i = 0; i < items.length; i++) {
-  const it = items[i];
+  let it = items[i];
   if (!/\.docx$/i.test(String(it.json.ten_file || '')) || !it.binary || !it.binary.data) { out.push(it); continue; }
   const j = Object.assign({}, it.json);
+  let shDung = sheets, loiDung = loiPL;
+  if (it.binary.pl_hc) {
+    try { shDung = docXlsx(await this.helpers.getBinaryDataBuffer(i, 'pl_hc')); loiDung = ''; } catch (e) { shDung = null; loiDung = 'phu luc hoan chinh: ' + String(e.message || e).slice(0, 120); }
+    it = { json: it.json, binary: { data: it.binary.data } };
+  }
   try {
-    const kq = danVao(await this.helpers.getBinaryDataBuffer(i, 'data'), sheets || []);
+    const kq = danVao(await this.helpers.getBinaryDataBuffer(i, 'data'), shDung || []);
     if (kq === null) { out.push(it); continue; }
-    if (!kq.buf) { j.canh_bao = [j.canh_bao, 'Dan_Phu_Luc_Word: khong co sheet phu luc theo mau de dan vao ' + j.ten_file + (loiPL ? ' (' + loiPL + ')' : '')].filter(Boolean).join(' | '); out.push({ json: j, binary: it.binary }); continue; }
+    if (!kq.buf) { j.canh_bao = [j.canh_bao, 'Dan_Phu_Luc_Word: khong co sheet phu luc theo mau de dan vao ' + j.ten_file + (loiDung ? ' (' + loiDung + ')' : '')].filter(Boolean).join(' | '); out.push({ json: j, binary: it.binary }); continue; }
     out.push({ json: j, binary: { data: await this.helpers.prepareBinaryData(kq.buf, it.binary.data.fileName || j.ten_file, it.binary.data.mimeType) } });
   } catch (e) {
     j.canh_bao = [j.canh_bao, 'Dan_Phu_Luc_Word loi (' + String(e.message || e).slice(0, 150) + '): giu van ban, dan phu luc bang tay'].filter(Boolean).join(' | ');

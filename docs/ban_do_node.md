@@ -110,6 +110,44 @@ Bước 3b luồng xuất 3 bước: đọc bộ hồ sơ mẫu Ho_So_Mau (Nhom_
 | Ghi_Run_Log | googleSheets | append Run_Log; GSheets_TTQT; onError continueRegularOutput; thử lại 3 | Ket_Qua |
 | Ket_Qua | code | `nodes/SW-KM/Ket_Qua.js` (16 dòng); đọc `Form_Ma`, `Chon_Thu_Muc`, `Kiem_Khung`, `Doc_Khung_AI` |  |
 
+## SW-KT_Kiem_Tra_AI (`8HdFigeBNN0FQNM6`, 31 node)
+
+Luồng xuất 3 bước (bước 3c): AI1 rà file xuất, AI2 sửa chữ, tối đa 2 vòng; ghi đè file, Run_Log.
+
+| Node | Loại | Chi tiết | → Tiếp |
+| --- | --- | --- | --- |
+| Form_Nhap | formTrigger | form "AI rà soát file xuất (SW-KT)" webhookId ba9f28d2-ab48-49ae-8e20-476c25c04585 | Form_Ma |
+| Tu_WF_Goi | executeWorkflowTrigger | vào: dossier_id, file_id, loai, nhom | Form_Ma |
+| Form_Ma | code | `nodes/SW-KT/Form_Ma.js` (12 dòng) | Doc_Config |
+| Doc_Config | googleSheets | read Config_He_Thong; GSheets_TTQT; onError continueRegularOutput; thử lại 3 | Goi_SW_KM |
+| Goi_SW_KM | executeWorkflow | gọi SW-KM_Khung_Mau; đọc `Form_Ma`; onError continueRegularOutput | Doc_Findings |
+| Doc_Findings | googleSheets | read Findings; GSheets_TTQT; onError continueRegularOutput; thử lại 3 | Chuan_Bi |
+| Chuan_Bi | code | `nodes/SW-KT/Chuan_Bi.js` (10 dòng); đọc `Form_Ma`, `Doc_Config`, `Goi_SW_KM` | Tai_File |
+| Tai_File | googleDrive | file.download; GDrive_TTQT; thử lại 3 | Doc_File |
+| Doc_File | code | `nodes/SW-KT/Doc_File.js` (142 dòng) | Lap_AI1 |
+| Lap_AI1 | code | `nodes/SW-KT/Lap_AI1.js` (50 dòng); đọc `Chuan_Bi`, `Doc_Findings`, `Ap_Sua` | Gemini_AI1_Free |
+| Gemini_AI1_Free | googleGemini | text.message; đọc `Lap_AI1`; Gemini_TTQT_Free; onError continueRegularOutput; thử lại 2 | Kiem_Free_AI1 |
+| Kiem_Free_AI1 | code | `nodes/SW-KT/Kiem_Free_AI1.js` (9 dòng); đọc `Lap_AI1` | Free_Loi_AI1 |
+| Free_Loi_AI1 | if |  | 0: Gemini_AI1 · 1: Doc_AI1 |
+| Gemini_AI1 | googleGemini | text.message; đọc `Lap_AI1`; Gemini_TTQT; onError continueRegularOutput; thử lại 2 | Doc_AI1 |
+| Doc_AI1 | code | `nodes/SW-KT/Doc_AI1.js` (35 dòng); đọc `Lap_AI1`, `Doc_File`, `Kiem_Free_AI1`, `Doc_AI1` | Can_Sua |
+| Can_Sua | if |  | 0: Lap_AI2 · 1: Ap_Sua |
+| Lap_AI2 | code | `nodes/SW-KT/Lap_AI2.js` (18 dòng); đọc `Lap_AI1` | Gemini_AI2_Free |
+| Gemini_AI2_Free | googleGemini | text.message; đọc `Lap_AI2`; Gemini_TTQT_Free; onError continueRegularOutput; thử lại 2 | Kiem_Free_AI2 |
+| Kiem_Free_AI2 | code | `nodes/SW-KT/Kiem_Free_AI2.js` (9 dòng); đọc `Lap_AI2` | Free_Loi_AI2 |
+| Free_Loi_AI2 | if |  | 0: Gemini_AI2 · 1: Doc_AI2 |
+| Gemini_AI2 | googleGemini | text.message; đọc `Lap_AI2`; Gemini_TTQT; onError continueRegularOutput; thử lại 2 | Doc_AI2 |
+| Doc_AI2 | code | `nodes/SW-KT/Doc_AI2.js` (19 dòng); đọc `Doc_AI1`, `Kiem_Free_AI2` | Ap_Sua |
+| Ap_Sua | code | `nodes/SW-KT/Ap_Sua.js` (358 dòng) | Sau_Sua |
+| Sau_Sua | code | `nodes/SW-KT/Sau_Sua.js` (7 dòng) | Con_Vong |
+| Con_Vong | if |  | 0: Doc_File · 1: Ket_Thuc |
+| Ket_Thuc | code | `nodes/SW-KT/Ket_Thuc.js` (27 dòng); đọc `Chuan_Bi` | Co_Doi |
+| Co_Doi | if |  | 0: Cap_Nhat_File · 1: Tao_Run_Log |
+| Cap_Nhat_File | googleDrive | file.update; GDrive_TTQT; onError continueRegularOutput; thử lại 3 | Tao_Run_Log |
+| Tao_Run_Log | code | `nodes/SW-KT/Tao_Run_Log.js` (3 dòng); đọc `Ket_Thuc` | Ghi_Run_Log |
+| Ghi_Run_Log | googleSheets | append Run_Log; GSheets_TTQT; onError continueRegularOutput; thử lại 3 | Ket_Qua |
+| Ket_Qua | code | `nodes/SW-KT/Ket_Qua.js` (8 dòng); đọc `Ket_Thuc`, `Cap_Nhat_File` |  |
+
 ## SW-NT_Bien_Ban_KLHT (`v0aVNWHKMoSeA5jW`, 23 node)
 
 Tìm biên bản nghiệm thu khối lượng hoàn thành trong hồ sơ (kể cả file scan lớn), chọn biên bản cuối từng hợp đồng, bóc bảng theo cửa sổ trang; đọc lại bảng HĐ/PL bị cắt. WF-0 gọi.
@@ -297,7 +335,7 @@ TTQT: chạy quy tắc đối chiếu bằng code; ghi Findings chỉ dòng cầ
 | Lay_FD_Moi | code | `nodes/WF-B/Lay_FD_Moi.js` (7 dòng); đọc `Doi_Chieu_KL`, `Chay_Quy_Tac` | Ghi_Findings |
 | Ghi_Findings | googleSheets | appendOrUpdate Findings; GSheets_TTQT |  |
 
-## WF-C1_Xuat_Phu_Luc (`WJJqyR3XwZ0XecLn`, 6 node)
+## WF-C1_Xuat_Phu_Luc (`WJJqyR3XwZ0XecLn`, 10 node)
 
 TTQT luồng xuất 3 bước, bước 1: gọi WF-C chế độ chỉ phụ lục (Ket_Qua, sheet Thong_Tin_Chung, dấu hồ sơ ẩn TTQT_ma_ho_so). WF-R tự gọi khi Findings không còn dòng Mới; chạy tay bằng form.
 
@@ -307,8 +345,62 @@ TTQT luồng xuất 3 bước, bước 1: gọi WF-C chế độ chỉ phụ l�
 | Tu_WF_R | executeWorkflowTrigger | vào: dossier_id | Form_Ma_Ho_So |
 | Form_Ma_Ho_So | code | `nodes/WF-C1/Form_Ma_Ho_So.js` (5 dòng) | Goi_WF_C |
 | Goi_WF_C | executeWorkflow | gọi WF-C_Soan_Bao_Cao; onError continueRegularOutput | Ket_Qua |
-| Ket_Qua | code | `nodes/WF-C1/Ket_Qua.js` (12 dòng); đọc `Form_Ma_Ho_So` | Ghi_Xuat_Tu_Dong |
-| Ghi_Xuat_Tu_Dong | googleSheets | appendOrUpdate Xuat_Tu_Dong; GSheets_TTQT; thử lại 3 |  |
+| Ket_Qua | code | `nodes/WF-C1/Ket_Qua.js` (14 dòng); đọc `Form_Ma_Ho_So` | Ghi_Xuat_Tu_Dong |
+| Ghi_Xuat_Tu_Dong | googleSheets | appendOrUpdate Xuat_Tu_Dong; GSheets_TTQT; thử lại 3 | Can_KT |
+| Can_KT | if | đọc `Ket_Qua` | Goi_SW_KT |
+| Goi_SW_KT | executeWorkflow | gọi SW-KT_Kiem_Tra_AI; đọc `Ket_Qua`; onError continueRegularOutput | Ket_KT |
+| Ket_KT | code | `nodes/WF-C1/Ket_KT.js` (7 dòng); đọc `Ket_Qua` | Ghi_KT |
+| Ghi_KT | googleSheets | appendOrUpdate Xuat_Tu_Dong; GSheets_TTQT; thử lại 3 |  |
+
+## WF-C2_Xuat_Bao_Cao (`6Zjmhio0auPjwz5d`, 20 node)
+
+| Node | Loại | Chi tiết | → Tiếp |
+| --- | --- | --- | --- |
+| Form_Nhap | formTrigger | form "Xuất báo cáo từ phụ lục hoàn chỉnh (bước 2 luồng …" webhookId 5de4dfc7-bc0f-4459-8493-41ee9b0ac655 | Form_Ma |
+| Tu_WF_Goi | executeWorkflowTrigger | vào: dossier_id, file_id | Form_Ma |
+| Form_Ma | code | `nodes/WF-C2/Form_Ma.js` (11 dòng) | Doc_Config |
+| Doc_Config | googleSheets | read Config_He_Thong; GSheets_TTQT; thử lại 3 | Lap_Tim_Goc |
+| Lap_Tim_Goc | code | `nodes/WF-C2/Lap_Tim_Goc.js` (9 dòng); đọc `Doc_Config`, `Form_Ma` | Tim_Ban_Goc |
+| Tim_Ban_Goc | googleDrive | fileFolder.search; đọc `Lap_Tim_Goc`; GDrive_TTQT; onError continueRegularOutput; thử lại 3 | Lap_Tim_Moi |
+| Lap_Tim_Moi | code | `nodes/WF-C2/Lap_Tim_Moi.js` (11 dòng); đọc `Form_Ma`, `Lap_Tim_Goc` | Tim_Ung_Vien |
+| Tim_Ung_Vien | googleDrive | fileFolder.search; đọc `Lap_Tim_Moi`; GDrive_TTQT; onError continueRegularOutput; thử lại 3 | Chon_Ung_Vien |
+| Chon_Ung_Vien | code | `nodes/WF-C2/Chon_Ung_Vien.js` (11 dòng); đọc `Form_Ma`, `Lap_Tim_Moi` | Co_Ung_Vien |
+| Co_Ung_Vien | if |  | 0: Tai_Ung_Vien · 1: Tao_Run_Log |
+| Tai_Ung_Vien | googleDrive | file.download; GDrive_TTQT; onError continueRegularOutput; thử lại 3 | Chon_Phu_Luc |
+| Chon_Phu_Luc | code | `nodes/WF-C2/Chon_Phu_Luc.js` (38 dòng); đọc `Form_Ma`, `Chon_Ung_Vien` | Co_Phu_Luc |
+| Co_Phu_Luc | if |  | 0: Goi_WF_C · 1: Tao_Run_Log |
+| Goi_WF_C | executeWorkflow | gọi WF-C_Soan_Bao_Cao; onError continueRegularOutput | Ket_WF_C |
+| Ket_WF_C | code | `nodes/WF-C2/Ket_WF_C.js` (10 dòng) | Can_KT |
+| Can_KT | if |  | 0: Goi_SW_KT · 1: Tao_Run_Log |
+| Goi_SW_KT | executeWorkflow | gọi SW-KT_Kiem_Tra_AI; đọc `Form_Ma`; onError continueRegularOutput | Tao_Run_Log |
+| Tao_Run_Log | code | `nodes/WF-C2/Tao_Run_Log.js` (19 dòng); đọc `Form_Ma` | Ghi_Run_Log |
+| Ghi_Run_Log | googleSheets | append Run_Log; GSheets_TTQT; onError continueRegularOutput; thử lại 3 | Ket_Qua |
+| Ket_Qua | code | `nodes/WF-C2/Ket_Qua.js` (4 dòng); đọc `Tao_Run_Log`, `Ket_WF_C` |  |
+
+## WF-C3_Xuat_Quyet_Dinh (`FxyAHw1r5YGsLJuK`, 20 node)
+
+| Node | Loại | Chi tiết | → Tiếp |
+| --- | --- | --- | --- |
+| Form_Nhap | formTrigger | form "Xuất dự thảo quyết định từ báo cáo hoàn chỉnh (bư…" webhookId 528821f0-9569-4a3d-953b-762c601689c8 | Form_Ma |
+| Tu_WF_Goi | executeWorkflowTrigger | vào: dossier_id, bc_file_id, pl_file_id | Form_Ma |
+| Form_Ma | code | `nodes/WF-C3/Form_Ma.js` (15 dòng) | Doc_Config |
+| Doc_Config | googleSheets | read Config_He_Thong; GSheets_TTQT; thử lại 3 | Lap_Tim_Goc |
+| Lap_Tim_Goc | code | `nodes/WF-C3/Lap_Tim_Goc.js` (9 dòng); đọc `Doc_Config`, `Form_Ma` | Tim_Ban_Goc |
+| Tim_Ban_Goc | googleDrive | fileFolder.search; đọc `Lap_Tim_Goc`; GDrive_TTQT; onError continueRegularOutput; thử lại 3 | Lap_Tim_Moi |
+| Lap_Tim_Moi | code | `nodes/WF-C3/Lap_Tim_Moi.js` (16 dòng); đọc `Form_Ma`, `Lap_Tim_Goc` | Tim_Ung_Vien |
+| Tim_Ung_Vien | googleDrive | fileFolder.search; đọc `Lap_Tim_Moi`; GDrive_TTQT; onError continueRegularOutput; thử lại 3 | Chon_Ung_Vien |
+| Chon_Ung_Vien | code | `nodes/WF-C3/Chon_Ung_Vien.js` (17 dòng); đọc `Form_Ma`, `Lap_Tim_Moi` | Co_Ung_Vien |
+| Co_Ung_Vien | if |  | 0: Tai_Ung_Vien · 1: Tao_Run_Log |
+| Tai_Ung_Vien | googleDrive | file.download; GDrive_TTQT; onError continueRegularOutput; thử lại 3 | Chon_Ho_So |
+| Chon_Ho_So | code | `nodes/WF-C3/Chon_Ho_So.js` (51 dòng); đọc `Form_Ma`, `Chon_Ung_Vien` | Co_Du |
+| Co_Du | if |  | 0: Goi_WF_C · 1: Tao_Run_Log |
+| Goi_WF_C | executeWorkflow | gọi WF-C_Soan_Bao_Cao; onError continueRegularOutput | Ket_WF_C |
+| Ket_WF_C | code | `nodes/WF-C3/Ket_WF_C.js` (10 dòng) | Can_KT |
+| Can_KT | if |  | 0: Goi_SW_KT · 1: Tao_Run_Log |
+| Goi_SW_KT | executeWorkflow | gọi SW-KT_Kiem_Tra_AI; đọc `Form_Ma`; onError continueRegularOutput | Tao_Run_Log |
+| Tao_Run_Log | code | `nodes/WF-C3/Tao_Run_Log.js` (21 dòng); đọc `Form_Ma` | Ghi_Run_Log |
+| Ghi_Run_Log | googleSheets | append Run_Log; GSheets_TTQT; onError continueRegularOutput; thử lại 3 | Ket_Qua |
+| Ket_Qua | code | `nodes/WF-C3/Ket_Qua.js` (4 dòng); đọc `Tao_Run_Log`, `Ket_WF_C` |  |
 
 ## WF-C_Soan_Bao_Cao (`d8yfSNKryWlEPoIw`, 27 node)
 
@@ -317,8 +409,8 @@ TTQT: chọn mẫu theo thẩm quyền (QĐ 2475), điền báo cáo thẩm tra 
 | Node | Loại | Chi tiết | → Tiếp |
 | --- | --- | --- | --- |
 | Form_Nhap_Ma | formTrigger | form "Soạn báo cáo, dự thảo quyết định và phụ lục" webhookId 8d0b635e-5081-43f2-bbc1-4bde6c0e822d | Form_Ma_Ho_So |
-| Tu_WF_C1 | executeWorkflowTrigger | vào: dossier_id, che_do | Form_Ma_Ho_So |
-| Form_Ma_Ho_So | code | `nodes/WF-C/Form_Ma_Ho_So.js` (5 dòng); đọc `Form_Ma_Ho_So` | Doc_Config |
+| Tu_WF_C1 | executeWorkflowTrigger | vào: dossier_id, che_do, pl_file_id, tham_quyen, bc_file_id | Form_Ma_Ho_So |
+| Form_Ma_Ho_So | code | `nodes/WF-C/Form_Ma_Ho_So.js` (7 dòng); đọc `Form_Ma_Ho_So` | Doc_Config |
 | Doc_Config | googleSheets | read Config_He_Thong; GSheets_TTQT; onError continueRegularOutput | Doc_TTDA_Tho |
 | Doc_TTDA_Tho | googleSheets | read Thong_Tin_Du_An; GSheets_TTQT; onError continueRegularOutput | Doc_Thong_Tin_Du_An |
 | Doc_Thong_Tin_Du_An | code | `nodes/WF-C/Doc_Thong_Tin_Du_An.js` (18 dòng); đọc `Doc_TTDA_Tho` | Doc_Raw_CP_Tho |
@@ -330,15 +422,15 @@ TTQT: chọn mẫu theo thẩm quyền (QĐ 2475), điền báo cáo thẩm tra 
 | Doc_Locked_Numbers | googleSheets | read Locked_Numbers; GSheets_TTQT; onError continueRegularOutput | Doc_Nghiem_Thu |
 | Doc_Nghiem_Thu | googleSheets | read Nghiem_Thu; GSheets_TTQT; onError continueRegularOutput | Doc_Findings_Tho |
 | Doc_Findings_Tho | googleSheets | read Findings; GSheets_TTQT; onError continueRegularOutput | Doc_Findings |
-| Chon_Mau | code | `nodes/WF-C/Chon_Mau.js` (82 dòng); đọc `Form_Ma_Ho_So`, `Doc_Config`, `Doc_Thong_Tin_Du_An`, `Liet_Ke_Mau` | Tai_Mau |
+| Chon_Mau | code | `nodes/WF-C/Chon_Mau.js` (98 dòng); đọc `Form_Ma_Ho_So`, `Doc_Config`, `Doc_Thong_Tin_Du_An`, `Liet_Ke_Mau` | Tai_Mau |
 | Doc_Findings | code | `nodes/WF-C/Doc_Findings.js` (27 dòng); đọc `Form_Ma_Ho_So` | Doc_Raw_Chi_Phi_CDT |
 | Tai_Mau | googleDrive | file.download; GDrive_TTQT | Giai_Nen_Mau |
 | Doc_Raw_Chi_Phi_CDT | code | `nodes/WF-C/Doc_Raw_Chi_Phi_CDT.js` (46 dòng); đọc `Form_Ma_Ho_So`, `Doc_Raw_CP_Tho`, `Doc_Findings_Tho`, `Doc_Locked_Numbers` | Liet_Ke_Mau |
 | Giai_Nen_Mau | code | `nodes/WF-C/Giai_Nen_Mau.js` (15 dòng) | Soan_File |
-| Soan_File | code | `nodes/WF-C/Soan_File.js` (1904 dòng); đọc `Form_Ma_Ho_So`, `Chon_Mau` | Dung_Phu_Luc |
+| Soan_File | code | `nodes/WF-C/Soan_File.js` (2265 dòng); đọc `Form_Ma_Ho_So`, `Chon_Mau` | Dung_Phu_Luc |
 | Liet_Ke_Mau | googleDrive | fileFolder.download; đọc `Doc_Config`; GDrive_TTQT; onError continueRegularOutput | Chon_Mau |
 | Dung_Phu_Luc | code | `nodes/WF-C/Dung_Phu_Luc.js` (1254 dòng); đọc `Form_Ma_Ho_So` | Dan_Phu_Luc_Word |
-| Dan_Phu_Luc_Word | code | `nodes/WF-C/Dan_Phu_Luc_Word.js` (192 dòng) | Nen_File |
+| Dan_Phu_Luc_Word | code | `nodes/WF-C/Dan_Phu_Luc_Word.js` (199 dòng) | Nen_File |
 | Nen_File | code | `nodes/WF-C/Nen_File.js` (22 dòng) | Tai_Len_Drive |
 | Tai_Len_Drive | googleDrive | file.upload; GDrive_TTQT | Tao_Run_Log |
 | Tao_Run_Log | code | `nodes/WF-C/Tao_Run_Log.js` (5 dòng); đọc `Form_Ma_Ho_So`, `Soan_File` | Ghi_Run_Log |
