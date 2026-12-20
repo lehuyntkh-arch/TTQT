@@ -11,7 +11,7 @@ Vai trò, để không chép trùng:
 
 | Mã việc | Tên | Trạng thái | Bước kế tiếp | Cần người dùng quyết | File |
 | --- | --- | --- | --- | --- | --- |
-| luu_tru_du_lieu | Lưu trữ kết quả hồ sơ đã xong (thư mục theo dự án trong Luu_Tru, sheet đối chiếu), dọn dữ liệu khỏi TTQT_BoNho, giới hạn Run_Log 90 ngày | đang mở | B1 | Q5 | [luu_tru_du_lieu.md](luu_tru_du_lieu.md) |
+| luu_tru_du_lieu | Lưu trữ kết quả hồ sơ đã xong (thư mục theo dự án trong Luu_Tru, sheet đối chiếu), dọn dữ liệu khỏi TTQT_BoNho, giới hạn Run_Log 90 ngày | đang mở | B3 | — | [luu_tru_du_lieu.md](luu_tru_du_lieu.md) |
 
 ## Đã đóng
 

@@ -59,6 +59,9 @@ fs.readdirSync(path.join(GOC, 'workflows')).filter(function (f) { return /\.json
   const t = kh('SW-KM/Tom_Bo_Mau.js');
   if (t === null) loi.push('thiếu khối <ooxml> ở SW-KM Tom_Bo_Mau');
   else if (d !== null && t !== d) loi.push('khối <ooxml> ở SW-KM Tom_Bo_Mau khác SW-KT Doc_File: chép lại cho giống hệt');
+  const lt = kh('WF-LT/Doi_Chieu.js');
+  if (lt === null) loi.push('thiếu khối <ooxml> ở WF-LT Doi_Chieu');
+  else if (d !== null && lt !== d) loi.push('khối <ooxml> ở WF-LT Doi_Chieu khác SW-KT Doc_File: chép lại cho giống hệt');
   // Khối lọc mảnh Exact_Store trùng (// <manh-sach>) giống hệt ở mọi node ghép mảnh
   const km = function (f) { const p = path.join(GOC, 'nodes', f); if (!fs.existsSync(p)) return null; const s = fs.readFileSync(p, 'utf8'); const a = s.indexOf('// <manh-sach>'), e = s.indexOf('// </manh-sach>'); return a < 0 || e < 0 ? null : s.slice(a, e); };
   const dsM = ['WF-0/Doc_Exact_Store.js', 'SW-NT/Lap_Ke_Hoach.js', 'WF-R/Gom_Ngu_Canh.js', 'WF-U/Lap_Ke_Hoach.js'], m0 = km(dsM[0]);
