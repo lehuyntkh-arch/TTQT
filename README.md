@@ -29,7 +29,7 @@ Danh sách workflow, ID, luồng dữ liệu và "sửa X mở file nào": [CLAU
 ## Phụ thuộc image ttqt-n8n
 
 Các Code node sau dùng thư viện ngoài (`require`), chỉ chạy trên image `ghcr.io/lehuyntkh-arch/ttqt-n8n` (xem `docker/`); `npm run kiem` báo node dùng thư viện mà chưa có trong danh sách này:
-`SW-File/Doi_Xls`, `SW-File/Mau_Bang` (xlsx: đọc .xls), `WF-C/Giai_Nen_Mau`, `WF-C/Nen_File`, `WF-C/Dan_Phu_Luc_Word`, `WF-C2/Chon_Phu_Luc`, `WF-C3/Chon_Ho_So`, `WF-H/Chia_Viec`, `WF-LT/Doi_Chieu`, `SW-KT/Doc_File`, `SW-KT/Ap_Sua`, `SW-KM/Tom_Bo_Mau` (pizzip, xlsx). Quay về image n8n gốc thì các node này lỗi.
+`SW-File/Doi_Xls`, `SW-File/Mau_Bang` (xlsx: đọc .xls), `WF-C/Giai_Nen_Mau`, `WF-C/Nen_File`, `WF-C/Dan_Phu_Luc_Word`, `WF-C2/Chon_Phu_Luc`, `WF-C3/Chon_Ho_So`, `WF-H/Chia_Viec`, `WF-LT/Doi_Chieu`, `WF-LT/Chon_Ban_Chot`, `WF-LT/Lap_File_Luu`, `SW-KT/Doc_File`, `SW-KT/Ap_Sua`, `SW-KM/Tom_Bo_Mau` (pizzip, xlsx). Quay về image n8n gốc thì các node này lỗi.
 Phiên bản thư viện trong `package.json` (bộ thử) phải khớp `docker/Dockerfile`.
 
 ## Kiểm thử

@@ -490,6 +490,65 @@ TTQT (rà soát kho Đ15): mỗi 30 phút tìm file .xlsx/.docx mới trong các
 | Tao_Run_Log | code | `nodes/WF-H/Tao_Run_Log.js` (11 dòng) | Ghi_Run_Log |
 | Ghi_Run_Log | googleSheets | append Run_Log; GSheets_TTQT; onError continueRegularOutput; thử lại 3 |  |
 
+## WF-LT_Luu_Tru (`viVwayrH5AaEVMsJ`, 52 node)
+
+Lưu trữ kết quả một hồ sơ đã có QĐ phê duyệt (phụ lục, báo cáo, QĐ chốt + file đối chiếu) vào Luu_Tru/<tên dự án>, rồi xóa dữ liệu hồ sơ khỏi TTQT_BoNho và file đầu vào Ho_So (kế hoạch luu_tru_du_lieu B3)
+
+| Node | Loại | Chi tiết | → Tiếp |
+| --- | --- | --- | --- |
+| Form_Xac_Nhan | formTrigger | form "Lưu trữ hồ sơ đã có quyết định phê duyệt quyết to…" webhookId f5baad69-0953-4bb0-be75-ae7368b34b9a | Doc_Config |
+| Doc_Config | googleSheets | append Config_He_Thong; GSheets_TTQT; thử lại 3 | Kiem_Xac_Nhan |
+| Kiem_Xac_Nhan | code | `nodes/WF-LT/Kiem_Xac_Nhan.js` (20 dòng); đọc `Form_Xac_Nhan`, `Doc_Config` | Tim_Ban_He_Thong |
+| Tim_Ban_He_Thong | googleDrive | fileFolder.search; GDrive_TTQT; onError continueRegularOutput; thử lại 3 | Lap_Tim_Chot |
+| Lap_Tim_Chot | code | `nodes/WF-LT/Lap_Tim_Chot.js` (21 dòng); đọc `Kiem_Xac_Nhan` | Tim_Ban_Chot |
+| Tim_Ban_Chot | googleDrive | fileFolder.search; đọc `Lap_Tim_Chot`; GDrive_TTQT; onError continueRegularOutput; thử lại 3 | Chon_Ung_Vien |
+| Chon_Ung_Vien | code | `nodes/WF-LT/Chon_Ung_Vien.js` (18 dòng); đọc `Kiem_Xac_Nhan`, `Lap_Tim_Chot` | Tai_File |
+| Tai_File | googleDrive | file.download; GDrive_TTQT; onError continueRegularOutput; thử lại 3 | Chon_Ban_Chot |
+| Chon_Ban_Chot | code | `nodes/WF-LT/Chon_Ban_Chot.js` (68 dòng); đọc `Kiem_Xac_Nhan`, `Lap_Tim_Chot` | Du_File |
+| Du_File | if |  | 0: Doi_Chieu · 1: Bao_Dung |
+| Doi_Chieu | code | `nodes/WF-LT/Doi_Chieu.js` (199 dòng) | Doc_TTDA_Tho |
+| Doc_TTDA_Tho | googleSheets | append Thong_Tin_Du_An; GSheets_TTQT; thử lại 3 | Doc_Findings |
+| Doc_Findings | googleSheets | append Findings; GSheets_TTQT; thử lại 3 | Doc_Review_Flags |
+| Doc_Review_Flags | googleSheets | append Review_Flags; GSheets_TTQT; thử lại 3 | Doc_Loi_Van_Hanh |
+| Doc_Loi_Van_Hanh | googleSheets | append Loi_Van_Hanh; GSheets_TTQT; thử lại 3 | Doc_Run_Log |
+| Doc_Run_Log | googleSheets | append Run_Log; GSheets_TTQT; thử lại 3 | Doc_Xuat_Tu_Dong |
+| Doc_Xuat_Tu_Dong | googleSheets | append Xuat_Tu_Dong; GSheets_TTQT; thử lại 3 | Lap_File_Luu |
+| Lap_File_Luu | code | `nodes/WF-LT/Lap_File_Luu.js` (47 dòng); đọc `Kiem_Xac_Nhan`, `Doi_Chieu`, `Chon_Ban_Chot` | Lay_Cha_Ket_Qua |
+| Lay_Cha_Ket_Qua | httpRequest | GET ={{ "https://www.googleapis.com/drive/v3/files/" + $("Kiem_…; đọc `Kiem_Xac_Nhan`; GDrive_TTQT; onError continueRegularOutput; thử lại 3 | Tim_Luu_Tru |
+| Tim_Luu_Tru | googleDrive | fileFolder.search; GDrive_TTQT; onError continueRegularOutput; thử lại 3 | Chon_Luu_Tru |
+| Chon_Luu_Tru | code | `nodes/WF-LT/Chon_Luu_Tru.js` (8 dòng); đọc `Kiem_Xac_Nhan`, `Lay_Cha_Ket_Qua` | Co_Luu_Tru |
+| Co_Luu_Tru | if |  | 0: Tim_Thu_Muc_Du_An · 1: Tao_Luu_Tru |
+| Tao_Luu_Tru | googleDrive | folder.create; GDrive_TTQT | Tim_Thu_Muc_Du_An |
+| Tim_Thu_Muc_Du_An | googleDrive | fileFolder.search; GDrive_TTQT; onError continueRegularOutput; thử lại 3 | Chon_Thu_Muc |
+| Chon_Thu_Muc | code | `nodes/WF-LT/Chon_Thu_Muc.js` (11 dòng); đọc `Kiem_Xac_Nhan`, `Lap_File_Luu`, `Tao_Luu_Tru`, `Chon_Luu_Tru` | Can_Tao_Thu_Muc |
+| Can_Tao_Thu_Muc | if |  | 0: Tao_Thu_Muc · 1: Lap_Chep |
+| Tao_Thu_Muc | googleDrive | folder.create; GDrive_TTQT | Lap_Chep |
+| Lap_Chep | code | `nodes/WF-LT/Lap_Chep.js` (8 dòng); đọc `Kiem_Xac_Nhan`, `Chon_Ban_Chot` | Chep_File |
+| Chep_File | googleDrive | file.copy; GDrive_TTQT; onError continueRegularOutput; thử lại 3 | Lap_Tai_Len |
+| Lap_Tai_Len | code | `nodes/WF-LT/Lap_Tai_Len.js` (3 dòng); đọc `Lap_File_Luu`, `Lap_Chep` | Tai_Len_Doi_Chieu |
+| Tai_Len_Doi_Chieu | googleDrive | file.upload; GDrive_TTQT; onError continueRegularOutput; thử lại 3 | Liet_Ke_Luu |
+| Liet_Ke_Luu | googleDrive | fileFolder.download; đọc `Lap_Chep`; GDrive_TTQT; thử lại 3 | Kiem_Luu |
+| Kiem_Luu | code | `nodes/WF-LT/Kiem_Luu.js` (11 dòng); đọc `Lap_Chep`, `Lap_Tai_Len`, `Chep_File`, `Kiem_Xac_Nhan` | Luu_Dat |
+| Luu_Dat | if |  | 0: Lap_Tab_Xoa · 1: Bao_Dung |
+| Lap_Tab_Xoa | code | `nodes/WF-LT/Lap_Tab_Xoa.js` (5 dòng); đọc `Kiem_Xac_Nhan` | Loop_Tab |
+| Bao_Dung | code | `nodes/WF-LT/Bao_Dung.js` (3 dòng); đọc `Kiem_Xac_Nhan` | Ghi_Log_Dung |
+| Loop_Tab | splitInBatches |  | 0: Tong_Ket · 1: Nghi_Giua_Tab |
+| Ghi_Log_Dung | googleSheets | append Run_Log; GSheets_TTQT; thử lại 3 |  |
+| Tong_Ket | code | `nodes/WF-LT/Tong_Ket.js` (13 dòng); đọc `Tinh_Dong_Xoa`, `Kiem_Xac_Nhan`, `Lap_Chep`, `Chon_Thu_Muc`, `Chon_Ban_Chot` | Liet_Ke_Ho_So |
+| Nghi_Giua_Tab | wait | chờ  | Doc_Tab |
+| Liet_Ke_Ho_So | googleDrive | fileFolder.download; GDrive_TTQT; thử lại 3 | Loc_File_Xoa |
+| Doc_Tab | googleSheets | append ={{ $json.tab }}; GSheets_TTQT; onError continueRegularOutput; thử lại 5 | Tinh_Dong_Xoa |
+| Loc_File_Xoa | code | `nodes/WF-LT/Loc_File_Xoa.js` (8 dòng); đọc `Tong_Ket` | Co_File_Xoa |
+| Tinh_Dong_Xoa | code | `nodes/WF-LT/Tinh_Dong_Xoa.js` (14 dòng); đọc `Loop_Tab` | Het_Tab |
+| Co_File_Xoa | if |  | 0: Xoa_File · 1: Tao_Run_Log |
+| Het_Tab | if |  | 0: Lam_Trong_Tab · 1: Co_Dong_Xoa |
+| Xoa_File | googleDrive | deleteFile; GDrive_TTQT | Tao_Run_Log |
+| Lam_Trong_Tab | googleSheets | clear ={{ $json.tab }}; GSheets_TTQT; thử lại 3 | Loop_Tab |
+| Co_Dong_Xoa | if |  | 0: Xoa_Dong · 1: Loop_Tab |
+| Tao_Run_Log | code | `nodes/WF-LT/Tao_Run_Log.js` (12 dòng); đọc `Tong_Ket`, `Lap_File_Luu`, `Lap_Chep`, `Loc_File_Xoa`, `Xoa_File` | Ghi_Run_Log |
+| Xoa_Dong | googleSheets | delete ={{ $json.tab }}; GSheets_TTQT | Loop_Tab |
+| Ghi_Run_Log | googleSheets | append Run_Log; GSheets_TTQT; thử lại 3 |  |
+
 ## WF-L_Nap_Phap_Luat (`Z0IdUlqh5fdnUrg8`, 7 node)
 
 TTQT: nạp văn bản trong thư mục Phap_Luat (docx/txt), tách theo Điều và Mẫu biểu, ghi tab Legal_Store. Chạy tay khi có văn bản mới.
