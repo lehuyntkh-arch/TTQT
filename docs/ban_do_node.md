@@ -157,7 +157,7 @@ Tìm biên bản nghiệm thu khối lượng hoàn thành trong hồ sơ (kể 
 | Nhan_Yeu_Cau | executeWorkflowTrigger | vào: dossier_id, files | Doc_Config |
 | Doc_Config | googleSheets | read Config_He_Thong; GSheets_TTQT | Doc_Exact |
 | Doc_Exact | googleSheets | read Exact_Store; đọc `Nhan_Yeu_Cau`; GSheets_TTQT | Lap_Ke_Hoach |
-| Lap_Ke_Hoach | code | `nodes/SW-NT/Lap_Ke_Hoach.js` (63 dòng); đọc `Nhan_Yeu_Cau`, `Doc_Config`, `Doc_Exact` | Lay_Viec |
+| Lap_Ke_Hoach | code | `nodes/SW-NT/Lap_Ke_Hoach.js` (71 dòng); đọc `Nhan_Yeu_Cau`, `Doc_Config`, `Doc_Exact` | Lay_Viec |
 | Lay_Viec | code | `nodes/SW-NT/Lay_Viec.js` (95 dòng) | Con_Viec |
 | Con_Viec | if |  | 0: Tai_Doan · 1: Ket_Thuc |
 | Tai_Doan | httpRequest | GET =https://www.googleapis.com/drive/v3/files/{{ $json._job.fi…; GDrive_TTQT; onError continueRegularOutput; thử lại 3 | Tach_Trang |
@@ -201,7 +201,7 @@ TTQT: quét mọi cấp Ho_So (trừ Ket_Qua), lọc trùng md5; file ≤40MB g�
 | Gom_File | code | `nodes/WF-0/Gom_File.js` (79 dòng); đọc `Gop_Config`, `Doc_Da_Boc`, `Doc_Da_Co` | Tach_File_Lon, Hang_Doi_Boc |
 | Doc_Exact_Store_Tho | googleSheets | read Exact_Store; GSheets_TTQT | Doc_Exact_Store |
 | Can_Tao_Thu_Muc | if |  | 0: Tao_Thu_Muc_Goc · 1: Gan_Thu_Muc_Goc |
-| Doc_Exact_Store | code | `nodes/WF-0/Doc_Exact_Store.js` (85 dòng); đọc `Doc_Exact_Store`, `Doc_Exact_Store_Tho` | Doc_TTDA_Cu |
+| Doc_Exact_Store | code | `nodes/WF-0/Doc_Exact_Store.js` (93 dòng); đọc `Doc_Exact_Store`, `Doc_Exact_Store_Tho` | Doc_TTDA_Cu |
 | Tach_File_Lon | code | `nodes/WF-0/Tach_File_Lon.js` (2 dòng) | Tai_Doan_Dau |
 | Hang_Doi_Boc | code | `nodes/WF-0/Hang_Doi_Boc.js` (5 dòng) | Co_File_Moi |
 | Doc_TTDA_Cu | googleSheets | read Thong_Tin_Du_An; GSheets_TTQT | Doc_NV_Cu |
@@ -525,7 +525,7 @@ TTQT: rà soát nhanh bằng AI các dòng Findings có ý kiến chuyên viên 
 | Doc_Exact | googleSheets | read Exact_Store; GSheets_TTQT; onError continueRegularOutput | Gom_Ngu_Canh |
 | Ghi_Status | googleSheets | appendOrUpdate Findings; GSheets_TTQT; thử lại 3 |  |
 | Kiem_Xuat | code | `nodes/WF-R/Kiem_Xuat.js` (32 dòng); đọc `Lay_Gio_File`, `Doc_Findings_Nhanh` | Doc_Xuat_Tu_Dong |
-| Gom_Ngu_Canh | code | `nodes/WF-R/Gom_Ngu_Canh.js` (83 dòng); đọc `Form_Nhap_Ma`, `Doc_Config` | Co_Viec |
+| Gom_Ngu_Canh | code | `nodes/WF-R/Gom_Ngu_Canh.js` (91 dòng); đọc `Form_Nhap_Ma`, `Doc_Config` | Co_Viec |
 | Ghi_Danh_Dau | googleSheets | appendOrUpdate Findings; GSheets_TTQT; thử lại 3 | Form_Nhap_Ma |
 | Doc_Xuat_Tu_Dong | googleSheets | read Xuat_Tu_Dong; GSheets_TTQT; thử lại 3 | Quyet_Xuat |
 | Co_Viec | if |  | 0: Loop_Y_Kien · 1: Log_Rong |
@@ -586,7 +586,7 @@ TTQT: rà soát nhanh bằng AI các dòng Findings có ý kiến chuyên viên 
 | Trang_Loi_Doc | form |  |  |
 | Doc_Exact_Moi | googleSheets | read Exact_Store; GSheets_TTQT; thử lại 5 | Doc_Raw |
 | Doc_Raw | googleSheets | read Raw_Chi_Phi_CDT; GSheets_TTQT; thử lại 5 | Lap_Ke_Hoach |
-| Lap_Ke_Hoach | code | `nodes/WF-U/Lap_Ke_Hoach.js` (171 dòng); đọc `Gop_Config`, `Chon_File_Moi`, `Doc_Exact_Moi`, `Doc_Raw` | Trang_Xac_Nhan |
+| Lap_Ke_Hoach | code | `nodes/WF-U/Lap_Ke_Hoach.js` (179 dòng); đọc `Gop_Config`, `Chon_File_Moi`, `Doc_Exact_Moi`, `Doc_Raw` | Trang_Xac_Nhan |
 | Trang_Xac_Nhan | form |  | Dong_Y |
 | Dong_Y | if |  | 0: Lay_Raw · 1: Trang_Huy |
 | Lay_Raw | code | `nodes/WF-U/Lay_Raw.js` (15 dòng); đọc `Lap_Ke_Hoach` | Co_Raw |

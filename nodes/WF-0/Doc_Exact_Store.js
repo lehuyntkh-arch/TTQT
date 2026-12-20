@@ -7,13 +7,21 @@ const rong = function (b) {
   const s = JSON.stringify(b);
   return !/"[a-z0-9_]*_vnd":\s*-?[1-9]/.test(s) && !/"(nguon_von|chi_phi|theo_nam|dong|tai_san|phap_ly|hop_dong)":\s*\[\s*\{/.test(s);
 };
+// <manh-sach>
+// Mảnh Exact_Store của một file: lần ghi thử lại (WF-U Ghi_Exact_Store) có thể ghi một mảnh hai lần; chỉ giữ lượt ghi cuối (checksum của dòng cuối), mỗi chunk_no một dòng, xếp theo chunk_no (20/12/2026)
+const manhSach = function (a) {
+  const ck = String(a[a.length - 1].checksum === undefined ? '' : a[a.length - 1].checksum), giu = {};
+  a.forEach(function (x) { if (String(x.checksum === undefined ? '' : x.checksum) === ck) giu[Number(x.chunk_no)] = x; });
+  return Object.keys(giu).map(function (k) { return giu[k]; }).sort(function (x, y) { return Number(x.chunk_no) - Number(y.chunk_no); });
+};
+// </manh-sach>
 const nhom = {}, thuTu = [];
 $('Doc_Exact_Store_Tho').all().forEach(function (i) {
   const r = Object.assign({}, i.json); const k = String(r.dossier_id) + '|' + String(r.ref_id);
   if (!nhom[k]) { nhom[k] = []; thuTu.push(k); } nhom[k].push(r);
 });
 const docs = thuTu.map(function (k) {
-  const a = nhom[k].sort(function (x, y) { return Number(x.chunk_no) - Number(y.chunk_no); });
+  const a = manhSach(nhom[k]);
   let j = null; try { j = JSON.parse(a.map(function (x) { return String(x.payload_json || ''); }).join('')); } catch (e) { }
   return { rows: a, j: j, doi: false };
 });

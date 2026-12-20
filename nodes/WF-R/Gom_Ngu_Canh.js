@@ -13,10 +13,18 @@ rows('Doc_TTDA').forEach(function (r) { const k = String(r.key || ''); const m =
 Object.keys(manh).forEach(function (k) { tt[k] = (tt[k] || '') + manh[k].sort(function (a, b) { return a[0] - b[0]; }).map(function (x) { return x[1]; }).join(''); });
 let pb = { rows: {}, goi: [], cc: [] }; try { pb = Object.assign(pb, JSON.parse(tt.phan_bo_json || '{}')); } catch (e) { }
 const ttGon = {}; Object.keys(tt).forEach(function (k) { if (!/_json$/.test(k) && tt[k] !== '') { ttGon[k] = String(tt[k]).slice(0, 300); } });
+// <manh-sach>
+// Mảnh Exact_Store của một file: lần ghi thử lại (WF-U Ghi_Exact_Store) có thể ghi một mảnh hai lần; chỉ giữ lượt ghi cuối (checksum của dòng cuối), mỗi chunk_no một dòng, xếp theo chunk_no (20/12/2026)
+const manhSach = function (a) {
+  const ck = String(a[a.length - 1].checksum === undefined ? '' : a[a.length - 1].checksum), giu = {};
+  a.forEach(function (x) { if (String(x.checksum === undefined ? '' : x.checksum) === ck) giu[Number(x.chunk_no)] = x; });
+  return Object.keys(giu).map(function (k) { return giu[k]; }).sort(function (x, y) { return Number(x.chunk_no) - Number(y.chunk_no); });
+};
+// </manh-sach>
 // Exact_Store: ghép mảnh theo ref_id
 const nhom = {}; rows('Doc_Exact').forEach(function (r) { if (r.ref_id) { (nhom[r.ref_id] = nhom[r.ref_id] || []).push(r); } });
 const docs = {};
-Object.keys(nhom).forEach(function (ref) { const a = nhom[ref].sort(function (x, y) { return Number(x.chunk_no) - Number(y.chunk_no); }); try { docs[ref] = { ref: ref, src: String(a[0].source_file || ''), d: JSON.parse(a.map(function (x) { return String(x.payload_json || ''); }).join('')) }; } catch (e) { } });
+Object.keys(nhom).forEach(function (ref) { const a = manhSach(nhom[ref]); try { docs[ref] = { ref: ref, src: String(a[0].source_file || ''), d: JSON.parse(a.map(function (x) { return String(x.payload_json || ''); }).join('')) }; } catch (e) { } });
 const dsDoc = Object.keys(docs).map(function (k) { return docs[k]; });
 const cp = rows('Doc_Raw');
 const khoaKM = function (r) { return String(r.code || '') + '-' + String(r.name || '').slice(0, 30); };

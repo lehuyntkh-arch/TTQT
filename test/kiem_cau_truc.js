@@ -44,7 +44,7 @@ fs.readdirSync(path.join(GOC, 'workflows')).filter(function (f) { return /\.json
   });
   co.forEach(function (x) { if (!(x in canCo)) loi.push(wf + ': nodes/' + wf + '/' + x + ' không còn node tương ứng'); });
 });
-// 4. Khối chọn bảng chi phí (// <chon-bang> ... // </chon-bang>) giống hệt ở WF-B Chay_Quy_Tac và WF-C Doc_Raw_Chi_Phi_CDT; khối <ooxml> ở SW-KT Doc_File, Ap_Sua, SW-KM Tom_Bo_Mau
+// 4. Khối chọn bảng chi phí (// <chon-bang> ... // </chon-bang>) giống hệt ở WF-B Chay_Quy_Tac và WF-C Doc_Raw_Chi_Phi_CDT; khối <ooxml> ở SW-KT Doc_File, Ap_Sua, SW-KM Tom_Bo_Mau; khối <manh-sach> ở WF-0 Doc_Exact_Store, SW-NT Lap_Ke_Hoach, WF-R Gom_Ngu_Canh, WF-U Lap_Ke_Hoach
 (function () {
   const khoi = function (f) { const p = path.join(GOC, 'nodes', f); if (!fs.existsSync(p)) return null; const s = fs.readFileSync(p, 'utf8'); const a = s.indexOf('// <chon-bang>'), b = s.indexOf('// </chon-bang>'); return a < 0 || b < 0 ? null : s.slice(s.indexOf('\n', a), b); };
   const b = khoi('WF-B/Chay_Quy_Tac.js'), c = khoi('WF-C/Doc_Raw_Chi_Phi_CDT.js');
@@ -58,6 +58,10 @@ fs.readdirSync(path.join(GOC, 'workflows')).filter(function (f) { return /\.json
   const t = kh('SW-KM/Tom_Bo_Mau.js');
   if (t === null) loi.push('thiếu khối <ooxml> ở SW-KM Tom_Bo_Mau');
   else if (d !== null && t !== d) loi.push('khối <ooxml> ở SW-KM Tom_Bo_Mau khác SW-KT Doc_File: chép lại cho giống hệt');
+  // Khối lọc mảnh Exact_Store trùng (// <manh-sach>) giống hệt ở mọi node ghép mảnh
+  const km = function (f) { const p = path.join(GOC, 'nodes', f); if (!fs.existsSync(p)) return null; const s = fs.readFileSync(p, 'utf8'); const a = s.indexOf('// <manh-sach>'), e = s.indexOf('// </manh-sach>'); return a < 0 || e < 0 ? null : s.slice(a, e); };
+  const dsM = ['WF-0/Doc_Exact_Store.js', 'SW-NT/Lap_Ke_Hoach.js', 'WF-R/Gom_Ngu_Canh.js', 'WF-U/Lap_Ke_Hoach.js'], m0 = km(dsM[0]);
+  dsM.forEach(function (f) { const m = km(f); if (m === null) loi.push('thiếu khối <manh-sach> ở ' + f); else if (m0 !== null && m !== m0) loi.push('khối <manh-sach> ở ' + f + ' khác WF-0/Doc_Exact_Store.js: chép lại cho giống hệt'); });
 })();
 // 5. Bản đồ node tự sinh khớp workflows/
 (function () {
@@ -192,8 +196,8 @@ fs.readdirSync(path.join(GOC, 'workflows')).filter(function (f) { return /\.json
 (function () {
   // Tab dữ liệu mà đọc lại KHÔNG lọc dòng trùng (chonBangCP cộng mọi dòng cùng ref_id): append vào đây không thử lại (20/12/2026).
   const TAB_DU_LIEU = ['Index_Manifest', 'Exact_Store', 'Raw_Phap_Ly', 'Raw_Hop_Dong', 'Raw_Chi_Phi_CDT', 'Nguon_Von', 'Von_Theo_Nam', 'Khoi_Luong', 'Nghiem_Thu'];
-  // Có thử lại từ trước rà soát kho (lỗi 429 hạn mức, không ghi gì): giữ, ghi rủi ro ở Việc mở mục 8 thiết kế.
-  const CU_THU_LAI = ['WF-0/Ghi_Exact_Store', 'WF-U/Ghi_Exact_Store'];
+  // Có thử lại từ trước rà soát kho (lỗi 429 hạn mức): giữ, nơi đọc lọc mảnh trùng (khối <manh-sach>; người dùng chốt 20/12/2026).
+  const CU_THU_LAI = ['WF-U/Ghi_Exact_Store'];
   const ds = fs.readdirSync(path.join(GOC, 'workflows')).filter(function (f) { return /\.json$/.test(f); }).map(function (f) { return JSON.parse(fs.readFileSync(path.join(GOC, 'workflows', f), 'utf8')); });
   const e = ds.filter(function (w) { return /^WF-E_/.test(w.name); })[0];
   if (!e) { loi.push('thiếu workflows/WF-E_*.json (vòng học từ lỗi)'); return; }
