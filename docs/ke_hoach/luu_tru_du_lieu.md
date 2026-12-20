@@ -4,7 +4,7 @@
 
 - Mã việc: luu_tru_du_lieu
 - Mục tiêu: TTQT_BoNho chỉ còn dữ liệu của hồ sơ đang làm và Run_Log gần đây, để lượng đọc mỗi lần chạy không tăng theo số hồ sơ đã làm. Hiện mọi node đọc Sheets (trừ SW-NT Doc_Exact) kéo nguyên tab của mọi hồ sơ vào n8n; Exact_Store (ô tới 45.000 ký tự) được WF-0 đọc 3 lần mỗi đợt, WF-R, WF-U cũng đọc nguyên tab; WF-E, WF-H đọc nguyên Run_Log mỗi 30 phút. Sau vài chục hồ sơ n8n sẽ chậm, có thể hết bộ nhớ; file Sheets còn giới hạn 10 triệu ô.
-- Phạm vi: workflow mới WF-LT (lưu trữ, khôi phục một hồ sơ; dọn Run_Log theo lịch), WF-E Quet_Loi_Mem (chỉ xét dòng trong N ngày), WF-H Chon_File (bỏ file sửa trước N ngày, vì khóa chống gọi lại nằm trong Run_Log), Config_He_Thong (khóa mới), tài liệu. KHÔNG đổi tên tab, tên cột TTQT_BoNho; KHÔNG xóa file Ho_So, Ket_Qua; KHÔNG sửa WF-L.
+- Phạm vi: workflow mới WF-LT (lưu trữ kết quả một hồ sơ rồi dọn dữ liệu của hồ sơ khỏi TTQT_BoNho; dọn Run_Log theo lịch), WF-E Quet_Loi_Mem (chỉ xét dòng trong 90 ngày), WF-H Chon_File (bỏ file sửa trước 90 ngày, vì khóa chống gọi lại nằm trong Run_Log), Config_He_Thong (khóa mới), tài liệu. KHÔNG lưu trữ hồ sơ đầu vào, KHÔNG khôi phục; KHÔNG đổi tên tab, tên cột TTQT_BoNho; KHÔNG sửa WF-L.
 - Người yêu cầu: người dùng
 - Ngày mở: 20/12/2026
 - Trạng thái chung: đang mở
@@ -14,12 +14,13 @@
 | Ngày | Mã | Nội dung | Lời người dùng |
 | --- | --- | --- | --- |
 | 20/12/2026 | Q0 | Lập kế hoạch lưu trữ dữ liệu (mục 1) và giới hạn Run_Log (mục 2) của báo cáo rà soát "chỗ phình to"; chờ duyệt rồi mới làm | "Ok, làm hết" |
+| 20/12/2026 | Q1 | Chuyên viên chạy form WF-LT, gõ lại mã hồ sơ (như WF-X), sau khi quyết định phê duyệt quyết toán đã ban hành | "Đồng ý Q1, Q3" |
+| 20/12/2026 | Q2 | Chỉ lưu trữ KẾT QUẢ (thường vài trăm KB): phụ lục, báo cáo, quyết định bản hoàn chỉnh, và một sheet đối chiếu (kết quả hệ thống tạo ban đầu so với kết quả chuyên viên chốt; lỗi gặp khi chạy workflow cho hồ sơ). Mỗi hồ sơ một thư mục đặt theo tên dự án/công trình trong thư mục Drive Luu_Tru. Dữ liệu hồ sơ trong TTQT_BoNho không lưu trữ, xóa sau khi lưu kết quả | "Hồ sơ chỉ cần lưu trữ kết quả đã tạo bao gồm phụ lục, báo cáo, quyết định, và sheet đối chiếu lỗi gặp phải trong quá trình chạy wf hồ sơ (đối chiếu giữa kết quả tạo ra ban đầu và kết quả chuyên viên chốt) thường chỉ vài trăm kb. Tạo riêng 1 folder, đặt tên theo dự án/công trình trong drive/Luu_Tru. Hồ sơ đầu vào không cần lưu trữ" |
+| 20/12/2026 | Q3 | Run_Log giữ 90 ngày trong TTQT_BoNho (Config RUN_LOG_GIU_NGAY); dòng cũ hơn chuyển sang file lưu trữ Run_Log theo năm trong Luu_Tru, dọn mỗi ngày một lần | "Đồng ý Q1, Q3" |
+| 20/12/2026 | Q4 | Không khôi phục hồ sơ đã lưu trữ | "cũng không cần khôi phục" |
 
-Cần người dùng chốt trước khi làm (đề xuất của agent ghi trong ngoặc):
-- Q1. Khi nào lưu trữ một hồ sơ: (đề xuất) chuyên viên chạy form WF-LT, gõ lại mã hồ sơ như WF-X, sau khi quyết định phê duyệt quyết toán đã ban hành; hay tự động khi WF-C3 xong được N ngày.
-- Q2. Lưu ở đâu: (đề xuất) mỗi hồ sơ một file Sheets riêng `TTQT_LuuTru_<dossier_id>` trong thư mục Drive mới Luu_Tru (khóa Config LUU_TRU_FOLDER_ID), mỗi tab nguồn một tab cùng tên, cùng cột; hay một file lưu trữ chung theo năm (lại phình theo thời gian).
-- Q3. Run_Log giữ bao lâu trong TTQT_BoNho: (đề xuất) 90 ngày (khóa Config RUN_LOG_GIU_NGAY); dòng cũ hơn chuyển sang file `TTQT_LuuTru_Run_Log_<năm>` trong Luu_Tru, dọn mỗi ngày một lần.
-- Q4. Có cần khôi phục hồ sơ đã lưu trữ (chép ngược về TTQT_BoNho để chạy lại WF-B, WF-C) không: (đề xuất) có, cùng form WF-LT, chế độ khoi_phuc.
+Còn cần người dùng chốt:
+- Q5. Sau khi lưu trữ, file hồ sơ đầu vào trên Drive (Ho_So) xử lý thế nào: (đề xuất) giữ nguyên, form WF-LT có ô "xóa file hồ sơ đầu vào" mặc định không chọn, như WF-X; hay luôn xóa.
 
 ## Các bước
 
@@ -27,12 +28,12 @@ Trạng thái: chưa làm, đang làm, xong, lỗi, chờ người dùng, bỏ. 
 
 | Mã | Việc | Phụ thuộc | Trạng thái | Agent | Ngày | Commit | Cách kiểm | Ghi chú |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| B1 | Người dùng chốt Q1–Q4; tạo thư mục Drive Luu_Tru, thêm khóa Config (LUU_TRU_FOLDER_ID, RUN_LOG_GIU_NGAY) | — | chờ người dùng | — | — | — | Config_He_Thong có khóa mới | Thêm khóa Config là thêm dòng, không thêm tab, cột |
-| B2 | WF-LT chế độ luu_tru: form gõ lại mã → đọc từng tab dữ liệu (11 tab như WF-X) → lọc dòng của hồ sơ → tạo file lưu trữ, ghi từng tab → đếm lại số dòng đã ghi khớp số dòng nguồn → mới xóa khỏi TTQT_BoNho (dùng lại cách tính dòng xóa, nhánh xóa hết của WF-X) → Run_Log | B1 | chưa làm | — | — | — | test/thu_luu_tru.js (lọc, đếm khớp, không xóa khi đếm lệch); test_workflow pinData; chạy thật một hồ sơ TEST | Đếm lệch thì dừng, không xóa |
-| B3 | WF-LT chế độ khoi_phuc: đọc file lưu trữ → kiểm TTQT_BoNho chưa có dòng của hồ sơ → chép về từng tab | B2 | chưa làm | — | — | — | test_workflow; khôi phục hồ sơ TEST vừa lưu trữ, WF-B chạy ra cùng Findings | |
-| B4 | WF-LT nhánh lịch mỗi ngày: chuyển dòng Run_Log cũ hơn RUN_LOG_GIU_NGAY sang file lưu trữ Run_Log theo năm, kiểm số dòng rồi xóa | B1 | chưa làm | — | — | — | test/thu_luu_tru.js; Run_Log thật trước, sau | Lượt chạy thành công không lưu (kiem_cau_truc mục 14) |
-| B5 | WF-H Chon_File: bỏ file sửa lần cuối trước RUN_LOG_GIU_NGAY ngày (khóa chống gọi lại id@modifiedTime nằm trong Run_Log, dọn Run_Log thì file cũ bị gọi lại) | B4 | chưa làm | — | — | — | test/thu_hoan_chinh.js thêm ca | Phải xong cùng lúc hoặc trước B4 |
-| B6 | WF-E Quet_Loi_Mem: chỉ xét dòng nguồn trong RUN_LOG_GIU_NGAY ngày; dòng đã lưu trữ không làm giảm số đếm (Gom_Loi giữ số lớn nhất, đã có) | B4 | chưa làm | — | — | — | test/thu_ghi_loi.js thêm ca | |
+| B1 | Người dùng chốt Q5. Thư mục Luu_Tru: WF-LT tìm theo Config LUU_TRU_FOLDER_ID, chưa có thì tìm/tạo thư mục "Luu_Tru" cạnh Ket_Qua và báo ID để thêm vào Config; thêm khóa RUN_LOG_GIU_NGAY = 90 | — | chờ người dùng | — | — | — | Config_He_Thong có khóa mới | Thêm khóa Config là thêm dòng, không thêm tab, cột |
+| B2 | Sheet đối chiếu (code, test trước): (a) Doi_Chieu: so từng ô có mã của phụ lục và từng đoạn của báo cáo, quyết định giữa bản hệ thống tạo (Ket_Qua, lần xuất cuối của WF-C1, WF-C2, WF-C3 theo Run_Log) và bản hoàn chỉnh (theo dấu hồ sơ, như WF-C2, WF-C3 tìm), mỗi chỗ khác một dòng (file, vị trí, bản hệ thống, bản chuyên viên, loại: sửa số / sửa chữ / thêm / bỏ); dùng hàm đọc ô, đoạn của khối // <ooxml> (SW-KT); (b) Loi_Gap: dòng Loi_Van_Hanh, Run_Log lỗi/cần xem, Review_Flags (trừ ghi chú) của hồ sơ; (c) Phat_Hien: Findings có ý kiến chuyên viên (phát hiện, ý kiến, trạng thái cuối) | B1 | chưa làm | — | — | — | test/thu_luu_tru.js trên file tự dựng (đổi số, sửa chữ, thêm, xóa đoạn) | Không gửi AI; không tính số tiền |
+| B3 | WF-LT chế độ luu_tru: form (mã hồ sơ, gõ lại mã, ô xóa file đầu vào theo Q5) → tìm bản hoàn chỉnh và bản hệ thống tạo → tạo thư mục <tên dự án/công trình> trong Luu_Tru (trùng tên thì thêm mã hồ sơ) → chép phụ lục, báo cáo, quyết định hoàn chỉnh → tạo file Sheets đối chiếu (B2) → kiểm đủ file → mới xóa dữ liệu hồ sơ khỏi 11 tab TTQT_BoNho (dùng lại cách tính dòng xóa, nhánh xóa hết của WF-X) → Run_Log | B2 | chưa làm | — | — | — | test_workflow pinData; chạy thật một hồ sơ TEST (hỏi trước) | Thiếu bản hoàn chỉnh nào thì báo, không xóa dữ liệu |
+| B4 | WF-LT nhánh lịch mỗi ngày: chuyển dòng Run_Log cũ hơn RUN_LOG_GIU_NGAY sang file lưu trữ Run_Log theo năm trong Luu_Tru, kiểm số dòng rồi xóa | B1, B5 | chưa làm | — | — | — | test/thu_luu_tru.js; Run_Log thật trước, sau | Lượt chạy thành công không lưu (kiem_cau_truc mục 14) |
+| B5 | WF-H Chon_File: bỏ file sửa lần cuối trước RUN_LOG_GIU_NGAY ngày (khóa chống gọi lại id@modifiedTime nằm trong Run_Log, dọn Run_Log thì file cũ bị gọi lại) | B1 | chưa làm | — | — | — | test/thu_hoan_chinh.js thêm ca | Phải publish trước khi B4 chạy |
+| B6 | WF-E Quet_Loi_Mem: chỉ xét dòng nguồn trong RUN_LOG_GIU_NGAY ngày; dòng đã dọn không làm giảm số đếm (Gom_Loi giữ số lớn nhất, đã có) | B1 | chưa làm | — | — | — | test/thu_ghi_loi.js thêm ca | |
 | B7 | Tài liệu (thiết kế mục 2, 4, 7; hướng dẫn vận hành: bước lưu trữ sau khi có quyết định), CLAUDE.md dòng WF-LT, Nhật ký; publish WF-LT, WF-E, WF-H (hỏi trước) | B2–B6 | chưa làm | — | — | — | npm run kiem | |
 
 ## Phiên làm việc
@@ -41,6 +42,7 @@ Mới nhất trên. Ghi cuối mỗi phiên, kể cả khi dừng giữa chừng
 
 | Ngày giờ | Agent | Bước | Đã làm | Kết quả kiểm | Lỗi gặp | Đã khắc phục | Giao lại |
 | --- | --- | --- | --- | --- | --- | --- | --- |
+| 20/12/2026 14:00 | Claude Code | — | Ghi Q1–Q4 người dùng chốt (Q2 đổi: chỉ lưu kết quả và sheet đối chiếu; Q4: không khôi phục), viết lại B1–B7 | npm run kiem đạt | — | — | Chờ Q5 rồi làm B1, B2 |
 | 20/12/2026 13:40 | Claude Code | — | Lập kế hoạch sau rà soát "chỗ phình to" (mục 1, 2); mục 3–5 đã làm ngoài kế hoạch này (Nhật ký 20/12/2026) | npm run kiem đạt | — | — | Chờ người dùng chốt Q1–Q4 rồi làm B1 |
 
 ## Đang dở, không được làm tiếp khi chưa hỏi
