@@ -650,7 +650,7 @@
           "name": "GSheets_TTQT"
         }
       },
-      "retryOnFail": true,
+      "retryOnFail": false,
       "maxTries": 3,
       "waitBetweenTries": 5000
     },
@@ -1038,6 +1038,6 @@
     "callerPolicy": "workflowsFromSameOwner",
     "errorWorkflow": "baHEAAKuonVj3SNA"
   },
-  "versionId": "f9963525-64cb-43f2-9ab3-bb1b3b90cbc8",
-  "updatedAt": "2026-12-20T11:43:58.491Z"
+  "versionId": "7e47d2b7-4ef3-4915-866d-12a88a5cbd9b",
+  "updatedAt": "2026-12-20T12:38:01.217Z"
 }

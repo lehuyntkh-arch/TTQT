@@ -464,7 +464,7 @@
           "name": "GSheets_TTQT"
         }
       },
-      "retryOnFail": true,
+      "retryOnFail": false,
       "maxTries": 3,
       "waitBetweenTries": 5000
     },
@@ -507,7 +507,7 @@
           "name": "GSheets_TTQT"
         }
       },
-      "retryOnFail": true,
+      "retryOnFail": false,
       "maxTries": 3,
       "waitBetweenTries": 5000
     },
@@ -550,7 +550,7 @@
           "name": "GSheets_TTQT"
         }
       },
-      "retryOnFail": true,
+      "retryOnFail": false,
       "maxTries": 3,
       "waitBetweenTries": 5000
     },
@@ -593,7 +593,7 @@
           "name": "GSheets_TTQT"
         }
       },
-      "retryOnFail": true,
+      "retryOnFail": false,
       "maxTries": 3,
       "waitBetweenTries": 5000
     },
@@ -636,7 +636,7 @@
           "name": "GSheets_TTQT"
         }
       },
-      "retryOnFail": true,
+      "retryOnFail": false,
       "maxTries": 3,
       "waitBetweenTries": 5000
     },
@@ -3060,6 +3060,6 @@
     "saveDataSuccessExecution": "none",
     "errorWorkflow": "baHEAAKuonVj3SNA"
   },
-  "versionId": "86e3e765-5446-45c9-b98c-8694f121a3c1",
-  "updatedAt": "2026-12-20T11:43:57.991Z"
+  "versionId": "a1f8e9a8-062d-4044-83b3-038cc4f9f44b",
+  "updatedAt": "2026-12-20T12:38:00.472Z"
 }

@@ -11,7 +11,8 @@
 // 12. AGENTS.md (quy tắc) và CLAUDE.md (bản đồ) không chép trùng câu: quy tắc chỉ ở AGENTS.md
 // 13. Node dùng thư viện ngoài (require xlsx, pizzip, exceljs, docxtemplater) có tên trong README.md mục "Phụ thuộc image ttqt-n8n"
 // 14. Vòng học từ lỗi (rà soát kho Đ9, Đ12): mọi workflow (trừ WF-E, WF-L) đặt errorWorkflow = WF-E; node Sheets ghi append, appendOrUpdate,
-//     update, clear bật thử lại (delete không thử lại: lần đầu đã xóa mà thử lại thì xóa nhầm dòng); WF-L không sửa
+//     update, clear bật thử lại (delete không thử lại: lần đầu đã xóa mà thử lại thì xóa nhầm dòng); append vào tab dữ liệu (Raw_*, Exact_Store, Index_Manifest,
+//     Nguon_Von, Von_Theo_Nam, Khoi_Luong, Nghiem_Thu) KHÔNG thử lại (thử lại sau lần ghi đã thành công sinh dòng trùng, cộng hai lần); WF-L không sửa
 const fs = require('fs'), path = require('path');
 const { GOC, tenFile, promptCua } = require('../scripts/chung');
 const CRED = ['GSheets_TTQT', 'GDrive_TTQT', 'Gemini_TTQT', 'Gemini_TTQT_Free'];
@@ -189,6 +190,10 @@ fs.readdirSync(path.join(GOC, 'workflows')).filter(function (f) { return /\.json
 })();
 // 14. errorWorkflow = WF-E, thử lại node ghi Sheets
 (function () {
+  // Tab dữ liệu mà đọc lại KHÔNG lọc dòng trùng (chonBangCP cộng mọi dòng cùng ref_id): append vào đây không thử lại (20/12/2026).
+  const TAB_DU_LIEU = ['Index_Manifest', 'Exact_Store', 'Raw_Phap_Ly', 'Raw_Hop_Dong', 'Raw_Chi_Phi_CDT', 'Nguon_Von', 'Von_Theo_Nam', 'Khoi_Luong', 'Nghiem_Thu'];
+  // Có thử lại từ trước rà soát kho (lỗi 429 hạn mức, không ghi gì): giữ, ghi rủi ro ở Việc mở mục 8 thiết kế.
+  const CU_THU_LAI = ['WF-0/Ghi_Exact_Store', 'WF-U/Ghi_Exact_Store'];
   const ds = fs.readdirSync(path.join(GOC, 'workflows')).filter(function (f) { return /\.json$/.test(f); }).map(function (f) { return JSON.parse(fs.readFileSync(path.join(GOC, 'workflows', f), 'utf8')); });
   const e = ds.filter(function (w) { return /^WF-E_/.test(w.name); })[0];
   if (!e) { loi.push('thiếu workflows/WF-E_*.json (vòng học từ lỗi)'); return; }
@@ -197,7 +202,11 @@ fs.readdirSync(path.join(GOC, 'workflows')).filter(function (f) { return /\.json
     if (wf === 'WF-E' || wf === 'WF-L') return;
     if (((w.settings || {}).errorWorkflow) !== e.id) loi.push(wf + ': chưa đặt errorWorkflow = WF-E (' + e.id + ') trong Settings');
     w.nodes.forEach(function (n) {
-      if (/googleSheets/.test(n.type) && ['append', 'appendOrUpdate', 'update', 'clear'].indexOf((n.parameters || {}).operation) >= 0 && !n.retryOnFail) loi.push(wf + ' / ' + n.name + ': node ghi Sheets chưa bật thử lại (3 lần, 5 s)');
+      if (!/googleSheets/.test(n.type)) return;
+      const op = (n.parameters || {}).operation, tab = String(((n.parameters || {}).sheetName || {}).value || '');
+      if (op === 'append' && TAB_DU_LIEU.indexOf(tab) >= 0) {
+        if (n.retryOnFail && CU_THU_LAI.indexOf(wf + '/' + n.name) < 0) loi.push(wf + ' / ' + n.name + ': append vào tab dữ liệu ' + tab + ' không được bật thử lại (lần ghi đầu đã ghi mà báo lỗi thì thử lại sinh dòng trùng, số liệu cộng hai lần)');
+      } else if (['append', 'appendOrUpdate', 'update', 'clear'].indexOf(op) >= 0 && !n.retryOnFail) loi.push(wf + ' / ' + n.name + ': node ghi Sheets chưa bật thử lại (3 lần, 5 s)');
     });
   });
 })();

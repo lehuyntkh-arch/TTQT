@@ -47,11 +47,11 @@ Sub-workflow TTQT: xử lý một file hồ sơ (tải từ Drive, bóc tách b�
 | Phan_Loai_Ghi | switch |  | 0: Ghi_Index_Manifest · 1: Ghi_Exact_Store · 2: Ghi_Raw_Phap_Ly · 3: Ghi_Raw_Hop_Dong · 4: Ghi_Raw_Chi_Phi_CDT · 5: Ghi_Review_Flags · 6: Ghi_Run_Log |
 | Lay_File_Lon | code | `nodes/SW-File/Lay_File_Lon.js` (11 dòng); đọc `Doi_Xls`, `Cat_Sheets_Tam`, `Xuat_Xlsx_Tam` | Mau_Bang |
 | Gan_File_Mau | code | `nodes/SW-File/Gan_File_Mau.js` (3 dòng); đọc `Ghep_PDF_Trang_Dau`, `Tai_File` | Gemini_Boc_Mau_Free |
-| Ghi_Index_Manifest | googleSheets | append Index_Manifest; GSheets_TTQT; thử lại 3 |  |
-| Ghi_Exact_Store | googleSheets | append Exact_Store; GSheets_TTQT; thử lại 3 |  |
-| Ghi_Raw_Phap_Ly | googleSheets | append Raw_Phap_Ly; GSheets_TTQT; thử lại 3 |  |
-| Ghi_Raw_Hop_Dong | googleSheets | append Raw_Hop_Dong; GSheets_TTQT; thử lại 3 |  |
-| Ghi_Raw_Chi_Phi_CDT | googleSheets | append Raw_Chi_Phi_CDT; GSheets_TTQT; thử lại 3 |  |
+| Ghi_Index_Manifest | googleSheets | append Index_Manifest; GSheets_TTQT |  |
+| Ghi_Exact_Store | googleSheets | append Exact_Store; GSheets_TTQT |  |
+| Ghi_Raw_Phap_Ly | googleSheets | append Raw_Phap_Ly; GSheets_TTQT |  |
+| Ghi_Raw_Hop_Dong | googleSheets | append Raw_Hop_Dong; GSheets_TTQT |  |
+| Ghi_Raw_Chi_Phi_CDT | googleSheets | append Raw_Chi_Phi_CDT; GSheets_TTQT |  |
 | Ghi_Review_Flags | googleSheets | append Review_Flags; GSheets_TTQT; thử lại 3 |  |
 | Ghi_Run_Log | googleSheets | append Run_Log; GSheets_TTQT; thử lại 3 | Tra_Ket_Qua |
 | Gemini_Boc_Mau_Free | googleGemini | document.analyze; đọc `Gop_Config`, `Gemini_Boc_Mau`; Gemini_TTQT_Free; onError continueRegularOutput | Kiem_Free_Mau |
@@ -165,7 +165,7 @@ Tìm biên bản nghiệm thu khối lượng hoàn thành trong hồ sơ (kể 
 | Tach_Trang | code | `nodes/SW-NT/Tach_Trang.js` (99 dòng); đọc `Lay_Viec` | Can_Gemini |
 | Phan_Loai_Ghi | switch |  | 0: Ghi_Exact_Store · 1: Ghi_Review_Flags · 2: Ghi_Run_Log |
 | Can_Gemini | if |  | 0: Chon_Bac · 1: Doc_Ket_Qua |
-| Ghi_Exact_Store | googleSheets | append Exact_Store; GSheets_TTQT; thử lại 3 |  |
+| Ghi_Exact_Store | googleSheets | append Exact_Store; GSheets_TTQT |  |
 | Ghi_Review_Flags | googleSheets | append Review_Flags; GSheets_TTQT; thử lại 3 |  |
 | Ghi_Run_Log | googleSheets | append Run_Log; GSheets_TTQT; thử lại 3 | Tra_Ket_Qua |
 | Chon_Bac | code | `nodes/SW-NT/Chon_Bac.js` (48 dòng) | Khoa_Nao |
@@ -238,8 +238,8 @@ TTQT: quét mọi cấp Ho_So (trừ Ket_Qua), lọc trùng md5; file ≤40MB g�
 | Con_File_Loi | if |  | 0: Cho_Vong_Sau · 1: Loc_Loi_Gemini, Lap_Yeu_Cau_NT |
 | Cho_Vong_Sau | wait | chờ ={{ $json.cho_vong_giay }} | Hang_Doi_Boc |
 | Ghi_Thong_Tin_Du_An | googleSheets | appendOrUpdate Thong_Tin_Du_An; GSheets_TTQT; thử lại 3 |  |
-| Ghi_Nguon_Von | googleSheets | append Nguon_Von; GSheets_TTQT; thử lại 3 |  |
-| Ghi_Von_Theo_Nam | googleSheets | append Von_Theo_Nam; GSheets_TTQT; thử lại 3 |  |
+| Ghi_Nguon_Von | googleSheets | append Nguon_Von; GSheets_TTQT |  |
+| Ghi_Von_Theo_Nam | googleSheets | append Von_Theo_Nam; GSheets_TTQT |  |
 | Ghi_Run_Log_TT | googleSheets | append Run_Log; GSheets_TTQT; thử lại 3 | Kiem_Goi_WF_B |
 | Xoa_Ban_Google | httpRequest | DELETE =https://www.googleapis.com/drive/v3/files/{{ $('Chuyen_San…; đọc `Chuyen_Sang_Google`; GDrive_TTQT; onError continueRegularOutput | Chuyen_Ban_Goc |
 | Doc_KL_Cu | googleSheets | read Khoi_Luong; GSheets_TTQT | Xoa_KL_Tinh |
@@ -295,8 +295,8 @@ TTQT: quét mọi cấp Ho_So (trừ Ket_Qua), lọc trùng md5; file ≤40MB g�
 | Lay_NT_Moi | code | `nodes/WF-0/Lay_NT_Moi.js` (3 dòng); đọc `Dung_Khoi_Luong` | Ghi_Nghiem_Thu |
 | Gop_Trang_Dau | merge |  | Phan_Loai_File_Lon |
 | Kiem_Them | code | `nodes/WF-0/Kiem_Them.js` (9 dòng); đọc `Loc_Doc_Them` |  |
-| Ghi_Khoi_Luong | googleSheets | append Khoi_Luong; GSheets_TTQT; thử lại 3 |  |
-| Ghi_Nghiem_Thu | googleSheets | append Nghiem_Thu; GSheets_TTQT; thử lại 3 |  |
+| Ghi_Khoi_Luong | googleSheets | append Khoi_Luong; GSheets_TTQT |  |
+| Ghi_Nghiem_Thu | googleSheets | append Nghiem_Thu; GSheets_TTQT |  |
 
 ## WF-B_Quy_Tac_Doi_Chieu (`XzhYzZdTaZnYRyQ9`, 30 node)
 
