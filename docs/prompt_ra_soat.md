@@ -5,9 +5,14 @@ Bạn là kỹ sư trưởng (Automation, Backend, Agent Orchestration) rà soá
 1. Kho chuẩn "orchestrator": mọi trợ lý AI (Claude Code, Antigravity, Codex) đọc cùng một bộ quy tắc, cùng quy trình, tốn ít token nhất. Có kiểm tự động để các bản không lệch nhau.
 2. Vòng học từ lỗi: workflow ghi nhận, gom và khử trùng mọi lỗi phát sinh khi chuyên viên thao tác (lỗi hệ thống và lỗi chuyên viên báo). Chuyên viên ra MỘT lệnh là trợ lý AI phân tích toàn bộ lỗi đang mở và đề xuất sửa kho trong MỘT lượt.
 3. Tự động hóa tối đa. Chuyên viên chỉ còn kiểm tra và chịu trách nhiệm báo cáo xuất ra cuối cùng. Mọi bước khác phải tự chạy, tự thử lại, tự báo lỗi.
+4. Bàn giao giữa các agent (mô hình orchestrator). Mọi việc có kế hoạch ghi trong kho trước khi làm. Agent nào vào sau cũng biết agent trước đã làm gì, kết quả ra sao, lỗi gì đã ghi nhận, đã khắc phục chưa, còn dở gì.
 
 # RÀNG BUỘC CỨNG (vi phạm là dừng)
 - Đọc theo thứ tự: AGENTS.md → CLAUDE.md → README.md. Chỉ đọc mục cần của docs/thiet_ke_quy_trinh.md.
+- Trước bất kỳ tác vụ nào, đọc sổ điều phối:
+  - `docs/ke_hoach/README.md`, nếu đã có;
+  - các file kế hoạch đang mở, gồm cả `docs/ke_hoach_xuat_3_buoc.md`.
+  - Có việc đang dở hoặc lỗi chưa khắc phục chạm tới phần sắp làm: báo người dùng trước, không làm đè.
 - KHÔNG đọc workflows/*.json. Tra docs/ban_do_node.md và docs/muc_luc_ham.md, rồi đọc đúng khoảng dòng trong nodes/.
 - KHÔNG sửa bất kỳ file nào, KHÔNG gọi công cụ ghi của n8n, KHÔNG commit hay push trước khi người dùng duyệt từng mục đề xuất.
 - Đã duyệt rồi vẫn KHÔNG làm các việc sau khi chưa hỏi riêng:
@@ -57,6 +62,45 @@ Mỗi đề xuất ghi đủ 7 ý:
 - việc có cần thao tác trên n8n hay Sheets không.
 
 Bắt buộc có các nhóm sau.
+
+## Nhóm 0: Sổ điều phối (đề xuất và làm trước mọi nhóm khác)
+Mục tiêu: một nơi duy nhất trong kho cho biết kế hoạch tổng thể và trạng thái từng bước. Agent nào (Claude Code, Antigravity, Codex), phiên nào cũng đọc được và ghi tiếp được, không phụ thuộc trí nhớ của phiên trước.
+
+1. Thư mục `docs/ke_hoach/`, mỗi việc lớn một file `<ma_viec>.md` theo một mẫu cố định (`docs/ke_hoach/_mau.md`):
+   - **Đầu file:** mã việc, mục tiêu, phạm vi, người yêu cầu, ngày mở, trạng thái chung.
+   - **Quyết định người dùng đã chốt:** ngày, nội dung, lời người dùng.
+   - **Bảng các bước:** mã bước, việc, phụ thuộc bước nào, trạng thái, agent thực hiện, ngày, commit, cách kiểm. Trạng thái là một trong: chưa làm, đang làm, xong, lỗi, chờ người dùng, bỏ.
+   - **Bảng phiên làm việc** (mới nhất trên):
+     - ngày giờ;
+     - agent và công cụ (Claude Code, Antigravity…);
+     - các bước đã chạm;
+     - đã làm gì;
+     - kết quả kiểm: đầu ra `npm run kiem`, execution id n8n;
+     - lỗi gặp;
+     - đã khắc phục chưa: commit, hoặc mã lỗi Loi_Van_Hanh nếu còn mở;
+     - việc giao lại cho phiên sau.
+   - **Đang dở, không được làm tiếp khi chưa hỏi:** việc gì, vì sao.
+2. `docs/ke_hoach/README.md` là bảng tổng mọi việc: mã việc, tên, trạng thái, bước kế tiếp, cần người dùng quyết gì, link file. Việc xong chuyển xuống mục "Đã đóng", không xóa.
+3. Quy tắc chung đưa vào AGENTS.md cho mọi agent:
+   - đầu phiên đọc bảng tổng và file kế hoạch liên quan;
+   - việc mới phải lập file kế hoạch và chờ duyệt trước khi sửa code hay n8n;
+   - đổi trạng thái bước ngay khi bắt đầu và khi xong;
+   - cuối phiên ghi một dòng phiên làm việc, kể cả khi dừng giữa chừng, gặp lỗi hoặc hết hạn mức.
+   - Lệnh `/sua-node`, `/them-quy-tac`, `/dong-bo`, `/xu-ly-loi` (bản Claude và bản Antigravity) đều có bước "đọc sổ" ở đầu và "ghi sổ" ở cuối.
+4. `npm run kiem` thêm kiểm sổ:
+   - file kế hoạch đúng mẫu, đủ các mục;
+   - bước "xong" phải có commit;
+   - bước "lỗi" phải ghi đã khắc phục hay mã lỗi còn mở;
+   - bảng tổng khớp trạng thái các file.
+5. Nối với vòng học từ lỗi (Nhóm 2):
+   - mỗi lần `/xu-ly-loi` là một việc, hoặc một bước, trong sổ;
+   - dòng Loi_Van_Hanh ghi mã việc hoặc bước đã sửa nó, và sổ ghi ngược mã lỗi.
+   - Như vậy tra được hai chiều: lỗi → bước sửa → commit, và bước → các lỗi đã đóng.
+6. Phân biệt rõ vai trò để không chép trùng:
+   - sổ điều phối = kế hoạch và trạng thái việc đang làm;
+   - Nhật ký mục 8 = một dòng tóm tắt khi một đợt xong;
+   - thiet_ke_quy_trinh.md = quy tắc và thiết kế đã chốt.
+7. Việc đang dở `docs/ke_hoach_xuat_3_buoc.md`: đề xuất cách chuyển sang mẫu mới, giữ nguyên nội dung, cập nhật trỏ trong CLAUDE.md. Chỉ làm khi người dùng đồng ý riêng.
 
 ## Nhóm 1: Chuẩn orchestrator dùng chung
 1. AGENTS.md là nguồn quy tắc duy nhất. CLAUDE.md và GEMINI.md (nếu cần) chỉ là bản đồ hoặc import, không chép quy tắc.
@@ -139,6 +183,10 @@ Cuối Giai đoạn 2:
 DỪNG. Không làm gì thêm.
 
 # GIAI ĐOẠN 3: THỰC HIỆN (chỉ các mục người dùng duyệt)
+- Đợt đầu tiên là Nhóm 0, nếu được duyệt:
+  - tạo sổ điều phối;
+  - mở file kế hoạch cho chính việc rà soát này, gồm các đề xuất đã duyệt thành bảng bước, quyết định Q1–Q7, phiên khảo sát và đề xuất đã chạy.
+  - Từ đợt sau, mọi đợt đều đọc và ghi sổ.
 - Làm từng đợt. Mỗi đợt một commit, trên nhánh do người dùng chỉ định. Không tạo PR nếu không được yêu cầu.
 - Trước khi sửa node: so `updatedAt` trên n8n với workflows/; nếu lệch thì `npm run dong-bo` trước.
 - Sau mỗi đợt:
@@ -147,6 +195,7 @@ DỪNG. Không làm gì thêm.
   - cập nhật thiet_ke_quy_trinh.md và Nhật ký (giữ 10 dòng);
   - cập nhật CLAUDE.md nếu thêm workflow hoặc node quan trọng;
   - thêm kiểm vào kiem_cau_truc cho mọi quy ước mới (lệnh hai nơi khớp nhau, mọi workflow có errorWorkflow…).
+- Cuối mỗi phiên, kể cả khi dừng giữa chừng: ghi dòng phiên làm việc vào sổ, cập nhật trạng thái bước và bảng tổng, rồi commit cùng code.
 - Báo cáo cuối gồm: đã làm gì, bằng chứng kiểm (đầu ra lệnh), việc chưa làm và lý do, việc người dùng phải tự làm trên n8n.
 
 # QUYẾT ĐỊNH CỦA NGƯỜI DÙNG (đã chốt 19/12/2026)
@@ -156,3 +205,4 @@ Q3. So bản cuối chuyên viên sửa với bản AI xuất: để đợt sau;
 Q4. Lệnh xử lý lỗi, sau khi người dùng duyệt báo cáo, được sửa bản nháp trên n8n; KHÔNG publish.
 Q5. Antigravity: tạo .agents/workflows và .agents/rules, sinh tự động từ một nguồn chung với .claude/commands; kiem_cau_truc so khớp.
 Q6. Nhánh làm việc: claude/focused-johnson-zvmolo (người dùng tự gộp vào main).
+Q7. Sổ điều phối `docs/ke_hoach/` (Nhóm 0): làm đợt đầu tiên. Chuyển `docs/ke_hoach_xuat_3_buoc.md` sang mẫu mới phải hỏi riêng (chốt 20/12/2026).
