@@ -723,8 +723,9 @@
   "settings": {
     "executionOrder": "v1",
     "availableInMCP": true,
-    "errorWorkflow": "baHEAAKuonVj3SNA"
+    "errorWorkflow": "baHEAAKuonVj3SNA",
+    "saveDataSuccessExecution": "none"
   },
   "versionId": "de5bb187-9d0c-4e64-93bf-ca238504ddb2",
-  "updatedAt": "2026-12-20T12:10:47.519Z"
+  "updatedAt": "2026-12-20T13:24:54.826Z"
 }

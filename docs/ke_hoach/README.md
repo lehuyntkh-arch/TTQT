@@ -11,6 +11,7 @@ Vai trò, để không chép trùng:
 
 | Mã việc | Tên | Trạng thái | Bước kế tiếp | Cần người dùng quyết | File |
 | --- | --- | --- | --- | --- | --- |
+| luu_tru_du_lieu | Lưu trữ hồ sơ đã xong, giới hạn Run_Log (TTQT_BoNho không phình theo số hồ sơ) | đang mở | B1 | Q1–Q4 | [luu_tru_du_lieu.md](luu_tru_du_lieu.md) |
 
 ## Đã đóng
 

@@ -58,7 +58,10 @@
           "id": "sr7OwZdBJDmop91t",
           "name": "GSheets_TTQT"
         }
-      }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
     },
     {
       "id": "324dc134-150e-4b47-b325-9d279a9a131c",
@@ -2253,13 +2256,12 @@
     }
   },
   "settings": {
-    "saveManualExecutions": true,
     "saveDataErrorExecution": "all",
-    "saveDataSuccessExecution": "all",
+    "saveDataSuccessExecution": "none",
     "executionOrder": "v1",
     "availableInMCP": true,
     "errorWorkflow": "baHEAAKuonVj3SNA"
   },
-  "versionId": "eb05282e-ed2a-42b6-a5d6-a89d26b00f35",
-  "updatedAt": "2026-12-20T12:47:45.304Z"
+  "versionId": "feeabf13-1f37-4b82-87f4-3235557100c2",
+  "updatedAt": "2026-12-20T13:24:53.186Z"
 }

@@ -59,7 +59,10 @@
           "id": "sr7OwZdBJDmop91t",
           "name": "GSheets_TTQT"
         }
-      }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
     },
     {
       "id": "434f9d0e-daeb-46a5-8eab-7b3d89eafc4d",
@@ -93,7 +96,10 @@
           "id": "sr7OwZdBJDmop91t",
           "name": "GSheets_TTQT"
         }
-      }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
     },
     {
       "id": "85e7fa4e-a834-4715-a143-a370d06b3329",
@@ -127,7 +133,10 @@
           "id": "sr7OwZdBJDmop91t",
           "name": "GSheets_TTQT"
         }
-      }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
     },
     {
       "id": "5eda9630-aa83-41db-9eb0-19fade1f6922",
@@ -161,7 +170,10 @@
           "id": "sr7OwZdBJDmop91t",
           "name": "GSheets_TTQT"
         }
-      }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
     },
     {
       "id": "e3647cd6-4c4a-4cb4-9428-4ccb5ea3209a",
@@ -195,7 +207,10 @@
           "id": "sr7OwZdBJDmop91t",
           "name": "GSheets_TTQT"
         }
-      }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
     },
     {
       "id": "af9aa8c0-27a2-4af8-b43e-da5272c9fa82",
@@ -229,7 +244,10 @@
           "id": "sr7OwZdBJDmop91t",
           "name": "GSheets_TTQT"
         }
-      }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
     },
     {
       "id": "7f1ec3a5-d5c3-4ef5-9a96-1570dd30e71d",
@@ -263,7 +281,10 @@
           "id": "sr7OwZdBJDmop91t",
           "name": "GSheets_TTQT"
         }
-      }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
     },
     {
       "id": "c28a6dc4-ddff-4a3e-a941-d233a614123e",
@@ -297,7 +318,10 @@
           "id": "sr7OwZdBJDmop91t",
           "name": "GSheets_TTQT"
         }
-      }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
     },
     {
       "id": "04fa8c45-3fc8-4e20-8408-080cd5992c2b",
@@ -331,7 +355,10 @@
           "id": "sr7OwZdBJDmop91t",
           "name": "GSheets_TTQT"
         }
-      }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
     },
     {
       "id": "40b222ef-43cc-4b2a-85cb-b83d2d6f5bf4",
@@ -562,7 +589,10 @@
           "id": "sr7OwZdBJDmop91t",
           "name": "GSheets_TTQT"
         }
-      }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
     },
     {
       "id": "1fa7a2a0-96f9-4753-b0c3-3a4433e235cf",
@@ -1002,6 +1032,6 @@
     "saveDataSuccessExecution": "none",
     "errorWorkflow": "baHEAAKuonVj3SNA"
   },
-  "versionId": "54980742-531f-408c-8948-324710abc953",
-  "updatedAt": "2026-12-20T11:47:43.477Z"
+  "versionId": "673ae188-38fa-473e-a70e-da46f8cfb6a0",
+  "updatedAt": "2026-12-20T13:24:51.278Z"
 }

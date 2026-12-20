@@ -59,7 +59,10 @@
           "id": "sr7OwZdBJDmop91t",
           "name": "GSheets_TTQT"
         }
-      }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
     },
     {
       "id": "16ed96dd-69a1-41e2-aabb-69cbfea1e594",
@@ -93,7 +96,10 @@
           "id": "sr7OwZdBJDmop91t",
           "name": "GSheets_TTQT"
         }
-      }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
     },
     {
       "id": "88776c98-37e5-47d8-af2d-70d3dfab771b",
@@ -127,7 +133,10 @@
           "id": "sr7OwZdBJDmop91t",
           "name": "GSheets_TTQT"
         }
-      }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
     },
     {
       "id": "eacaaaae-b418-47a0-bd42-79e7195f3bb4",
@@ -161,7 +170,10 @@
           "id": "sr7OwZdBJDmop91t",
           "name": "GSheets_TTQT"
         }
-      }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
     },
     {
       "id": "ab53a2ca-9882-46ca-9708-f04b22226f0c",
@@ -407,7 +419,10 @@
           "id": "sr7OwZdBJDmop91t",
           "name": "GSheets_TTQT"
         }
-      }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
     },
     {
       "id": "629e6f83-286a-4467-96d6-9eb4ac72b251",
@@ -695,7 +710,10 @@
           "id": "sr7OwZdBJDmop91t",
           "name": "GSheets_TTQT"
         }
-      }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
     },
     {
       "id": "2eca6258-0f58-4317-add0-406f96814c66",
@@ -729,7 +747,10 @@
           "id": "sr7OwZdBJDmop91t",
           "name": "GSheets_TTQT"
         }
-      }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
     },
     {
       "id": "85690277-ed03-4c3f-a4ec-10d53771d73d",
@@ -1269,6 +1290,6 @@
     "availableInMCP": true,
     "errorWorkflow": "baHEAAKuonVj3SNA"
   },
-  "versionId": "7b1f5571-7d55-4f58-9387-fa08dec60ed1",
-  "updatedAt": "2026-12-20T11:44:16.028Z"
+  "versionId": "b90e7e9d-cddc-4003-80ad-1309fcceeb9c",
+  "updatedAt": "2026-12-20T13:24:50.380Z"
 }

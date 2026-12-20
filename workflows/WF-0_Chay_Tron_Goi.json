@@ -58,7 +58,10 @@
           "id": "sr7OwZdBJDmop91t",
           "name": "GSheets_TTQT"
         }
-      }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
     },
     {
       "id": "f9a0eae3-41f4-46d9-9a47-58bc8a65ed54",
@@ -253,7 +256,10 @@
           "id": "sr7OwZdBJDmop91t",
           "name": "GSheets_TTQT"
         }
-      }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
     },
     {
       "id": "eec8d4c4-6122-4360-b699-a51a9615dcf5",
@@ -286,7 +292,10 @@
           "id": "sr7OwZdBJDmop91t",
           "name": "GSheets_TTQT"
         }
-      }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
     },
     {
       "id": "3b0514d6-789b-49d2-aaaf-77ee3da4931c",
@@ -319,7 +328,10 @@
           "id": "sr7OwZdBJDmop91t",
           "name": "GSheets_TTQT"
         }
-      }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
     },
     {
       "id": "d9521330-7884-4aa6-bf01-1f2e04d98024",
@@ -352,7 +364,10 @@
           "id": "sr7OwZdBJDmop91t",
           "name": "GSheets_TTQT"
         }
-      }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
     },
     {
       "id": "dbf871a8-67cc-455f-b529-988746ba62aa",
@@ -424,7 +439,7 @@
         840
       ],
       "parameters": {
-        "jsCode": "// Google Sheets giới hạn 50.000 ký tự mỗi ô: cắt ghi_chu còn 45.000 ký tự\nreturn $input.all().filter(function (i) { return i.json._dich === 'log'; }).map(function (i) { const o = Object.assign({}, i.json); delete o._dich; const gc = String(o.ghi_chu || ''); if (gc.length > 45000) { o.ghi_chu = gc.slice(0, 45000) + ' ...[cat bot ' + (gc.length - 45000) + ' ky tu]'; } return { json: o }; });\n",
+        "jsCode": "// Google Sheets giới hạn 50.000 ký tự mỗi ô: cắt ghi_chu còn 45.000 ký tự\nconst ra = $input.all().filter(function (i) { return i.json._dich === 'log'; }).map(function (i) { const o = Object.assign({}, i.json); delete o._dich; const gc = String(o.ghi_chu || ''); if (gc.length > 45000) { o.ghi_chu = gc.slice(0, 45000) + ' ...[cat bot ' + (gc.length - 45000) + ' ky tu]'; } return { json: o }; });\n// Loc_Thong_Tin chia danh_muc_vb_json, phan_bo_json tối đa 8 mảnh × 45.000 ký tự (KICH, TOI_DA ở Loc_Thong_Tin): dài hơn thì phần thừa bị bỏ,\n// WF-B, WF-C ghép lại ra JSON hỏng. Ghi Run_Log can_xem (WF-E gom thành lỗi mềm) để không mất im lặng (rà soát kho, 20/12/2026).\nconst KICH = 45000, TOI_DA = 8, CHIA = ['danh_muc_vb_json', 'phan_bo_json'];\n$input.all().filter(function (i) { return i.json._dich === 'ttda' && CHIA.indexOf(String(i.json.key)) >= 0; }).forEach(function (i) {\n  const n = String(i.json.value === null || i.json.value === undefined ? '' : i.json.value).length;\n  if (n <= KICH * TOI_DA) return;\n  ra.push({ json: { thoi_diem: new Date().toISOString(), workflow: 'WF-0_Chay_Tron_Goi', node: 'Loc_Thong_Tin', dossier_id: i.json.dossier_id, trang_thai: 'can_xem', token_vao: 0, token_ra: 0,\n    ghi_chu: 'Thong_Tin_Du_An ' + i.json.key + ' dai ' + n + ' ky tu, vuot ' + (KICH * TOI_DA) + ' (8 manh): phan thua bi bo, WF-B, WF-C doc ra JSON hong; can tang TOI_DA o Loc_Thong_Tin, Doc_Thong_Tin_Du_An' } });\n});\nreturn ra;",
         "language": "javaScript",
         "mode": "runOnceForAllItems"
       }
@@ -1173,7 +1188,10 @@
           "id": "sr7OwZdBJDmop91t",
           "name": "GSheets_TTQT"
         }
-      }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
     },
     {
       "id": "75ce9760-9f57-43df-b2a7-34fb8282e8ba",
@@ -1206,7 +1224,10 @@
           "id": "sr7OwZdBJDmop91t",
           "name": "GSheets_TTQT"
         }
-      }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
     },
     {
       "id": "34ad65c8-a273-4efc-822f-2932ecb35c93",
@@ -2355,7 +2376,10 @@
           "id": "sr7OwZdBJDmop91t",
           "name": "GSheets_TTQT"
         }
-      }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
     },
     {
       "id": "ead95dd7-579e-431d-b893-4160f9b011ad",
@@ -2521,7 +2545,10 @@
           "id": "sr7OwZdBJDmop91t",
           "name": "GSheets_TTQT"
         }
-      }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
     },
     {
       "id": "f9cf8017-55ba-490e-8a89-4ca71cd299d8",
@@ -2963,7 +2990,10 @@
           "id": "sr7OwZdBJDmop91t",
           "name": "GSheets_TTQT"
         }
-      }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
     },
     {
       "id": "16814ba6-457c-4919-a479-8289aa6a8ed8",
@@ -4551,6 +4581,6 @@
     "availableInMCP": true,
     "errorWorkflow": "baHEAAKuonVj3SNA"
   },
-  "versionId": "d3f25b75-16cf-4f37-9061-9fc4d8da161e",
-  "updatedAt": "2026-12-20T12:45:54.590Z"
+  "versionId": "4e8a7ea4-ddf8-48df-a994-edd29df5fd35",
+  "updatedAt": "2026-12-20T13:24:48.477Z"
 }

@@ -841,8 +841,9 @@
   },
   "settings": {
     "executionOrder": "v1",
-    "availableInMCP": true
+    "availableInMCP": true,
+    "saveDataSuccessExecution": "none"
   },
   "versionId": "befc7885-294b-4ebc-8328-e6dd47914b66",
-  "updatedAt": "2026-12-20T11:10:59.147Z"
+  "updatedAt": "2026-12-20T13:24:54.123Z"
 }

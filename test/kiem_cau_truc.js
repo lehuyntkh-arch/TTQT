@@ -12,7 +12,8 @@
 // 13. Node dùng thư viện ngoài (require xlsx, pizzip, exceljs, docxtemplater) có tên trong README.md mục "Phụ thuộc image ttqt-n8n"
 // 14. Vòng học từ lỗi (rà soát kho Đ9, Đ12): mọi workflow (trừ WF-E, WF-L) đặt errorWorkflow = WF-E; node Sheets ghi append, appendOrUpdate,
 //     update, clear bật thử lại (delete không thử lại: lần đầu đã xóa mà thử lại thì xóa nhầm dòng); append vào tab dữ liệu (Raw_*, Exact_Store, Index_Manifest,
-//     Nguon_Von, Von_Theo_Nam, Khoi_Luong, Nghiem_Thu) KHÔNG thử lại (thử lại sau lần ghi đã thành công sinh dòng trùng, cộng hai lần); WF-L không sửa
+//     Nguon_Von, Von_Theo_Nam, Khoi_Luong, Nghiem_Thu) KHÔNG thử lại (thử lại sau lần ghi đã thành công sinh dòng trùng, cộng hai lần); node đọc Sheets
+//     bật thử lại; workflow có trigger lịch không lưu lượt chạy thành công; WF-L không sửa
 const fs = require('fs'), path = require('path');
 const { GOC, tenFile, promptCua } = require('../scripts/chung');
 const CRED = ['GSheets_TTQT', 'GDrive_TTQT', 'Gemini_TTQT', 'Gemini_TTQT_Free'];
@@ -203,11 +204,15 @@ fs.readdirSync(path.join(GOC, 'workflows')).filter(function (f) { return /\.json
   if (!e) { loi.push('thiếu workflows/WF-E_*.json (vòng học từ lỗi)'); return; }
   ds.forEach(function (w) {
     const wf = w.name.split('_')[0];
-    if (wf === 'WF-E' || wf === 'WF-L') return;
-    if (((w.settings || {}).errorWorkflow) !== e.id) loi.push(wf + ': chưa đặt errorWorkflow = WF-E (' + e.id + ') trong Settings');
+    if (wf === 'WF-L') return;
+    if (wf !== 'WF-E' && ((w.settings || {}).errorWorkflow) !== e.id) loi.push(wf + ': chưa đặt errorWorkflow = WF-E (' + e.id + ') trong Settings');
+    // Workflow chạy theo lịch: không lưu dữ liệu lượt chạy thành công (mỗi lượt chứa cả tab đã đọc, cơ sở dữ liệu n8n phình to; rà soát kho 20/12/2026)
+    if (w.nodes.some(function (n) { return /scheduleTrigger/.test(n.type); }) && (w.settings || {}).saveDataSuccessExecution !== 'none') loi.push(wf + ': có trigger lịch, Settings phải đặt Save successful production executions = Do not save (saveDataSuccessExecution none)');
     w.nodes.forEach(function (n) {
       if (!/googleSheets/.test(n.type)) return;
       const op = (n.parameters || {}).operation, tab = String(((n.parameters || {}).sheetName || {}).value || '');
+      // Đọc thử lại luôn an toàn (không ghi gì); tab lớn dần thì lỗi tạm thời của Google hay gặp hơn (rà soát kho 20/12/2026)
+      if ((!op || op === 'read') && !n.retryOnFail) loi.push(wf + ' / ' + n.name + ': node đọc Sheets chưa bật thử lại (3 lần, 5 s)');
       if (op === 'append' && TAB_DU_LIEU.indexOf(tab) >= 0) {
         if (n.retryOnFail && CU_THU_LAI.indexOf(wf + '/' + n.name) < 0) loi.push(wf + ' / ' + n.name + ': append vào tab dữ liệu ' + tab + ' không được bật thử lại (lần ghi đầu đã ghi mà báo lỗi thì thử lại sinh dòng trùng, số liệu cộng hai lần)');
       } else if (['append', 'appendOrUpdate', 'update', 'clear'].indexOf(op) >= 0 && !n.retryOnFail) loi.push(wf + ' / ' + n.name + ': node ghi Sheets chưa bật thử lại (3 lần, 5 s)');
