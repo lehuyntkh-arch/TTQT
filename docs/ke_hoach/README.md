@@ -11,7 +11,7 @@ Vai trò, để không chép trùng:
 
 | Mã việc | Tên | Trạng thái | Bước kế tiếp | Cần người dùng quyết | File |
 | --- | --- | --- | --- | --- | --- |
-| ra_soat_kho | Rà soát, tối ưu kho theo docs/prompt_ra_soat.md (chuẩn dùng chung cho agent, vòng học từ lỗi) | đang mở | Đợt 2: Đ3, Đ4, Đ5 | Duyệt Đợt 2; Đ2 | [ra_soat_kho.md](ra_soat_kho.md) |
+| ra_soat_kho | Rà soát, tối ưu kho theo docs/prompt_ra_soat.md (chuẩn dùng chung cho agent, vòng học từ lỗi) | đang mở | Đợt 3: Đ7, Đ8, Đ10, Đ11 (tab Loi_Van_Hanh, WF-E) | Duyệt Đợt 3, tạo tab, publish WF-E; Đ2 | [ra_soat_kho.md](ra_soat_kho.md) |
 
 ## Đã đóng
 

@@ -35,9 +35,9 @@ Bằng chứng khảo sát (20/12/2026): không workflow nào có errorWorkflow;
 | Đ1 | Sổ điều phối docs/ke_hoach/ (mẫu, bảng tổng, file này), quy tắc AGENTS.md, test/kiem_so.js vào npm run kiem | — | xong | Claude Code | 20/12/2026 | cùng commit | npm run kiem; kiem_so bắt lỗi cố ý | Đợt 1 |
 | Đ16 | CI chạy npm ci && npm run kiem (đủ bộ thử) | — | xong | Claude Code | 20/12/2026 | cùng commit | Kết quả GitHub Actions trên nhánh | Đợt 1 |
 | Đ17 | .claude/settings.json cho phép node test/*.js, npm run kiem | — | xong | Claude Code | 20/12/2026 | cùng commit | Đọc file | Đợt 1 |
-| Đ3 | Chuyển "Cách tra nhanh", "Quy ước bất di bất dịch" sang AGENTS.md; sửa lệch AGENTS.md (node cần image), skill/SKILL.md (publish, danh sách workflow) | Đ1 | chưa làm | — | — | — | kiem_cau_truc: không chép trùng câu | Đợt 2 |
-| Đ4 | Một nguồn lệnh lenh/*.md → .claude/commands, .agents/workflows (npm run dong-bo-lenh); thêm /xu-ly-loi; mọi lệnh đọc sổ đầu, ghi sổ cuối | Đ1 | chưa làm | — | — | — | kiem_cau_truc so hai bản | Đợt 2 |
-| Đ5 | CLAUDE.md ≤ 12 KB, luồng chi tiết sang docs/luong_du_lieu.md | Đ3 | chưa làm | — | — | — | Đo kích thước | Đợt 2 |
+| Đ3 | Chuyển "Cách tra nhanh", "Quy ước bất di bất dịch" sang AGENTS.md; sửa lệch AGENTS.md (node cần image), skill/SKILL.md (publish, danh sách workflow) | Đ1 | xong | Claude Code | 20/12/2026 | cùng commit | kiem_cau_truc: không chép trùng câu | Đợt 2. Thêm kiem_cau_truc mục 12 (trùng câu), 13 (node dùng thư viện có trong README); skill/SKILL.md sửa, người dùng tải lại skill lên claude.ai |
+| Đ4 | Một nguồn lệnh lenh/*.md → .claude/commands, .agents/workflows (npm run dong-bo-lenh); thêm /xu-ly-loi; mọi lệnh đọc sổ đầu, ghi sổ cuối | Đ1 | xong | Claude Code | 20/12/2026 | cùng commit | kiem_cau_truc so hai bản | Đợt 2. lenh/ (4 lệnh, có /xu-ly-loi), scripts/dong_bo_lenh.js, kiem_cau_truc mục 11; .agents/workflows chưa thử trên Antigravity |
+| Đ5 | CLAUDE.md ≤ 12 KB, luồng chi tiết sang docs/luong_du_lieu.md | Đ3 | xong | Claude Code | 20/12/2026 | cùng commit | Đo kích thước | Đợt 2. Luồng sang docs/luong_du_lieu.md; danh sách bộ thử sang README. CLAUDE.md 26,9 → 15,6 KB (chưa đạt 12 KB; gọn hơn phải chuyển bảng "Sửa X", không nên); tổng đầu phiên Claude 34,9 → 26,7 KB |
 | Đ7 | Lược đồ Run_Log chung, lược đồ Loi_Van_Hanh (thiết kế mục 2) | — | chưa làm | — | — | — | Rà tài liệu | Đợt 3; tạo tab hỏi riêng |
 | Đ8 | WF-E_Ghi_Loi: Error Trigger, form Báo lỗi, lịch 30 phút quét Run_Log/Review_Flags/Xuat_Tu_Dong/Findings bác AI; khử trùng chu_ky | Đ7 | chưa làm | — | — | — | test_workflow pinData; ca thử chu_ky | Đợt 3; publish hỏi riêng |
 | Đ10 | WF-E trigger Execute Lay_Loi_Mo (trả lỗi mở, nhận cập nhật trạng thái) | Đ8 | chưa làm | — | — | — | test_workflow | Đợt 3 |
@@ -55,6 +55,7 @@ Bằng chứng khảo sát (20/12/2026): không workflow nào có errorWorkflow;
 
 | Ngày giờ | Agent | Bước | Đã làm | Kết quả kiểm | Lỗi gặp | Đã khắc phục | Giao lại |
 | --- | --- | --- | --- | --- | --- | --- | --- |
+| 20/12/2026 | Claude Code | Đ3, Đ4, Đ5 | Đợt 2: quy tắc "Cách tra nhanh", "Quy ước bất di bất dịch" sang AGENTS.md; nguồn lệnh lenh/ sinh .claude/commands và .agents/workflows (thêm /xu-ly-loi, mọi lệnh đọc/ghi sổ); CLAUDE.md gọn (luồng sang docs/luong_du_lieu.md); sửa lệch AGENTS.md, README (node cần image, danh sách bộ thử), skill/SKILL.md | npm run kiem đạt; kiem_cau_truc mục 11, 12, 13 bắt đủ 4 lỗi cố ý | — | — | Người dùng tải lại skill lên claude.ai; thử /sua-node bên Antigravity; duyệt Đợt 3 (Đ7, Đ8, Đ10, Đ11: tạo tab Loi_Van_Hanh, WF-E, hỏi riêng) |
 | 20/12/2026 | Claude Code | Đ1, Đ16, Đ17 | Đợt 1: sổ điều phối, kiem_so.js, quy tắc AGENTS.md, CI đủ bộ thử, quyền lệnh thử; sửa Q5 trong prompt | npm run kiem đạt (kể cả kiem_so); kiem_so bắt đúng các lỗi cố ý | — | — | Chờ người dùng duyệt Đợt 2 (Đ3, Đ4, Đ5) |
 | 20/12/2026 | Claude Code | khảo sát | Giai đoạn 1, 2 của prompt: khảo sát chỉ đọc, 18 đề xuất, 5 đợt, câu hỏi C1–C6 | Chỉ đọc | — | — | Người dùng trả lời C1–C6 |
 | 19/12/2026 | Claude Code | — | Soạn docs/prompt_ra_soat.md (nghiên cứu agents.md, Antigravity, spec-kit, BMAD, n8n Error Trigger), thêm Nhóm 0 | npm run kiem đạt | — | — | Người dùng chạy prompt |

@@ -7,6 +7,9 @@
 // 7. Không có chuỗi giống khóa API, token, khóa riêng trong kho; 8. Sheets sau trigger lịch có thử lại; 9. Xoa_<X>_Tinh có nhánh xóa hết
 // 10. Khóa miễn phí trước (người dùng chốt 16/12/2026): node Gemini gắn khóa trả phí Gemini_TTQT phải có node <tên>_Free gắn Gemini_TTQT_Free cùng mô hình, cùng lời nhắc,
 //     và đường vào node trả phí chỉ đi qua nhánh lỗi của khóa miễn phí (trừ SW-NT Gemini_Tra_Phi: Chon_Bac chọn bậc; WF-L Doc_TXT: không sửa WF-L)
+// 11. Lệnh quy trình .claude/commands và .agents/workflows đúng bằng bản sinh từ lenh/ (npm run dong-bo-lenh)
+// 12. AGENTS.md (quy tắc) và CLAUDE.md (bản đồ) không chép trùng câu: quy tắc chỉ ở AGENTS.md
+// 13. Node dùng thư viện ngoài (require xlsx, pizzip, exceljs, docxtemplater) có tên trong README.md mục "Phụ thuộc image ttqt-n8n"
 const fs = require('fs'), path = require('path');
 const { GOC, tenFile, promptCua } = require('../scripts/chung');
 const CRED = ['GSheets_TTQT', 'GDrive_TTQT', 'Gemini_TTQT', 'Gemini_TTQT_Free'];
@@ -151,6 +154,38 @@ fs.readdirSync(path.join(GOC, 'workflows')).filter(function (f) { return /\.json
     });
   });
 })();
+// 11. Lệnh hai trợ lý sinh từ một nguồn lenh/
+(function () {
+  const { sinh, dangCo } = require('../scripts/dong_bo_lenh');
+  const ra = sinh();
+  Object.keys(ra).forEach(function (p) {
+    const f = path.join(GOC, p);
+    if (!fs.existsSync(f)) loi.push(p + ': chưa sinh, chạy npm run dong-bo-lenh');
+    else if (fs.readFileSync(f, 'utf8') !== ra[p]) loi.push(p + ': khác bản sinh từ lenh/ (sửa ở lenh/ rồi chạy npm run dong-bo-lenh)');
+  });
+  dangCo().forEach(function (p) { if (!ra[p]) loi.push(p + ': không có nguồn ở lenh/ (thêm vào lenh/ hoặc xóa)'); });
+})();
+
+// 12. Câu dài (từ 60 ký tự) có ở cả AGENTS.md và CLAUDE.md: quy tắc chép trùng
+(function () {
+  const cau = function (f) { return fs.readFileSync(path.join(GOC, f), 'utf8').split('\n').map(function (d) { return d.replace(/^\s*(?:[-*]|\d+\.)\s+/, '').trim(); }).filter(function (d) { return d.length >= 60 && !/^\|/.test(d); }); };
+  const a = {}; cau('AGENTS.md').forEach(function (d) { a[d] = true; });
+  cau('CLAUDE.md').forEach(function (d) { if (a[d]) loi.push('CLAUDE.md chép trùng câu của AGENTS.md: "' + d.slice(0, 80) + '…" (quy tắc chỉ để ở AGENTS.md)'); });
+})();
+
+// 13. Node cần image ttqt-n8n phải có trong danh sách README.md
+(function () {
+  const rm = fs.readFileSync(path.join(GOC, 'README.md'), 'utf8'), i = rm.indexOf('## Phụ thuộc image ttqt-n8n');
+  const muc = i < 0 ? '' : rm.slice(i, rm.indexOf('\n## ', i + 1) < 0 ? undefined : rm.indexOf('\n## ', i + 1));
+  if (!muc) { loi.push('README.md thiếu mục "Phụ thuộc image ttqt-n8n"'); return; }
+  fs.readdirSync(path.join(GOC, 'nodes')).forEach(function (wf) {
+    fs.readdirSync(path.join(GOC, 'nodes', wf)).filter(function (f) { return /\.js$/.test(f); }).forEach(function (f) {
+      const code = fs.readFileSync(path.join(GOC, 'nodes', wf, f), 'utf8');
+      if (/require\(\s*['"](xlsx|pizzip|exceljs|docxtemplater)['"]/.test(code) && muc.indexOf('`' + wf + '/' + f.replace(/\.js$/, '') + '`') < 0) loi.push('nodes/' + wf + '/' + f + ': dùng thư viện ngoài, chưa có trong README.md mục "Phụ thuộc image ttqt-n8n"');
+    });
+  });
+})();
+
 loi.forEach(function (x) { console.log('LỖI ' + x); });
 console.log('Kiểm cấu trúc workflow: ' + (loi.length ? loi.length + ' lỗi' : 'không lỗi'));
 process.exit(loi.length ? 1 : 0);
