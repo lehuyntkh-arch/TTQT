@@ -256,7 +256,7 @@ Node code > 40 KB. Tìm hàm ở đây rồi đọc đúng khoảng dòng (Read 
 - 1141–1198 `vaoMau`: files: các phần của file mẫu (unzipStore); bang: { VB, TT, PB, CN, NH, CP } đã dựng; them: sheet thêm cuối
 - 1205 `rowsOf`
 
-## WF-C/Soan_File.js (2099 dòng)
+## WF-C/Soan_File.js (2105 dòng)
 
 
 **1 Giải nén ZIP thuần JS (inflate theo RFC1951) và đóng gói lại kiểu store**
@@ -442,25 +442,26 @@ Node code > 40 KB. Tìm hàm ở đây rồi đọc đúng khoảng dòng (Read 
 
 **1814 Phụ lục hoàn chỉnh (WF-C2, che_do 'bao_cao', luồng xuất 3 bước, người dùng chốt 17/12/2026)**
 
-- 1818–1915 `docPhuLucHC`: Báo cáo lập CHỈ theo phụ lục chuyên viên đã hoàn chỉnh: từng đoạn lấy ở cột E "Dùng cho báo cáo" sheet Thong_Tin_Chung (ô trống = bỏ đoạn; …
+- 1818–1921 `docPhuLucHC`: Báo cáo lập CHỈ theo phụ lục chuyên viên đã hoàn chỉnh: từng đoạn lấy ở cột E "Dùng cho báo cáo" sheet Thong_Tin_Chung (ô trống = bỏ đoạn; …
   - 1820 `dx`: giải mã thực thể XML, kể cả dạng số &#7909; / &#x1EE5; (Excel, thư viện ghi chữ có dấu theo kiểu này)
   - 1822 `at`
   - 1823 `chu`
   - 1826 `cot`
-  - 1843 `tinh`: công thức chưa có kết quả lưu sẵn (file sửa bằng công cụ không tính lại): tính các dạng thường gặp (ô, +, -, SUM, ROUND…
-  - 1857 `giaTri`
-  - 1858 `dong`
-  - 1863 `ten`
-- 1917–1943 `apPhuLucHC`: Áp số phụ lục hoàn chỉnh vào dữ liệu chung (sau chuanBi): khoản mục, từng dòng chi phí (khớp tên), tổng, công nợ, tài sản. Trả lại số hệ th…
-- 1945–1964 `doiChieuHC`: Đối chiếu số báo cáo với phụ lục hoàn chỉnh (code, không AI): số tổng của phụ lục phải có trong báo cáo; số hệ thống cũ (khác phụ lục) khôn…
-- 1966–1972 `themGhiChuHC`: danh sách đối chiếu ở cuối văn bản (tô vàng, chuyên viên xóa trước khi trình)
+  - 1843 `tenCot`: công thức chưa có kết quả lưu sẵn (file sửa bằng công cụ không tính lại): tính các dạng thường gặp (ô, vùng, + - * /, S…
+  - 1844 `tinh`
+  - 1863 `giaTri`
+  - 1864 `dong`
+  - 1869 `ten`
+- 1923–1949 `apPhuLucHC`: Áp số phụ lục hoàn chỉnh vào dữ liệu chung (sau chuanBi): khoản mục, từng dòng chi phí (khớp tên), tổng, công nợ, tài sản. Trả lại số hệ th…
+- 1951–1970 `doiChieuHC`: Đối chiếu số báo cáo với phụ lục hoàn chỉnh (code, không AI): số tổng của phụ lục phải có trong báo cáo; số hệ thống cũ (khác phụ lục) khôn…
+- 1972–1978 `themGhiChuHC`: danh sách đối chiếu ở cuối văn bản (tô vàng, chuyên viên xóa trước khi trình)
 
-**1973 Sheet Thong_Tin_Chung (nội bộ, luồng xuất 3 bước, người dùng chốt 17/12/2026)**
+**1979 Sheet Thong_Tin_Chung (nội bộ, luồng xuất 3 bước, người dùng chốt 17/12/2026)**
 
-- 1981–2002 `thongTinChung`
+- 1987–2008 `thongTinChung`
 
-**2003 Chạy**
+**2009 Chạy**
 
-- 2005–2008 `rows`
-- 2017 `khoaDong`
-- 2018 `laTongCP`
+- 2011–2014 `rows`
+- 2023 `khoaDong`
+- 2024 `laTongCP`

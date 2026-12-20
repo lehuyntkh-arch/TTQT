@@ -1839,20 +1839,26 @@ function docPhuLucHC(buf) {
     });
     return { ten: at(s, 'name'), an: /hidden/i.test(at(s, 'state') || ''), o: o };
   });
-  // công thức chưa có kết quả lưu sẵn (file sửa bằng công cụ không tính lại): tính các dạng thường gặp (ô, +, -, SUM, ROUND); khác thì bỏ trống
+  // công thức chưa có kết quả lưu sẵn (file sửa bằng công cụ không tính lại): tính các dạng thường gặp (ô, vùng, + - * /, SUM, MAX, MIN, ROUND, ABS); khác thì bỏ trống
+  var tenCot = function (q) { var nm = ''; while (q > 0) { nm = String.fromCharCode(65 + (q - 1) % 26) + nm; q = Math.floor((q - 1) / 26); } return nm; };
   var tinh = function (sh, ref, sau) {
     var c = sh.o[ref]; if (!c) return 0;
     if (c.v !== null) return typeof c.v === 'number' ? c.v : (String(c.v).trim() === '' ? 0 : (isNaN(Number(c.v)) ? NaN : Number(c.v)));
     sau = sau || 0; if (sau > 50) return NaN;
     var bt = c.f.replace(/\$/g, '').replace(/\s+/g, '');
-    bt = bt.replace(/SUM\(([A-Z]+)(\d+):([A-Z]+)(\d+)\)/gi, function (m0, c0, r0, c1, r1) {
-      var s = 0; for (var cc = cot(c0); cc <= cot(c1); cc++) for (var rr = +r0; rr <= +r1; rr++) { var nm = ''; var q = cc; while (q > 0) { nm = String.fromCharCode(65 + (q - 1) % 26) + nm; q = Math.floor((q - 1) / 26); } s += tinh(sh, nm + rr, sau + 1); }
-      return '(' + s + ')';
+    bt = bt.replace(/\b([A-Z]{1,3})(\d+):([A-Z]{1,3})(\d+)\b/g, function (m0, c0, r0, c1, r1) {
+      var ds = []; for (var cc = cot(c0); cc <= cot(c1); cc++) for (var rr = +r0; rr <= +r1; rr++) ds.push('(' + tinh(sh, tenCot(cc) + rr, sau + 1) + ')');
+      return ds.join(',') || '0';
     });
-    bt = bt.replace(/\b([A-Z]{1,3})(\d+)\b/g, function (m0, a, b) { return '(' + tinh(sh, a + b, sau + 1) + ')'; }).replace(/ROUND\(/gi, 'R(');
-    if (!/^[\dR.,+\-*\/()]*$/.test(bt)) return NaN;
-    var R = function (x, d) { var p = Math.pow(10, -d); return Math.round(x / p) * p; };
-    try { var kq = Function('R', 'return (' + bt + ');')(R); return typeof kq === 'number' && isFinite(kq) ? Math.round(kq) : NaN; } catch (e) { return NaN; }
+    bt = bt.replace(/\b([A-Z]{1,3})(\d+)\b/g, function (m0, a, b) { return '(' + tinh(sh, a + b, sau + 1) + ')'; })
+      .replace(/\b(SUM|MAX|MIN|ROUND|ABS)\(/gi, function (m0, f) { return { SUM: 'S(', MAX: 'X(', MIN: 'N(', ROUND: 'R(', ABS: 'A(' }[f.toUpperCase()]; });
+    if (!/^[\dSXNRA.,+\-*\/()]*$/.test(bt)) return NaN;
+    var ds = function (a) { return Array.prototype.slice.call(a); };
+    var S = function () { return ds(arguments).reduce(function (t, x) { return t + x; }, 0); };
+    var X = function () { return Math.max.apply(null, ds(arguments)); };
+    var N = function () { return Math.min.apply(null, ds(arguments)); };
+    var R = function (x, d) { var p = Math.pow(10, -(d || 0)); return Math.round(x / p) * p; };
+    try { var kq = Function('S', 'X', 'N', 'R', 'A', 'return (' + bt + ');')(S, X, N, R, Math.abs); return typeof kq === 'number' && isFinite(kq) ? Math.round(kq) : NaN; } catch (e) { return NaN; }
   };
   var giaTri = function (sh, ref) { var c = sh.o[ref]; if (!c) return ''; if (c.v === null) { var n = tinh(sh, ref); return isNaN(n) ? null : n; } return c.v; };
   var dong = function (sh) {

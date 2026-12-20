@@ -90,7 +90,7 @@ Cách làm: một phiên làm tuần tự (các bước phụ thuộc nhau). Ch�
 
 | Ngày | Việc |
 | --- | --- |
-| 20/12/2026 | Bước 4 (người dùng: "Ok"): WF-C che\_do bao\_cao (đoạn theo cột E Thong\_Tin\_Chung, ô trống bỏ đoạn, đoạn thiếu gắn [CẦN KIỂM TRA]; bảng Word theo sheet BC-…; dán sheet của file hoàn chỉnh; đối chiếu số cuối báo cáo); WF-C2 tạo trên n8n; test/thu\_wfc2.js; thử cục bộ TEST-DS08 đúng. Chờ người dùng đồng ý đẩy WF-C rồi chạy thật |
+| 20/12/2026 | Bước 4 (người dùng: "Ok"): WF-C che\_do bao\_cao (đoạn theo cột E Thong\_Tin\_Chung, ô trống bỏ đoạn, đoạn thiếu gắn [CẦN KIỂM TRA]; bảng Word theo sheet BC-…; dán sheet của file hoàn chỉnh; đối chiếu số cuối báo cáo); WF-C2 tạo trên n8n; test/thu\_wfc2.js; thử cục bộ TEST-DS08 đúng. Đã đẩy WF-C (tự publish). Thử bằng phụ lục thật bộ Suối Tiên (A- QUYẾT TOÁN): đọc số đúng, đối chiếu với báo cáo thật không ra ghi chú sai; WF-C2 chạy thật dừng đúng (file lập tay không có dấu). Chưa chạy được trọn luồng: cần một hồ sơ có phụ lục WF-C1 xuất rồi chuyên viên sửa |
 | 19/12/2026 | Bước 3c (tiếp): người dùng đồng ý chặn A (lời nhắc: không sửa dữ liệu hồ sơ bằng hiểu biết ngoài, chép nguyên văn đoạn sai) và B (code: đoạn sai phải có trong ô, giữ ≥ 50% nội dung); WF-C1 nháp nối SW-KT; chạy thật WF-C1 14539 → SW-KT 14541: sửa 4, 3 chỗ nhầm ô thành ghi chú, 52.749/1.367 token |
 | 19/12/2026 | Bước 3c: dựng SW-KT_Kiem_Tra_AI (AI1/AI2 cặp khóa miễn phí, ≤ 2 vòng, ghi chú, ghi đè file, Run_Log); chạy thật 14527 phụ lục TEST-DS08: 52.102 token vào / 1.149 ra, 12 giây; sửa đúng 2 (Đia chất → địa chất), 3 chỗ AI nhầm ô thay trích yếu bằng tên cơ quan → đề xuất chặn, chưa nối WF-C1 |
 | 17/12/2026 | Lập kế hoạch, chốt 13 mục theo mặc định + 4 mục người dùng điều chỉnh; chờ Q1–Q5 |
