@@ -29,7 +29,7 @@ Danh sách workflow, ID, luồng dữ liệu và "sửa X mở file nào": [CLAU
 ## Phụ thuộc image ttqt-n8n
 
 Các Code node sau dùng thư viện ngoài (`require`), chỉ chạy trên image `ghcr.io/lehuyntkh-arch/ttqt-n8n` (xem `docker/`); `npm run kiem` báo node dùng thư viện mà chưa có trong danh sách này:
-`SW-File/Doi_Xls`, `SW-File/Mau_Bang` (xlsx: đọc .xls), `WF-C/Giai_Nen_Mau`, `WF-C/Nen_File`, `WF-C/Dan_Phu_Luc_Word`, `WF-C2/Chon_Phu_Luc`, `WF-C3/Chon_Ho_So`, `SW-KT/Doc_File`, `SW-KT/Ap_Sua`, `SW-KM/Tom_Bo_Mau` (pizzip, xlsx). Quay về image n8n gốc thì các node này lỗi.
+`SW-File/Doi_Xls`, `SW-File/Mau_Bang` (xlsx: đọc .xls), `WF-C/Giai_Nen_Mau`, `WF-C/Nen_File`, `WF-C/Dan_Phu_Luc_Word`, `WF-C2/Chon_Phu_Luc`, `WF-C3/Chon_Ho_So`, `WF-H/Chia_Viec`, `SW-KT/Doc_File`, `SW-KT/Ap_Sua`, `SW-KM/Tom_Bo_Mau` (pizzip, xlsx). Quay về image n8n gốc thì các node này lỗi.
 Phiên bản thư viện trong `package.json` (bộ thử) phải khớp `docker/Dockerfile`.
 
 ## Kiểm thử
@@ -55,6 +55,7 @@ node test/thu_danh_muc.js       # danh mục văn bản WF-0, số hiệu SW-Fil
 node test/thu_thu_vien.js       # node dùng thư viện (Doi_Xls, Mau_Bang, Giai_Nen_Mau, Nen_File)
 node test/thu_sw_kt.js          # SW-KT đọc file, áp sửa giữ định dạng
 node test/thu_wfc2.js           # đọc phụ lục hoàn chỉnh WF-C2, báo cáo hoàn chỉnh WF-C3
+node test/thu_hoan_chinh.js     # WF-H: thư mục "Hoàn chỉnh", chọn file chưa xử lý, đọc dấu hồ sơ, chia việc WF-C2/WF-C3
 node test/thu_ghi_loi.js        # WF-E: dấu vân tay lỗi, đếm lại, tái phát, tóm tắt, cập nhật trạng thái
 node test/chay_wfc.js <dữ liệu.json> <thư mục mẫu> <thư mục ra> [dossier_id]   # WF-C chạy cục bộ, kiểm cấu trúc Word
 ```

@@ -6,7 +6,7 @@
     "node": ">=20"
   },
   "scripts": {
-    "kiem": "node test/kiem_cu_phap.js && node test/kiem_cau_truc.js && node test/kiem_so.js && node test/chay.js && node test/thu_quy_tac.js && node test/thu_ghep_goi.js && node test/thu_chon_bien_ban.js && node test/thu_khoi_luong.js && node test/thu_cap_nhat.js && node test/thu_khoa_free.js && node test/thu_danh_muc.js && node test/thu_thu_vien.js && node test/thu_sw_kt.js && node test/thu_wfc2.js && node test/thu_ghi_loi.js",
+    "kiem": "node test/kiem_cu_phap.js && node test/kiem_cau_truc.js && node test/kiem_so.js && node test/chay.js && node test/thu_quy_tac.js && node test/thu_ghep_goi.js && node test/thu_chon_bien_ban.js && node test/thu_khoi_luong.js && node test/thu_cap_nhat.js && node test/thu_khoa_free.js && node test/thu_danh_muc.js && node test/thu_thu_vien.js && node test/thu_sw_kt.js && node test/thu_wfc2.js && node test/thu_ghi_loi.js && node test/thu_hoan_chinh.js",
     "dong-bo": "node scripts/dong_bo.js",
     "tach": "node scripts/tach_workflow.js",
     "ban-do": "node scripts/ban_do.js",
