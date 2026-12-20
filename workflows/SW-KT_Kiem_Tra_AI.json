@@ -1257,8 +1257,9 @@
   },
   "settings": {
     "executionOrder": "v1",
-    "availableInMCP": true
+    "availableInMCP": true,
+    "errorWorkflow": "baHEAAKuonVj3SNA"
   },
   "versionId": "b8a8b5d4-65bc-4007-9129-bd12a41ac0ed",
-  "updatedAt": "2026-12-19T23:50:59.284Z"
+  "updatedAt": "2026-12-20T11:44:19.092Z"
 }

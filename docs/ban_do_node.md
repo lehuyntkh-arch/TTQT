@@ -47,13 +47,13 @@ Sub-workflow TTQT: xử lý một file hồ sơ (tải từ Drive, bóc tách b�
 | Phan_Loai_Ghi | switch |  | 0: Ghi_Index_Manifest · 1: Ghi_Exact_Store · 2: Ghi_Raw_Phap_Ly · 3: Ghi_Raw_Hop_Dong · 4: Ghi_Raw_Chi_Phi_CDT · 5: Ghi_Review_Flags · 6: Ghi_Run_Log |
 | Lay_File_Lon | code | `nodes/SW-File/Lay_File_Lon.js` (11 dòng); đọc `Doi_Xls`, `Cat_Sheets_Tam`, `Xuat_Xlsx_Tam` | Mau_Bang |
 | Gan_File_Mau | code | `nodes/SW-File/Gan_File_Mau.js` (3 dòng); đọc `Ghep_PDF_Trang_Dau`, `Tai_File` | Gemini_Boc_Mau_Free |
-| Ghi_Index_Manifest | googleSheets | append Index_Manifest; GSheets_TTQT |  |
-| Ghi_Exact_Store | googleSheets | append Exact_Store; GSheets_TTQT |  |
-| Ghi_Raw_Phap_Ly | googleSheets | append Raw_Phap_Ly; GSheets_TTQT |  |
-| Ghi_Raw_Hop_Dong | googleSheets | append Raw_Hop_Dong; GSheets_TTQT |  |
-| Ghi_Raw_Chi_Phi_CDT | googleSheets | append Raw_Chi_Phi_CDT; GSheets_TTQT |  |
-| Ghi_Review_Flags | googleSheets | append Review_Flags; GSheets_TTQT |  |
-| Ghi_Run_Log | googleSheets | append Run_Log; GSheets_TTQT | Tra_Ket_Qua |
+| Ghi_Index_Manifest | googleSheets | append Index_Manifest; GSheets_TTQT; thử lại 3 |  |
+| Ghi_Exact_Store | googleSheets | append Exact_Store; GSheets_TTQT; thử lại 3 |  |
+| Ghi_Raw_Phap_Ly | googleSheets | append Raw_Phap_Ly; GSheets_TTQT; thử lại 3 |  |
+| Ghi_Raw_Hop_Dong | googleSheets | append Raw_Hop_Dong; GSheets_TTQT; thử lại 3 |  |
+| Ghi_Raw_Chi_Phi_CDT | googleSheets | append Raw_Chi_Phi_CDT; GSheets_TTQT; thử lại 3 |  |
+| Ghi_Review_Flags | googleSheets | append Review_Flags; GSheets_TTQT; thử lại 3 |  |
+| Ghi_Run_Log | googleSheets | append Run_Log; GSheets_TTQT; thử lại 3 | Tra_Ket_Qua |
 | Gemini_Boc_Mau_Free | googleGemini | document.analyze; đọc `Gop_Config`, `Gemini_Boc_Mau`; Gemini_TTQT_Free; onError continueRegularOutput | Kiem_Free_Mau |
 | Gemini_Boc_Mau | googleGemini | prompt `nodes/SW-File/Gemini_Boc_Mau.txt`; document.analyze; đọc `Gop_Config`; Gemini_TTQT; onError continueRegularOutput; thử lại 3 | Gop_Bo_Mau |
 | Tra_Ket_Qua | code | `nodes/SW-File/Tra_Ket_Qua.js` (4 dòng); đọc `Gop_Config` |  |
@@ -165,9 +165,9 @@ Tìm biên bản nghiệm thu khối lượng hoàn thành trong hồ sơ (kể 
 | Tach_Trang | code | `nodes/SW-NT/Tach_Trang.js` (99 dòng); đọc `Lay_Viec` | Can_Gemini |
 | Phan_Loai_Ghi | switch |  | 0: Ghi_Exact_Store · 1: Ghi_Review_Flags · 2: Ghi_Run_Log |
 | Can_Gemini | if |  | 0: Chon_Bac · 1: Doc_Ket_Qua |
-| Ghi_Exact_Store | googleSheets | append Exact_Store; GSheets_TTQT |  |
-| Ghi_Review_Flags | googleSheets | append Review_Flags; GSheets_TTQT |  |
-| Ghi_Run_Log | googleSheets | append Run_Log; GSheets_TTQT | Tra_Ket_Qua |
+| Ghi_Exact_Store | googleSheets | append Exact_Store; GSheets_TTQT; thử lại 3 |  |
+| Ghi_Review_Flags | googleSheets | append Review_Flags; GSheets_TTQT; thử lại 3 |  |
+| Ghi_Run_Log | googleSheets | append Run_Log; GSheets_TTQT; thử lại 3 | Tra_Ket_Qua |
 | Chon_Bac | code | `nodes/SW-NT/Chon_Bac.js` (48 dòng) | Khoa_Nao |
 | Tra_Ket_Qua | code | `nodes/SW-NT/Tra_Ket_Qua.js` (5 dòng); đọc `Ket_Thuc` |  |
 | Khoa_Nao | switch |  | 0: Gemini_Free · 1: Gemini_Tra_Phi · 2: Doc_Ket_Qua |
@@ -237,10 +237,10 @@ TTQT: quét mọi cấp Ho_So (trừ Ket_Qua), lọc trùng md5; file ≤40MB g�
 | Tai_Anh_Drive | httpRequest | GET ={{ String($json.thumbnailLink \|\| '').replace(/=s\d+$/, '…; onError continueRegularOutput | Gemini_Trang_Dau_Free |
 | Con_File_Loi | if |  | 0: Cho_Vong_Sau · 1: Loc_Loi_Gemini, Lap_Yeu_Cau_NT |
 | Cho_Vong_Sau | wait | chờ ={{ $json.cho_vong_giay }} | Hang_Doi_Boc |
-| Ghi_Thong_Tin_Du_An | googleSheets | appendOrUpdate Thong_Tin_Du_An; GSheets_TTQT |  |
-| Ghi_Nguon_Von | googleSheets | append Nguon_Von; GSheets_TTQT |  |
-| Ghi_Von_Theo_Nam | googleSheets | append Von_Theo_Nam; GSheets_TTQT |  |
-| Ghi_Run_Log_TT | googleSheets | append Run_Log; GSheets_TTQT | Kiem_Goi_WF_B |
+| Ghi_Thong_Tin_Du_An | googleSheets | appendOrUpdate Thong_Tin_Du_An; GSheets_TTQT; thử lại 3 |  |
+| Ghi_Nguon_Von | googleSheets | append Nguon_Von; GSheets_TTQT; thử lại 3 |  |
+| Ghi_Von_Theo_Nam | googleSheets | append Von_Theo_Nam; GSheets_TTQT; thử lại 3 |  |
+| Ghi_Run_Log_TT | googleSheets | append Run_Log; GSheets_TTQT; thử lại 3 | Kiem_Goi_WF_B |
 | Xoa_Ban_Google | httpRequest | DELETE =https://www.googleapis.com/drive/v3/files/{{ $('Chuyen_San…; đọc `Chuyen_Sang_Google`; GDrive_TTQT; onError continueRegularOutput | Chuyen_Ban_Goc |
 | Doc_KL_Cu | googleSheets | read Khoi_Luong; GSheets_TTQT | Xoa_KL_Tinh |
 | Doc_NT_Cu | googleSheets | read Nghiem_Thu; GSheets_TTQT | Xoa_NT_Tinh |
@@ -258,8 +258,8 @@ TTQT: quét mọi cấp Ho_So (trừ Ket_Qua), lọc trùng md5; file ≤40MB g�
 | Chuyen_Ban_Goc | httpRequest | PATCH =https://www.googleapis.com/drive/v3/files/{{ $('Gan_Thu_Mu…; đọc `Tai_Len_File_Moi`, `Gan_Thu_Muc_Goc`; GDrive_TTQT; onError continueRegularOutput | Tra_Danh_Sach |
 | Xoa_KL_Tinh | code | `nodes/WF-0/Xoa_KL_Tinh.js` (14 dòng); đọc `Gop_Config`, `Doc_KL_Cu` | Het_KL_Cu |
 | Xoa_NT_Tinh | code | `nodes/WF-0/Xoa_NT_Tinh.js` (14 dòng); đọc `Gop_Config`, `Doc_NT_Cu` | Het_NT_Cu |
-| Ghi_Run_Log_KL | googleSheets | append Run_Log; GSheets_TTQT |  |
-| Ghi_Du_Toan_Raw | googleSheets | update Raw_Chi_Phi_CDT; GSheets_TTQT; onError continueRegularOutput |  |
+| Ghi_Run_Log_KL | googleSheets | append Run_Log; GSheets_TTQT; thử lại 3 |  |
+| Ghi_Du_Toan_Raw | googleSheets | update Raw_Chi_Phi_CDT; GSheets_TTQT; onError continueRegularOutput; thử lại 3 |  |
 | Xoa_NV_Cu | googleSheets | delete Nguon_Von; GSheets_TTQT; thử lại 5 | Lay_NV_Moi |
 | Lam_Trong_NV | googleSheets | clear Nguon_Von; GSheets_TTQT; thử lại 3 | Lay_NV_Moi |
 | Xoa_VTN_Cu | googleSheets | delete Von_Theo_Nam; GSheets_TTQT; thử lại 5 | Lay_VTN_Moi |
@@ -269,8 +269,8 @@ TTQT: quét mọi cấp Ho_So (trừ Ket_Qua), lọc trùng md5; file ≤40MB g�
 | Het_NT_Cu | if |  | 0: Lam_Trong_NT · 1: Co_NT_Cu |
 | Kiem_Free_Trang_Dau | code | `nodes/WF-0/Kiem_Free_Trang_Dau.js` (14 dòng); đọc `Tai_Anh_Drive`, `Can_Anh_Drive` | Free_Loi_Trang_Dau |
 | Phan_Loai_File_Lon | code | `nodes/WF-0/Phan_Loai_File_Lon.js` (61 dòng); đọc `Tach_Anh_Trang_Dau`, `Kiem_Free_Trang_Dau`, `Doc_Config` | Loc_Co_Trang_Dau, Loc_Doc_Them |
-| Ghi_Review_Flags_Loi | googleSheets | append Review_Flags; GSheets_TTQT |  |
-| Ghi_Run_Log | googleSheets | append Run_Log; GSheets_TTQT |  |
+| Ghi_Review_Flags_Loi | googleSheets | append Review_Flags; GSheets_TTQT; thử lại 3 |  |
+| Ghi_Run_Log | googleSheets | append Run_Log; GSheets_TTQT; thử lại 3 |  |
 | Het_File_Cho | if |  | 0: Cho_Truoc_WF_B · 1: Can_Dot_Tiep |
 | Co_KL_Cu | if |  | 0: Xoa_KL_Cu · 1: Lay_KL_Moi |
 | Co_NT_Cu | if |  | 0: Xoa_NT_Cu · 1: Lay_NT_Moi |
@@ -284,19 +284,19 @@ TTQT: quét mọi cấp Ho_So (trừ Ket_Qua), lọc trùng md5; file ≤40MB g�
 | Goi_WF_B | executeWorkflow | gọi WF-B_Quy_Tac_Doi_Chieu; onError continueRegularOutput |  |
 | Can_Dot_Tiep | if |  | 0: Goi_Dot_Tiep · 1: Ghi_Log_Dung |
 | Xoa_KL_Cu | googleSheets | delete Khoi_Luong; GSheets_TTQT | Lay_KL_Moi |
-| Lam_Trong_KL | googleSheets | clear Khoi_Luong; GSheets_TTQT | Lay_KL_Moi |
+| Lam_Trong_KL | googleSheets | clear Khoi_Luong; GSheets_TTQT; thử lại 3 | Lay_KL_Moi |
 | Xoa_NT_Cu | googleSheets | delete Nghiem_Thu; GSheets_TTQT | Lay_NT_Moi |
-| Lam_Trong_NT | googleSheets | clear Nghiem_Thu; GSheets_TTQT | Lay_NT_Moi |
-| Ghi_Review_Flags_File_Lon | googleSheets | append Review_Flags; GSheets_TTQT |  |
+| Lam_Trong_NT | googleSheets | clear Nghiem_Thu; GSheets_TTQT; thử lại 3 | Lay_NT_Moi |
+| Ghi_Review_Flags_File_Lon | googleSheets | append Review_Flags; GSheets_TTQT; thử lại 3 |  |
 | Goi_SW_File_Them | executeWorkflow | gọi SW-File_Boc_Tach; onError continueRegularOutput | Kiem_Them |
 | Goi_Dot_Tiep | executeWorkflow | gọi WF-0_Chay_Tron_Goi |  |
-| Ghi_Log_Dung | googleSheets | append Run_Log; GSheets_TTQT |  |
+| Ghi_Log_Dung | googleSheets | append Run_Log; GSheets_TTQT; thử lại 3 |  |
 | Lay_KL_Moi | code | `nodes/WF-0/Lay_KL_Moi.js` (3 dòng); đọc `Dung_Khoi_Luong` | Ghi_Khoi_Luong |
 | Lay_NT_Moi | code | `nodes/WF-0/Lay_NT_Moi.js` (3 dòng); đọc `Dung_Khoi_Luong` | Ghi_Nghiem_Thu |
 | Gop_Trang_Dau | merge |  | Phan_Loai_File_Lon |
 | Kiem_Them | code | `nodes/WF-0/Kiem_Them.js` (9 dòng); đọc `Loc_Doc_Them` |  |
-| Ghi_Khoi_Luong | googleSheets | append Khoi_Luong; GSheets_TTQT |  |
-| Ghi_Nghiem_Thu | googleSheets | append Nghiem_Thu; GSheets_TTQT |  |
+| Ghi_Khoi_Luong | googleSheets | append Khoi_Luong; GSheets_TTQT; thử lại 3 |  |
+| Ghi_Nghiem_Thu | googleSheets | append Nghiem_Thu; GSheets_TTQT; thử lại 3 |  |
 
 ## WF-B_Quy_Tac_Doi_Chieu (`XzhYzZdTaZnYRyQ9`, 30 node)
 
@@ -321,19 +321,19 @@ TTQT: chạy quy tắc đối chiếu bằng code; ghi Findings chỉ dòng cầ
 | Loc_Lech_KL | code | `nodes/WF-B/Loc_Lech_KL.js` (3 dòng); đọc `Doi_Chieu_KL` | Ghi_Lech_KL |
 | Loc_Lech_NT | code | `nodes/WF-B/Loc_Lech_NT.js` (3 dòng); đọc `Doi_Chieu_KL` | Ghi_Lech_NT |
 | Xoa_FD_Tinh | code | `nodes/WF-B/Xoa_FD_Tinh.js` (11 dòng); đọc `Form_Ma_Ho_So`, `Doc_Findings_Cu` | Het_FD_Cu |
-| Ghi_Locked_Numbers | googleSheets | appendOrUpdate Locked_Numbers; GSheets_TTQT |  |
+| Ghi_Locked_Numbers | googleSheets | appendOrUpdate Locked_Numbers; GSheets_TTQT; thử lại 3 |  |
 | Loc_Raw | code | `nodes/WF-B/Loc_Raw.js` (3 dòng) | Ghi_Raw_Cap_Nhat |
 | Them_Khoa_LN | code | `nodes/WF-B/Them_Khoa_LN.js` (7 dòng) | Ghi_Locked_Numbers |
-| Ghi_Run_Log | googleSheets | append Run_Log; GSheets_TTQT |  |
+| Ghi_Run_Log | googleSheets | append Run_Log; GSheets_TTQT; thử lại 3 |  |
 | Het_FD_Cu | if |  | 0: Lam_Trong_FD · 1: Co_FD_Cu |
 | Ghi_Lech_KL | googleSheets | update Khoi_Luong; GSheets_TTQT; thử lại 5 |  |
 | Ghi_Lech_NT | googleSheets | update Nghiem_Thu; GSheets_TTQT; thử lại 5 |  |
 | Co_FD_Cu | if |  | 0: Xoa_FD_Cu · 1: Lay_FD_Moi |
-| Ghi_Raw_Cap_Nhat | googleSheets | update Raw_Chi_Phi_CDT; GSheets_TTQT |  |
+| Ghi_Raw_Cap_Nhat | googleSheets | update Raw_Chi_Phi_CDT; GSheets_TTQT; thử lại 3 |  |
 | Xoa_FD_Cu | googleSheets | delete Findings; GSheets_TTQT; thử lại 5 | Lay_FD_Moi |
 | Lam_Trong_FD | googleSheets | clear Findings; GSheets_TTQT; thử lại 3 | Lay_FD_Moi |
 | Lay_FD_Moi | code | `nodes/WF-B/Lay_FD_Moi.js` (7 dòng); đọc `Doi_Chieu_KL`, `Chay_Quy_Tac` | Ghi_Findings |
-| Ghi_Findings | googleSheets | appendOrUpdate Findings; GSheets_TTQT |  |
+| Ghi_Findings | googleSheets | appendOrUpdate Findings; GSheets_TTQT; thử lại 3 |  |
 
 ## WF-C1_Xuat_Phu_Luc (`WJJqyR3XwZ0XecLn`, 10 node)
 
@@ -431,10 +431,10 @@ TTQT: chọn mẫu theo thẩm quyền (QĐ 2475), điền báo cáo thẩm tra 
 | Liet_Ke_Mau | googleDrive | fileFolder.download; đọc `Doc_Config`; GDrive_TTQT; onError continueRegularOutput | Chon_Mau |
 | Dung_Phu_Luc | code | `nodes/WF-C/Dung_Phu_Luc.js` (1254 dòng); đọc `Form_Ma_Ho_So` | Dan_Phu_Luc_Word |
 | Dan_Phu_Luc_Word | code | `nodes/WF-C/Dan_Phu_Luc_Word.js` (199 dòng) | Nen_File |
-| Nen_File | code | `nodes/WF-C/Nen_File.js` (22 dòng) | Tai_Len_Drive |
+| Nen_File | code | `nodes/WF-C/Nen_File.js` (34 dòng) | Tai_Len_Drive |
 | Tai_Len_Drive | googleDrive | file.upload; GDrive_TTQT | Tao_Run_Log |
-| Tao_Run_Log | code | `nodes/WF-C/Tao_Run_Log.js` (5 dòng); đọc `Form_Ma_Ho_So`, `Soan_File` | Ghi_Run_Log |
-| Ghi_Run_Log | googleSheets | append Run_Log; GSheets_TTQT |  |
+| Tao_Run_Log | code | `nodes/WF-C/Tao_Run_Log.js` (7 dòng); đọc `Form_Ma_Ho_So`, `Soan_File`, `Nen_File` | Ghi_Run_Log |
+| Ghi_Run_Log | googleSheets | append Run_Log; GSheets_TTQT; thử lại 3 |  |
 
 ## WF-E_Ghi_Loi (`baHEAAKuonVj3SNA`, 21 node)
 
@@ -497,10 +497,10 @@ TTQT: rà soát nhanh bằng AI các dòng Findings có ý kiến chuyên viên 
 | Doc_TTDA | googleSheets | read Thong_Tin_Du_An; GSheets_TTQT; onError continueRegularOutput | Doc_Exact |
 | Co_Doi_Status | if |  | 0: Ghi_Status · 1: Kiem_Moi, Kiem_Xuat |
 | Doc_Exact | googleSheets | read Exact_Store; GSheets_TTQT; onError continueRegularOutput | Gom_Ngu_Canh |
-| Ghi_Status | googleSheets | appendOrUpdate Findings; GSheets_TTQT |  |
+| Ghi_Status | googleSheets | appendOrUpdate Findings; GSheets_TTQT; thử lại 3 |  |
 | Kiem_Xuat | code | `nodes/WF-R/Kiem_Xuat.js` (32 dòng); đọc `Lay_Gio_File`, `Doc_Findings_Nhanh` | Doc_Xuat_Tu_Dong |
 | Gom_Ngu_Canh | code | `nodes/WF-R/Gom_Ngu_Canh.js` (83 dòng); đọc `Form_Nhap_Ma`, `Doc_Config` | Co_Viec |
-| Ghi_Danh_Dau | googleSheets | appendOrUpdate Findings; GSheets_TTQT | Form_Nhap_Ma |
+| Ghi_Danh_Dau | googleSheets | appendOrUpdate Findings; GSheets_TTQT; thử lại 3 | Form_Nhap_Ma |
 | Doc_Xuat_Tu_Dong | googleSheets | read Xuat_Tu_Dong; GSheets_TTQT; thử lại 3 | Quyet_Xuat |
 | Co_Viec | if |  | 0: Loop_Y_Kien · 1: Log_Rong |
 | Quyet_Xuat | code | `nodes/WF-R/Quyet_Xuat.js` (11 dòng); đọc `Kiem_Xuat` | Ghi_Xuat_Tu_Dong |
@@ -511,7 +511,7 @@ TTQT: rà soát nhanh bằng AI các dòng Findings có ý kiến chuyên viên 
 | Lay_Viec | code | `nodes/WF-R/Lay_Viec.js` (3 dòng) | Tim_File |
 | Goi_WF_C1 | executeWorkflow | gọi WF-C1_Xuat_Phu_Luc; đọc `Quyet_Xuat`; onError continueRegularOutput |  |
 | Tach_Raw | code | `nodes/WF-R/Tach_Raw.js` (5 dòng); đọc `Doc_Tra_Loi` | Co_Raw |
-| Ghi_Run_Log | googleSheets | append Run_Log; GSheets_TTQT |  |
+| Ghi_Run_Log | googleSheets | append Run_Log; GSheets_TTQT; thử lại 3 |  |
 | Tim_File | googleDrive | fileFolder.search; GDrive_TTQT; onError continueRegularOutput | Chon_File |
 | Co_Raw | if |  | 0: Ghi_Raw · 1: Lay_TT |
 | Chon_File | code | `nodes/WF-R/Chon_File.js` (9 dòng); đọc `Lay_Viec` | Co_File_Goc |
@@ -615,7 +615,7 @@ TTQT: form gõ lại mã hồ sơ; xóa mọi dòng của dossier_id trong 11 ta
 | Co_Dong_Xoa | if |  | 0: Xoa_Dong · 1: Loop_Tab |
 | Co_File_Xoa | if |  | 0: Xoa_File · 1: Tao_Run_Log |
 | Xoa_Dong | googleSheets | delete ={{ $json.tab }}; GSheets_TTQT | Loop_Tab |
-| Lam_Trong_Tab | googleSheets | clear ={{ $json.tab }}; GSheets_TTQT | Loop_Tab |
+| Lam_Trong_Tab | googleSheets | clear ={{ $json.tab }}; GSheets_TTQT; thử lại 3 | Loop_Tab |
 | Xoa_File | googleDrive | deleteFile; GDrive_TTQT | Tao_Run_Log |
 | Tao_Run_Log | code | `nodes/WF-X/Tao_Run_Log.js` (11 dòng); đọc `Tong_Ket`, `Loc_File_Xoa`, `Xoa_File` | Ghi_Run_Log |
-| Ghi_Run_Log | googleSheets | append Run_Log; GSheets_TTQT |  |
+| Ghi_Run_Log | googleSheets | append Run_Log; GSheets_TTQT; thử lại 3 |  |

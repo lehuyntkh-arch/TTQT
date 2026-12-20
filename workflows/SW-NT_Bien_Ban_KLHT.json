@@ -649,7 +649,10 @@
           "id": "sr7OwZdBJDmop91t",
           "name": "GSheets_TTQT"
         }
-      }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
     },
     {
       "id": "d7652b3f-f525-4013-946c-2ada3c853c59",
@@ -689,7 +692,10 @@
           "id": "sr7OwZdBJDmop91t",
           "name": "GSheets_TTQT"
         }
-      }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
     },
     {
       "id": "cbe855e4-57bf-4171-80b6-7d2c28e62422",
@@ -729,7 +735,10 @@
           "id": "sr7OwZdBJDmop91t",
           "name": "GSheets_TTQT"
         }
-      }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
     },
     {
       "id": "c9ccdea1-df98-4598-b9e7-06d5fcd69643",
@@ -1026,8 +1035,9 @@
   "settings": {
     "executionOrder": "v1",
     "availableInMCP": true,
-    "callerPolicy": "workflowsFromSameOwner"
+    "callerPolicy": "workflowsFromSameOwner",
+    "errorWorkflow": "baHEAAKuonVj3SNA"
   },
-  "versionId": "e78bdde4-9b72-4df2-a114-697c36fea84f",
-  "updatedAt": "2026-12-13T11:19:31.136Z"
+  "versionId": "f9963525-64cb-43f2-9ab3-bb1b3b90cbc8",
+  "updatedAt": "2026-12-20T11:43:58.491Z"
 }

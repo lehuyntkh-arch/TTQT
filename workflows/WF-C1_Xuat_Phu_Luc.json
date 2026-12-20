@@ -450,8 +450,9 @@
   },
   "settings": {
     "executionOrder": "v1",
-    "availableInMCP": true
+    "availableInMCP": true,
+    "errorWorkflow": "baHEAAKuonVj3SNA"
   },
   "versionId": "fd01bd07-f9ed-423d-91be-92ff884f0ff5",
-  "updatedAt": "2026-12-19T23:54:28.797Z"
+  "updatedAt": "2026-12-20T11:44:18.460Z"
 }

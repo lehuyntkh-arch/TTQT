@@ -10,6 +10,8 @@
 // 11. Lệnh quy trình .claude/commands và .agents/workflows đúng bằng bản sinh từ lenh/ (npm run dong-bo-lenh)
 // 12. AGENTS.md (quy tắc) và CLAUDE.md (bản đồ) không chép trùng câu: quy tắc chỉ ở AGENTS.md
 // 13. Node dùng thư viện ngoài (require xlsx, pizzip, exceljs, docxtemplater) có tên trong README.md mục "Phụ thuộc image ttqt-n8n"
+// 14. Vòng học từ lỗi (rà soát kho Đ9, Đ12): mọi workflow (trừ WF-E, WF-L) đặt errorWorkflow = WF-E; node Sheets ghi append, appendOrUpdate,
+//     update, clear bật thử lại (delete không thử lại: lần đầu đã xóa mà thử lại thì xóa nhầm dòng); WF-L không sửa
 const fs = require('fs'), path = require('path');
 const { GOC, tenFile, promptCua } = require('../scripts/chung');
 const CRED = ['GSheets_TTQT', 'GDrive_TTQT', 'Gemini_TTQT', 'Gemini_TTQT_Free'];
@@ -182,6 +184,20 @@ fs.readdirSync(path.join(GOC, 'workflows')).filter(function (f) { return /\.json
     fs.readdirSync(path.join(GOC, 'nodes', wf)).filter(function (f) { return /\.js$/.test(f); }).forEach(function (f) {
       const code = fs.readFileSync(path.join(GOC, 'nodes', wf, f), 'utf8');
       if (/require\(\s*['"](xlsx|pizzip|exceljs|docxtemplater)['"]/.test(code) && muc.indexOf('`' + wf + '/' + f.replace(/\.js$/, '') + '`') < 0) loi.push('nodes/' + wf + '/' + f + ': dùng thư viện ngoài, chưa có trong README.md mục "Phụ thuộc image ttqt-n8n"');
+    });
+  });
+})();
+// 14. errorWorkflow = WF-E, thử lại node ghi Sheets
+(function () {
+  const ds = fs.readdirSync(path.join(GOC, 'workflows')).filter(function (f) { return /\.json$/.test(f); }).map(function (f) { return JSON.parse(fs.readFileSync(path.join(GOC, 'workflows', f), 'utf8')); });
+  const e = ds.filter(function (w) { return /^WF-E_/.test(w.name); })[0];
+  if (!e) { loi.push('thiếu workflows/WF-E_*.json (vòng học từ lỗi)'); return; }
+  ds.forEach(function (w) {
+    const wf = w.name.split('_')[0];
+    if (wf === 'WF-E' || wf === 'WF-L') return;
+    if (((w.settings || {}).errorWorkflow) !== e.id) loi.push(wf + ': chưa đặt errorWorkflow = WF-E (' + e.id + ') trong Settings');
+    w.nodes.forEach(function (n) {
+      if (/googleSheets/.test(n.type) && ['append', 'appendOrUpdate', 'update', 'clear'].indexOf((n.parameters || {}).operation) >= 0 && !n.retryOnFail) loi.push(wf + ' / ' + n.name + ': node ghi Sheets chưa bật thử lại (3 lần, 5 s)');
     });
   });
 })();

@@ -41,7 +41,8 @@ node test/kiem_cu_phap.js       # cú pháp mọi code node, JSON workflow
 node test/kiem_cau_truc.js      # $('Tên node') đúng tên; nodes/, bản đồ node, mục lục hàm khớp workflows/; chỉ 4 credentials; khối chon-bang;
                                 # không điều kiện theo một hồ sơ; không chuỗi giống khóa API; Sheets sau trigger lịch có thử lại;
                                 # Xoa_<X>_Tinh có nhánh xóa hết; cặp khóa Gemini miễn phí; lệnh .claude/.agents đúng bản sinh từ lenh/;
-                                # AGENTS.md và CLAUDE.md không chép trùng câu; node dùng thư viện có trong mục "Phụ thuộc image"
+                                # AGENTS.md và CLAUDE.md không chép trùng câu; node dùng thư viện có trong mục "Phụ thuộc image";
+                                # mọi workflow (trừ WF-E, WF-L) đặt errorWorkflow = WF-E; node ghi Sheets (append, appendOrUpdate, update, clear) có thử lại
 node test/kiem_so.js            # sổ điều phối docs/ke_hoach/ đúng mẫu, bảng tổng khớp
 node test/chay.js               # chuỗi WF-0 → WF-B trên hồ sơ TEST-DS06, so với test/ket_qua_mau/ (--cap-nhat ghi lại mẫu)
 node test/thu_quy_tac.js        # quy tắc WF-B trên dữ liệu tự dựng

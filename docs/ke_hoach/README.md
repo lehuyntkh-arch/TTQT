@@ -11,7 +11,7 @@ Vai trò, để không chép trùng:
 
 | Mã việc | Tên | Trạng thái | Bước kế tiếp | Cần người dùng quyết | File |
 | --- | --- | --- | --- | --- | --- |
-| ra_soat_kho | Rà soát, tối ưu kho theo docs/prompt_ra_soat.md (chuẩn dùng chung cho agent, vòng học từ lỗi) | đang mở | Đợt 4: Đ9, Đ12, Đ13 (errorWorkflow, thử lại ghi Sheets, đếm chỗ cần bổ sung) | Duyệt Đợt 4; Đ2 | [ra_soat_kho.md](ra_soat_kho.md) |
+| ra_soat_kho | Rà soát, tối ưu kho theo docs/prompt_ra_soat.md (chuẩn dùng chung cho agent, vòng học từ lỗi) | đang mở | Đợt 5: Đ15 (tự gọi WF-C2, WF-C3) | Publish bản nháp WF-B, WF-R, WF-C; Đ2 | [ra_soat_kho.md](ra_soat_kho.md) |
 
 ## Đã đóng
 

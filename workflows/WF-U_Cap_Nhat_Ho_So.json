@@ -2257,8 +2257,9 @@
     "saveDataErrorExecution": "all",
     "saveDataSuccessExecution": "all",
     "executionOrder": "v1",
-    "availableInMCP": true
+    "availableInMCP": true,
+    "errorWorkflow": "baHEAAKuonVj3SNA"
   },
   "versionId": "564513c0-8470-48d1-a717-6ae4f8195398",
-  "updatedAt": "2026-12-16T08:21:11.097Z"
+  "updatedAt": "2026-12-20T11:43:59.099Z"
 }

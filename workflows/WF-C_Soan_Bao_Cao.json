@@ -394,7 +394,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "const did = String($('Form_Ma_Ho_So').first().json.dossier_id || '');\n// tên file kèm ID Drive trong ngoặc vuông (WF-C1 lấy ID file phụ lục cho bước AI rà soát, luồng xuất 3 bước)\nconst ten = $input.all().map(function (i) { return (i.json.name || '') + (i.json.id ? ' [' + i.json.id + ']' : ''); }).join('; ');\nconst f = $('Soan_File').first().json;\nreturn [{ json: { thoi_diem: new Date().toISOString(), workflow: 'WF-C_Soan_Bao_Cao', node: 'Tai_Len_Drive', dossier_id: did, trang_thai: 'xong', token_vao: 0, token_ra: 0, ghi_chu: f.cap_phe_duyet + ' | ' + ten + (f.canh_bao ? ' | ' + f.canh_bao : '') } }];"
+        "jsCode": "const did = String($('Form_Ma_Ho_So').first().json.dossier_id || '');\nconst ten = $input.all().map(function (i) { return (i.json.name || '') + (i.json.id ? ' [' + i.json.id + ']' : ''); }).join('; ');\nconst f = $('Soan_File').first().json;\n// Đ13: số chỗ trống từng file (Nen_File đếm): CBS = [CẦN BỔ SUNG], DT = [ĐIỀN TAY], CKT = [CẦN KIỂM TRA]\nconst cho = $('Nen_File').all().filter(function (i) { return i.json.dem_cho; }).map(function (i) { const d = i.json.dem_cho; return (i.json.ten_file || (i.binary && i.binary.data && i.binary.data.fileName) || '?') + ': CBS ' + d.cbs + ', DT ' + d.dt + ', CKT ' + d.ckt; }).join('; ');\nreturn [{ json: { thoi_diem: new Date().toISOString(), workflow: 'WF-C_Soan_Bao_Cao', node: 'Tai_Len_Drive', dossier_id: did, trang_thai: 'xong', token_vao: 0, token_ra: 0, ghi_chu: f.cap_phe_duyet + ' | ' + ten + (cho ? ' | cho_trong: ' + cho : '') + (f.canh_bao ? ' | ' + f.canh_bao : '') } }];\n"
       }
     },
     {
@@ -435,7 +435,10 @@
           "id": "sr7OwZdBJDmop91t",
           "name": "GSheets_TTQT"
         }
-      }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
     },
     {
       "id": "4b0809dd-e81b-45db-8780-70f274b0573c",
@@ -584,7 +587,7 @@
         480
       ],
       "parameters": {
-        "jsCode": "// Nén lại file xuất (.docx, .xlsx) bằng pizzip DEFLATE (image ttqt-n8n, 05/12/2026): Soan_File, Dung_Phu_Luc đóng gói không nén nên file lớn gấp ~10 lần.\n// Mở lại được mới thay; lỗi thì giữ nguyên file của Dung_Phu_Luc và ghi thêm cảnh báo.\nconst PizZip = require('pizzip');\nconst items = $input.all(), out = [];\nfor (let i = 0; i < items.length; i++) {\n  const it = items[i];\n  if (!it.binary || !it.binary.data) { out.push(it); continue; }\n  try {\n    const z = new PizZip(await this.helpers.getBinaryDataBuffer(i, 'data'));\n    if (!z.file('[Content_Types].xml')) throw new Error('thieu [Content_Types].xml');\n    const moi = z.generate({ type: 'nodebuffer', compression: 'DEFLATE', compressionOptions: { level: 6 } });\n    new PizZip(moi);\n    const b = await this.helpers.prepareBinaryData(moi, it.binary.data.fileName || String(it.json.ten_file || ''), it.binary.data.mimeType);\n    out.push({ json: it.json, binary: { data: b }, pairedItem: { item: i } });\n  } catch (e) {\n    const j = Object.assign({}, it.json);\n    j.canh_bao = [j.canh_bao, 'Nen_File: khong nen duoc ' + (j.ten_file || '') + ' (' + String(e.message || e).slice(0, 120) + '), giu file goc'].filter(Boolean).join(' | ');\n    out.push({ json: j, binary: it.binary, pairedItem: { item: i } });\n  }\n}\nreturn out;\n"
+        "jsCode": "// Nén lại file xuất (.docx, .xlsx) bằng pizzip DEFLATE (image ttqt-n8n, 05/12/2026): Soan_File, Dung_Phu_Luc đóng gói không nén nên file lớn gấp ~10 lần.\n// Mở lại được mới thay; lỗi thì giữ nguyên file của Dung_Phu_Luc và ghi thêm cảnh báo.\n// Đ13 (20/12/2026): đếm chỗ trống [CẦN BỔ SUNG] / [ĐIỀN TAY] / [CẦN KIỂM TRA] trong chữ của file (bỏ thẻ XML) → json.dem_cho; Tao_Run_Log ghi vào Run_Log.\nconst MAU_CHO = { cbs: /\\[CẦN BỔ SUNG/g, dt: /\\[ĐIỀN TAY/g, ckt: /\\[CẦN KIỂM TRA/g };\nfunction demCho(z) {\n  const d = { cbs: 0, dt: 0, ckt: 0 };\n  Object.keys(z.files).forEach(function (t) {\n    if (!/^(word|xl)\\/.*\\.xml$/.test(t) || z.files[t].dir) return;\n    const chu = z.file(t).asText().replace(/<[^>]+>/g, '').normalize('NFC');\n    Object.keys(MAU_CHO).forEach(function (k) { d[k] += (chu.match(MAU_CHO[k]) || []).length; });\n  });\n  return d;\n}\nconst PizZip = require('pizzip');\nconst items = $input.all(), out = [];\nfor (let i = 0; i < items.length; i++) {\n  const it = items[i];\n  if (!it.binary || !it.binary.data) { out.push(it); continue; }\n  try {\n    const z = new PizZip(await this.helpers.getBinaryDataBuffer(i, 'data'));\n    if (!z.file('[Content_Types].xml')) throw new Error('thieu [Content_Types].xml');\n    let dem = null;\n    try { dem = demCho(z); } catch (e) { dem = null; }\n    const moi = z.generate({ type: 'nodebuffer', compression: 'DEFLATE', compressionOptions: { level: 6 } });\n    new PizZip(moi);\n    const b = await this.helpers.prepareBinaryData(moi, it.binary.data.fileName || String(it.json.ten_file || ''), it.binary.data.mimeType);\n    out.push({ json: dem ? Object.assign({}, it.json, { dem_cho: dem }) : it.json, binary: { data: b }, pairedItem: { item: i } });\n  } catch (e) {\n    const j = Object.assign({}, it.json);\n    j.canh_bao = [j.canh_bao, 'Nen_File: khong nen duoc ' + (j.ten_file || '') + ' (' + String(e.message || e).slice(0, 120) + '), giu file goc'].filter(Boolean).join(' | ');\n    out.push({ json: j, binary: it.binary, pairedItem: { item: i } });\n  }\n}\nreturn out;"
       }
     },
     {
@@ -996,8 +999,9 @@
   "settings": {
     "executionOrder": "v1",
     "availableInMCP": true,
-    "saveDataSuccessExecution": "none"
+    "saveDataSuccessExecution": "none",
+    "errorWorkflow": "baHEAAKuonVj3SNA"
   },
-  "versionId": "338f67d5-394d-46a1-9b41-282f302d4be2",
-  "updatedAt": "2026-12-20T08:36:50.662Z"
+  "versionId": "54980742-531f-408c-8948-324710abc953",
+  "updatedAt": "2026-12-20T11:47:43.477Z"
 }
