@@ -436,6 +436,34 @@ TTQT: chọn mẫu theo thẩm quyền (QĐ 2475), điền báo cáo thẩm tra 
 | Tao_Run_Log | code | `nodes/WF-C/Tao_Run_Log.js` (5 dòng); đọc `Form_Ma_Ho_So`, `Soan_File` | Ghi_Run_Log |
 | Ghi_Run_Log | googleSheets | append Run_Log; GSheets_TTQT |  |
 
+## WF-E_Ghi_Loi (`baHEAAKuonVj3SNA`, 21 node)
+
+Vòng học từ lỗi: gom lỗi hệ thống (Error Trigger), lỗi chuyên viên báo (form), lỗi mềm trong Run_Log/Review_Flags/Xuat_Tu_Dong/Findings (lịch 30 phút) vào tab Loi_Van_Hanh theo dấu vân tay; Lay_Loi_Mo và Form_Cap_Nhat_Loi cho lệnh /xu-ly-loi.
+
+| Node | Loại | Chi tiết | → Tiếp |
+| --- | --- | --- | --- |
+| Loi_He_Thong | errorTrigger |  | Tu_Loi_HT |
+| Form_Bao_Loi | formTrigger | form "Báo lỗi TTQT" webhookId 63723ae1-2915-4f37-afbc-fdb1def215b7 | Tu_Form |
+| Lich_30_Phut | scheduleTrigger | lịch [{"field":"minutes","minutesInterval":30}] | Doc_Run_Log |
+| Lay_Loi_Mo | manualTrigger |  | Doc_Loi_Mo |
+| Form_Cap_Nhat_Loi | formTrigger | form "Cập nhật trạng thái lỗi TTQT" webhookId cbf6fc59-f5bd-4bd5-9bd6-0d7387541697 | Doc_Loi_Cap_Nhat |
+| Doc_Run_Log | googleSheets | read Run_Log; GSheets_TTQT; thử lại 3 | Doc_Review_Flags |
+| Doc_Loi_Mo | googleSheets | read Loi_Van_Hanh; GSheets_TTQT; thử lại 3 | Tom_Tat_Loi |
+| Doc_Loi_Cap_Nhat | googleSheets | read Loi_Van_Hanh; GSheets_TTQT; thử lại 3 | Cap_Nhat_Loi |
+| Tu_Loi_HT | code | `nodes/WF-E/Tu_Loi_HT.js` (9 dòng) | Loi_Moi |
+| Tu_Form | code | `nodes/WF-E/Tu_Form.js` (6 dòng) | Loi_Moi |
+| Doc_Review_Flags | googleSheets | read Review_Flags; GSheets_TTQT; thử lại 3 | Doc_Xuat_Tu_Dong |
+| Tom_Tat_Loi | code | `nodes/WF-E/Tom_Tat_Loi.js` (28 dòng) |  |
+| Cap_Nhat_Loi | code | `nodes/WF-E/Cap_Nhat_Loi.js` (27 dòng); đọc `Form_Cap_Nhat_Loi` | Ghi_Cap_Nhat |
+| Doc_Xuat_Tu_Dong | googleSheets | read Xuat_Tu_Dong; GSheets_TTQT; thử lại 3 | Doc_Findings |
+| Ghi_Cap_Nhat | googleSheets | appendOrUpdate Loi_Van_Hanh; GSheets_TTQT; thử lại 3 |  |
+| Doc_Findings | googleSheets | read Findings; GSheets_TTQT; thử lại 3 | Quet_Loi_Mem |
+| Quet_Loi_Mem | code | `nodes/WF-E/Quet_Loi_Mem.js` (31 dòng) | Loi_Moi |
+| Loi_Moi | code | `nodes/WF-E/Loi_Moi.js` (3 dòng) | Doc_Loi |
+| Doc_Loi | googleSheets | read Loi_Van_Hanh; GSheets_TTQT; thử lại 3 | Gom_Loi |
+| Gom_Loi | code | `nodes/WF-E/Gom_Loi.js` (51 dòng); đọc `Loi_Moi` | Ghi_Loi |
+| Ghi_Loi | googleSheets | appendOrUpdate Loi_Van_Hanh; GSheets_TTQT; thử lại 3 |  |
+
 ## WF-L_Nap_Phap_Luat (`Z0IdUlqh5fdnUrg8`, 7 node)
 
 TTQT: nạp văn bản trong thư mục Phap_Luat (docx/txt), tách theo Điều và Mẫu biểu, ghi tab Legal_Store. Chạy tay khi có văn bản mới.

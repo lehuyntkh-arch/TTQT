@@ -1,0 +1,848 @@
+{
+  "id": "baHEAAKuonVj3SNA",
+  "name": "WF-E_Ghi_Loi",
+  "description": "Vòng học từ lỗi: gom lỗi hệ thống (Error Trigger), lỗi chuyên viên báo (form), lỗi mềm trong Run_Log/Review_Flags/Xuat_Tu_Dong/Findings (lịch 30 phút) vào tab Loi_Van_Hanh theo dấu vân tay; Lay_Loi_Mo và Form_Cap_Nhat_Loi cho lệnh /xu-ly-loi.",
+  "nodes": [
+    {
+      "id": "88632dd6-2487-4cab-a9b6-6ed941dad936",
+      "name": "Loi_He_Thong",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "76a73762-c189-44cf-b359-0245efff2efa",
+      "name": "Tu_Loi_HT",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// Error Trigger: một lần chạy production của workflow đặt errorWorkflow = WF-E bị dừng vì lỗi → một sự kiện lỗi hệ thống.\n// Lỗi ở node thường: execution.error, execution.lastNodeExecuted; lỗi ngay ở trigger: trigger.error. Không biết dossier_id (Error Trigger không mang dữ liệu hồ sơ).\nconst j = $input.first().json || {};\nconst ex = j.execution || {}, tg = j.trigger || {};\nconst e = ex.error || tg.error || {};\nconst tn = String(e.message || 'Lỗi không rõ') + (e.description && e.description !== e.message ? ' | ' + e.description : '');\nreturn [{ json: { nguon: 'he_thong', che_do: 'cong', workflow: (j.workflow || {}).name || '', node: ex.lastNodeExecuted || (e.node && e.node.name) || (tg.error ? 'trigger' : ''),\n  dossier_id: '', loai: 'loi_dung', muc_do: 'Cao', thong_diep: tn, link: ex.url || '', lan: new Date().toISOString() } }];\n"
+      }
+    },
+    {
+      "id": "e3ee38da-939f-417e-aa8f-8adc9b3bc8a8",
+      "name": "Form_Bao_Loi",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.3,
+      "position": [
+        0,
+        200
+      ],
+      "parameters": {
+        "formTitle": "Báo lỗi TTQT",
+        "formDescription": "Chuyên viên ghi lỗi gặp khi thao tác (số sai, câu chữ sai, thiếu dữ liệu, sai mẫu, treo). Lỗi được gom vào tab Loi_Van_Hanh để trợ lý AI phân tích và sửa trong một lượt (/xu-ly-loi).",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "dossier_id",
+              "placeholder": "Mã hồ sơ, bỏ trống nếu lỗi chung"
+            },
+            {
+              "fieldLabel": "buoc",
+              "fieldType": "dropdown",
+              "requiredField": true,
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "WF-0 Bóc tách"
+                  },
+                  {
+                    "option": "WF-B Quy tắc"
+                  },
+                  {
+                    "option": "WF-R Rà ý kiến"
+                  },
+                  {
+                    "option": "WF-C1 Phụ lục"
+                  },
+                  {
+                    "option": "WF-C2 Báo cáo"
+                  },
+                  {
+                    "option": "WF-C3 Quyết định"
+                  },
+                  {
+                    "option": "WF-U Cập nhật hồ sơ"
+                  },
+                  {
+                    "option": "WF-X Dọn dẹp"
+                  },
+                  {
+                    "option": "Khác"
+                  }
+                ]
+              }
+            },
+            {
+              "fieldLabel": "loai",
+              "fieldType": "dropdown",
+              "requiredField": true,
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "sai số"
+                  },
+                  {
+                    "option": "sai câu chữ"
+                  },
+                  {
+                    "option": "thiếu dữ liệu"
+                  },
+                  {
+                    "option": "sai mẫu"
+                  },
+                  {
+                    "option": "treo hoặc chậm"
+                  },
+                  {
+                    "option": "khác"
+                  }
+                ]
+              }
+            },
+            {
+              "fieldLabel": "muc_do",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Trung bình"
+                  },
+                  {
+                    "option": "Cao"
+                  },
+                  {
+                    "option": "Thấp"
+                  }
+                ]
+              }
+            },
+            {
+              "fieldLabel": "mo_ta",
+              "fieldType": "textarea",
+              "requiredField": true,
+              "placeholder": "Lỗi gì, ở đâu (sheet/mục/dòng), đúng ra phải thế nào"
+            },
+            {
+              "fieldLabel": "link_file",
+              "placeholder": "Link file lỗi (tùy chọn)"
+            }
+          ]
+        },
+        "options": {
+          "buttonLabel": "Gửi",
+          "respondWithOptions": {
+            "values": {
+              "respondWith": "text",
+              "formSubmittedText": "Đã ghi lỗi. Cảm ơn."
+            }
+          }
+        }
+      },
+      "webhookId": "63723ae1-2915-4f37-afbc-fdb1def215b7"
+    },
+    {
+      "id": "1c158e24-1668-4b29-bbc2-84d2f29e72f5",
+      "name": "Tu_Form",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        200
+      ],
+      "parameters": {
+        "jsCode": "// Form Báo lỗi: chuyên viên báo lỗi khi thao tác → một sự kiện lỗi nguồn chuyen_vien.\nconst f = $input.first().json || {};\nconst T = function (v) { return String(v === undefined || v === null ? '' : v).trim(); };\nreturn [{ json: { nguon: 'chuyen_vien', che_do: 'cong', workflow: T(f.buoc), node: T(f.loai), dossier_id: T(f.dossier_id), loai: T(f.loai) || 'khác',\n  muc_do: T(f.muc_do) || 'Trung bình', thong_diep: T(f.mo_ta), link: T(f.link_file), lan: new Date().toISOString() } }];\n"
+      }
+    },
+    {
+      "id": "09d4d338-c5cd-42a8-a332-9342ffc7f773",
+      "name": "Lich_30_Phut",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        420
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 30
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "00cec9ad-9c4c-4de4-b614-91506ece6e38",
+      "name": "Doc_Run_Log",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        220,
+        420
+      ],
+      "parameters": {
+        "authentication": "oAuth2",
+        "resource": "sheet",
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1Htk_KZfZyaXvKmpX4T9lSmkW3WW-eih47nNRcv_KA6Q"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Run_Log"
+        },
+        "options": {}
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "sr7OwZdBJDmop91t",
+          "name": "GSheets_TTQT"
+        }
+      }
+    },
+    {
+      "id": "c3fc502f-18c5-430c-b9d0-ee1265264515",
+      "name": "Doc_Review_Flags",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        440,
+        420
+      ],
+      "parameters": {
+        "authentication": "oAuth2",
+        "resource": "sheet",
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1Htk_KZfZyaXvKmpX4T9lSmkW3WW-eih47nNRcv_KA6Q"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Review_Flags"
+        },
+        "options": {}
+      },
+      "executeOnce": true,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "sr7OwZdBJDmop91t",
+          "name": "GSheets_TTQT"
+        }
+      }
+    },
+    {
+      "id": "7e206da8-7392-4b53-854e-343cb8ce7050",
+      "name": "Doc_Xuat_Tu_Dong",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        660,
+        420
+      ],
+      "parameters": {
+        "authentication": "oAuth2",
+        "resource": "sheet",
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1Htk_KZfZyaXvKmpX4T9lSmkW3WW-eih47nNRcv_KA6Q"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Xuat_Tu_Dong"
+        },
+        "options": {}
+      },
+      "executeOnce": true,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "sr7OwZdBJDmop91t",
+          "name": "GSheets_TTQT"
+        }
+      }
+    },
+    {
+      "id": "728e6ab4-6d36-49bb-84f1-473684cf7e5c",
+      "name": "Doc_Findings",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        880,
+        420
+      ],
+      "parameters": {
+        "authentication": "oAuth2",
+        "resource": "sheet",
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1Htk_KZfZyaXvKmpX4T9lSmkW3WW-eih47nNRcv_KA6Q"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Findings"
+        },
+        "options": {}
+      },
+      "executeOnce": true,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "sr7OwZdBJDmop91t",
+          "name": "GSheets_TTQT"
+        }
+      }
+    },
+    {
+      "id": "3c2254f4-7d81-4cc0-8b73-1a69bc18a4a9",
+      "name": "Quet_Loi_Mem",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1100,
+        420
+      ],
+      "parameters": {
+        "jsCode": "// Lịch 30 phút: quét lỗi mềm (workflow không dừng) trong các tab, mỗi dòng nguồn một sự kiện; Gom_Loi gom theo dấu vân tay và ĐẾM LẠI\n// (che_do dem_lai: so_lan = số dòng hiện có trong tab, quét lại nhiều lần không cộng dồn; dòng bị xóa thì giữ số lớn nhất).\n// Nguồn (người dùng chốt 20/12/2026, C4):\n//  - Run_Log: trang_thai loi, co_loi, can_xem, loi_* → run_log; ghi_chu cho thấy đã chuyển sang khóa Gemini trả phí → tu_xu_ly (chỉ để đếm, không cần sửa)\n//  - Review_Flags: mọi loai_co trừ ghi chú, cập nhật hồ sơ (GHI_CHU, CAP_NHAT, TTC) → review_flag\n//  - Xuat_Tu_Dong: trang_thai loi → xuat_tu_dong\n//  - Findings: status \"Bỏ qua\" (chuyên viên bác phát hiện của quy tắc) → cv_bac\nconst T = function (v) { return String(v === undefined || v === null ? '' : v).trim(); };\nconst tat = function (n) { try { return $(n).all().map(function (i) { return i.json || {}; }); } catch (e) { return []; } };\nconst out = [];\nconst them = function (o) { o.che_do = 'dem_lai'; out.push({ json: o }); };\ntat('Doc_Run_Log').forEach(function (r) {\n  const tt = T(r.trang_thai), gc = T(r.ghi_chu), nd = T(r.node).replace(/\\s*\\(.*\\)\\s*$/, '');\n  if (/^(loi|co_loi|can_xem|loi_\\w+)$/.test(tt)) them({ nguon: 'run_log', workflow: T(r.workflow), node: nd, dossier_id: T(r.dossier_id), loai: 'loi_mem', muc_do: 'Trung bình', thong_diep: gc, lan: T(r.thoi_diem) });\n  else if (/khoa tra_phi|tra_phi vao|khoa mien phi:/i.test(gc)) them({ nguon: 'tu_xu_ly', workflow: T(r.workflow), node: nd, dossier_id: T(r.dossier_id), loai: 'chuyen_khoa_tra_phi', muc_do: 'Thấp', thong_diep: 'Khóa Gemini miễn phí lỗi, đã tự chuyển sang khóa trả phí', lan: T(r.thoi_diem) });\n});\ntat('Doc_Review_Flags').forEach(function (r) {\n  const lc = T(r.loai_co);\n  if (!lc || /^(GHI_CHU|CAP_NHAT|TTC)$/.test(lc)) return;\n  them({ nguon: 'review_flag', workflow: '', node: lc, dossier_id: T(r.dossier_id), loai: 'du_lieu', muc_do: T(r.muc_do) || 'Trung bình', thong_diep: T(r.mo_ta).slice(0, 300), lan: '' });\n});\ntat('Doc_Xuat_Tu_Dong').forEach(function (r) {\n  if (T(r.trang_thai) !== 'loi') return;\n  them({ nguon: 'xuat_tu_dong', workflow: 'WF-C1_Xuat_Phu_Luc', node: 'Ket_Qua', dossier_id: T(r.dossier_id), loai: 'loi_mem', muc_do: 'Cao', thong_diep: T(r.ghi_chu), lan: T(r.luc_xong) || T(r.luc_goi) });\n});\ntat('Doc_Findings').forEach(function (r) {\n  if (T(r.status) !== 'Bỏ qua') return;\n  them({ nguon: 'cv_bac', workflow: 'WF-B_Quy_Tac_Doi_Chieu', node: T(r.rule_id), dossier_id: T(r.dossier_id), loai: 'quy_tac', muc_do: T(r.severity) || 'Trung bình', thong_diep: T(r.message).slice(0, 300) + (T(r.y_kien_cv) ? ' | ý kiến chuyên viên: ' + T(r.y_kien_cv).slice(0, 200) : ''), lan: '' });\n});\nreturn out;\n"
+      },
+      "executeOnce": true
+    },
+    {
+      "id": "cf99a4e2-8154-436f-9be7-dde1aa472b49",
+      "name": "Loi_Moi",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1340,
+        200
+      ],
+      "parameters": {
+        "jsCode": "// Điểm gom chung của ba nguồn (Error Trigger, form Báo lỗi, lịch quét lỗi mềm): Gom_Loi đọc lại các sự kiện ở đây.\nreturn $input.all();\n"
+      }
+    },
+    {
+      "id": "e9ffbb99-3469-444b-944c-853638b6d137",
+      "name": "Doc_Loi",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1560,
+        200
+      ],
+      "parameters": {
+        "authentication": "oAuth2",
+        "resource": "sheet",
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1Htk_KZfZyaXvKmpX4T9lSmkW3WW-eih47nNRcv_KA6Q"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Loi_Van_Hanh"
+        },
+        "options": {}
+      },
+      "executeOnce": true,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "sr7OwZdBJDmop91t",
+          "name": "GSheets_TTQT"
+        }
+      }
+    },
+    {
+      "id": "4c6468ef-b7d1-4bbd-9dc0-6d7aea64f424",
+      "name": "Gom_Loi",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1780,
+        200
+      ],
+      "parameters": {
+        "jsCode": "// Gom sự kiện lỗi (Loi_Moi) vào tab Loi_Van_Hanh: một dòng cho một dấu vân tay (khoa = nguon|workflow|node|băm mẫu thông điệp).\n// Mẫu thông điệp: bỏ mã hồ sơ, tên file (cả tên có dấu cách, tính từ dấu ngăn | ; , gần nhất), đường link, ID dài, mọi con số → cùng một lỗi ở hồ sơ/file khác nhau vẫn gộp một dòng.\n// che_do cong (Error Trigger, form): so_lan cộng thêm; dem_lai (lịch quét): so_lan = số dòng nguồn hiện có (không giảm).\n// Lỗi đã sửa (da_sua) mà so_lan tăng quá so_lan_luc_sua → mở lại (moi, ghi \"tái phát\"). Chỉ ghi dòng có thay đổi.\nconst T = function (v) { return String(v === undefined || v === null ? '' : v).trim(); };\nconst N = function (v) { const n = Number(v); return isFinite(n) ? n : 0; };\nconst mau = function (s, did) {\n  s = T(s); if (did) s = s.split(did).join('<hs>');\n  return s.toLowerCase().replace(/\\btest-[\\w-]+/g, '<hs>').replace(/https?:\\/\\/\\S+/g, '<url>')\n    .replace(/[^|;,()'\"\\n]+\\.(pdf|docx?|xlsx?|json|txt)\\b/g, ' <file>').replace(/\\b[\\w-]{20,}\\b/g, '<id>')\n    .replace(/\\d+(?:[.,:\\/-]\\d+)*/g, '#').replace(/\\s+/g, ' ').trim().slice(0, 160);\n};\nconst bam = function (s) { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0; return h.toString(36); };\nconst che = function (s) { return T(s).replace(/AIza[\\w-]{20,}/g, '<khoa>').replace(/\\b(bearer|token=?)\\s*\\S+/gi, '$1 <an>').replace(/[\\w.+-]+@[\\w-]+\\.[\\w.]+/g, '<email>').slice(0, 1000); };\nconst moi = $('Loi_Moi').all().map(function (i) { return i.json || {}; }).filter(function (x) { return x.nguon; });\nif (!moi.length) return [];\nconst cu = {};\n$input.all().forEach(function (i) { const r = i.json || {}; if (T(r.khoa)) cu[T(r.khoa)] = r; });\nconst nhom = {};\nmoi.forEach(function (x) {\n  const m = mau(x.thong_diep, T(x.dossier_id));\n  const k = [x.nguon, T(x.workflow), T(x.node), bam(m)].join('|');\n  const g = nhom[k] || (nhom[k] = { khoa: k, mau: m, dem: 0, che_do: x.che_do, lan_max: '', lan_min: '', x: x });\n  g.dem++;\n  const l = T(x.lan);\n  if (l && l >= g.lan_max) { g.lan_max = l; g.x = x; }\n  if (l && (!g.lan_min || l < g.lan_min)) g.lan_min = l;\n  if (!l) g.x = x;\n});\nconst bayGio = new Date().toISOString(), out = [];\nObject.keys(nhom).forEach(function (k) {\n  const g = nhom[k], x = g.x, o = cu[k];\n  const soCu = o ? N(o.so_lan) : 0;\n  const so = g.che_do === 'cong' ? soCu + g.dem : Math.max(soCu, g.dem);\n  if (o && so === soCu) return; // không có gì mới\n  const r = o ? Object.assign({}, o) : { khoa: k, nguon: x.nguon, workflow: T(x.workflow), node: T(x.node), loai: T(x.loai), muc_do: T(x.muc_do), mau: g.mau,\n    trang_thai: x.nguon === 'tu_xu_ly' ? 'tu_xu_ly' : 'moi', lan_dau: g.lan_min || bayGio, so_lan_luc_sua: '', ngay_sua: '', nhom_nguyen_nhan: '', ma_viec: '', commit_sua: '', ghi_chu: '' };\n  delete r.row_number;\n  r.so_lan = so;\n  r.lan_cuoi = g.lan_max || bayGio;\n  r.dossier_id = T(x.dossier_id) || T(r.dossier_id) || 'CHUNG';\n  r.thong_diep = che(x.thong_diep);\n  r.link = T(x.link) || T(r.link);\n  if (o && T(o.trang_thai) === 'da_sua' && so > N(o.so_lan_luc_sua || o.so_lan)) {\n    r.trang_thai = 'moi';\n    r.ghi_chu = (T(o.ghi_chu) ? T(o.ghi_chu) + ' | ' : '') + 'tái phát ' + bayGio.slice(0, 10) + ' sau khi sửa (commit ' + T(o.commit_sua) + ')';\n  }\n  out.push({ json: r });\n});\nreturn out;\n"
+      },
+      "executeOnce": true
+    },
+    {
+      "id": "2c9ad5b7-0927-4550-9919-ded67bcfaf8f",
+      "name": "Ghi_Loi",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2000,
+        200
+      ],
+      "parameters": {
+        "authentication": "oAuth2",
+        "resource": "sheet",
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1Htk_KZfZyaXvKmpX4T9lSmkW3WW-eih47nNRcv_KA6Q"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Loi_Van_Hanh"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [
+            "khoa"
+          ],
+          "schema": []
+        },
+        "options": {
+          "cellFormat": "RAW",
+          "handlingExtraData": "ignoreIt"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "sr7OwZdBJDmop91t",
+          "name": "GSheets_TTQT"
+        }
+      }
+    },
+    {
+      "id": "f214994d-0e5e-49ff-90dc-4f009e814ba6",
+      "name": "Lay_Loi_Mo",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        680
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "773b4ac3-23f2-4002-ba3e-2dca5cdcdc65",
+      "name": "Doc_Loi_Mo",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        220,
+        680
+      ],
+      "parameters": {
+        "authentication": "oAuth2",
+        "resource": "sheet",
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1Htk_KZfZyaXvKmpX4T9lSmkW3WW-eih47nNRcv_KA6Q"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Loi_Van_Hanh"
+        },
+        "options": {}
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "sr7OwZdBJDmop91t",
+          "name": "GSheets_TTQT"
+        }
+      }
+    },
+    {
+      "id": "85768b96-aa21-4615-ba2b-b800de4e886b",
+      "name": "Tom_Tat_Loi",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        680
+      ],
+      "parameters": {
+        "jsCode": "// Lay_Loi_Mo (trợ lý AI gọi qua n8n MCP, chế độ manual, lệnh /xu-ly-loi): trả lỗi đang mở và chỉ số tự động hóa. Chỉ đọc.\nconst T = function (v) { return String(v === undefined || v === null ? '' : v).trim(); };\nconst N = function (v) { const n = Number(v); return isFinite(n) ? n : 0; };\nconst rows = $input.all().map(function (i) { return i.json || {}; }).filter(function (r) { return T(r.khoa) && T(r.khoa)[0] !== '_'; });\nconst MO = ['moi', 'dang_phan_tich', 'can_nguoi_quyet'];\nconst mo = rows.filter(function (r) { return MO.indexOf(T(r.trang_thai)) >= 0; });\nconst dem = function (a, f) { const o = {}; a.forEach(function (r) { const k = f(r) || '(trống)'; o[k] = (o[k] || 0) + 1; }); return o; };\nconst tong = function (a) { return a.reduce(function (s, r) { return s + N(r.so_lan); }, 0); };\nconst tuXL = rows.filter(function (r) { return T(r.nguon) === 'tu_xu_ly'; }), canNguoi = rows.filter(function (r) { return T(r.nguon) !== 'tu_xu_ly'; });\nconst suaXong = rows.filter(function (r) { return T(r.trang_thai) === 'da_sua' && T(r.ngay_sua) && T(r.lan_dau); });\nconst ngay = suaXong.map(function (r) { return (Date.parse(T(r.ngay_sua)) - Date.parse(T(r.lan_dau))) / 86400000; }).filter(function (d) { return isFinite(d) && d >= 0; });\nconst hs = {}; rows.forEach(function (r) { if (T(r.dossier_id) && T(r.dossier_id) !== 'CHUNG') hs[T(r.dossier_id)] = 1; });\nconst cv = rows.filter(function (r) { return /^(chuyen_vien|cv_bac)$/.test(T(r.nguon)); });\nreturn [{ json: {\n  tom_tat: {\n    so_dong_loi: rows.length, so_loi_mo: mo.length,\n    mo_theo_workflow: dem(mo, function (r) { return T(r.workflow); }), mo_theo_nguon: dem(mo, function (r) { return T(r.nguon); }),\n    trang_thai: dem(rows, function (r) { return T(r.trang_thai); }),\n    ty_le_tu_xu_ly: tong(tuXL) + tong(canNguoi) ? Math.round(1000 * tong(tuXL) / (tong(tuXL) + tong(canNguoi))) / 10 + '%' : '',\n    lan_can_thiep_chuyen_vien_moi_ho_so: Object.keys(hs).length ? Math.round(10 * tong(cv) / Object.keys(hs).length) / 10 : '',\n    so_ngay_tu_loi_den_sua_tb: ngay.length ? Math.round(10 * ngay.reduce(function (s, d) { return s + d; }, 0) / ngay.length) / 10 : ''\n  },\n  loi_mo: mo.sort(function (a, b) { return N(b.so_lan) - N(a.so_lan); }).map(function (r) {\n    return { khoa: r.khoa, nguon: r.nguon, workflow: r.workflow, node: r.node, loai: r.loai, muc_do: r.muc_do, so_lan: N(r.so_lan), lan_dau: r.lan_dau, lan_cuoi: r.lan_cuoi,\n      dossier_id: r.dossier_id, mau: r.mau, thong_diep: r.thong_diep, link: r.link, trang_thai: r.trang_thai, ghi_chu: r.ghi_chu };\n  })\n} }];\n"
+      },
+      "executeOnce": true
+    },
+    {
+      "id": "4734da36-401a-4be9-bad0-2e8b73e50984",
+      "name": "Form_Cap_Nhat_Loi",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.3,
+      "position": [
+        0,
+        900
+      ],
+      "parameters": {
+        "formTitle": "Cập nhật trạng thái lỗi TTQT",
+        "formDescription": "Trợ lý AI gửi sau khi người dùng duyệt (lệnh /xu-ly-loi bước 6). JSON mảng [{khoa, trang_thai, commit_sua, ma_viec, nhom_nguyen_nhan, ghi_chu}].",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "du_lieu",
+              "fieldType": "textarea",
+              "requiredField": true,
+              "placeholder": "[{\"khoa\":\"...\",\"trang_thai\":\"da_sua\",\"commit_sua\":\"abc1234\"}]"
+            }
+          ]
+        },
+        "options": {
+          "buttonLabel": "Cập nhật"
+        }
+      },
+      "webhookId": "cbf6fc59-f5bd-4bd5-9bd6-0d7387541697"
+    },
+    {
+      "id": "94c019a8-57cc-4534-91fc-1c188b06d5df",
+      "name": "Doc_Loi_Cap_Nhat",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        220,
+        900
+      ],
+      "parameters": {
+        "authentication": "oAuth2",
+        "resource": "sheet",
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1Htk_KZfZyaXvKmpX4T9lSmkW3WW-eih47nNRcv_KA6Q"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Loi_Van_Hanh"
+        },
+        "options": {}
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "sr7OwZdBJDmop91t",
+          "name": "GSheets_TTQT"
+        }
+      }
+    },
+    {
+      "id": "17819b73-6b5d-4f99-9a40-a17cd2842dda",
+      "name": "Cap_Nhat_Loi",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        900
+      ],
+      "parameters": {
+        "jsCode": "// Form_Cap_Nhat_Loi (trợ lý AI gọi qua n8n MCP sau khi người dùng duyệt, bước 6 lệnh /xu-ly-loi): cập nhật trạng thái các dòng lỗi.\n// du_lieu = JSON mảng [{ khoa, trang_thai: da_sua|khong_sua|can_nguoi_quyet|dang_phan_tich|moi, commit_sua, ma_viec, nhom_nguyen_nhan, ghi_chu }].\n// Khoa không có trong tab hoặc trạng thái sai thì dừng, không ghi gì. da_sua: ghi ngay_sua, so_lan_luc_sua = so_lan hiện tại (để nhận ra tái phát).\nconst T = function (v) { return String(v === undefined || v === null ? '' : v).trim(); };\nconst f = $('Form_Cap_Nhat_Loi').first().json || {};\nlet ds;\ntry { ds = JSON.parse(T(f.du_lieu)); } catch (e) { throw new Error('du_lieu không phải JSON: ' + e.message); }\nif (!Array.isArray(ds) || !ds.length) throw new Error('du_lieu phải là mảng khác rỗng');\nconst cu = {}; $input.all().forEach(function (i) { const r = i.json || {}; if (T(r.khoa)) cu[T(r.khoa)] = r; });\nconst TT = ['moi', 'dang_phan_tich', 'da_sua', 'khong_sua', 'can_nguoi_quyet'];\nconst sai = [];\nds.forEach(function (d, i) {\n  if (!cu[T(d.khoa)]) sai.push('dòng ' + (i + 1) + ': không có khoa \"' + T(d.khoa) + '\"');\n  if (TT.indexOf(T(d.trang_thai)) < 0) sai.push('dòng ' + (i + 1) + ': trang_thai \"' + T(d.trang_thai) + '\" không thuộc ' + TT.join(', '));\n  if (T(d.trang_thai) === 'da_sua' && !T(d.commit_sua)) sai.push('dòng ' + (i + 1) + ': da_sua phải có commit_sua');\n});\nif (sai.length) throw new Error('Không ghi gì: ' + sai.join('; '));\nconst bayGio = new Date().toISOString();\nreturn ds.map(function (d) {\n  const r = Object.assign({}, cu[T(d.khoa)]); delete r.row_number;\n  r.trang_thai = T(d.trang_thai);\n  ['commit_sua', 'ma_viec', 'nhom_nguyen_nhan'].forEach(function (k) { if (T(d[k])) r[k] = T(d[k]); });\n  if (T(d.ghi_chu)) r.ghi_chu = (T(r.ghi_chu) ? T(r.ghi_chu) + ' | ' : '') + bayGio.slice(0, 10) + ': ' + T(d.ghi_chu);\n  if (r.trang_thai === 'da_sua') { r.ngay_sua = bayGio; r.so_lan_luc_sua = r.so_lan; }\n  return { json: r };\n});\n"
+      },
+      "executeOnce": true
+    },
+    {
+      "id": "7e1c4084-26ab-4fa5-ad7d-75a076cd3a2f",
+      "name": "Ghi_Cap_Nhat",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        660,
+        900
+      ],
+      "parameters": {
+        "authentication": "oAuth2",
+        "resource": "sheet",
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1Htk_KZfZyaXvKmpX4T9lSmkW3WW-eih47nNRcv_KA6Q"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Loi_Van_Hanh"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [
+            "khoa"
+          ],
+          "schema": []
+        },
+        "options": {
+          "cellFormat": "RAW",
+          "handlingExtraData": "ignoreIt"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "sr7OwZdBJDmop91t",
+          "name": "GSheets_TTQT"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Loi_He_Thong": {
+      "main": [
+        [
+          {
+            "node": "Tu_Loi_HT",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tu_Loi_HT": {
+      "main": [
+        [
+          {
+            "node": "Loi_Moi",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loi_Moi": {
+      "main": [
+        [
+          {
+            "node": "Doc_Loi",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Form_Bao_Loi": {
+      "main": [
+        [
+          {
+            "node": "Tu_Form",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tu_Form": {
+      "main": [
+        [
+          {
+            "node": "Loi_Moi",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lich_30_Phut": {
+      "main": [
+        [
+          {
+            "node": "Doc_Run_Log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Doc_Run_Log": {
+      "main": [
+        [
+          {
+            "node": "Doc_Review_Flags",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Doc_Review_Flags": {
+      "main": [
+        [
+          {
+            "node": "Doc_Xuat_Tu_Dong",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Doc_Xuat_Tu_Dong": {
+      "main": [
+        [
+          {
+            "node": "Doc_Findings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Doc_Findings": {
+      "main": [
+        [
+          {
+            "node": "Quet_Loi_Mem",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Quet_Loi_Mem": {
+      "main": [
+        [
+          {
+            "node": "Loi_Moi",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Doc_Loi": {
+      "main": [
+        [
+          {
+            "node": "Gom_Loi",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gom_Loi": {
+      "main": [
+        [
+          {
+            "node": "Ghi_Loi",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lay_Loi_Mo": {
+      "main": [
+        [
+          {
+            "node": "Doc_Loi_Mo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Doc_Loi_Mo": {
+      "main": [
+        [
+          {
+            "node": "Tom_Tat_Loi",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Form_Cap_Nhat_Loi": {
+      "main": [
+        [
+          {
+            "node": "Doc_Loi_Cap_Nhat",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Doc_Loi_Cap_Nhat": {
+      "main": [
+        [
+          {
+            "node": "Cap_Nhat_Loi",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cap_Nhat_Loi": {
+      "main": [
+        [
+          {
+            "node": "Ghi_Cap_Nhat",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": true
+  },
+  "versionId": "befc7885-294b-4ebc-8328-e6dd47914b66",
+  "updatedAt": "2026-12-20T11:10:59.147Z"
+}

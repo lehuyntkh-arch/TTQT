@@ -54,6 +54,7 @@ node test/thu_danh_muc.js       # danh mục văn bản WF-0, số hiệu SW-Fil
 node test/thu_thu_vien.js       # node dùng thư viện (Doi_Xls, Mau_Bang, Giai_Nen_Mau, Nen_File)
 node test/thu_sw_kt.js          # SW-KT đọc file, áp sửa giữ định dạng
 node test/thu_wfc2.js           # đọc phụ lục hoàn chỉnh WF-C2, báo cáo hoàn chỉnh WF-C3
+node test/thu_ghi_loi.js        # WF-E: dấu vân tay lỗi, đếm lại, tái phát, tóm tắt, cập nhật trạng thái
 node test/chay_wfc.js <dữ liệu.json> <thư mục mẫu> <thư mục ra> [dossier_id]   # WF-C chạy cục bộ, kiểm cấu trúc Word
 ```
 
