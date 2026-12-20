@@ -5,6 +5,7 @@ Người dùng không viết code, đã quen n8n. Luôn trả lời bằng tiế
 
 ## Đọc trước khi làm
 
+0. **Sổ điều phối `docs/ke_hoach/README.md`** (bảng tổng việc đang mở) và file kế hoạch của việc liên quan: đọc trước mọi tác vụ. Quy tắc ở mục "Sổ điều phối" dưới đây.
 1. `CLAUDE.md`: bản đồ kiến trúc gọn (workflow, ID, luồng dữ liệu, "sửa X mở file Y", hàm chép ở nhiều node). Đọc trước tiên, thay cho việc mở `workflows/*.json`; node nào nối với gì xem `docs/ban_do_node.md` (tự sinh).
 2. `README.md`: cấu trúc kho, kiểm thử, quy trình sửa. Máy mới: `docs/cai_dat_may_moi.md` (chỉ cần Git, Node 22). Quy trình có sẵn dạng lệnh: `/sua-node`, `/them-quy-tac`, `/dong-bo`.
 3. `docs/thiet_ke_quy_trinh.md`: **tài liệu thiết kế, nguồn sự thật** (nguyên tắc, ID, luồng, từng workflow, quy tắc WF-B, số liệu đã chốt, bẫy, nhật ký).
@@ -22,6 +23,17 @@ Bot TTQT phải chạy đúng với BẤT KỲ hồ sơ thẩm tra quyết toán
 5. Không tự ý sửa, thu hẹp, nới hay bỏ quy tắc người dùng đã đưa ra để hồ sơ đang chạy ra kết quả "khớp". Thấy quy tắc cho kết quả sai ở một hồ sơ: báo người dùng, đề xuất cách sửa ở dạng tổng quát, chờ đồng ý rồi mới sửa.
 6. Yêu cầu mới mâu thuẫn với quy tắc đã chốt thì hỏi lại người dùng; khi đã chốt thì quy tắc mới nhất thay quy tắc cũ ở mọi nơi.
 7. Sửa xong chạy lại bộ thử hồi quy (`node test/chay.js`, hồ sơ TEST-DS06) và, khi có dữ liệu, thử thêm hồ sơ khác hồ sơ đang chạy, để chắc thay đổi không chỉ đúng với một hồ sơ.
+
+## Sổ điều phối (người dùng chốt 20/12/2026; mọi agent: Claude Code, Antigravity, Codex…)
+
+Để agent nào vào sau cũng biết agent trước đã làm gì, kết quả ra sao, lỗi nào đã khắc phục, việc gì còn dở.
+
+1. Đầu phiên: đọc `docs/ke_hoach/README.md` và file kế hoạch của việc liên quan. Việc đang dở hoặc lỗi chưa khắc phục chạm tới phần sắp làm: báo người dùng trước, không làm đè; mục "Đang dở, không được làm tiếp khi chưa hỏi" phải hỏi.
+2. Việc mới nhiều bước (nhiều node, nhiều phiên, workflow mới): chép `docs/ke_hoach/_mau.md` thành `docs/ke_hoach/<ma_viec>.md`, ghi bước và quyết định, thêm dòng vào bảng tổng, chờ người dùng duyệt rồi mới sửa code hay n8n. Việc nhỏ một lần (sửa một câu, một node) không cần file kế hoạch, chỉ Nhật ký.
+3. Đổi trạng thái bước khi bắt đầu (đang làm) và khi xong (xong + commit; lỗi + đã/chưa khắc phục).
+4. Cuối phiên, kể cả khi dừng giữa chừng, gặp lỗi hoặc hết hạn mức: ghi một dòng "Phiên làm việc" (agent, bước, đã làm, kết quả kiểm, lỗi gặp, đã khắc phục chưa, giao lại), cập nhật bảng tổng, commit cùng code.
+5. Việc xong: Trạng thái chung "đã đóng", chuyển dòng bảng tổng xuống "Đã đóng" (không xóa). `npm run kiem` (test/kiem_so.js) kiểm đúng mẫu.
+6. Phân vai: sổ = kế hoạch và trạng thái; Nhật ký mục 8 thiết kế = một dòng khi một đợt xong; `docs/thiet_ke_quy_trinh.md` = quy tắc, thiết kế đã chốt. Không chép trùng.
 
 ## Quy tắc
 

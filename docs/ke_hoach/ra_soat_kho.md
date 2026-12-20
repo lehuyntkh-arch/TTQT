@@ -1,0 +1,65 @@
+# Kế hoạch: rà soát, tối ưu kho (chuẩn dùng chung cho agent, vòng học từ lỗi)
+
+## Thông tin chung
+
+- Mã việc: ra_soat_kho
+- Mục tiêu: kho chuẩn dùng chung cho Claude Code, Antigravity, Codex (một nguồn quy tắc, một nguồn lệnh, sổ điều phối); vòng học từ lỗi (WF-E gom lỗi hệ thống, lỗi mềm, lỗi chuyên viên báo; lệnh /xu-ly-loi sửa một lượt); tự động hóa tối đa, chuyên viên chỉ kiểm và chịu trách nhiệm báo cáo cuối.
+- Phạm vi: tài liệu, lệnh, bộ kiểm, CI trong kho; workflow mới WF-E; settings và thử lại các node ghi Sheets. Không đổi logic nghiệp vụ, schema tab, kết nối node, credential. Prompt gốc: [../prompt_ra_soat.md](../prompt_ra_soat.md).
+- Người yêu cầu: người dùng
+- Ngày mở: 19/12/2026
+- Trạng thái chung: đang mở
+
+## Quyết định đã chốt
+
+| Ngày | Mã | Nội dung | Lời người dùng |
+| --- | --- | --- | --- |
+| 19/12/2026 | Q1 | Kho lưu lỗi: tab mới Loi_Van_Hanh trong TTQT_BoNho (tạo tab hỏi riêng) | "Ok" (nhận khuyến nghị) |
+| 19/12/2026 | Q2 | Chuyên viên báo lỗi bằng form n8n riêng | "Ok" |
+| 19/12/2026 | Q3 | So bản cuối chuyên viên sửa với bản AI xuất: để đợt sau | "Ok" |
+| 19/12/2026 | Q4 | /xu-ly-loi được sửa bản nháp trên n8n sau khi duyệt báo cáo; không publish | "Ok" |
+| 20/12/2026 | Q5 | Antigravity: chỉ tạo .agents/workflows sinh từ một nguồn với .claude/commands; KHÔNG tạo .agents/rules (Antigravity tự đọc AGENTS.md ở gốc; thay Q5 ngày 19/12/2026) | C3 "đã thực hiện" |
+| 19/12/2026 | Q6 | Nhánh claude/focused-johnson-zvmolo, người dùng tự gộp vào main | "Ok" |
+| 20/12/2026 | Q7 | Sổ điều phối docs/ke_hoach/ làm đợt đầu; chuyển ke_hoach_xuat_3_buoc.md sang mẫu mới hỏi riêng | "Ok" |
+| 20/12/2026 | C1 | Luồng xuất 3 bước đóng trước (bước 4, 5, 6) rồi mới làm Đợt 2 | "đã thực hiện" (commit 8252829) |
+| 20/12/2026 | C2 | Nhánh tạo lại từ main sau khi PR #3 đã gộp | "đã thực hiện" |
+| 20/12/2026 | C4 | Lỗi mềm: WF-E quét theo lịch 30 phút, không sửa 15 node ghi Run_Log | "đồng ý" |
+| 20/12/2026 | C5 | /xu-ly-loi đọc, cập nhật lỗi qua n8n MCP (trigger Lay_Loi_Mo của WF-E) | "đồng ý" |
+| 20/12/2026 | C6 | WF-0 giữ chạy tay (bỏ Đ14) | "giữ chạy tay" |
+
+## Các bước
+
+Bằng chứng khảo sát (20/12/2026): không workflow nào có errorWorkflow; khoảng 55 node ghi Sheets không thử lại; 15 node Ghi_Run_Log tự khớp cột, không có lược đồ chung; CI chạy 6/13 bộ thử; CLAUDE.md 26,8 KB; quy tắc "Cách tra nhanh", "Quy ước bất di bất dịch" chỉ ở CLAUDE.md; AGENTS.md:34 và skill/SKILL.md lệch thực tế.
+
+| Mã | Việc | Phụ thuộc | Trạng thái | Agent | Ngày | Commit | Cách kiểm | Ghi chú |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Đ1 | Sổ điều phối docs/ke_hoach/ (mẫu, bảng tổng, file này), quy tắc AGENTS.md, test/kiem_so.js vào npm run kiem | — | xong | Claude Code | 20/12/2026 | cùng commit | npm run kiem; kiem_so bắt lỗi cố ý | Đợt 1 |
+| Đ16 | CI chạy npm ci && npm run kiem (đủ bộ thử) | — | xong | Claude Code | 20/12/2026 | cùng commit | Kết quả GitHub Actions trên nhánh | Đợt 1 |
+| Đ17 | .claude/settings.json cho phép node test/*.js, npm run kiem | — | xong | Claude Code | 20/12/2026 | cùng commit | Đọc file | Đợt 1 |
+| Đ3 | Chuyển "Cách tra nhanh", "Quy ước bất di bất dịch" sang AGENTS.md; sửa lệch AGENTS.md (node cần image), skill/SKILL.md (publish, danh sách workflow) | Đ1 | chưa làm | — | — | — | kiem_cau_truc: không chép trùng câu | Đợt 2 |
+| Đ4 | Một nguồn lệnh lenh/*.md → .claude/commands, .agents/workflows (npm run dong-bo-lenh); thêm /xu-ly-loi; mọi lệnh đọc sổ đầu, ghi sổ cuối | Đ1 | chưa làm | — | — | — | kiem_cau_truc so hai bản | Đợt 2 |
+| Đ5 | CLAUDE.md ≤ 12 KB, luồng chi tiết sang docs/luong_du_lieu.md | Đ3 | chưa làm | — | — | — | Đo kích thước | Đợt 2 |
+| Đ7 | Lược đồ Run_Log chung, lược đồ Loi_Van_Hanh (thiết kế mục 2) | — | chưa làm | — | — | — | Rà tài liệu | Đợt 3; tạo tab hỏi riêng |
+| Đ8 | WF-E_Ghi_Loi: Error Trigger, form Báo lỗi, lịch 30 phút quét Run_Log/Review_Flags/Xuat_Tu_Dong/Findings bác AI; khử trùng chu_ky | Đ7 | chưa làm | — | — | — | test_workflow pinData; ca thử chu_ky | Đợt 3; publish hỏi riêng |
+| Đ10 | WF-E trigger Execute Lay_Loi_Mo (trả lỗi mở, nhận cập nhật trạng thái) | Đ8 | chưa làm | — | — | — | test_workflow | Đợt 3 |
+| Đ11 | Chỉ số tự động hóa trong báo cáo /xu-ly-loi | Đ4, Đ10 | chưa làm | — | — | — | Chạy thử lệnh | Đợt 3 |
+| Đ9 | errorWorkflow = WF-E cho mọi workflow; kiem_cau_truc kiểm | Đ8 | chưa làm | — | — | — | npm run kiem | Đợt 4; workflow đang publish hỏi riêng |
+| Đ12 | Thử lại (3 lần, 5 s) cho node ghi Sheets còn thiếu; kiem_cau_truc kiểm | — | chưa làm | — | — | — | npm run kiem | Đợt 4; hỏi publish |
+| Đ13 | Run_Log ghi số chỗ [CẦN BỔ SUNG]/[ĐIỀN TAY]/[CẦN KIỂM TRA] mỗi file xuất | Đ7 | chưa làm | — | — | — | chay_wfc cục bộ | Đợt 4 |
+| Đ2 | Chuyển ke_hoach_xuat_3_buoc.md sang mẫu sổ | Đ1 | chờ người dùng | — | — | — | So nội dung | Q7: hỏi riêng |
+| Đ15 | Tự gọi WF-C2, WF-C3 khi thấy file hoàn chỉnh mang dấu | — | chưa làm | — | — | — | pinData | Đợt 5 |
+| Đ18 | Dữ liệu thử TEST-DS06 có tên thật: ẩn danh khi có kế hoạch chia sẻ | — | chưa làm | — | — | — | — | Đã ghi Việc mở mục 8 |
+| Đ6 | .claude/agents | — | bỏ | — | 20/12/2026 | — | — | Chưa có bằng chứng lợi |
+| Đ14 | WF-0 tự chạy theo lịch | — | bỏ | — | 20/12/2026 | — | — | C6: giữ chạy tay |
+
+## Phiên làm việc
+
+| Ngày giờ | Agent | Bước | Đã làm | Kết quả kiểm | Lỗi gặp | Đã khắc phục | Giao lại |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 20/12/2026 | Claude Code | Đ1, Đ16, Đ17 | Đợt 1: sổ điều phối, kiem_so.js, quy tắc AGENTS.md, CI đủ bộ thử, quyền lệnh thử; sửa Q5 trong prompt | npm run kiem đạt (kể cả kiem_so); kiem_so bắt đúng các lỗi cố ý | — | — | Chờ người dùng duyệt Đợt 2 (Đ3, Đ4, Đ5) |
+| 20/12/2026 | Claude Code | khảo sát | Giai đoạn 1, 2 của prompt: khảo sát chỉ đọc, 18 đề xuất, 5 đợt, câu hỏi C1–C6 | Chỉ đọc | — | — | Người dùng trả lời C1–C6 |
+| 19/12/2026 | Claude Code | — | Soạn docs/prompt_ra_soat.md (nghiên cứu agents.md, Antigravity, spec-kit, BMAD, n8n Error Trigger), thêm Nhóm 0 | npm run kiem đạt | — | — | Người dùng chạy prompt |
+
+## Đang dở, không được làm tiếp khi chưa hỏi
+
+- Đ2: chuyển ke_hoach_xuat_3_buoc.md sang mẫu sổ (Q7).
+- Mọi bước Đợt 3, 4 cần tạo tab Loi_Van_Hanh, publish WF-E hoặc sửa workflow đang publish: hỏi riêng từng việc.

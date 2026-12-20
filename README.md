@@ -19,6 +19,7 @@ Hệ thống lập dự thảo báo cáo thẩm tra, dự thảo quyết định
 | `docker/` | Image n8n có thêm thư viện JS cho Code node, file compose và hướng dẫn chuyển image trên máy ảo |
 | `scripts/` | `dong_bo.js` lấy workflow từ n8n về `workflows/` và tách; `tach_workflow.js` tách code, prompt ra `nodes/`; `ban_do.js` sinh `docs/ban_do_node.md` và (qua `muc_luc_ham.js`) `docs/muc_luc_ham.md`; `chung.js` quy tắc tên file, prompt dùng chung |
 | `.claude/` | `settings.json` (lệnh Claude được chạy không hỏi, chặn đọc `.env`), lệnh `/sua-node`, `/them-quy-tac`, `/dong-bo` |
+| `docs/ke_hoach/` | Sổ điều phối: bảng tổng việc đang mở/đã đóng, mỗi việc lớn một file (kế hoạch, trạng thái bước, phiên làm việc của từng agent); mẫu `_mau.md` |
 | `docs/` | `thiet_ke_quy_trinh.md` (nguồn sự thật), `nhat_ky.md` (nhật ký cũ), `ban_do_node.md` (bản đồ node tự sinh), `muc_luc_ham.md` (mục lục hàm node lớn, tự sinh), `huong_dan_van_hanh.md`, `ai_skill_ttqt.md` |
 
 Danh sách workflow, ID, luồng dữ liệu và "sửa X mở file nào": [CLAUDE.md](CLAUDE.md). Từng node: [docs/ban_do_node.md](docs/ban_do_node.md); hàm trong node lớn: [docs/muc_luc_ham.md](docs/muc_luc_ham.md).

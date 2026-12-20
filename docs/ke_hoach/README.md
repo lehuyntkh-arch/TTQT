@@ -1,0 +1,20 @@
+# Sổ điều phối: bảng tổng các việc
+
+Đọc file này đầu mỗi phiên, trước mọi tác vụ (quy tắc ở AGENTS.md, mục "Sổ điều phối"). Mỗi việc lớn một file theo mẫu [_mau.md](_mau.md). Việc xong chuyển xuống "Đã đóng", không xóa.
+
+Vai trò, để không chép trùng:
+- Sổ điều phối (thư mục này): kế hoạch, trạng thái từng bước, phiên làm việc của từng agent, lỗi gặp và đã khắc phục chưa.
+- Nhật ký mục 8 `docs/thiet_ke_quy_trinh.md`: một dòng tóm tắt khi một đợt xong.
+- `docs/thiet_ke_quy_trinh.md`: quy tắc và thiết kế đã chốt.
+
+## Đang mở
+
+| Mã việc | Tên | Trạng thái | Bước kế tiếp | Cần người dùng quyết | File |
+| --- | --- | --- | --- | --- | --- |
+| ra_soat_kho | Rà soát, tối ưu kho theo docs/prompt_ra_soat.md (chuẩn dùng chung cho agent, vòng học từ lỗi) | đang mở | Đợt 2: Đ3, Đ4, Đ5 | Duyệt Đợt 2; Đ2 | [ra_soat_kho.md](ra_soat_kho.md) |
+
+## Đã đóng
+
+| Mã việc | Tên | Trạng thái | Ngày đóng | File |
+| --- | --- | --- | --- | --- |
+| xuat_3_buoc | Luồng xuất 3 bước WF-C1/WF-C2/WF-C3 + SW-KT (mẫu cũ, chưa chuyển sang mẫu sổ) | đã đóng | 20/12/2026 | [../ke_hoach_xuat_3_buoc.md](../ke_hoach_xuat_3_buoc.md) |

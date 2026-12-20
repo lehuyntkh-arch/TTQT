@@ -13,15 +13,5 @@ jobs:
           cache: npm
       - name: Cai thu vien (cung phien ban voi image ttqt-n8n)
         run: npm ci
-      - name: Kiem cu phap code node va workflow JSON
-        run: node test/kiem_cu_phap.js
-      - name: Kiem cau truc workflow (tham chieu node, nodes/ khop workflows/, credentials)
-        run: node test/kiem_cau_truc.js
-      - name: Chay chuoi WF-0 -> WF-B tren ho so TEST, so voi ket qua mau
-        run: node test/chay.js
-      - name: Thu quy tac WF-B tren du lieu tu dung
-        run: node test/thu_quy_tac.js
-      - name: Thu ghep goi thau WF-0 tren du lieu tu dung
-        run: node test/thu_ghep_goi.js
-      - name: Thu cac node dung thu vien (Doi_Xls, Mau_Bang, Giai_Nen_Mau, Nen_File)
-        run: node test/thu_thu_vien.js
+      - name: Kiem day du (cu phap, cau truc, so dieu phoi, hoi quy, moi bo thu) - cung lenh voi may (npm run kiem)
+        run: npm run kiem

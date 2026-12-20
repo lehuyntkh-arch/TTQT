@@ -203,6 +203,6 @@ Q1. Kho lưu lỗi: tab mới Loi_Van_Hanh trong TTQT_BoNho (thêm tab vẫn ph�
 Q2. Chuyên viên báo lỗi bằng form n8n riêng.
 Q3. So bản cuối chuyên viên sửa với bản AI xuất: để đợt sau; chỉ ghi vào Việc mở (mục 8).
 Q4. Lệnh xử lý lỗi, sau khi người dùng duyệt báo cáo, được sửa bản nháp trên n8n; KHÔNG publish.
-Q5. Antigravity: tạo .agents/workflows và .agents/rules, sinh tự động từ một nguồn chung với .claude/commands; kiem_cau_truc so khớp.
+Q5. Antigravity: chỉ tạo .agents/workflows, sinh tự động từ một nguồn chung với .claude/commands; kiem_cau_truc so khớp. KHÔNG tạo .agents/rules: Antigravity tự đọc AGENTS.md ở gốc kho, thêm rules là chép trùng (thay Q5 ngày 19/12/2026, người dùng chốt 20/12/2026).
 Q6. Nhánh làm việc: claude/focused-johnson-zvmolo (người dùng tự gộp vào main).
 Q7. Sổ điều phối `docs/ke_hoach/` (Nhóm 0): làm đợt đầu tiên. Chuyển `docs/ke_hoach_xuat_3_buoc.md` sang mẫu mới phải hỏi riêng (chốt 20/12/2026).
