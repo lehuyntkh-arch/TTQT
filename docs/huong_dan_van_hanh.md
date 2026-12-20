@@ -137,6 +137,10 @@ Chạy WF-X khi hồ sơ đã trình xong và trước khi làm hồ sơ mới. 
 
 Dòng của mã hồ sơ khác không bị đụng tới. Tab Thong_Tin_Du_An và Locked_Numbers khớp dòng theo khóa, nên dọn trước khi làm hồ sơ mới để không lẫn số liệu.
 
+## Báo lỗi khi thao tác (WF-E)
+
+Gặp lỗi (số sai, câu chữ sai, thiếu dữ liệu, sai mẫu, workflow treo): mở form **Báo lỗi TTQT** https://n8n.lehuyntkh.asia/form/63723ae1-2915-4f37-afbc-fdb1def215b7, chọn bước, loại lỗi, ghi rõ lỗi ở đâu và đúng ra phải thế nào. Lỗi workflow dừng giữa chừng và lỗi trong Run\_Log, Review\_Flags, Xuat\_Tu\_Dong, Findings "Bỏ qua" được WF-E tự ghi mỗi 30 phút vào tab Loi\_Van\_Hanh (không sửa tay tab này). Định kỳ gõ `/xu-ly-loi` cho trợ lý AI: AI phân tích mọi lỗi đang mở và đề xuất sửa trong một lượt, chỉ sửa khi được duyệt.
+
 ## Xử lý sự cố thường gặp
 
 | Hiện tượng | Cách xử lý |
