@@ -7,7 +7,7 @@
 - Phạm vi: tài liệu, lệnh, bộ kiểm, CI trong kho; workflow mới WF-E; settings và thử lại các node ghi Sheets. Không đổi logic nghiệp vụ, schema tab, kết nối node, credential. Prompt gốc: [../prompt_ra_soat.md](../prompt_ra_soat.md).
 - Người yêu cầu: người dùng
 - Ngày mở: 19/12/2026
-- Trạng thái chung: đang mở
+- Trạng thái chung: đã đóng
 
 ## Quyết định đã chốt
 
@@ -25,6 +25,7 @@
 | 20/12/2026 | C4 | Lỗi mềm: WF-E quét theo lịch 30 phút, không sửa 15 node ghi Run_Log | "đồng ý" |
 | 20/12/2026 | C5 | /xu-ly-loi đọc, cập nhật lỗi qua n8n MCP (trigger Lay_Loi_Mo của WF-E) | "đồng ý" |
 | 20/12/2026 | C6 | WF-0 giữ chạy tay (bỏ Đ14) | "giữ chạy tay" |
+| 20/12/2026 | C10 | Đ2: chuyển kế hoạch xuất 3 bước sang mẫu sổ; skill claude.ai không bắt buộc (người dùng không còn giữ); không nhắc việc Antigravity | "Tôi k còn giữ skill. Xem lại có cần build skill gì không thì hỗ trợ tui build skill, không cần thì thôi. Antigravity tôi sẽ làm sau, không cần nhắc lại. đ2 đồng ý." |
 | 20/12/2026 | C9 | Publish WF-H, WF-C2, WF-C3 | "Đồng ý" |
 | 20/12/2026 | C8 | Publish WF-B, WF-R, WF-C (Đợt 4); Đ15 theo hướng thư mục "Hoàn chỉnh" (chuyên viên chuyển file đã chốt vào, workflow lịch tự gọi WF-C2/WF-C3) | "Ok, publish và làm Đ15 theo hướng thư mục Hoàn chỉnh" |
 | 20/12/2026 | C7 | Làm tiếp các đợt còn lại không dừng hỏi, trừ khi lỗi kỹ thuật, sai tiêu chí ban đầu hoặc việc cần người dùng quyết (publish, ràng buộc cứng vẫn hỏi riêng) | "Ok, các bước tiếp theo nếu không có gì lỗi về kỹ thuật, sai tiêu chí ban đầu, hoặc không có gì cần tôi phải quyết định thì cứ tiếp tục triển khai cho tới hết." |
@@ -48,9 +49,9 @@ Bằng chứng khảo sát (20/12/2026): không workflow nào có errorWorkflow;
 | Đ9 | errorWorkflow = WF-E cho mọi workflow; kiem_cau_truc kiểm | Đ8 | xong | Claude Code | 20/12/2026 | cùng commit | npm run kiem | Đợt 4 (C7); 13 workflow, trừ WF-E, WF-L; cài đặt cấp workflow có hiệu lực ngay; kiem_cau_truc mục 14 |
 | Đ12 | Thử lại (3 lần, 5 s) cho node ghi Sheets còn thiếu; kiem_cau_truc kiểm | — | xong | Claude Code | 20/12/2026 | cùng commit | npm run kiem | Đợt 4 (C7); 34 node, bỏ node delete; đã publish 20/12/2026 (C8) |
 | Đ13 | Run_Log ghi số chỗ [CẦN BỔ SUNG]/[ĐIỀN TAY]/[CẦN KIỂM TRA] mỗi file xuất | Đ7 | xong | Claude Code | 20/12/2026 | cùng commit | thu_thu_vien (ca đếm docx, xlsx) | Đợt 4 (C7); Nen_File đếm, Tao_Run_Log ghi vào ghi_chu (không thêm cột); WF-C đã publish 20/12/2026 (C8) |
-| Đ2 | Chuyển ke_hoach_xuat_3_buoc.md sang mẫu sổ | Đ1 | chờ người dùng | — | — | — | So nội dung | Q7: hỏi riêng |
+| Đ2 | Chuyển ke_hoach_xuat_3_buoc.md sang mẫu sổ | Đ1 | xong | Claude Code | 20/12/2026 | cùng commit | So nội dung; npm run kiem | C10; docs/ke_hoach/xuat_3_buoc.md (git mv, giữ lịch sử), sửa chỗ trỏ trong CLAUDE.md, thiết kế, prompt_ra_soat |
 | Đ15 | Tự gọi WF-C2, WF-C3 khi thấy file hoàn chỉnh mang dấu | — | xong | Claude Code | 20/12/2026 | cùng commit | pinData; thu_hoan_chinh | Đợt 5 (C8); WF-H pJY9TK6OO25FYA9I; publish WF-H, WF-C2, WF-C3 20/12/2026 (C9) |
-| Đ18 | Dữ liệu thử TEST-DS06 có tên thật: ẩn danh khi có kế hoạch chia sẻ | — | chưa làm | — | — | — | — | Đã ghi Việc mở mục 8 |
+| Đ18 | Dữ liệu thử TEST-DS06 có tên thật: ẩn danh khi có kế hoạch chia sẻ | — | bỏ | — | 20/12/2026 | — | — | Chưa có kế hoạch chia sẻ; giữ ở Việc mở mục 8 thiết kế |
 | Đ6 | .claude/agents | — | bỏ | — | 20/12/2026 | — | — | Chưa có bằng chứng lợi |
 | Đ14 | WF-0 tự chạy theo lịch | — | bỏ | — | 20/12/2026 | — | — | C6: giữ chạy tay |
 
@@ -58,6 +59,7 @@ Bằng chứng khảo sát (20/12/2026): không workflow nào có errorWorkflow;
 
 | Ngày giờ | Agent | Bước | Đã làm | Kết quả kiểm | Lỗi gặp | Đã khắc phục | Giao lại |
 | --- | --- | --- | --- | --- | --- | --- | --- |
+| 20/12/2026 | Claude Code | Đ2, đóng việc | Chuyển kế hoạch xuất 3 bước sang mẫu sổ; xét skill claude.ai: không cần dựng thêm (Claude Code tự đọc CLAUDE.md, AGENTS.md, lệnh); đóng việc ra_soat_kho | npm run kiem đạt | — | — | Người dùng thử hồ sơ TEST-… qua thư mục Hoàn chỉnh (Việc mở mục 8) |
 | 20/12/2026 | Claude Code | publish, Đ15 | Publish WF-B, WF-R, WF-C (C8); dựng WF-H_Theo_Doi_Hoan_Chinh (bản nháp, errorWorkflow = WF-E), bộ thử thu_hoan_chinh.js, tài liệu | thu_hoan_chinh 15/15; test_workflow pinData đạt; npm run kiem đạt | — | — | Đã publish WF-H, WF-C2, WF-C3 (C9); thử hồ sơ TEST-… qua thư mục Hoàn chỉnh; Đ2 |
 | 20/12/2026 | Claude Code | Đ9, Đ12, Đ13 | Đợt 4 (C7): errorWorkflow = WF-E cho 13 workflow; thử lại 34 node ghi Sheets; WF-C Nen_File đếm chỗ trống, Tao_Run_Log ghi vào ghi_chu; kiem_cau_truc mục 14; bản sao workflows/ vá bằng script theo versionId mới | npm run kiem đạt; kiem_cau_truc mục 14 bắt đủ 2 lỗi cố ý; thu_thu_vien ca đếm đạt | Máy đám mây không vào REST n8n | Vá workflows/ từ kết quả MCP | Đợt 5 (Đ15); hỏi publish bản nháp WF-B, WF-R, WF-C |
 | 20/12/2026 | Claude Code | Đ7, Đ8, Đ10, Đ11 | Đợt 3: tạo tab Loi_Van_Hanh (workflow tạm, archive), dựng WF-E_Ghi_Loi (bản nháp), lược đồ Run_Log/Loi_Van_Hanh, bộ thử thu_ghi_loi.js, lệnh /xu-ly-loi gọi WF-E | thu_ghi_loi 20/20; npm run kiem đạt; test_workflow nhánh lịch (pinData) ra 5 dòng gom đúng; Lay_Loi_Mo đọc tab thật đạt | Tên file có dấu cách không gộp được (lần thử đầu); máy đám mây không vào REST n8n | Đã khắc phục (bỏ tên file tính từ dấu ngăn gần nhất); dong-bo dựng từ get_workflow_details | Người dùng đồng ý, đã publish WF-E; tiếp Đợt 4 (Đ9, Đ12, Đ13) |
@@ -68,4 +70,4 @@ Bằng chứng khảo sát (20/12/2026): không workflow nào có errorWorkflow;
 
 ## Đang dở, không được làm tiếp khi chưa hỏi
 
-- Đ2: chuyển ke_hoach_xuat_3_buoc.md sang mẫu sổ (Q7).
+- (không có)

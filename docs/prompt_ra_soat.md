@@ -11,7 +11,7 @@ Bạn là kỹ sư trưởng (Automation, Backend, Agent Orchestration) rà soá
 - Đọc theo thứ tự: AGENTS.md → CLAUDE.md → README.md. Chỉ đọc mục cần của docs/thiet_ke_quy_trinh.md.
 - Trước bất kỳ tác vụ nào, đọc sổ điều phối:
   - `docs/ke_hoach/README.md`, nếu đã có;
-  - các file kế hoạch đang mở, gồm cả `docs/ke_hoach_xuat_3_buoc.md`.
+  - các file kế hoạch đang mở, gồm cả `docs/ke_hoach/xuat_3_buoc.md` (đã chuyển sang mẫu sổ 20/12/2026).
   - Có việc đang dở hoặc lỗi chưa khắc phục chạm tới phần sắp làm: báo người dùng trước, không làm đè.
 - KHÔNG đọc workflows/*.json. Tra docs/ban_do_node.md và docs/muc_luc_ham.md, rồi đọc đúng khoảng dòng trong nodes/.
 - KHÔNG sửa bất kỳ file nào, KHÔNG gọi công cụ ghi của n8n, KHÔNG commit hay push trước khi người dùng duyệt từng mục đề xuất.
@@ -100,7 +100,7 @@ Mục tiêu: một nơi duy nhất trong kho cho biết kế hoạch tổng th�
    - sổ điều phối = kế hoạch và trạng thái việc đang làm;
    - Nhật ký mục 8 = một dòng tóm tắt khi một đợt xong;
    - thiet_ke_quy_trinh.md = quy tắc và thiết kế đã chốt.
-7. Việc đang dở `docs/ke_hoach_xuat_3_buoc.md`: đề xuất cách chuyển sang mẫu mới, giữ nguyên nội dung, cập nhật trỏ trong CLAUDE.md. Chỉ làm khi người dùng đồng ý riêng.
+7. Việc đang dở `docs/ke_hoach_xuat_3_buoc.md` (đã chuyển thành `docs/ke_hoach/xuat_3_buoc.md` 20/12/2026): đề xuất cách chuyển sang mẫu mới, giữ nguyên nội dung, cập nhật trỏ trong CLAUDE.md. Chỉ làm khi người dùng đồng ý riêng.
 
 ## Nhóm 1: Chuẩn orchestrator dùng chung
 1. AGENTS.md là nguồn quy tắc duy nhất. CLAUDE.md và GEMINI.md (nếu cần) chỉ là bản đồ hoặc import, không chép quy tắc.

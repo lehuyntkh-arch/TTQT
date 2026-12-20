@@ -11,10 +11,10 @@ Vai trò, để không chép trùng:
 
 | Mã việc | Tên | Trạng thái | Bước kế tiếp | Cần người dùng quyết | File |
 | --- | --- | --- | --- | --- | --- |
-| ra_soat_kho | Rà soát, tối ưu kho theo docs/prompt_ra_soat.md (chuẩn dùng chung cho agent, vòng học từ lỗi) | đang mở | Đ15 xong, WF-H đã publish | Thử hồ sơ TEST-… qua thư mục Hoàn chỉnh; Đ2 | [ra_soat_kho.md](ra_soat_kho.md) |
 
 ## Đã đóng
 
 | Mã việc | Tên | Trạng thái | Ngày đóng | File |
 | --- | --- | --- | --- | --- |
-| xuat_3_buoc | Luồng xuất 3 bước WF-C1/WF-C2/WF-C3 + SW-KT (mẫu cũ, chưa chuyển sang mẫu sổ) | đã đóng | 20/12/2026 | [../ke_hoach_xuat_3_buoc.md](../ke_hoach_xuat_3_buoc.md) |
+| ra_soat_kho | Rà soát, tối ưu kho theo docs/prompt_ra_soat.md (chuẩn dùng chung cho agent, vòng học từ lỗi) | đã đóng | 20/12/2026 | [ra_soat_kho.md](ra_soat_kho.md) |
+| xuat_3_buoc | Luồng xuất 3 bước WF-C1/WF-C2/WF-C3 + SW-KT (chuyển sang mẫu sổ 20/12/2026) | đã đóng | 20/12/2026 | [xuat_3_buoc.md](xuat_3_buoc.md) |

@@ -4,7 +4,7 @@ Quy tắc làm việc chung cho mọi trợ lý AI (kể cả cách tra nhanh ti
 
 @AGENTS.md
 
-Luồng xuất 3 bước WF-C1/WF-C2/WF-C3 + SW-KT (AI rà soát) đã xong 20/12/2026; kế hoạch, quyết định đã chốt: `docs/ke_hoach_xuat_3_buoc.md`; việc còn lại ở Việc mở mục 8 tài liệu thiết kế.
+Luồng xuất 3 bước WF-C1/WF-C2/WF-C3 + SW-KT (AI rà soát) đã xong 20/12/2026; kế hoạch, quyết định đã chốt: `docs/ke_hoach/xuat_3_buoc.md` (sổ điều phối); việc còn lại ở Việc mở mục 8 tài liệu thiết kế.
 
 ## Workflow (n8n tự cài; JSON ở `workflows/`, code ở `nodes/<WF>/`)
 
@@ -79,7 +79,7 @@ Sửa một bản thì xem các bản còn lại. Các bản KHÔNG giống hệ
 
 ## Kho và kiểm thử
 
-- Skill claude.ai `ttqt-tham-tra-quyet-toan` chỉ trỏ về kho này: bản gốc ở `skill/`, sửa ở đó rồi người dùng tải lên lại.
+- Skill claude.ai `ttqt-tham-tra-quyet-toan` (`skill/`) chỉ trỏ về kho này, không bắt buộc: Claude Code tự đọc CLAUDE.md, AGENTS.md và lệnh `.claude/commands/`; chỉ cần khi bàn TTQT ở claude.ai chat (người dùng không tải lên, 20/12/2026). Sửa ở `skill/` nếu có dùng lại.
 - Chỉ cần Node 22 (`.nvmrc`), không cần Python; cài máy mới: `docs/cai_dat_may_moi.md`. Lệnh slash `/sua-node`, `/them-quy-tac`, `/dong-bo`, `/xu-ly-loi`: sửa ở `lenh/` rồi `npm run dong-bo-lenh` (sinh `.claude/commands/`, `.agents/workflows/`).
 - `npm run dong-bo -- <kết quả get_workflow_details>`: ghi `workflows/`, tách `nodes/`, sinh lại `docs/ban_do_node.md` và `docs/muc_luc_ham.md` (chỉ sinh lại hai file này: `npm run ban-do`). Chỉ tách lại: `npm run tach`. Tên file node, cách nhận prompt: `scripts/chung.js` (một nơi).
 - Node Code quá lớn để gửi qua MCP (Soan_File…): `npm run day-node -- <workflowId> <tên node> <file .js> --luu <file>` (REST API n8n, khóa ở Network secrets môi trường đám mây ttqt; `--thu` chỉ so), rồi `npm run dong-bo -- <file>`. Lưu ý: REST PUT lên workflow đang publish (WF-B, WF-R, WF-C, WF-C1, SW-KM, SW-KT) thì n8n publish luôn bản mới; với các workflow này sửa nháp bằng MCP update_workflow, hoặc hỏi người dùng trước khi day-node.
