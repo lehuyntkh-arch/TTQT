@@ -4,7 +4,7 @@ Quy tắc làm việc chung cho mọi trợ lý AI nằm trong AGENTS.md (dùng 
 
 @AGENTS.md
 
-**Việc lớn đang làm dở (17/12/2026; bước 4 WF-C2, bước 5 WF-C3 đang làm 20/12/2026): luồng xuất 3 bước WF-C1/WF-C2/WF-C3 + SW-KT (AI rà soát). Đọc `docs/ke_hoach_xuat_3_buoc.md` (bảng Trạng thái mục 6) trước khi làm tiếp; cập nhật bảng đó sau mỗi bước.**
+Luồng xuất 3 bước WF-C1/WF-C2/WF-C3 + SW-KT (AI rà soát) đã xong 20/12/2026; kế hoạch, quyết định đã chốt: `docs/ke_hoach_xuat_3_buoc.md`; việc còn lại ở Việc mở mục 8 tài liệu thiết kế.
 
 ## Cách tra nhanh (tiết kiệm token, người dùng chốt 24/11/2026)
 
