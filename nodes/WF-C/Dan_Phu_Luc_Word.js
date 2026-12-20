@@ -5,7 +5,8 @@
 // ghi chú cuối sheet thành đoạn văn; sheet sau sang trang mới; phần phụ lục đặt trong mục trang nằm ngang.
 // Số hiển thị như Excel theo kiểu Việt Nam (1.234.567, số 0 có định dạng số ghi "-", ngày dd/mm/yyyy). File .xlsx vẫn xuất riêng.
 // Không có đoạn "[COPY" (mẫu cũ) hoặc không có file phụ lục theo mẫu: giữ nguyên văn bản, ghi cảnh báo khi cần.
-// WF-C2 (che_do bao_cao): văn bản mang binary "pl_hc" (phụ lục chuyên viên đã hoàn chỉnh) thì dán sheet của chính file đó; bỏ binary này khỏi đầu ra.
+// WF-C2, WF-C3 (che_do bao_cao, quyet_dinh): văn bản mang binary "pl_hc" (phụ lục chuyên viên đã hoàn chỉnh) thì dán sheet của chính file đó
+// (báo cáo: sheet BC-…; quyết định: sheet QĐ-…); bỏ binary này khỏi đầu ra.
 const PizZip = require('pizzip');
 function xun(s) { return String(s).replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&#(\d+);/g, function (a, n) { return String.fromCharCode(+n); }).replace(/&amp;/g, '&'); }
 function esc(s) { return String(s == null ? '' : s).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '').split('&').join('&amp;').split('<').join('&lt;').split('>').join('&gt;'); }

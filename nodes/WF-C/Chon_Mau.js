@@ -10,7 +10,7 @@ const da = {};
 try { $('Doc_Thong_Tin_Du_An').all().forEach(function (i) { const r = i.json; if (r && String(r.dossier_id) === did && r.key) { da[String(r.key)] = r.value; } }); } catch (e) { }
 const nhom = String(da.nhom_du_an || '').toUpperCase().replace('NHÓM', '').replace('NHOM', '').trim();
 const cap = String(da.cap_quan_ly || '').toLowerCase().trim();
-// WF-C2 (che_do bao_cao): thẩm quyền theo phụ lục hoàn chỉnh (sheet Thong_Tin_Chung, dòng tham_quyen cột E) do WF-C2 chuyền vào
+// WF-C2, WF-C3 (che_do bao_cao, quyet_dinh): thẩm quyền theo phụ lục hoàn chỉnh (sheet Thong_Tin_Chung, dòng tham_quyen cột E) do WF-C2 chuyền vào
 const fm = $('Form_Ma_Ho_So').first().json;
 const ghiDe = String(fm.tham_quyen || da.tham_quyen || '').toUpperCase().trim();
 const canhBao = [];
@@ -83,6 +83,14 @@ if (String(fm.che_do || '').trim() === 'bao_cao') {
   if (!fm.pl_file_id) throw new Error('Che do bao_cao: thieu pl_file_id (phu luc hoan chinh).');
   ds = ds.filter(function (x) { return x.vai_tro === (pd === 'UBND' ? 'BC_TO' : 'BC_PHONG'); });
   ds.push({ file_id: String(fm.pl_file_id), vai_tro: 'PL_HC', ten_xuat: 'PhuLucHoanChinh' });
+}
+// che_do 'quyet_dinh' (WF-C3): chỉ mẫu quyết định + phụ lục hoàn chỉnh (PL_HC, dán sheet QĐ-…) + báo cáo hoàn chỉnh (BC_HC, nguồn số liệu)
+if (String(fm.che_do || '').trim() === 'quyet_dinh') {
+  if (!fm.pl_file_id) throw new Error('Che do quyet_dinh: thieu pl_file_id (phu luc hoan chinh).');
+  if (!fm.bc_file_id) throw new Error('Che do quyet_dinh: thieu bc_file_id (bao cao hoan chinh).');
+  ds = ds.filter(function (x) { return x.vai_tro === 'QD'; });
+  ds.push({ file_id: String(fm.pl_file_id), vai_tro: 'PL_HC', ten_xuat: 'PhuLucHoanChinh' });
+  ds.push({ file_id: String(fm.bc_file_id), vai_tro: 'BC_HC', ten_xuat: 'BaoCaoHoanChinh' });
 }
 canhBao.push('Mau: ' + nguonMau.join('; '));
 chung.canh_bao = canhBao.join(' ');

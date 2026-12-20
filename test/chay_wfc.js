@@ -3,6 +3,7 @@
 //   du_lieu.json: các tab TTQT_BoNho của hồ sơ (mỗi tab một mảng dòng, có row_number), ví dụ xuất bằng openpyxl.
 //   thu_muc_mau: chứa file mẫu đặt tên theo khóa Config (MAU_BC_PHONG.docx, MAU_QD_STC.docx, MAU_BC_TO_THAM_TRA.docx, MAU_QD_UBND.docx, MAU_PL_STC.xlsx, MAU_PL_UBND.xlsx).
 //   CHE_DO=phu_luc: chỉ phụ lục (WF-C1). CHE_DO=bao_cao PL_HC=<phụ lục hoàn chỉnh .xlsx> [THAM_QUYEN=STC|UBND]: báo cáo theo phụ lục hoàn chỉnh (WF-C2).
+//   CHE_DO=quyet_dinh PL_HC=<phụ lục hoàn chỉnh .xlsx> BC_HC=<báo cáo hoàn chỉnh .docx>: dự thảo quyết định theo báo cáo hoàn chỉnh (WF-C3).
 //   Dòng Findings còn status Mới được coi như Chấp nhận để chạy thử (WF-C thật dừng lại).
 const fs = require('fs'), path = require('path');
 const GOC = path.join(__dirname, '..');
@@ -34,7 +35,7 @@ async function chay(ten, inp) {
 const { kiemWord, kiemGoi } = require('./kiem_ooxml');
 (async function () {
   const t = function (n) { return wrap((D[n] || []).map(function (r) { return Object.assign({}, r); })); };
-  KQ.Form_Ma_Ho_So = wrap([{ dossier_id: did, che_do: process.env.CHE_DO || '', pl_file_id: process.env.PL_HC ? 'PL_HC' : '', tham_quyen: process.env.THAM_QUYEN || '' }]);
+  KQ.Form_Ma_Ho_So = wrap([{ dossier_id: did, che_do: process.env.CHE_DO || '', pl_file_id: process.env.PL_HC ? 'PL_HC' : '', tham_quyen: process.env.THAM_QUYEN || '', bc_file_id: process.env.BC_HC ? 'BC_HC' : '' }]);
   KQ.Doc_Config = t('Config_He_Thong');
   KQ.Doc_TTDA_Tho = t('Thong_Tin_Du_An');
   KQ.Doc_Raw_CP_Tho = t('Raw_Chi_Phi_CDT');
@@ -49,6 +50,7 @@ const { kiemWord, kiemGoi } = require('./kiem_ooxml');
   KQ.Doc_Config = cfg;
   const cm = await chay('Chon_Mau', []);
   const tai = cm.map(function (i) {
+    if (i.json.vai_tro === 'BC_HC') return { json: Object.assign({}, i.json), binary: { data: { _buf: fs.readFileSync(process.env.BC_HC), fileName: 'BaoCaoHoanChinh.docx', mimeType: '' } } };
     if (i.json.vai_tro === 'PL_HC') return { json: Object.assign({}, i.json), binary: { data: { _buf: fs.readFileSync(process.env.PL_HC), fileName: 'PhuLucHoanChinh.xlsx', mimeType: '' } } };
     const k = i.json.file_id, f = fs.readdirSync(dirMau).filter(function (x) { return x.indexOf(k + '.') === 0; })[0];
     return { json: Object.assign({}, i.json), binary: { data: { _buf: fs.readFileSync(path.join(dirMau, f)), fileName: f, mimeType: '' } } };
