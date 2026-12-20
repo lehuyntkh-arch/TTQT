@@ -10,7 +10,9 @@ const da = {};
 try { $('Doc_Thong_Tin_Du_An').all().forEach(function (i) { const r = i.json; if (r && String(r.dossier_id) === did && r.key) { da[String(r.key)] = r.value; } }); } catch (e) { }
 const nhom = String(da.nhom_du_an || '').toUpperCase().replace('NHÓM', '').replace('NHOM', '').trim();
 const cap = String(da.cap_quan_ly || '').toLowerCase().trim();
-const ghiDe = String(da.tham_quyen || '').toUpperCase().trim();
+// WF-C2 (che_do bao_cao): thẩm quyền theo phụ lục hoàn chỉnh (sheet Thong_Tin_Chung, dòng tham_quyen cột E) do WF-C2 chuyền vào
+const fm = $('Form_Ma_Ho_So').first().json;
+const ghiDe = String(fm.tham_quyen || da.tham_quyen || '').toUpperCase().trim();
 const canhBao = [];
 let pd;
 if (ghiDe === 'STC' || ghiDe === 'UBND') { pd = ghiDe; canhBao.push('Tham quyen lay theo khoa tham_quyen = ' + ghiDe + ' trong Thong_Tin_Du_An.'); }
@@ -75,6 +77,12 @@ if (String($('Form_Ma_Ho_So').first().json.che_do || '').trim() === 'phu_luc') {
   if (!idPL) throw new Error('Che do chi phu luc: khong tim thay mau phu luc (.xlsx) trong 03_Mau_bieu hoac Config_He_Thong.');
   ds = ds.filter(function (x) { return x.vai_tro === 'PL' || x.vai_tro === (pd === 'UBND' ? 'BC_TO' : 'BC_PHONG'); });
   ds.forEach(function (x) { if (x.vai_tro !== 'PL') x.chi_doc = true; });
+}
+// che_do 'bao_cao' (WF-C2, luồng xuất 3 bước): chỉ báo cáo chính (Phòng khi STC phê duyệt; nhóm A, B chỉ báo cáo Tổ thẩm tra) + phụ lục hoàn chỉnh (vai trò PL_HC)
+if (String(fm.che_do || '').trim() === 'bao_cao') {
+  if (!fm.pl_file_id) throw new Error('Che do bao_cao: thieu pl_file_id (phu luc hoan chinh).');
+  ds = ds.filter(function (x) { return x.vai_tro === (pd === 'UBND' ? 'BC_TO' : 'BC_PHONG'); });
+  ds.push({ file_id: String(fm.pl_file_id), vai_tro: 'PL_HC', ten_xuat: 'PhuLucHoanChinh' });
 }
 canhBao.push('Mau: ' + nguonMau.join('; '));
 chung.canh_bao = canhBao.join(' ');

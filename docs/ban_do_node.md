@@ -352,6 +352,31 @@ TTQT luồng xuất 3 bước, bước 1: gọi WF-C chế độ chỉ phụ l�
 | Ket_KT | code | `nodes/WF-C1/Ket_KT.js` (7 dòng); đọc `Ket_Qua` | Ghi_KT |
 | Ghi_KT | googleSheets | appendOrUpdate Xuat_Tu_Dong; GSheets_TTQT; thử lại 3 |  |
 
+## WF-C2_Xuat_Bao_Cao (`6Zjmhio0auPjwz5d`, 20 node)
+
+| Node | Loại | Chi tiết | → Tiếp |
+| --- | --- | --- | --- |
+| Form_Nhap | formTrigger | form "Xuất báo cáo từ phụ lục hoàn chỉnh (bước 2 luồng …" webhookId 5de4dfc7-bc0f-4459-8493-41ee9b0ac655 | Form_Ma |
+| Tu_WF_Goi | executeWorkflowTrigger | vào: dossier_id, file_id | Form_Ma |
+| Form_Ma | code | `nodes/WF-C2/Form_Ma.js` (11 dòng) | Doc_Config |
+| Doc_Config | googleSheets | read Config_He_Thong; GSheets_TTQT; thử lại 3 | Lap_Tim_Goc |
+| Lap_Tim_Goc | code | `nodes/WF-C2/Lap_Tim_Goc.js` (9 dòng); đọc `Doc_Config`, `Form_Ma` | Tim_Ban_Goc |
+| Tim_Ban_Goc | googleDrive | fileFolder.search; đọc `Lap_Tim_Goc`; GDrive_TTQT; onError continueRegularOutput; thử lại 3 | Lap_Tim_Moi |
+| Lap_Tim_Moi | code | `nodes/WF-C2/Lap_Tim_Moi.js` (11 dòng); đọc `Form_Ma`, `Lap_Tim_Goc` | Tim_Ung_Vien |
+| Tim_Ung_Vien | googleDrive | fileFolder.search; đọc `Lap_Tim_Moi`; GDrive_TTQT; onError continueRegularOutput; thử lại 3 | Chon_Ung_Vien |
+| Chon_Ung_Vien | code | `nodes/WF-C2/Chon_Ung_Vien.js` (11 dòng); đọc `Form_Ma`, `Lap_Tim_Moi` | Co_Ung_Vien |
+| Co_Ung_Vien | if |  | 0: Tai_Ung_Vien · 1: Tao_Run_Log |
+| Tai_Ung_Vien | googleDrive | file.download; GDrive_TTQT; onError continueRegularOutput; thử lại 3 | Chon_Phu_Luc |
+| Chon_Phu_Luc | code | `nodes/WF-C2/Chon_Phu_Luc.js` (38 dòng); đọc `Form_Ma`, `Chon_Ung_Vien` | Co_Phu_Luc |
+| Co_Phu_Luc | if |  | 0: Goi_WF_C · 1: Tao_Run_Log |
+| Goi_WF_C | executeWorkflow | gọi WF-C_Soan_Bao_Cao; onError continueRegularOutput | Ket_WF_C |
+| Ket_WF_C | code | `nodes/WF-C2/Ket_WF_C.js` (10 dòng) | Can_KT |
+| Can_KT | if |  | 0: Goi_SW_KT · 1: Tao_Run_Log |
+| Goi_SW_KT | executeWorkflow | gọi SW-KT_Kiem_Tra_AI; đọc `Form_Ma`; onError continueRegularOutput | Tao_Run_Log |
+| Tao_Run_Log | code | `nodes/WF-C2/Tao_Run_Log.js` (19 dòng); đọc `Form_Ma` | Ghi_Run_Log |
+| Ghi_Run_Log | googleSheets | append Run_Log; GSheets_TTQT; onError continueRegularOutput; thử lại 3 | Ket_Qua |
+| Ket_Qua | code | `nodes/WF-C2/Ket_Qua.js` (4 dòng); đọc `Tao_Run_Log`, `Ket_WF_C` |  |
+
 ## WF-C_Soan_Bao_Cao (`d8yfSNKryWlEPoIw`, 27 node)
 
 TTQT: chọn mẫu theo thẩm quyền (QĐ 2475), điền báo cáo thẩm tra và dự thảo quyết định vào file mẫu Word của Sở, dựng phụ lục Excel, tải lên XUAT_FOLDER_ID, ghi Run_Log.

@@ -42,9 +42,9 @@ Luồng:
 | Q5 Bản trước AI | Không giữ; sheet AI_Sua / danh sách cuối văn bản ghi đủ cũ → mới |
 | Quy tắc mới | Phụ lục hoàn chỉnh là nguồn số liệu cho báo cáo; báo cáo hoàn chỉnh là nguồn cho quyết định (thay quy tắc 28/11/2026 "WF-C tính từ tab hệ thống" cho luồng 3 bước) |
 
-## 3. Câu hỏi còn mở (chờ người dùng)
+## 3. Câu hỏi (Q1 đã chốt)
 
-- Q1 (người dùng trả lời 17/12/2026: bản hoàn chỉnh lưu trên máy, tự đồng bộ lên Drive thư mục "A- QUYẾT TOÁN" 1IrY50WPKC2x3cYfow7ZXozNDCMlgIdHc, tên file có thể đổi tùy ý). Đề xuất chờ chốt: nhận file bằng "dấu hồ sơ" thay vì tên —
+- Q1 — ĐÃ CHỐT (người dùng đồng ý đề xuất dấu hồ sơ, yêu cầu dấu ẩn không làm hỏng file; người dùng trả lời 17/12/2026: bản hoàn chỉnh lưu trên máy, tự đồng bộ lên Drive thư mục "A- QUYẾT TOÁN" 1IrY50WPKC2x3cYfow7ZXozNDCMlgIdHc, tên file có thể đổi tùy ý). Đề xuất chờ chốt: nhận file bằng "dấu hồ sơ" thay vì tên —
   WF-C1 ghi dấu vào phụ lục (ô "Mã hồ sơ" ở sheet Thong_Tin_Chung + thuộc tính ẩn TTQT_ma_ho_so trong file; WF-C2 ghi thuộc tính ẩn vào báo cáo .docx). Excel, Word giữ nguyên dấu khi lưu, đổi tên, Lưu thành.
   WF-C2 tìm file .xlsx (WF-C3 tìm .docx báo cáo) sửa SAU lần xuất của WF, loại bản gốc chưa sửa trong Ket_Qua, tải vài file mới nhất, chọn file mới nhất có dấu đúng mã hồ sơ; ghi Run_Log tên file đã dùng.
   Không thấy thì dừng, báo; form có ô dán link để chỉ định file khi cần.
@@ -82,7 +82,7 @@ Cách làm: một phiên làm tuần tự (các bước phụ thuộc nhau). Ch�
 | 3a | SW-KT phần code: đọc file thành ô/đoạn, áp sửa giữ định dạng, chặn sửa số, đánh dấu, kiểm cấu trúc; ca thử trong test/ | Vừa | — | [x] 19/12: nodes/SW-KT/Doc_File.js, Ap_Sua.js (khối `// <ooxml>` giống hệt, kiem_cau_truc so), test/thu_sw_kt.js (24 ca, vào npm run kiem); thử trên phụ lục, báo cáo TEST-DS08 xuất cục bộ: ExcelJS, openpyxl, LibreOffice mở được. Chưa có workflow SW-KT trên n8n (dựng ở 3c). Chặn sửa mọi dãy chữ số (số tiền, ngày, số hiệu): người dùng chốt 19/12. Lưu ý 3c: phụ lục ~3.400 ô (~310 nghìn ký tự JSON), cần gửi AI theo sheet, bỏ ô số không cần |
 | 3b | Khung tham chiếu từ Ho_So_Mau (agent phụ đọc bộ mẫu, soạn nháp); lưu và dùng lại | Vừa | 0 | [x] 19/12: workflow con SW-KM_Khung_Mau QUpYzgeCZwQWl7tO (publish 20/12 cùng SW-KT; SW-KT gọi qua Tu_SW_KT với nhom, dossier_id): code đọc bộ mẫu thành dàn ý (số tiền thay &lt;số&gt;), Gemini MODEL_MANH tóm khung PL/BC/QD (khóa miễn phí trước), lưu tab Khung_Tham_Chieu theo dấu bộ mẫu; lần sau cùng dấu trả khung đã lưu không gọi AI. Chạy thật Nhom_C: 17.924 token vào, 3.361 ra, khóa miễn phí. Không cần agent phụ (AI trong workflow tự tóm). Lưu ý 3c: publish SW-KM cùng lúc SW-KT (workflow được gọi phải publish); nhóm A, B chưa có khung |
 | 3c | SW-KT phần AI: AI1, AI2 (cặp free/trả phí), vòng ≤ 2, Run_Log token; nối vào WF-C1; thử phụ lục TEST-DS08, đo token | Khó | 3a, 3b | [x] 19/12: SW-KT_Kiem_Tra_AI 8HdFigeBNN0FQNM6; chặn AI nhầm ô (người dùng đồng ý A, B); WF-C1 nháp nối Goi_SW_KT; chạy thật TEST-DS08: ~26k token vào mỗi lượt AI1, 2 vòng ~53k, khóa miễn phí. Publish SW-KM, SW-KT, WF-C1 ngày 20/12/2026 (người dùng: "Ok") |
-| 4 | WF-C2: đọc phụ lục hoàn chỉnh thành S, điền mẫu báo cáo (dien1212), dán BC-…, đối chiếu số, SW-KT; thử bằng phụ lục người dùng sửa | Khó | 1, 3c | [ ] |
+| 4 | WF-C2: đọc phụ lục hoàn chỉnh thành S, điền mẫu báo cáo (dien1212), dán BC-…, đối chiếu số, SW-KT; thử bằng phụ lục người dùng sửa | Khó | 1, 3c | [~] 20/12: WF-C che\_do bao\_cao (Soan\_File docPhuLucHC/apPhuLucHC/theoPL/doiChieuHC, Chon\_Mau vai trò PL\_HC, Dan\_Phu\_Luc\_Word binary pl\_hc) xong và thử cục bộ; WF-C2\_Xuat\_Bao\_Cao 6Zjmhio0auPjwz5d đã tạo (chưa publish). Còn: đẩy WF-C (đang publish → tự publish, chờ người dùng đồng ý), chạy thật TEST-DS08 với một phụ lục hoàn chỉnh trên Drive |
 | 5 | WF-C3: đọc báo cáo hoàn chỉnh, điền mẫu quyết định, dán QĐ-…, đối chiếu số, SW-KT | Khó | 4 | [ ] |
 | 6 | Tài liệu (thiet_ke mục 1, 3, 4; huong_dan_van_hanh), CLAUDE.md, AGENTS.md nếu cần; quy tắc mới mục 1 | Dễ | từng bước | [ ] |
 
@@ -90,6 +90,7 @@ Cách làm: một phiên làm tuần tự (các bước phụ thuộc nhau). Ch�
 
 | Ngày | Việc |
 | --- | --- |
+| 20/12/2026 | Bước 4 (người dùng: "Ok"): WF-C che\_do bao\_cao (đoạn theo cột E Thong\_Tin\_Chung, ô trống bỏ đoạn, đoạn thiếu gắn [CẦN KIỂM TRA]; bảng Word theo sheet BC-…; dán sheet của file hoàn chỉnh; đối chiếu số cuối báo cáo); WF-C2 tạo trên n8n; test/thu\_wfc2.js; thử cục bộ TEST-DS08 đúng. Chờ người dùng đồng ý đẩy WF-C rồi chạy thật |
 | 19/12/2026 | Bước 3c (tiếp): người dùng đồng ý chặn A (lời nhắc: không sửa dữ liệu hồ sơ bằng hiểu biết ngoài, chép nguyên văn đoạn sai) và B (code: đoạn sai phải có trong ô, giữ ≥ 50% nội dung); WF-C1 nháp nối SW-KT; chạy thật WF-C1 14539 → SW-KT 14541: sửa 4, 3 chỗ nhầm ô thành ghi chú, 52.749/1.367 token |
 | 19/12/2026 | Bước 3c: dựng SW-KT_Kiem_Tra_AI (AI1/AI2 cặp khóa miễn phí, ≤ 2 vòng, ghi chú, ghi đè file, Run_Log); chạy thật 14527 phụ lục TEST-DS08: 52.102 token vào / 1.149 ra, 12 giây; sửa đúng 2 (Đia chất → địa chất), 3 chỗ AI nhầm ô thay trích yếu bằng tên cơ quan → đề xuất chặn, chưa nối WF-C1 |
 | 17/12/2026 | Lập kế hoạch, chốt 13 mục theo mặc định + 4 mục người dùng điều chỉnh; chờ Q1–Q5 |

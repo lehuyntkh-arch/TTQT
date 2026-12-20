@@ -717,9 +717,15 @@ function dien1212(xml, S) {
   var out = [];
   // ghi lại từng đoạn đã soạn (khóa = phần đầu đoạn mẫu + thứ tự) để đưa vào sheet Thong_Tin_Chung của phụ lục (luồng xuất 3 bước, chốt 17/12/2026)
   S._doan = []; var demNeo = {};
-  var luuDoan = function (x, text) { var m = pText(x).replace(/\s+/g, ' ').trim(), n = m.slice(0, 50); demNeo[n] = (demNeo[n] || 0) + 1; S._doan.push({ khoa: n + '#' + demNeo[n], mau: m, text: text }); };
-  var P = function (x, text) { luuDoan(x, text); out.push({ t: 'w:p', x: ghi(x, text) }); };
-  var PN = function (x, text) { luuDoan(x, text); out.push({ t: 'w:p', x: setPText(x, text, { noBold: true }) }); };
+  var luuDoan = function (x, text) { var m = pText(x).replace(/\s+/g, ' ').trim(), n = m.slice(0, 50); demNeo[n] = (demNeo[n] || 0) + 1; S._doan.push({ khoa: n + '#' + demNeo[n], mau: m, text: text }); return n + '#' + demNeo[n]; };
+  // WF-C2 (che_do bao_cao): đoạn lấy theo cột E sheet Thong_Tin_Chung của phụ lục hoàn chỉnh (S._thay); ô trống = bỏ đoạn; không có khóa = giữ chữ hệ thống, gắn [CẦN KIỂM TRA]
+  var theoPL = function (k, text) {
+    if (!S._thay) return text;
+    if (Object.prototype.hasOwnProperty.call(S._thay, k)) { S._thayDung[k] = 1; return String(S._thay[k]); }
+    S._thayThieu.push(k); return text + ' [CẦN KIỂM TRA: đoạn không có trong sheet Thong_Tin_Chung của phụ lục hoàn chỉnh]';
+  };
+  var P = function (x, text) { text = theoPL(luuDoan(x, text), text); if (S._thay && !String(text).trim()) return; out.push({ t: 'w:p', x: ghi(x, text) }); };
+  var PN = function (x, text) { text = theoPL(luuDoan(x, text), text); if (S._thay && !String(text).trim()) return; out.push({ t: 'w:p', x: setPText(x, text, { noBold: true }) }); };
   // ---- nội dung từng đoạn ----
   var ctVB = (function () {
     if (!has(da.qd_chu_truong)) return '[CẦN BỔ SUNG: văn bản quyết định chủ trương đầu tư]';
@@ -1805,6 +1811,165 @@ function phuLuc(S, d) {
   sheets.push(thongTinChung(S, d));
   return xlsx(sheets);
 }
+// ---- Phụ lục hoàn chỉnh (WF-C2, che_do 'bao_cao', luồng xuất 3 bước, người dùng chốt 17/12/2026) ----
+// Báo cáo lập CHỈ theo phụ lục chuyên viên đã hoàn chỉnh: từng đoạn lấy ở cột E "Dùng cho báo cáo" sheet Thong_Tin_Chung (ô trống = bỏ đoạn;
+// đoạn mẫu không có trong sheet giữ chữ hệ thống, gắn [CẦN KIỂM TRA]); số khoản mục ở bảng Word lấy theo sheet thẩm tra chi tiết (cột theo tiêu đề);
+// công nợ, tài sản theo sheet công nợ, phân bổ tài sản. Dự toán, nguồn vốn, vốn theo năm, kiểm toán (không có trong phụ lục) vẫn theo dữ liệu hệ thống.
+function docPhuLucHC(buf) {
+  // giải mã thực thể XML, kể cả dạng số &#7909; / &#x1EE5; (Excel, thư viện ghi chữ có dấu theo kiểu này)
+  var dx = function (t) { return xunesc(String(t).replace(/&#x([0-9a-f]+);/gi, function (m0, h) { return String.fromCodePoint(parseInt(h, 16)); }).replace(/&#(\d+);/g, function (m0, d) { return String.fromCodePoint(+d); })); };
+  var F = {}; unzip(buf).forEach(function (f) { F[f.name] = f.data.toString('utf8'); });
+  var at = function (s, k) { var m = s.match(new RegExp('\\s' + k + '="([^"]*)"')); return m ? dx(m[1]) : null; };
+  var chu = function (x) { var s = '', re = /<t(?:\s[^>]*)?>([\s\S]*?)<\/t>/g, m; while ((m = re.exec(x))) s += dx(m[1]); return s; };
+  var ss = (String(F['xl/sharedStrings.xml'] || '').match(/<si\b[\s\S]*?<\/si>/g) || []).map(function (si) { return chu(si.replace(/<rPh\b[\s\S]*?<\/rPh>/g, '')); });
+  var dich = {}; (String(F['xl/_rels/workbook.xml.rels'] || '').match(/<Relationship\b[^>]*\/>/g) || []).forEach(function (r) { dich[at(r, 'Id')] = at(r, 'Target'); });
+  var cot = function (s) { var n = 0; for (var i = 0; i < s.length; i++) n = n * 26 + s.charCodeAt(i) - 64; return n; };
+  var dau = ''; var cm = String(F['docProps/custom.xml'] || '').match(/name="TTQT_ma_ho_so"[^>]*>\s*<vt:lpwstr>([^<]*)</); if (cm) dau = dx(cm[1]).trim();
+  var sheets = (String(F['xl/workbook.xml'] || '').match(/<sheet\b[^>]*\/>/g) || []).map(function (s) {
+    var x = String(F['xl/' + String(dich[at(s, 'r:id')] || '').replace(/^\/?xl\//, '')] || ''), o = {};
+    (x.match(/<c\b[^>]*?(?:\/>|>[\s\S]*?<\/c>)/g) || []).forEach(function (c) {
+      var ref = at(c, 'r'); if (!ref) return;
+      var t = at(c, 't'), v = (c.match(/<v>([\s\S]*?)<\/v>/) || [])[1], f = (c.match(/<f\b[^>]*>([\s\S]*?)<\/f>/) || [])[1], val;
+      if (t === 's') val = v === undefined ? '' : ss[+v] || '';
+      else if (t === 'inlineStr') val = chu(c);
+      else if (t === 'str' || t === 'e') val = v === undefined ? '' : dx(v);
+      else if (t === 'b') val = v === '1';
+      else val = v === undefined || v === '' ? (f ? null : '') : Number(v);
+      o[ref] = { v: val, f: f ? dx(f) : '' };
+    });
+    return { ten: at(s, 'name'), an: /hidden/i.test(at(s, 'state') || ''), o: o };
+  });
+  // công thức chưa có kết quả lưu sẵn (file sửa bằng công cụ không tính lại): tính các dạng thường gặp (ô, +, -, SUM, ROUND); khác thì bỏ trống
+  var tinh = function (sh, ref, sau) {
+    var c = sh.o[ref]; if (!c) return 0;
+    if (c.v !== null) return typeof c.v === 'number' ? c.v : (String(c.v).trim() === '' ? 0 : (isNaN(Number(c.v)) ? NaN : Number(c.v)));
+    sau = sau || 0; if (sau > 50) return NaN;
+    var bt = c.f.replace(/\$/g, '').replace(/\s+/g, '');
+    bt = bt.replace(/SUM\(([A-Z]+)(\d+):([A-Z]+)(\d+)\)/gi, function (m0, c0, r0, c1, r1) {
+      var s = 0; for (var cc = cot(c0); cc <= cot(c1); cc++) for (var rr = +r0; rr <= +r1; rr++) { var nm = ''; var q = cc; while (q > 0) { nm = String.fromCharCode(65 + (q - 1) % 26) + nm; q = Math.floor((q - 1) / 26); } s += tinh(sh, nm + rr, sau + 1); }
+      return '(' + s + ')';
+    });
+    bt = bt.replace(/\b([A-Z]{1,3})(\d+)\b/g, function (m0, a, b) { return '(' + tinh(sh, a + b, sau + 1) + ')'; }).replace(/ROUND\(/gi, 'R(');
+    if (!/^[\dR.,+\-*\/()]*$/.test(bt)) return NaN;
+    var R = function (x, d) { var p = Math.pow(10, -d); return Math.round(x / p) * p; };
+    try { var kq = Function('R', 'return (' + bt + ');')(R); return typeof kq === 'number' && isFinite(kq) ? Math.round(kq) : NaN; } catch (e) { return NaN; }
+  };
+  var giaTri = function (sh, ref) { var c = sh.o[ref]; if (!c) return ''; if (c.v === null) { var n = tinh(sh, ref); return isNaN(n) ? null : n; } return c.v; };
+  var dong = function (sh) {
+    var r = {}; Object.keys(sh.o).forEach(function (ref) { var m = ref.match(/^([A-Z]+)(\d+)$/); if (!m) return; (r[+m[2]] = r[+m[2]] || {})[cot(m[1])] = giaTri(sh, ref); });
+    return Object.keys(r).map(Number).sort(function (a, b) { return a - b; }).map(function (n) { return { r: n, c: r[n] }; });
+  };
+  var KQ = { dau: dau, ttc: null, ma: '', A: {}, B: {}, thuTuB: [], khoan: {}, chiTiet: {}, tong: null, no: null, ts: null, tsTong: null, canh: [] };
+  var ten = function (s) { return String(s || '').replace(/\s+/g, ' ').trim(); };
+  // sheet "BC-…" trước (sheet "QĐ-…" cùng loại tính theo hợp đồng, không dùng cho báo cáo); mỗi loại chỉ lấy sheet đầu tiên nhận được
+  var daCo = {};
+  sheets.slice().sort(function (a, b) { return (/^BC-/.test(b.ten) ? 1 : 0) - (/^BC-/.test(a.ten) ? 1 : 0); }).forEach(function (sh) {
+    var ds = dong(sh);
+    // tìm dòng tiêu đề cột
+    var hd = null, ci = {};
+    for (var i = 0; i < Math.min(ds.length, 15) && !hd; i++) {
+      var cs = ds[i].c, txt = Object.keys(cs).map(function (k) { return ten(cs[k]); }).join('|');
+      if (/Khóa/.test(txt) && /Dùng cho báo cáo/.test(txt)) { hd = { loai: 'TTC', i: i }; }
+      else if (/sau\s*T(hẩm\s*)?tra/i.test(txt) && /QTCĐT|quyết toán/i.test(txt)) hd = { loai: 'PL02', i: i };
+      else if (/Nợ phải trả/i.test(txt) && /Nợ phải thu/i.test(txt)) hd = { loai: 'NO', i: i };
+      else if (/Tổng giá trị tài sản/i.test(txt)) hd = { loai: 'TS', i: i };
+      if (hd) Object.keys(cs).forEach(function (k) { ci[k] = ten(cs[k]); });
+    }
+    if (!hd || daCo[hd.loai]) return;
+    daCo[hd.loai] = sh.ten;
+    var c = function (re) { var k = Object.keys(ci).filter(function (k) { return re.test(ci[k]); })[0]; return k ? +k : 0; };
+    var sau = ds.slice(hd.i + 1);
+    if (hd.loai === 'TTC') {
+      var cK = c(/^Khóa$/), cE = c(/Dùng cho báo cáo/);
+      // mỗi lần gặp lại dòng tiêu đề (phần B) thì đọc tiếp; khóa đoạn có đuôi #số
+      ds.forEach(function (d) {
+        var k = ten(d.c[cK]); if (!k || k === 'Khóa') return;
+        var v = d.c[cE]; v = v === null || v === undefined ? '' : String(v).replace(/\r\n?/g, '\n').trim();
+        if (/#\d+$/.test(k)) { if (!(k in KQ.B)) KQ.thuTuB.push(k); KQ.B[k] = v; } else KQ.A[k] = v;
+      });
+      KQ.ttc = sh.ten; KQ.ma = KQ.A.ma_ho_so || '';
+      return;
+    }
+    var cTen = c(/^(Nội dung|Tên)/i), cStt = c(/^(STT|TT)$/i) || 1;
+    if (hd.loai === 'PL02') {
+      var m = { TMDT: c(/Tổng mức/i), GT: c(/đấu thầu|trúng thầu|chỉ định thầu/i), CDT: c(/QTCĐT|QT\s*CĐT|chủ đầu tư đề nghị|đề nghị quyết toán/i), TT: c(/sau\s*T(hẩm\s*)?tra/i), TTOAN: c(/^(Đã\s+)?thanh toán/i) };
+      var cat = null;
+      sau.forEach(function (d) {
+        var nm = ten(d.c[cTen]), st = ten(d.c[cStt]); if (!nm) return;
+        var o = {}; Object.keys(m).forEach(function (k) { if (m[k]) { var v = d.c[m[k]]; o[k] = v === null ? null : (typeof v === 'number' ? Math.round(v) : (String(v || '').trim() === '' ? 0 : null)); } });
+        o.ten = nm;
+        if (/^Tổng/i.test(nm)) { KQ.tong = o; return; }
+        if (/^[IVX]+$/.test(st)) { cat = catOf(nm); if (cat) KQ.khoan[cat] = o; else KQ.canh.push('Phụ lục hoàn chỉnh: không nhận được khoản mục "' + nm + '"'); return; }
+        if (cat) (KQ.chiTiet[cat] = KQ.chiTiet[cat] || []).push(o);
+      });
+      KQ.pl02 = sh.ten;
+    } else if (hd.loai === 'NO') {
+      var cT = c(/Nợ phải trả/i), cH = c(/Nợ phải thu/i);
+      sau.forEach(function (d) { if (/^Tổng/i.test(ten(d.c[cTen]))) KQ.no = { tra: d.c[cT], thu: d.c[cH] }; });
+    } else if (hd.loai === 'TS') {
+      var cG = c(/Tổng giá trị tài sản/i);
+      sau.forEach(function (d) { var nm = ten(d.c[cTen]); if (/^Tổng/i.test(nm)) KQ.tsTong = d.c[cG]; else if (/hình thành/i.test(nm) && !/không hình thành/i.test(nm)) KQ.ts = d.c[cG]; });
+    }
+  });
+  return KQ;
+}
+// Áp số phụ lục hoàn chỉnh vào dữ liệu chung (sau chuanBi): khoản mục, từng dòng chi phí (khớp tên), tổng, công nợ, tài sản. Trả lại số hệ thống cũ để đối chiếu.
+function apPhuLucHC(S, hc) {
+  var cu = { tTT: S.tTT, tCDT: S.tCDT, tPaid: S.tPaid, no_tra: S.no_tra, no_thu: S.no_thu, ts: S.ts };
+  var so = function (v) { return typeof v === 'number' && !isNaN(v); };
+  var chuan = function (s) { return String(s || '').toLowerCase().replace(/^\s*[-+]\s*/, '').replace(/\s+/g, ' ').trim(); };
+  var gan = function (r, o) {
+    if (so(o.CDT)) r.cdt_settlement_vnd = o.CDT; if (so(o.TT)) r.verified_settlement_vnd = o.TT;
+    if (so(o.TTOAN)) r.paid_amount_vnd = o.TTOAN; if (so(o.GT)) r.winning_bid_or_contract_vnd = o.GT;
+  };
+  Object.keys(hc.khoan).forEach(function (cat) {
+    var k = S.K[cat]; if (!k) { hc.canh.push('Khoản mục "' + hc.khoan[cat].ten + '" có trong phụ lục hoàn chỉnh nhưng không có trong bảng chi phí hệ thống'); return; }
+    var dsR = (k.rows || []).slice(), con = (hc.chiTiet[cat] || []);
+    con.forEach(function (o) {
+      var i = -1; dsR.forEach(function (r, j) { if (i < 0 && chuan(r.name) === chuan(o.ten)) i = j; });
+      if (i >= 0) { gan(dsR[i], o); dsR.splice(i, 1); }
+    });
+    gan(k, hc.khoan[cat]);
+  });
+  var t = hc.tong || {};
+  if (so(t.CDT)) S.tCDT = t.CDT; if (so(t.TT)) S.tTT = t.TT; if (so(t.TTOAN)) S.tPaid = t.TTOAN; if (so(t.GT)) S.tGT = t.GT;
+  S.cn = S.tTT - S.tPaid;
+  if (hc.no) { if (so(hc.no.tra)) S.no_tra = hc.no.tra; if (so(hc.no.thu)) S.no_thu = hc.no.thu; }
+  else { S.no_tra = Math.max(S.cn, 0); S.no_thu = Math.max(-S.cn, 0); }
+  if (so(hc.ts)) S.ts = hc.ts;
+  var g0 = S.gtKhoan;
+  S.gtKhoan = function (cat) { var o = hc.khoan[cat]; return o && so(o.GT) ? (o.GT || null) : g0(cat); };
+  return cu;
+}
+// Đối chiếu số báo cáo với phụ lục hoàn chỉnh (code, không AI): số tổng của phụ lục phải có trong báo cáo; số hệ thống cũ (khác phụ lục) không còn trong báo cáo
+function doiChieuHC(xml, S, cu, hc) {
+  var chuVB = (xml.match(/<w:t(?:\s[^>]*)?>[^<]*<\/w:t>|<\/w:p>/g) || []).map(function (t) { return t === '</w:p>' ? '\n' : xunesc(t.replace(/<[^>]+>/g, '')); }).join('');
+  var co = function (v) { var s = fmt(v); return new RegExp('(^|[^\\d.])' + s.replace(/\./g, '\\.') + '(?![\\d]|\\.\\d)').test(chuVB); };
+  var ghi = [], hienTai = [S.tTT, S.tCDT, S.tPaid, S.no_tra, S.no_thu, S.ts, S.tGT, S.tTMDT].filter(has).map(num);
+  [['Giá trị quyết toán sau thẩm tra', S.tTT, cu.tTT, true], ['Giá trị chủ đầu tư đề nghị quyết toán', S.tCDT, cu.tCDT, true], ['Số vốn đã thanh toán', S.tPaid, cu.tPaid, false],
+    ['Nợ phải trả', S.no_tra, cu.no_tra, false], ['Nợ phải thu', S.no_thu, cu.no_thu, false], ['Giá trị tài sản hình thành', S.ts, cu.ts, false]].forEach(function (x) {
+    if (x[1] === null || x[1] === undefined) return;
+    if (has(x[2]) && num(x[2]) !== num(x[1]) && num(x[2]) !== 0 && hienTai.indexOf(num(x[2])) < 0 && co(x[2])) ghi.push(x[0] + ': báo cáo còn số ' + fmt(x[2]) + ' đồng (số hệ thống trước khi chuyên viên sửa); phụ lục hoàn chỉnh ghi ' + fmt(x[1]) + ' đồng.');
+    if (x[3] && num(x[1]) > 0 && !co(x[1])) ghi.push(x[0] + ' theo phụ lục hoàn chỉnh (' + fmt(x[1]) + ' đồng) không có trong báo cáo.');
+  });
+  // phụ lục tự khớp: tổng phân bổ tài sản = giá trị sau thẩm tra; nợ phải trả − nợ phải thu = sau thẩm tra − đã thanh toán
+  var so = function (v) { return typeof v === 'number' && !isNaN(v); }, t = hc.tong || {};
+  if (so(hc.tsTong) && so(t.TT) && Math.round(hc.tsTong) !== Math.round(t.TT)) ghi.push('Phụ lục hoàn chỉnh chưa khớp: tổng cộng sheet phân bổ tài sản ' + fmt(hc.tsTong) + ' đồng khác giá trị sau thẩm tra ' + fmt(t.TT) + ' đồng (sheet thẩm tra chi tiết).');
+  if (hc.no && so(hc.no.tra) && so(hc.no.thu) && so(t.TT) && so(t.TTOAN) && Math.round(hc.no.tra - hc.no.thu) !== Math.round(t.TT - t.TTOAN)) ghi.push('Phụ lục hoàn chỉnh chưa khớp: nợ phải trả − nợ phải thu (' + fmt(hc.no.tra - hc.no.thu) + ' đồng, sheet công nợ) khác giá trị sau thẩm tra − đã thanh toán (' + fmt(t.TT - t.TTOAN) + ' đồng, sheet thẩm tra chi tiết).');
+  var thieu = S._thayThieu || [];
+  if (thieu.length) ghi.push(thieu.length + ' đoạn của mẫu báo cáo không có trong sheet ' + (hc.ttc || 'Thong_Tin_Chung') + ' (giữ chữ hệ thống soạn, có ghi [CẦN KIỂM TRA]): ' + thieu.slice(0, 8).map(function (k) { return '«' + k + '»'; }).join('; ') + (thieu.length > 8 ? '…' : '') + '.');
+  var du = hc.thuTuB.filter(function (k) { return !(S._thayDung || {})[k] && hc.B[k]; });
+  if (du.length) ghi.push(du.length + ' đoạn trong sheet ' + (hc.ttc || 'Thong_Tin_Chung') + ' không còn chỗ trong mẫu báo cáo (chưa đưa vào báo cáo): ' + du.slice(0, 8).map(function (k) { return '«' + k + '»'; }).join('; ') + (du.length > 8 ? '…' : '') + '.');
+  return ghi.concat(hc.canh);
+}
+// danh sách đối chiếu ở cuối văn bản (tô vàng, chuyên viên xóa trước khi trình)
+function themGhiChuHC(xml, ghi) {
+  if (!ghi.length) return xml;
+  var p = function (t, dam) { return '<w:p><w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:cs="Times New Roman"/>' + (dam ? '<w:b/>' : '') + '<w:sz w:val="26"/><w:highlight w:val="yellow"/></w:rPr><w:t xml:space="preserve">' + esc(t) + '</w:t></w:r></w:p>'; };
+  var noi = p('ĐỐI CHIẾU SỐ LIỆU VỚI PHỤ LỤC HOÀN CHỈNH (nội bộ, xóa trước khi trình)', true) + ghi.map(function (g, i) { return p((i + 1) + '. ' + g); }).join('');
+  var i = xml.lastIndexOf('<w:sectPr'); if (i < 0 || i < xml.lastIndexOf('</w:p>')) i = xml.lastIndexOf('</w:body>');
+  return xml.slice(0, i) + noi + xml.slice(i);
+}
 // ---- Sheet Thong_Tin_Chung (nội bộ, luồng xuất 3 bước, người dùng chốt 17/12/2026) ----
 // Phụ lục hoàn chỉnh là căn cứ duy nhất để lập báo cáo (WF-C2): sheet này giữ thông tin dự án và nội dung từng đoạn báo cáo hệ thống soạn.
 // Cột: STT | Khóa (không sửa) | Nội dung / đoạn trong mẫu | Hệ thống ghi (không sửa) | Dùng cho báo cáo (chuyên viên sửa ở đây).
@@ -1868,8 +2033,25 @@ const cp = rows('Doc_Raw_Chi_Phi_CDT').map(function (r) {
 if (cp.length === 0) { throw new Error('Khong co dong nao trong Raw_Chi_Phi_CDT cho dossier_id ' + did + '. Hay chay WF-0 / SW-File cho bang chi phi truoc.'); }
 if (Object.keys(lock).length === 0) { throw new Error('Chua co Locked_Numbers cho dossier_id ' + did + '. Hay chay WF-B_Quy_Tac_Doi_Chieu truoc.'); }
 const d = { coTTDong: coTTDong, da: da, cp: cp, hd: rows('Doc_Raw_Hop_Dong'), pl: rows('Doc_Raw_Phap_Ly'), nv: rows('Doc_Nguon_Von'), vn: rows('Doc_Von_Theo_Nam'), fl: rows('Doc_Findings'), lock: lock };
+// che_do 'bao_cao' (WF-C2, luồng xuất 3 bước): đọc phụ lục hoàn chỉnh (Chon_Mau thêm vai trò PL_HC, Tai_Mau tải), kiểm dấu hồ sơ,
+// thông tin dự án theo phần A cột E sheet Thong_Tin_Chung (ô trống thì giữ dữ liệu hệ thống)
+const cheDo0 = String($('Form_Ma_Ho_So').first().json.che_do || '').trim();
+let hc = null, bufHC = null;
+if (cheDo0 === 'bao_cao') {
+  const vt = {}; $('Chon_Mau').all().forEach(function (i) { vt[i.json.file_id] = i.json.vai_tro; });
+  const ds0 = $input.all(), iHC = ds0.findIndex(function (it) { return (vt[it.json.id] || vt[it.json.file_id]) === 'PL_HC'; });
+  if (iHC < 0) throw new Error('Che do bao_cao: khong co file phu luc hoan chinh (pl_file_id).');
+  bufHC = await this.helpers.getBinaryDataBuffer(iHC, 'data');
+  hc = docPhuLucHC(bufHC);
+  if (!hc.ttc) throw new Error('Phu luc hoan chinh khong co sheet Thong_Tin_Chung (cot Khoa, Dung cho bao cao): khong lap duoc bao cao.');
+  const ma = String(hc.dau || hc.ma || '').trim();
+  if (ma !== did) throw new Error('Phu luc hoan chinh mang dau ho so "' + ma + '", khong phai ' + did + '.');
+  TTC_KHOA.forEach(function (k) { if (has(hc.A[k[0]])) da[k[0]] = hc.A[k[0]]; });
+}
 const S = chuanBi(d);
 S.did = did;
+let cuHC = null;
+if (hc) { cuHC = apPhuLucHC(S, hc); S._thay = hc.B; S._thayDung = {}; S._thayThieu = []; }
 // che_do 'phu_luc' (WF-C1, luồng xuất 3 bước): chỉ xuất phụ lục; mẫu báo cáo chính vẫn điền (không xuất) để lấy nội dung từng đoạn vào sheet Thong_Tin_Chung
 const cheDo = String($('Form_Ma_Ho_So').first().json.che_do || '').trim();
 const mau = {};
@@ -1888,14 +2070,27 @@ for (let i = 0; i < items.length; i++) {
   const buf = await this.helpers.getBinaryDataBuffer(i, 'data');
   // mẫu phụ lục Excel: không điền ở đây, chuyền sang Dung_Phu_Luc (binary "mau" của file PhuLuc)
   if (meta.vai_tro === 'PL') { mauPL = buf; continue; }
+  if (meta.vai_tro === 'PL_HC') continue;
   const files = unzip(buf);
-  files.forEach(function (f) { if (f.name === 'word/document.xml') { f.data = Buffer.from(dienMau(f.data.toString('utf8'), S), 'utf8'); } });
+  const laBCChinh = meta.vai_tro === (S.capUB ? 'BC_TO' : 'BC_PHONG');
+  files.forEach(function (f) {
+    if (f.name !== 'word/document.xml') return;
+    let x = dienMau(f.data.toString('utf8'), S);
+    // WF-C2: đối chiếu số báo cáo với phụ lục hoàn chỉnh, danh sách ở cuối văn bản
+    if (hc && laBCChinh) { hc.ghi = doiChieuHC(x, S, cuHC, hc); x = themGhiChuHC(x, hc.ghi); }
+    f.data = Buffer.from(x, 'utf8');
+  });
   // báo cáo chính (Phòng khi STC phê duyệt, Tổ thẩm tra khi UBND phê duyệt): giữ nội dung từng đoạn cho Thong_Tin_Chung
   if (meta.vai_tro === (S.capUB ? 'BC_TO' : 'BC_PHONG')) S._doanBC = S._doan || [];
   if (cheDo === 'phu_luc' || meta.chi_doc) continue;
   const ten = meta.ten_xuat + '_' + did + '_' + tg + '.docx';
-  out.push({ json: { ten_file: ten, vai_tro: meta.vai_tro, dossier_id: did, folder_id: tq.xuat_folder_id, cap_phe_duyet: tq.cap_phe_duyet, canh_bao: tq.canh_bao, gia_tri_tham_tra: S.tTT }, binary: { data: await this.helpers.prepareBinaryData(zipStore(files), ten, DOCX) } });
+  const bin = { data: await this.helpers.prepareBinaryData(zipStore(files), ten, DOCX) };
+  const jx = { ten_file: ten, vai_tro: meta.vai_tro, dossier_id: did, folder_id: tq.xuat_folder_id, cap_phe_duyet: tq.cap_phe_duyet, canh_bao: tq.canh_bao, gia_tri_tham_tra: S.tTT };
+  // WF-C2: Dan_Phu_Luc_Word dán sheet BC-… của chính phụ lục hoàn chỉnh (binary pl_hc), không dựng phụ lục mới
+  if (hc && laBCChinh) { bin.pl_hc = await this.helpers.prepareBinaryData(bufHC, 'PhuLucHoanChinh.xlsx', XLSX); jx.doi_chieu = hc.ghi || []; if ((hc.ghi || []).length) jx.canh_bao = [jx.canh_bao, 'Doi chieu phu luc hoan chinh: ' + hc.ghi.length + ' ghi chu cuoi bao cao'].filter(Boolean).join(' | '); }
+  out.push({ json: jx, binary: bin });
 }
+if (cheDo === 'bao_cao') return out;
 const tenPL = 'PhuLuc_' + did + '_' + tg + '.xlsx';
 const binPL = { data: await this.helpers.prepareBinaryData(phuLuc(S, d), tenPL, XLSX) };
 if (mauPL) binPL.mau = await this.helpers.prepareBinaryData(mauPL, 'MauPhuLuc.xlsx', XLSX);
