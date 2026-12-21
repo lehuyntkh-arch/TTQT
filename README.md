@@ -27,7 +27,7 @@ Mọi tài liệu theo người đọc: [docs/README.md](docs/README.md). Tài l
 | `scripts/` | `dong_bo.js` lấy workflow từ n8n về `workflows/` và tách; `tach_workflow.js` tách code, prompt ra `nodes/`; `ban_do.js` sinh `docs/ban_do_node.md` và (qua `muc_luc_ham.js`) `docs/muc_luc_ham.md`; `chung.js` quy tắc tên file, prompt dùng chung |
 | `lenh/` | Nguồn DUY NHẤT của lệnh quy trình (`/sua-node`, `/them-quy-tac`, `/dong-bo`, `/xu-ly-loi`); `npm run dong-bo-lenh` sinh ra `.claude/commands/` (Claude Code), `.agents/skills/` và `.agents/workflows/` (Antigravity) |
 | `.claude/` | `settings.json` (lệnh Claude được chạy không hỏi, chặn đọc `.env`), `commands/` (tự sinh từ `lenh/`) |
-| `.agents/` | Lệnh cho Antigravity, tự sinh từ `lenh/`: `skills/<tên>/SKILL.md` (dạng mới) và `workflows/` (dạng cũ, trùng tên thì skill thắng); quy tắc Antigravity đọc thẳng `AGENTS.md`; cài đặt: `docs/cai_dat_may_moi.md` mục 4, 5 |
+| `.agents/` | Lệnh cho Antigravity tự sinh từ `lenh/` (`skills/<tên>/SKILL.md` và `workflows/`), cộng 3 skill nền tảng dùng chung đa repo (`model-routing`, `zero-token-watch`, `context-hygiene`); quy tắc đọc `AGENTS.md`; cài đặt: `docs/cai_dat_may_moi.md`, web: `docs/antigravity_web.md` |
 | `docs/ke_hoach/` | Sổ điều phối: bảng tổng việc đang mở/đã đóng, mỗi việc lớn một file (kế hoạch, trạng thái bước, phiên làm việc của từng agent); mẫu `_mau.md` |
 | `docs/` | `README.md` (mục lục theo người đọc), `bat_dau.md`, `thuat_ngu.md`, `thiet_ke_quy_trinh.md` (nguồn sự thật), `nhat_ky.md` (nhật ký cũ), `ban_do_node.md` (bản đồ node tự sinh), `muc_luc_ham.md` (mục lục hàm node lớn, tự sinh), `huong_dan_van_hanh.md`, `ai_skill_ttqt.md` |
 

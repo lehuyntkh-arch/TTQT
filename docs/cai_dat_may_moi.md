@@ -38,7 +38,7 @@ Kho có sẵn `.claude/settings.json` (cho phép Claude chạy các lệnh kiể
 
 ## 4. Kết nối cho Antigravity
 
-Antigravity tự đọc `AGENTS.md` (quy tắc chung, như Claude), và lệnh quy trình `/sua-node`, `/them-quy-tac`, `/dong-bo`, `/xu-ly-loi` sinh sẵn ở hai dạng: `.agents/skills/<tên>/SKILL.md` (dạng mới) và `.agents/workflows/<tên>.md` (dạng cũ, Antigravity đã báo ngừng; trùng tên thì Antigravity chạy skill). Cả hai sinh từ `lenh/` bằng `npm run dong-bo-lenh`, không sửa tay.
+Antigravity tự đọc `AGENTS.md` (quy tắc chung, như Claude), và lệnh quy trình `/sua-node`, `/them-quy-tac`, `/dong-bo`, `/xu-ly-loi` sinh sẵn ở hai dạng: `.agents/skills/<tên>/SKILL.md` (dạng mới) và `.agents/workflows/<tên>.md` (dạng cũ, Antigravity đã báo ngừng; trùng tên thì Antigravity chạy skill). Cả hai sinh từ `lenh/` bằng `npm run dong-bo-lenh`, không sửa tay. Ngoài ra `.agents/skills/` có 3 skill nền tảng dùng chung đa repo (`model-routing`, `zero-token-watch`, `context-hygiene`); thao tác tối ưu trên web xem [antigravity_web.md](antigravity_web.md).
 
 - **n8n MCP**: trong Antigravity mở phần quản lý MCP server, xem cấu hình thô (mở đúng file `mcp_config.json` ở thư mục người dùng), thêm máy chủ `n8n` với địa chỉ MCP và header `Authorization: Bearer <token>` (lấy như mục 3). Tên trường, đường dẫn file theo ứng dụng đang dùng (kiểm lại trong Antigravity). KHÔNG tạo `.agents/mcp_config.json` trong kho: file chứa token (`.gitignore` đã chặn; `npm run kiem` báo chuỗi giống token).
 - **Google Drive, Sheets**: chỉ cần khi trợ lý đọc thẳng TTQT_BoNho; lệnh `/xu-ly-loi` lấy lỗi qua n8n MCP (WF-E) nên không bắt buộc.

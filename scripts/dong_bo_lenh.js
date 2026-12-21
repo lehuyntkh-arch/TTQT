@@ -9,6 +9,8 @@ const { GOC } = require('./chung');
 const NGUON = path.join(GOC, 'lenh');
 const DICH = { claude: path.join(GOC, '.claude', 'commands'), antigravity: path.join(GOC, '.agents', 'workflows') };
 const SKILL = path.join(GOC, '.agents', 'skills');
+// Skill nền tảng Antigravity dùng chung đa repo: nằm trực tiếp ở .agents/skills/, không sinh từ lenh/, không tạo bản ở .claude/commands/ hay .agents/workflows/.
+const SKILL_DOC_LAP = ['model-routing', 'zero-token-watch', 'context-hygiene'];
 
 function sinh() { // { đường dẫn tương đối: nội dung }
   const ra = {};
@@ -29,14 +31,17 @@ function sinh() { // { đường dẫn tương đối: nội dung }
   return ra;
 }
 
-// Các file .md đang có ở hai thư mục đích (để báo file thừa không có nguồn)
+// Các file .md đang có ở thư mục đích (để báo file thừa không có nguồn; bỏ qua SKILL_DOC_LAP)
 function dangCo() {
   const ra = [];
   Object.keys(DICH).forEach(function (k) {
     if (!fs.existsSync(DICH[k])) return;
     fs.readdirSync(DICH[k]).filter(function (f) { return /\.md$/.test(f); }).forEach(function (f) { ra.push(path.relative(GOC, path.join(DICH[k], f))); });
   });
-  if (fs.existsSync(SKILL)) fs.readdirSync(SKILL).forEach(function (d) { const p = path.join(SKILL, d, 'SKILL.md'); if (fs.existsSync(p)) ra.push(path.relative(GOC, p)); });
+  if (fs.existsSync(SKILL)) fs.readdirSync(SKILL).forEach(function (d) {
+    if (SKILL_DOC_LAP.indexOf(d) >= 0) return;
+    const p = path.join(SKILL, d, 'SKILL.md'); if (fs.existsSync(p)) ra.push(path.relative(GOC, p));
+  });
   return ra;
 }
 
@@ -49,4 +54,4 @@ if (require.main === module) {
   });
   Object.keys(ra).forEach(function (p) { fs.mkdirSync(path.dirname(path.join(GOC, p)), { recursive: true }); fs.writeFileSync(path.join(GOC, p), ra[p]); console.log('ghi ' + p); });
 }
-module.exports = { sinh, dangCo };
+module.exports = { sinh, dangCo, SKILL_DOC_LAP };

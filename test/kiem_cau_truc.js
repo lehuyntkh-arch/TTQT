@@ -172,9 +172,9 @@ fs.readdirSync(path.join(GOC, 'workflows')).filter(function (f) { return /\.json
     });
   });
 })();
-// 11. Lệnh hai trợ lý sinh từ một nguồn lenh/
+// 11. Lệnh hai trợ lý sinh từ một nguồn lenh/ và kiểm frontmatter skill nền tảng độc lập
 (function () {
-  const { sinh, dangCo } = require('../scripts/dong_bo_lenh');
+  const { sinh, dangCo, SKILL_DOC_LAP } = require('../scripts/dong_bo_lenh');
   const ra = sinh();
   Object.keys(ra).forEach(function (p) {
     const f = path.join(GOC, p);
@@ -182,6 +182,17 @@ fs.readdirSync(path.join(GOC, 'workflows')).filter(function (f) { return /\.json
     else if (docLF(f) !== ra[p]) loi.push(p + ': khác bản sinh từ lenh/ (sửa ở lenh/ rồi chạy npm run dong-bo-lenh)');
   });
   dangCo().forEach(function (p) { if (!ra[p]) loi.push(p + ': không có nguồn ở lenh/ (thêm vào lenh/ hoặc xóa)'); });
+  (SKILL_DOC_LAP || []).forEach(function (ten) {
+    const p = path.join('.agents', 'skills', ten, 'SKILL.md');
+    const f = path.join(GOC, p);
+    if (!fs.existsSync(f)) { loi.push(p + ': thiếu skill nền tảng độc lập'); return; }
+    const m = /^---\n([\s\S]*?)\n---\n/.exec(docLF(f));
+    if (!m) { loi.push(p + ': thiếu YAML frontmatter --- ... ---'); return; }
+    const mName = /^name:\s*(.+?)\s*$/m.exec(m[1]);
+    const mDesc = /^description:\s*(.+?)\s*$/m.exec(m[1]);
+    if (!mName || mName[1] !== ten) loi.push(p + ': frontmatter name phải đúng "' + ten + '"');
+    if (!mDesc || !mDesc[1]) loi.push(p + ': frontmatter thiếu description');
+  });
 })();
 
 // 12. Câu dài (từ 60 ký tự) có ở cả AGENTS.md và CLAUDE.md: quy tắc chép trùng

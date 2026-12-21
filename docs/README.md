@@ -30,6 +30,7 @@ Bắt đầu ở [../AGENTS.md](../AGENTS.md) (quy tắc chung, thứ tự đọ
 | --- | --- |
 | [../README.md](../README.md) | Cấu trúc kho, kiểm thử, quy trình sửa |
 | [cai_dat_may_moi.md](cai_dat_may_moi.md) | Cài máy mới (Git, Node 22), Antigravity, khóa API n8n |
+| [antigravity_web.md](antigravity_web.md) | Hướng dẫn 1 trang dùng Antigravity Web: chọn model, `/btw`, `/compact`, `/automation`, tải 3 skill dùng chung |
 
 ## Prompt dùng lại
 
