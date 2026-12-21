@@ -15,16 +15,25 @@
       ],
       "parameters": {
         "formTitle": "Xuất phụ lục (bước 1 luồng xuất 3 bước)",
-        "formDescription": "Nhập dossier_id. WF-C1 gọi WF-C ở chế độ chỉ phụ lục (Ket_Qua). Thường WF-R tự gọi khi Findings không còn dòng Mới.",
+        "formDescription": "<b>Dùng khi:</b> muốn xuất phụ lục ngay (thường WF-R tự xuất khi Findings không còn dòng Mới và bảng tính để yên 5 phút).<br><b>Nhập:</b> ô dossier_id: mã hồ sơ.<br><b>Sau khi bấm:</b> xuất PhuLuc_&lt;mã&gt;_&lt;giờ&gt;.xlsx vào Ket_Qua, AI rà chữ (chỉ sửa chữ, không đổi số, chỗ sửa tô vàng ở sheet AI_Sua). Tải về, sửa số ở các sheet phụ lục, sửa chữ ở cột E sheet Thong_Tin_Chung, lưu ngoài thư mục Ket_Qua.<br>Hướng dẫn: <a href=\"https://github.com/lehuyntkh-arch/TTQT/blob/main/docs/bat_dau.md\" target=\"_blank\">Bắt đầu ở đây</a>",
         "formFields": {
           "values": [
             {
               "fieldLabel": "dossier_id",
-              "requiredField": true
+              "requiredField": true,
+              "placeholder": "Mã hồ sơ, ví dụ DS-2026-01"
             }
           ]
         },
-        "options": {}
+        "options": {
+          "buttonLabel": "Chạy",
+          "respondWithOptions": {
+            "values": {
+              "respondWith": "text",
+              "formSubmittedText": "Đã nhận. Đang xuất phụ lục và cho AI rà chữ, khoảng 1–3 phút. Xem kết quả: file PhuLuc trong Ket_Qua, trạng thái ở tab Xuat_Tu_Dong."
+            }
+          }
+        }
       }
     },
     {
@@ -453,6 +462,6 @@
     "availableInMCP": true,
     "errorWorkflow": "baHEAAKuonVj3SNA"
   },
-  "versionId": "fd01bd07-f9ed-423d-91be-92ff884f0ff5",
-  "updatedAt": "2026-12-20T11:44:18.460Z"
+  "versionId": "790476e8-d736-4c9a-8981-23ee9163f3d4",
+  "updatedAt": "2026-12-21T01:53:34.957Z"
 }

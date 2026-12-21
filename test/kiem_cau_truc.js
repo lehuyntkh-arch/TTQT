@@ -14,6 +14,9 @@
 //     update, clear bật thử lại (delete không thử lại: lần đầu đã xóa mà thử lại thì xóa nhầm dòng); append vào tab dữ liệu (Raw_*, Exact_Store, Index_Manifest,
 //     Nguon_Von, Von_Theo_Nam, Khoi_Luong, Nghiem_Thu) KHÔNG thử lại (thử lại sau lần ghi đã thành công sinh dòng trùng, cộng hai lần); node đọc Sheets
 //     bật thử lại; workflow có trigger lịch không lưu lượt chạy thành công; WF-L không sửa
+// 15. Tài liệu (UX/UI Đợt 1, 21/12/2026): liên kết tương đối trong README.md, AGENTS.md, CLAUDE.md, docs/ trỏ tới file có thật; mọi file .md trong docs/,
+//     docs/luu_tru/ có tên ở docs/README.md; form n8n có mô tả, khóa dữ liệu từng ô dạng khoa_khong_dau; workflow WF-… có form chuyên viên dùng được nhắc trong docs/huong_dan_van_hanh.md
+// 16. Code node bật Execute Once không đọc $input.all() (Execute Once chỉ đưa dòng đầu vào đầu tiên)
 const fs = require('fs'), path = require('path');
 const { GOC, tenFile, promptCua } = require('../scripts/chung');
 const CRED = ['GSheets_TTQT', 'GDrive_TTQT', 'Gemini_TTQT', 'Gemini_TTQT_Free'];
@@ -34,6 +37,8 @@ fs.readdirSync(path.join(GOC, 'workflows')).filter(function (f) { return /\.json
     while ((m = re.exec(s))) { if (!ten[m[1]]) loi.push(wf + ' / ' + n.name + ': tham chiếu $(\'' + m[1] + '\') tới node không có'); }
     Object.keys(n.credentials || {}).forEach(function (k) { const c = n.credentials[k] || {}; if (CRED.indexOf(c.name) < 0) loi.push(wf + ' / ' + n.name + ': credential lạ "' + c.name + '"'); });
     if (n.disabled) loi.push(wf + ' / ' + n.name + ': node đang tắt');
+    // 16. Code node bật Execute Once chỉ nhận dòng đầu vào đầu tiên: $input.all() khi đó mất các dòng sau (lỗi WF-E Gom_Loi, phát hiện 21/12/2026)
+    if (n.executeOnce && /\$input\.all\(\)/.test(String((n.parameters || {}).jsCode || '').replace(/\/\/[^\n]*/g, ''))) loi.push(wf + ' / ' + n.name + ': bật Execute Once mà đọc $input.all() (chỉ nhận dòng đầu; tắt Execute Once hoặc đọc $(\'Tên node\').all())');
     const laTrigger = /trigger/i.test(n.type) || /stickyNote/.test(n.type);
     if (!laTrigger && !coVao[n.name]) loi.push(wf + ' / ' + n.name + ': không có đầu vào');
     const p = n.parameters || {};
@@ -222,6 +227,50 @@ fs.readdirSync(path.join(GOC, 'workflows')).filter(function (f) { return /\.json
         if (n.retryOnFail && CU_THU_LAI.indexOf(wf + '/' + n.name) < 0) loi.push(wf + ' / ' + n.name + ': append vào tab dữ liệu ' + tab + ' không được bật thử lại (lần ghi đầu đã ghi mà báo lỗi thì thử lại sinh dòng trùng, số liệu cộng hai lần)');
       } else if (['append', 'appendOrUpdate', 'update', 'clear'].indexOf(op) >= 0 && !n.retryOnFail) loi.push(wf + ' / ' + n.name + ': node ghi Sheets chưa bật thử lại (3 lần, 5 s)');
     });
+  });
+})();
+
+// 15. Tài liệu: liên kết không gãy, mục lục docs/ đủ file, form có mô tả, hướng dẫn nhắc đủ workflow có form
+(function () {
+  const dsMd = ['README.md', 'AGENTS.md', 'CLAUDE.md'];
+  (function quet(d) {
+    fs.readdirSync(path.join(GOC, d), { withFileTypes: true }).forEach(function (e) {
+      const r = d + '/' + e.name;
+      if (e.isDirectory()) quet(r); else if (/\.md$/.test(e.name)) dsMd.push(r);
+    });
+  })('docs');
+  dsMd.forEach(function (f) {
+    const nd = docLF(path.join(GOC, f)).replace(/```[\s\S]*?```/g, '').replace(/`[^`\n]*`/g, '');
+    const re = /\]\(([^)\s]+)\)/g; let m;
+    while ((m = re.exec(nd))) {
+      const dich = m[1].split('#')[0];
+      if (!dich || /^[a-z]+:/i.test(dich)) continue;
+      if (!fs.existsSync(path.join(GOC, path.dirname(f), decodeURIComponent(dich)))) loi.push(f + ': liên kết gãy (' + m[1] + ')');
+    }
+  });
+  const mucLuc = docLF(path.join(GOC, 'docs', 'README.md'));
+  ['docs', 'docs/luu_tru'].forEach(function (d) {
+    fs.readdirSync(path.join(GOC, d)).filter(function (x) { return /\.md$/.test(x) && x !== 'README.md'; }).forEach(function (x) {
+      const r = path.posix.relative('docs', d + '/' + x);
+      if (mucLuc.indexOf('(' + r + ')') < 0) loi.push('docs/README.md: thiếu dòng cho ' + d + '/' + x + ' (mục lục tài liệu)');
+    });
+  });
+  // Workflow có form mà chuyên viên không dùng: SW- (do workflow khác gọi), WF-L (không chạy lại), WF-LT (bản nháp, đưa vào hướng dẫn khi publish)
+  const BO_QUA = ['WF-L', 'WF-LT'];
+  const hd = docLF(path.join(GOC, 'docs', 'huong_dan_van_hanh.md'));
+  fs.readdirSync(path.join(GOC, 'workflows')).filter(function (f) { return /\.json$/.test(f); }).forEach(function (f) {
+    const w = JSON.parse(fs.readFileSync(path.join(GOC, 'workflows', f), 'utf8')), wf = w.name.split('_')[0];
+    const forms = w.nodes.filter(function (n) { return /formTrigger/.test(n.type); });
+    forms.forEach(function (n) { if (!String((n.parameters || {}).formDescription || '').trim()) loi.push(wf + ' / ' + n.name + ': form chưa có mô tả (formDescription)'); });
+    // Khóa dữ liệu của ô: bản 2.4+ là fieldName (không có thì fieldLabel), bản cũ hơn luôn là fieldLabel. Nhãn tiếng Việt mà khóa rơi vào nhãn thì code đọc khóa cũ hỏng (UX Đợt 2, 21/12/2026)
+    forms.forEach(function (n) {
+      (((n.parameters || {}).formFields || {}).values || []).forEach(function (v) {
+        if (v.fieldType === 'html' || v.fieldType === 'hiddenField') return;
+        const khoa = (n.typeVersion >= 2.4 && v.fieldName) ? v.fieldName : (v.fieldLabel || '');
+        if (!/^[a-z0-9_]+$/.test(khoa)) loi.push(wf + ' / ' + n.name + ': ô "' + (v.fieldLabel || '') + '" có khóa dữ liệu "' + khoa + '" không phải dạng khoa_khong_dau' + (n.typeVersion >= 2.4 ? ' (đặt fieldName = khóa cũ)' : ' (form ' + n.typeVersion + ': nhãn là khóa, không đổi nhãn)'));
+      });
+    });
+    if (forms.length && /^WF-/.test(wf) && BO_QUA.indexOf(wf) < 0 && !new RegExp('\\b' + wf.replace(/-/g, '\\-') + '\\b').test(hd)) loi.push('docs/huong_dan_van_hanh.md: chưa nhắc ' + wf + ' (workflow có form chuyên viên dùng)');
   });
 })();
 

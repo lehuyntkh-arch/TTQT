@@ -15,16 +15,26 @@
       ],
       "parameters": {
         "formTitle": "Rà soát nhanh ý kiến chuyên viên trên Findings",
-        "formDescription": "AI rà lại đúng các dòng Findings có ý kiến mới ở cột y_kien_cv (chỉ dữ liệu liên quan và file gốc của dòng đó), ghi kết quả vào cột ai_ra_soat. Tối đa 10 dòng mỗi lần.",
+        "formDescription": "<b>Dùng khi:</b> muốn AI rà ngay các ý kiến vừa ghi ở cột y_kien_cv tab Findings (không chờ lượt tự chạy 5 phút).<br><b>Nhập:</b> mã hồ sơ.<br><b>Sau khi bấm:</b> AI rà tối đa 10 dòng có ý kiến mới (chỉ dữ liệu liên quan và file gốc của dòng đó), ghi kết quả vào cột ai_ra_soat.<br>Hướng dẫn: <a href=\"https://github.com/lehuyntkh-arch/TTQT/blob/main/docs/bat_dau.md\" target=\"_blank\">Bắt đầu ở đây</a>",
         "formFields": {
           "values": [
             {
-              "fieldLabel": "dossier_id",
-              "requiredField": true
+              "fieldLabel": "Mã hồ sơ",
+              "requiredField": true,
+              "fieldName": "dossier_id",
+              "placeholder": "Ví dụ DS-2026-01 (chạy thử: TEST-01)"
             }
           ]
         },
-        "options": {}
+        "options": {
+          "buttonLabel": "Chạy",
+          "respondWithOptions": {
+            "values": {
+              "respondWith": "text",
+              "formSubmittedText": "Đã nhận. AI đang rà các dòng có ý kiến mới, vài phút. Xem kết quả: cột ai_ra_soat ở tab Findings, dòng mới ở Run_Log."
+            }
+          }
+        }
       }
     },
     {
@@ -2009,6 +2019,6 @@
     "saveDataSuccessExecution": "none",
     "errorWorkflow": "baHEAAKuonVj3SNA"
   },
-  "versionId": "03166c94-098b-4620-a152-9e12a42a674b",
-  "updatedAt": "2026-12-20T13:24:52.317Z"
+  "versionId": "cde2b98c-a7bd-426a-a433-c3f15579030a",
+  "updatedAt": "2026-12-21T01:51:49.833Z"
 }

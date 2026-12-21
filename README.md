@@ -3,9 +3,16 @@
 Hệ thống lập dự thảo báo cáo thẩm tra, dự thảo quyết định và phụ lục cho một hồ sơ quyết toán dự án hoàn thành
 (Sở Tài chính Khánh Hòa; NĐ 193/2026/NĐ-CP, TT 73/2026/TT-BTC). Chạy trên n8n tự cài (`n8n.lehuyntkh.asia`).
 
-- Tài liệu thiết kế (nguồn sự thật): [docs/thiet_ke_quy_trinh.md](docs/thiet_ke_quy_trinh.md)
-- Hướng dẫn chạy một hồ sơ: [docs/huong_dan_van_hanh.md](docs/huong_dan_van_hanh.md)
-- Hướng dẫn cho trợ lý AI (Claude, Antigravity, Codex…): [AGENTS.md](AGENTS.md), chi tiết hệ thống ở [docs/ai_skill_ttqt.md](docs/ai_skill_ttqt.md)
+Bắt đầu từ đâu:
+
+| Bạn là | Đọc trước |
+| --- | --- |
+| Chuyên viên thẩm tra mới | [docs/bat_dau.md](docs/bat_dau.md) (hồ sơ đầu tiên), rồi [docs/huong_dan_van_hanh.md](docs/huong_dan_van_hanh.md); từ lạ: [docs/thuat_ngu.md](docs/thuat_ngu.md) |
+| Trợ lý AI (Claude, Antigravity, Codex…) | [AGENTS.md](AGENTS.md) |
+| Người cài đặt, sửa kỹ thuật | Trang này, rồi [docs/cai_dat_may_moi.md](docs/cai_dat_may_moi.md) |
+
+Mọi tài liệu theo người đọc: [docs/README.md](docs/README.md). Tài liệu thiết kế (nguồn sự thật): [docs/thiet_ke_quy_trinh.md](docs/thiet_ke_quy_trinh.md).
+
 - Kho này là **bản sao** của các workflow đang có trên n8n. Sửa trên n8n xong thì cập nhật lại kho (xem dưới).
 
 ## Cấu trúc
@@ -22,7 +29,7 @@ Hệ thống lập dự thảo báo cáo thẩm tra, dự thảo quyết định
 | `.claude/` | `settings.json` (lệnh Claude được chạy không hỏi, chặn đọc `.env`), `commands/` (tự sinh từ `lenh/`) |
 | `.agents/` | Lệnh cho Antigravity, tự sinh từ `lenh/`: `skills/<tên>/SKILL.md` (dạng mới) và `workflows/` (dạng cũ, trùng tên thì skill thắng); quy tắc Antigravity đọc thẳng `AGENTS.md`; cài đặt: `docs/cai_dat_may_moi.md` mục 4, 5 |
 | `docs/ke_hoach/` | Sổ điều phối: bảng tổng việc đang mở/đã đóng, mỗi việc lớn một file (kế hoạch, trạng thái bước, phiên làm việc của từng agent); mẫu `_mau.md` |
-| `docs/` | `thiet_ke_quy_trinh.md` (nguồn sự thật), `nhat_ky.md` (nhật ký cũ), `ban_do_node.md` (bản đồ node tự sinh), `muc_luc_ham.md` (mục lục hàm node lớn, tự sinh), `huong_dan_van_hanh.md`, `ai_skill_ttqt.md` |
+| `docs/` | `README.md` (mục lục theo người đọc), `bat_dau.md`, `thuat_ngu.md`, `thiet_ke_quy_trinh.md` (nguồn sự thật), `nhat_ky.md` (nhật ký cũ), `ban_do_node.md` (bản đồ node tự sinh), `muc_luc_ham.md` (mục lục hàm node lớn, tự sinh), `huong_dan_van_hanh.md`, `ai_skill_ttqt.md` |
 
 Danh sách workflow, ID, luồng dữ liệu và "sửa X mở file nào": [CLAUDE.md](CLAUDE.md). Từng node: [docs/ban_do_node.md](docs/ban_do_node.md); hàm trong node lớn: [docs/muc_luc_ham.md](docs/muc_luc_ham.md).
 
@@ -42,7 +49,8 @@ node test/kiem_cau_truc.js      # $('Tên node') đúng tên; nodes/, bản đ�
                                 # không điều kiện theo một hồ sơ; không chuỗi giống khóa API; Sheets sau trigger lịch có thử lại;
                                 # Xoa_<X>_Tinh có nhánh xóa hết; cặp khóa Gemini miễn phí; lệnh .claude/.agents đúng bản sinh từ lenh/;
                                 # AGENTS.md và CLAUDE.md không chép trùng câu; node dùng thư viện có trong mục "Phụ thuộc image";
-                                # mọi workflow (trừ WF-E, WF-L) đặt errorWorkflow = WF-E; node ghi Sheets (append, appendOrUpdate, update, clear) có thử lại (trừ append vào tab dữ liệu: ghi trùng dòng); node đọc Sheets có thử lại; workflow có trigger lịch không lưu lượt chạy thành công
+                                # mọi workflow (trừ WF-E, WF-L) đặt errorWorkflow = WF-E; node ghi Sheets (append, appendOrUpdate, update, clear) có thử lại (trừ append vào tab dữ liệu: ghi trùng dòng); node đọc Sheets có thử lại; workflow có trigger lịch không lưu lượt chạy thành công;
+                                # tài liệu: liên kết tương đối không gãy, docs/README.md liệt kê đủ file docs/, form có mô tả, khóa dữ liệu ô form dạng khoa_khong_dau, hướng dẫn vận hành nhắc đủ workflow có form
 node test/kiem_so.js            # sổ điều phối docs/ke_hoach/ đúng mẫu, bảng tổng khớp
 node test/chay.js               # chuỗi WF-0 → WF-B trên hồ sơ TEST-DS06, so với test/ket_qua_mau/ (--cap-nhat ghi lại mẫu)
 node test/thu_quy_tac.js        # quy tắc WF-B trên dữ liệu tự dựng

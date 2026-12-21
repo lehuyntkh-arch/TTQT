@@ -15,7 +15,7 @@
       ],
       "parameters": {
         "formTitle": "Khung tham chiếu từ hồ sơ mẫu (SW-KM)",
-        "formDescription": "Đọc bộ hồ sơ mẫu trong Ho_So_Mau (nhóm A, B: Nhom_B; nhóm C: Nhom_C), AI tóm thành khung tham chiếu, lưu tab Khung_Tham_Chieu. Thường SW-KT tự gọi; chạy tay khi muốn tóm lại.",
+        "formDescription": "<b>Dùng khi:</b> muốn tóm lại khung tham chiếu sau khi đổi bộ hồ sơ mẫu (thường SW-KT tự gọi, chuyên viên không cần dùng).<br><b>Nhập:</b> nhom = nhóm dự án (A, B dùng Ho_So_Mau/Nhom_B; C dùng Nhom_C); lam_lai = co để tóm lại dù đã có khung, khong để dùng lại khung cũ.<br><b>Sau khi bấm:</b> AI đọc bộ mẫu, tóm khung, lưu tab Khung_Tham_Chieu.",
         "formFields": {
           "values": [
             {
@@ -52,7 +52,15 @@
             }
           ]
         },
-        "options": {}
+        "options": {
+          "buttonLabel": "Chạy",
+          "respondWithOptions": {
+            "values": {
+              "respondWith": "text",
+              "formSubmittedText": "Đã nhận. AI đang tóm khung tham chiếu, vài phút. Xem kết quả: tab Khung_Tham_Chieu, dòng SW-KM ở Run_Log."
+            }
+          }
+        }
       }
     },
     {
@@ -1016,6 +1024,6 @@
     "availableInMCP": true,
     "errorWorkflow": "baHEAAKuonVj3SNA"
   },
-  "versionId": "48547eb0-4c94-4466-a9f3-95c0da8a4c81",
-  "updatedAt": "2026-12-20T11:44:19.827Z"
+  "versionId": "eaf1abb6-2af9-48f0-8b23-e41bdfa36400",
+  "updatedAt": "2026-12-21T01:54:08.891Z"
 }

@@ -15,17 +15,20 @@
       ],
       "parameters": {
         "formTitle": "Cập nhật hồ sơ: chủ đầu tư nộp lại tờ trình, mẫu biểu",
-        "formDescription": "Bỏ các file chủ đầu tư nộp lại (tờ trình, Mẫu 01–08/QTDA, bảng Mẫu 04 Excel…) vào thư mục Ho_So/Cap_Nhat, nhập mã hồ sơ rồi bấm MỘT lần. Hệ thống đọc file mới, tự tìm phần cũ cùng loại, hiện trang xác nhận; đồng ý thì thay dữ liệu cũ, chuyển file cũ sang Ho_So/_Ban_Cu, chép số đã nhập tay sang bảng mới và chạy lại WF-0 (WF-0 tự gọi WF-B). Đọc file mất vài phút: giữ nguyên trang này.",
+        "formDescription": "<b>Dùng khi:</b> chủ đầu tư nộp lại tờ trình, Mẫu 01–08/QTDA, bảng Mẫu 04 Excel… để thay bản cũ. Bỏ các file mới vào thư mục Ho_So/Cap_Nhat trước.<br><b>Nhập:</b> mã hồ sơ, bấm Chạy MỘT lần.<br><b>Sau khi bấm:</b> hệ thống đọc file mới (vài phút, giữ nguyên trang này), tự tìm phần cũ cùng loại rồi hiện trang xác nhận. Đồng ý thì thay dữ liệu cũ, chuyển file cũ sang Ho_So/_Ban_Cu, chép số đã nhập tay sang bảng mới, chạy lại WF-0 (WF-0 tự gọi WF-B).<br>Hướng dẫn: <a href=\"https://github.com/lehuyntkh-arch/TTQT/blob/main/docs/bat_dau.md\" target=\"_blank\">Bắt đầu ở đây</a>",
         "formFields": {
           "values": [
             {
-              "fieldLabel": "dossier_id",
-              "placeholder": "TEST-01",
-              "requiredField": true
+              "fieldLabel": "Mã hồ sơ",
+              "placeholder": "Ví dụ DS-2026-01 (chạy thử: TEST-01)",
+              "requiredField": true,
+              "fieldName": "dossier_id"
             }
           ]
         },
-        "options": {}
+        "options": {
+          "buttonLabel": "Chạy"
+        }
       }
     },
     {
@@ -2262,6 +2265,6 @@
     "availableInMCP": true,
     "errorWorkflow": "baHEAAKuonVj3SNA"
   },
-  "versionId": "feeabf13-1f37-4b82-87f4-3235557100c2",
-  "updatedAt": "2026-12-20T13:24:53.186Z"
+  "versionId": "74dd9e51-1936-4ad1-a72f-1a2abf737b21",
+  "updatedAt": "2026-12-21T01:52:56.974Z"
 }

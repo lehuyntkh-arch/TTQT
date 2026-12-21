@@ -18,5 +18,6 @@ Vai trò, để không chép trùng:
 
 | Mã việc | Tên | Trạng thái | Ngày đóng | File |
 | --- | --- | --- | --- | --- |
+| ux_ui | Tinh chỉnh UX/UI theo docs/prompt_ux.md (tài liệu kho, form n8n, tab chuyên viên đọc; chỉ đổi phần hiển thị) | đã đóng | 21/12/2026 | [ux_ui.md](ux_ui.md) |
 | ra_soat_kho | Rà soát, tối ưu kho theo docs/prompt_ra_soat.md (chuẩn dùng chung cho agent, vòng học từ lỗi) | đã đóng | 20/12/2026 | [ra_soat_kho.md](ra_soat_kho.md) |
 | xuat_3_buoc | Luồng xuất 3 bước WF-C1/WF-C2/WF-C3 + SW-KT (chuyển sang mẫu sổ 20/12/2026) | đã đóng | 20/12/2026 | [xuat_3_buoc.md](xuat_3_buoc.md) |

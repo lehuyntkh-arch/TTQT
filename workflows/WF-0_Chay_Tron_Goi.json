@@ -15,17 +15,26 @@
       ],
       "parameters": {
         "formTitle": "Bóc tách hồ sơ quyết toán trong thư mục Ho_So",
-        "formDescription": "Nhập mã hồ sơ (chạy thử dùng TEST-...) rồi bấm MỘT lần. Workflow quét mọi file pdf, docx, xlsx trong Ho_So (trừ Ket_Qua), tự chia đợt 100 file và tự chạy tiếp đến hết, rồi tự chạy WF-B. Khi Run_Log có dòng của WF-B_Quy_Tac_Doi_Chieu thì xem Findings rồi chạy WF-C. Nếu Run_Log báo DUNG TU DONG (Gemini lỗi) thì bấm chạy lại.",
+        "formDescription": "<b>Dùng khi:</b> đã chép bộ hồ sơ vào Ho_So, hoặc chủ đầu tư nộp bổ sung file.<br><b>Nhập:</b> mã hồ sơ, bấm Chạy MỘT lần.<br><b>Sau khi bấm:</b> hệ thống đọc mọi file pdf, docx, xlsx trong Ho_So (trừ Ket_Qua), tự chia đợt, tự chạy tới hết rồi tự chạy WF-B (10–20 phút cho khoảng 50 file). Khi Run_Log có dòng WF-B_Quy_Tac_Doi_Chieu thì rà tab Thong_Tin_Du_An, Review_Flags, Findings. Run_Log báo DUNG TU DONG thì chờ 10–15 phút, chạy lại cùng mã (chỉ đọc lại file còn thiếu).<br>Hướng dẫn: <a href=\"https://github.com/lehuyntkh-arch/TTQT/blob/main/docs/bat_dau.md\" target=\"_blank\">Bắt đầu ở đây</a>",
         "formFields": {
           "values": [
             {
-              "fieldLabel": "dossier_id",
+              "fieldLabel": "Mã hồ sơ",
               "requiredField": true,
-              "placeholder": "TEST-01"
+              "placeholder": "Ví dụ DS-2026-01 (chạy thử: TEST-01)",
+              "fieldName": "dossier_id"
             }
           ]
         },
-        "options": {}
+        "options": {
+          "buttonLabel": "Chạy",
+          "respondWithOptions": {
+            "values": {
+              "respondWith": "text",
+              "formSubmittedText": "Đã nhận mã hồ sơ. Hệ thống đang bóc tách, khoảng 10–20 phút cho 50 file, xong tự chạy WF-B. Không cần bấm lại. Xem kết quả: tab Run_Log (dòng WF-B_Quy_Tac_Doi_Chieu), Thong_Tin_Du_An, Findings."
+            }
+          }
+        }
       }
     },
     {
@@ -4581,6 +4590,6 @@
     "availableInMCP": true,
     "errorWorkflow": "baHEAAKuonVj3SNA"
   },
-  "versionId": "4e8a7ea4-ddf8-48df-a994-edd29df5fd35",
-  "updatedAt": "2026-12-20T13:24:48.477Z"
+  "versionId": "054a6534-9e0c-4eab-b5fd-f52c92f1fa7c",
+  "updatedAt": "2026-12-21T01:52:56.417Z"
 }

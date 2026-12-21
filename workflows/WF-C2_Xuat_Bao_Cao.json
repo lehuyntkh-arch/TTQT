@@ -15,12 +15,13 @@
       ],
       "parameters": {
         "formTitle": "Xuất báo cáo từ phụ lục hoàn chỉnh (bước 2 luồng xuất 3 bước)",
-        "formDescription": "WF tự tìm phụ lục chuyên viên đã hoàn chỉnh (file .xlsx sửa sau lần xuất phụ lục, mang dấu đúng mã hồ sơ, tên file tùy ý), lập báo cáo theo sheet Thong_Tin_Chung (cột E) và các sheet BC-…, đối chiếu số, AI rà (SW-KT), lưu Ket_Qua. Muốn chỉ định file thì dán link phụ lục.",
+        "formDescription": "<b>Dùng khi:</b> đã sửa xong phụ lục (cách khác: bỏ file vào thư mục \"Hoàn chỉnh\", WF-H tự chạy sau 10–40 phút).<br><b>Nhập:</b> ô dossier_id: mã hồ sơ; ô link_phu_luc để trống thì hệ thống tự tìm file .xlsx sửa sau lần xuất phụ lục, mang dấu đúng mã hồ sơ (tên file tùy ý).<br><b>Sau khi bấm:</b> lập báo cáo theo phụ lục đó (đoạn theo cột E sheet Thong_Tin_Chung, bảng theo sheet BC-…), AI rà chữ, lưu Ket_Qua. Cuối báo cáo có danh sách ĐỐI CHIẾU SỐ LIỆU tô vàng: xử lý xong thì xóa.<br>Hướng dẫn: <a href=\"https://github.com/lehuyntkh-arch/TTQT/blob/main/docs/bat_dau.md\" target=\"_blank\">Bắt đầu ở đây</a>",
         "formFields": {
           "values": [
             {
               "fieldLabel": "dossier_id",
-              "requiredField": true
+              "requiredField": true,
+              "placeholder": "Mã hồ sơ, ví dụ DS-2026-01"
             },
             {
               "fieldLabel": "link_phu_luc",
@@ -28,7 +29,15 @@
             }
           ]
         },
-        "options": {}
+        "options": {
+          "buttonLabel": "Chạy",
+          "respondWithOptions": {
+            "values": {
+              "respondWith": "text",
+              "formSubmittedText": "Đã nhận. Đang lập báo cáo theo phụ lục hoàn chỉnh và cho AI rà chữ, khoảng 1–3 phút. Xem kết quả: file báo cáo trong Ket_Qua, dòng WF-C2 ở Run_Log (không tìm được phụ lục thì Run_Log ghi lý do)."
+            }
+          }
+        }
       }
     },
     {
@@ -845,6 +854,6 @@
     "availableInMCP": true,
     "errorWorkflow": "baHEAAKuonVj3SNA"
   },
-  "versionId": "ad8a4179-11c4-4d20-b670-6aacf89e844d",
-  "updatedAt": "2026-12-20T11:43:59.553Z"
+  "versionId": "4ae3a76f-7cd8-4f04-99c4-c0311df4caa9",
+  "updatedAt": "2026-12-21T01:53:35.372Z"
 }
