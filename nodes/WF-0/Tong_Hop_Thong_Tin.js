@@ -749,7 +749,6 @@ if (cpDoc) {
     const dtDocs = docs.filter(function (x) { return x.d.du_toan && Array.isArray(x.d.du_toan.hang_muc) && x.d.du_toan.hang_muc.length; })
       .sort(function (a, b) { return String(b.d.ngay_van_ban || '').localeCompare(String(a.d.ngay_van_ban || '')) || b.d.du_toan.hang_muc.length - a.d.du_toan.hang_muc.length; });
     if (!dtDocs.length) return;
-    const x = dtDocs[0];
     const so = function (n) { n = Number(n); return n > 0 ? Math.round(n) : 0; };
     const ma = function (h, i) { return String(has(h.ma) ? h.ma : 'r' + i).trim().replace(/\.$/, ''); };
     const dsCua = function (doc) {
@@ -774,9 +773,25 @@ if (cpDoc) {
     const tong = function (a) { return a.reduce(function (s, d) { return s + d.v; }, 0); };
     const laTongDT = function (t) { return /^t(ổ|o)ng/i.test(t); };
     const tenVB = function (doc) { return (doc.d.so_van_ban || doc.src) + (doc.d.ngay_van_ban ? ' ngay ' + doc.d.ngay_van_ban : ''); };
+    // 0. Chọn văn bản dự toán (người dùng chốt 21/12/2026, thay quy tắc "văn bản dự toán mới nhất" ngày 08/12/2026): chỉ văn bản có ĐỦ các khoản mục mà bảng chi phí
+    //    của CĐT có số đề nghị (trừ bồi thường, hỗ trợ, tái định cư: không thuộc dự toán xây dựng; thiết bị coi là có khi văn bản gộp vào xây dựng) mới làm dự toán
+    //    dòng tổng và khoản mục; văn bản chỉ có một phần khoản mục (dự toán chi phí chuẩn bị đầu tư, đề cương, quy hoạch...) chỉ cho số dòng chi tiết (bước 2).
+    //    Thứ tự: QĐ dự toán riêng đủ khoản mục mới nhất; không có thì QĐ phê duyệt/điều chỉnh dự án (Doc_Exact_Store đánh dấu _du_toan_du_phong); không có thì không có dự toán.
+    const canCo = []; det.forEach(function (d) { if (d.cdt > 0 && d.cat !== 'BT' && canCo.indexOf(d.cat) < 0) canCo.push(d.cat); });
+    const thieuKM = function (doc) { const c = {}; dsCua(doc).forEach(function (d) { if (!d.p && !laTongDT(d.ten)) { const k = catOf(d.ten); if (k) c[k] = 1; } }); return canCo.filter(function (k) { return !c[k] && !(k === 'TB' && c.XD); }); };
+    const duKM = function (doc) { return !thieuKM(doc).length; };
+    const x = dtDocs.filter(function (d) { return !d.d._du_toan_du_phong && duKM(d); })[0] || dtDocs.filter(function (d) { return d.d._du_toan_du_phong && duKM(d); })[0] || null;
+    const mpDocs = dtDocs.filter(function (d) { return !d.d._du_toan_du_phong && !duKM(d); });
     const nhom = {}, them = [], canh = [], dtRow = {}, chiTiet = {};
-    // 1. Tổng từng khoản mục theo văn bản dự toán mới nhất (quy tắc ngày 08/12/2026)
-    dsCua(x).filter(function (d) { return !d.p; }).forEach(function (g) {
+    if (mpDocs.length) {
+      const thieu = []; mpDocs.forEach(function (d) { thieuKM(d).forEach(function (k) { if (thieu.indexOf(k) < 0) thieu.push(k); }); });
+      const dsTen = []; mpDocs.forEach(function (d) { if (dsTen.indexOf(tenVB(d)) < 0) dsTen.push(tenVB(d)); });
+      const ten = dsTen.slice(0, 5).join('; ') + (dsTen.length > 5 ? ' va ' + (dsTen.length - 5) + ' van ban khac' : '');
+      canh.push('DU TOAN: ' + ten + ' chi co mot phan khoan muc (thieu ' + thieu.join(', ') + ' so voi bang chi phi cua CDT): khong dung lam du toan dong tong, khoan muc' +
+        (x ? '; du toan lay theo ' + tenVB(x) + (x.d._du_toan_du_phong ? ' (QD phe duyet/dieu chinh du an)' : '') : '; ho so khong co van ban du toan du khoan muc, giu so Mau 04') + '; chi lay dong chi tiet trung ten');
+    }
+    // 1. Tổng từng khoản mục theo văn bản dự toán đã chọn ở bước 0
+    if (x) dsCua(x).filter(function (d) { return !d.p; }).forEach(function (g) {
       const cat = catOf(g.ten); if (!cat || laTongDT(g.ten)) return;
       nhom[cat] = (nhom[cat] || 0) + g.v;
       const la = laCua(g); if (!la.length) return;
@@ -786,16 +801,23 @@ if (cpDoc) {
     });
     // 2. Văn bản mới nhất không ghi dòng chi tiết của khoản mục: lấy dòng chi tiết ở bảng dự toán chi tiết gần nhất có tổng các dòng chi tiết
     //    bằng tổng khoản mục của văn bản mới nhất (lệch ≤ 1.000 đồng do làm tròn); lệch thì không lấy, cảnh báo (người dùng chốt 14/12/2026)
-    Object.keys(nhom).forEach(function (cat) {
+    //    Khoản mục vẫn chưa có dòng chi tiết: lấy dòng chi tiết trùng tên ở văn bản dự toán chỉ có một phần khoản mục (mới nhất trước; người dùng chốt 21/12/2026);
+    //    dòng loại này không ghép được dòng chi phí thì bỏ (không thêm dòng chỉ có cột 3).
+    (x ? Object.keys(nhom) : canCo).forEach(function (cat) {
       if (chiTiet[cat]) return;
       let lech = null;
-      for (let i = 1; i < dtDocs.length; i++) {
-        const y = dtDocs[i];
+      for (let i = 0; x && i < dtDocs.length; i++) {
+        const y = dtDocs[i]; if (y === x) continue;
         let la = []; dsCua(y).filter(function (d) { return !d.p && !laTongDT(d.ten) && catOf(d.ten) === cat; }).forEach(function (g) { la = la.concat(laCua(g)); });
         if (!la.length) continue;
         const sLa = tong(la);
         if (Math.abs(sLa - nhom[cat]) <= 1000) { chiTiet[cat] = { doc: y, la: la }; break; }
         if (!lech) lech = { y: y, s: sLa };
+      }
+      if (!chiTiet[cat]) {
+        const daCo = {}, la = [];
+        mpDocs.forEach(function (y) { dsCua(y).filter(function (d) { return !d.p && !laTongDT(d.ten) && catOf(d.ten) === cat; }).forEach(function (g) { laCua(g).forEach(function (d) { const k = chuanDT(d.ten).toLowerCase(); if (daCo[k]) return; daCo[k] = 1; d.doc = y; d._mp = 1; la.push(d); }); }); });
+        if (la.length) chiTiet[cat] = { doc: null, la: la, mp: true };
       }
       if (!chiTiet[cat] && lech) canh.push('DU TOAN: khoan muc ' + cat + ': ' + tenVB(x) + ' khong ghi dong chi tiet; bang du toan chi tiet ' + tenVB(lech.y) + ' co tong cac dong chi tiet ' + lech.s + ' khac ' + nhom[cat] + ' (chenh ' + (lech.s - nhom[cat]) + '): khong lay dong chi tiet, chuyen vien kiem tra');
     });
@@ -809,7 +831,7 @@ if (cpDoc) {
       la.forEach(function (d) {
         // dòng con không ghi giai đoạn thì lấy giai đoạn ghi ở dòng cha ("Chi phí khảo sát giai đoạn thiết kế cơ sở" → "Khảo sát địa hình - địa chất")
         let gdCha = ''; if (!/giai đoạn/i.test(d.ten)) for (let q = d.p; q && !gdCha; q = q.p) { const m = String(q.ten).match(/giai đoạn[^,;()]*/i); if (m) gdCha = ' ' + m[0]; }
-        const ten = chuanDT(d.ten + gdCha); d.tenC = ten; d.doc = chiTiet[cat].doc;
+        const ten = chuanDT(d.ten + gdCha); d.tenC = ten; d.doc = d.doc || chiTiet[cat].doc;
         // cùng điểm thì ưu tiên dòng có giá trị đề nghị gần giá trị dự toán
         const gan = function (r, s) { const c = r.cdt || r.dt || 0; cap.push({ d: d, r: r, s: s + (c && d.v ? 0.05 * Math.min(c, d.v) / Math.max(c, d.v) : 0) }); };
         // chi phí tư vấn: phải cùng tính chất công việc (việc, đối tượng, giai đoạn)
@@ -834,12 +856,17 @@ if (cpDoc) {
       if (ds0.length && !ds0.every(function (o) { return hop(o.tenC, p.d.tenC); })) return;
       p.d._gan = 1; rowLa[p.r.k] = ds0.concat([p.d]);
     });
-    Object.keys(chiTiet).forEach(function (cat) { chiTiet[cat].la.forEach(function (d) { if (!d._gan) them.push({ cat: cat, ma: d.ma, ten: d.ten, gia: d.v }); }); });
-    det.forEach(function (r) { const a = rowLa[r.k]; if (a) dtRow[r.k] = { ct: a.map(function (d) { return d.v; }), ten: a.map(function (d) { return d.ten; }), nguon: a[0].doc !== x ? tenVB(a[0].doc) : '' }; });
+    Object.keys(chiTiet).forEach(function (cat) { chiTiet[cat].la.forEach(function (d) { if (!d._gan && !d._mp) them.push({ cat: cat, ma: d.ma, ten: d.ten, gia: d.v }); }); });
+    det.forEach(function (r) {
+      const a = rowLa[r.k]; if (!a) return;
+      const mp = a.some(function (d) { return d._mp; }), vb = []; a.forEach(function (d) { if (d.doc !== x && vb.indexOf(tenVB(d.doc)) < 0) vb.push(tenVB(d.doc)); });
+      dtRow[r.k] = { ct: a.map(function (d) { return d.v; }), ten: a.map(function (d) { return d.ten; }), nguon: mp ? vb.join('; ') : (a[0].doc !== x ? tenVB(a[0].doc) : ''), mp: mp };
+    });
     Object.keys(dtRow).forEach(function (k) {
       const o = pb.rows[k] = pb.rows[k] || { ten: (det.filter(function (d) { return d.k === k; })[0] || { r: {} }).r.name };
       o.dt = dtRow[k].ct.reduce(function (a, b) { return a + b; }, 0); o.dt_ct = dtRow[k].ct; o.dt_ten = dtRow[k].ten;
       if (dtRow[k].nguon) o.dt_nguon = dtRow[k].nguon;
+      if (dtRow[k].mp) o.dt_mot_phan = 1;
       const r0 = det.filter(function (d) { return d.k === k; })[0];
       if (r0 && r0.dt && r0.dt !== o.dt) canh.push('DU TOAN: dong ' + o.ten + ' ghi du toan ' + r0.dt + ' o bang chi phi cua CDT, ho so du toan ' + o.dt + '; Phu luc 02 lay theo ho so du toan');
     });
@@ -848,11 +875,19 @@ if (cpDoc) {
     const catK = {}; det.forEach(function (d) { catK[d.k] = d.cat; });
     const theoGT = {}; Object.keys(dtRow).forEach(function (k) { const v = pb.rows[k].dt; if (v >= 1000000) { const kk = catK[k] + '|' + v; (theoGT[kk] = theoGT[kk] || []).push(pb.rows[k].ten); } });
     Object.keys(theoGT).forEach(function (v) { if (theoGT[v].length > 1) canh.push('DU TOAN: cac dong ' + theoGT[v].join('; ') + ' cung gia tri du toan ' + v.split('|')[1] + '; kiem tra lai'); });
-    const tongNhom = Object.keys(nhom).reduce(function (a, c) { return a + nhom[c]; }, 0), tongDT = so(x.d.du_toan.tong_du_toan_vnd);
-    if (tongDT && Math.abs(tongNhom - tongDT) > 1000) canh.push('DU TOAN: tong cac khoan muc ' + tongNhom + ' khac tong du toan ' + tongDT);
+    const tongNhom = Object.keys(nhom).reduce(function (a, c) { return a + nhom[c]; }, 0), tongDT = x ? so(x.d.du_toan.tong_du_toan_vnd) : 0;
+    if (x && tongDT && Math.abs(tongNhom - tongDT) > 1000) canh.push('DU TOAN: tong cac khoan muc ' + tongNhom + ' khac tong du toan ' + tongDT);
     if (them.length) canh.push('DU TOAN: ' + them.length + ' dong du toan khong co dong chi phi tuong ung trong bao cao quyet toan cua CDT (' + them.map(function (t) { return t.ten + ' ' + t.gia; }).join('; ') + '); Phu luc 02 them dong chi ghi cot 3');
-    const ctKhac = {}; Object.keys(chiTiet).forEach(function (c) { if (chiTiet[c].doc !== x) ctKhac[c] = tenVB(chiTiet[c].doc); });
-    pb.du_toan = { nguon: tenVB(x), tong: tongDT || tongNhom, nhom: nhom, them: them, chi_tiet: ctKhac };
+    const ctKhac = {}; Object.keys(chiTiet).forEach(function (c) {
+      if (chiTiet[c].mp) { const vb = []; chiTiet[c].la.forEach(function (d) { if (d._gan && vb.indexOf(tenVB(d.doc)) < 0) vb.push(tenVB(d.doc)); }); if (vb.length) ctKhac[c] = vb.join('; '); return; }
+      if (chiTiet[c].doc !== x) ctKhac[c] = tenVB(chiTiet[c].doc);
+    });
+    if (x) {
+      pb.du_toan = { nguon: tenVB(x), tong: tongDT || tongNhom, nhom: nhom, them: them, chi_tiet: ctKhac };
+      if (x.d._du_toan_du_phong) { pb.du_toan.theo_qd_du_an = true; canh.push('DU TOAN THEO QD DU AN: cac QD du toan rieng chi co mot phan khoan muc, lay QD phe duyet/dieu chinh du an ' + tenVB(x) + ' lam QD phe duyet du toan'); }
+    } else {
+      pb.du_toan = { nguon: '', mot_phan: mpDocs.map(tenVB).filter(function (t, i, m) { return m.indexOf(t) === i; }), chi_tiet: ctKhac };
+    }
     canh.forEach(function (c) { pb.canh_bao.push(c); });
   })();
   dat('phan_bo_json', JSON.stringify(pb), cpDoc.ref);

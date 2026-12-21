@@ -7,6 +7,8 @@
 //   quyết định mới nhất không ghi dòng chi tiết thì dòng chi tiết lấy ở bảng dự toán chi tiết gần nhất có tổng khoản mục khớp quyết định (pb.rows[].dt_nguon, người dùng chốt 14/12/2026);
 //   còn lại giữ số Mẫu 04 (quyết định không ghi chi tiết dòng này).
 // - Hồ sơ không có quyết định dự toán: giữ số Mẫu 04, nguồn ghi rõ (WF-B cảnh báo R09).
+// - Quyết định dự toán chỉ có một phần khoản mục (người dùng chốt 21/12/2026; Tong_Hop_Thong_Tin không chọn làm pb.du_toan): không ghi đè dòng tổng, dòng khoản mục;
+//   dòng chi tiết trùng tên lấy số của quyết định đó (pb.rows[].dt_mot_phan), nguồn ghi rõ.
 // - Khoản mục quyết định không có (hoặc bảng chi phí có nhiều dòng gốc cùng khoản mục): giữ số Mẫu 04, nguồn ghi rõ.
 // Chạy lại: cột du_toan_nguon đã có thì số Mẫu 04 lấy ở du_toan_mau04_vnd (không lấy lại cột approved_budget_vnd đã ghi đè).
 // Cột gia_trung_thau_he_thong (người dùng chốt 14/12/2026, ô xám, chỉ để xem): giá trúng thầu hệ thống tính cho từng dòng (phan_bo_json.rows[].gt), cùng số WF-B, WF-C dùng
@@ -42,7 +44,12 @@ const qd = dj ? 'QĐ ' + String(dj.nguon || '') : '';
 const kq = {};
 const dat = function (r, v, nguon) { kq[r.row_number] = { r: r, v: v, nguon: nguon }; };
 if (!dj) {
-  tat.forEach(function (r) { dat(r, m04(r), 'Mẫu 04/QTDA (hồ sơ chưa có quyết định dự toán)'); });
+  const ngMP = pb.du_toan && pb.du_toan.mot_phan ? 'Mẫu 04/QTDA (quyết định dự toán trong hồ sơ chỉ có một phần khoản mục)' : 'Mẫu 04/QTDA (hồ sơ chưa có quyết định dự toán)';
+  tat.forEach(function (r) {
+    const p = has(r.parent_code) && !laTong(r) && pb.rows ? pb.rows[khoaDong(r)] : null;
+    if (p && p.dt_mot_phan && num(p.dt) !== null) { dat(r, num(p.dt), 'QĐ ' + String(p.dt_nguon || '') + ' (dòng chi tiết; quyết định dự toán chỉ có một phần khoản mục)'); return; }
+    dat(r, m04(r), ngMP);
+  });
 } else {
   const s = {}; Object.keys(dj.nhom).forEach(function (c) { const v = num(dj.nhom[c]); if (v !== null) { s[c] = v; } });
   const goc = tat.filter(function (r) { return !has(r.parent_code) && !laTong(r); });
@@ -62,7 +69,7 @@ if (!dj) {
   const con = tat.filter(function (r) { return has(r.parent_code) && !laTong(r); });
   con.forEach(function (r) {
     const p = pb.rows && pb.rows[khoaDong(r)];
-    if (p && p.dt !== undefined && num(p.dt) !== null) { dat(r, num(p.dt), p.dt_nguon ? qd + ' (khoản mục); dòng chi tiết theo ' + p.dt_nguon + ' (tổng khoản mục khớp quyết định)' : qd + ' (bảng dự toán chi tiết)'); return; }
+    if (p && p.dt !== undefined && num(p.dt) !== null) { dat(r, num(p.dt), p.dt_nguon ? qd + ' (khoản mục); dòng chi tiết theo ' + p.dt_nguon + (p.dt_mot_phan ? ' (quyết định dự toán một phần khoản mục)' : ' (tổng khoản mục khớp quyết định)') : qd + ' (bảng dự toán chi tiết)'); return; }
     const g = giaGoc[String(r.parent_code)];
     const anhEm = con.filter(function (x) { return String(x.parent_code) === String(r.parent_code); });
     if (g && g.qd && anhEm.length === 1) { dat(r, g.v, qd); return; }

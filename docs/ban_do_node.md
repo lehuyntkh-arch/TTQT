@@ -201,7 +201,7 @@ TTQT: quét mọi cấp Ho_So (trừ Ket_Qua), lọc trùng md5; file ≤40MB g�
 | Gom_File | code | `nodes/WF-0/Gom_File.js` (79 dòng); đọc `Gop_Config`, `Doc_Da_Boc`, `Doc_Da_Co` | Tach_File_Lon, Hang_Doi_Boc |
 | Doc_Exact_Store_Tho | googleSheets | read Exact_Store; GSheets_TTQT; thử lại 3 | Doc_Exact_Store |
 | Can_Tao_Thu_Muc | if |  | 0: Tao_Thu_Muc_Goc · 1: Gan_Thu_Muc_Goc |
-| Doc_Exact_Store | code | `nodes/WF-0/Doc_Exact_Store.js` (93 dòng); đọc `Doc_Exact_Store`, `Doc_Exact_Store_Tho` | Doc_TTDA_Cu |
+| Doc_Exact_Store | code | `nodes/WF-0/Doc_Exact_Store.js` (95 dòng); đọc `Doc_Exact_Store`, `Doc_Exact_Store_Tho` | Doc_TTDA_Cu |
 | Tach_File_Lon | code | `nodes/WF-0/Tach_File_Lon.js` (2 dòng) | Tai_Doan_Dau |
 | Hang_Doi_Boc | code | `nodes/WF-0/Hang_Doi_Boc.js` (5 dòng) | Co_File_Moi |
 | Doc_TTDA_Cu | googleSheets | read Thong_Tin_Du_An; GSheets_TTQT; thử lại 3 | Doc_NV_Cu |
@@ -219,7 +219,7 @@ TTQT: quét mọi cấp Ho_So (trừ Ket_Qua), lọc trùng md5; file ≤40MB g�
 | Can_Anh_Drive | if |  | 0: Lay_Link_Anh_Drive · 1: Gemini_Trang_Dau_Free |
 | Doc_Exact_Vong | googleSheets | read Exact_Store; GSheets_TTQT; thử lại 3 | Kiem_Vong |
 | Kiem_Ket_Qua | code | `nodes/WF-0/Kiem_Ket_Qua.js` (15 dòng); đọc `Doc_Config`, `Loop_File` | Cho_File_Ke |
-| Tong_Hop_Thong_Tin | code | `nodes/WF-0/Tong_Hop_Thong_Tin.js` (1292 dòng); đọc `Gop_Config`, `Gom_File`, `Loc_Doc_Them` | Dung_Khoi_Luong, Phan_Nhom_Ho_So |
+| Tong_Hop_Thong_Tin | code | `nodes/WF-0/Tong_Hop_Thong_Tin.js` (1327 dòng); đọc `Gop_Config`, `Gom_File`, `Loc_Doc_Them` | Dung_Khoi_Luong, Phan_Nhom_Ho_So |
 | Xuat_File | httpRequest | GET =https://www.googleapis.com/drive/v3/files/{{ $json.id }}/e…; đọc `Gan_Thu_Muc_Goc`; GDrive_TTQT; onError continueRegularOutput; thử lại 3 | Tai_Len_File_Moi |
 | Phan_Nhom_Ho_So | code | `nodes/WF-0/Phan_Nhom_Ho_So.js` (153 dòng); đọc `Gop_Config`, `Doc_TTDA_Cu`, `Doc_Exact_Store`, `Gom_File` | Loc_Thong_Tin, Loc_Nguon_Von, Loc_Von_Theo_Nam, Loc_Log, Doc_Raw_DT |
 | Lay_Link_Anh_Drive | httpRequest | GET =https://www.googleapis.com/drive/v3/files/{{ $json.file_id…; GDrive_TTQT; onError continueRegularOutput | Tai_Anh_Drive |
@@ -245,7 +245,7 @@ TTQT: quét mọi cấp Ho_So (trừ Ket_Qua), lọc trùng md5; file ≤40MB g�
 | Doc_KL_Cu | googleSheets | read Khoi_Luong; GSheets_TTQT; thử lại 3 | Xoa_KL_Tinh |
 | Doc_NT_Cu | googleSheets | read Nghiem_Thu; GSheets_TTQT; thử lại 3 | Xoa_NT_Tinh |
 | Loc_Log_KL | code | `nodes/WF-0/Loc_Log_KL.js` (2 dòng) | Ghi_Run_Log_KL |
-| Dat_Du_Toan_Raw | code | `nodes/WF-0/Dat_Du_Toan_Raw.js` (80 dòng); đọc `Gop_Config`, `Phan_Nhom_Ho_So`, `Doc_TTDA_Cu` | Ghi_Du_Toan_Raw |
+| Dat_Du_Toan_Raw | code | `nodes/WF-0/Dat_Du_Toan_Raw.js` (87 dòng); đọc `Gop_Config`, `Phan_Nhom_Ho_So`, `Doc_TTDA_Cu` | Ghi_Du_Toan_Raw |
 | Het_NV_Cu | if |  | 0: Lam_Trong_NV · 1: Co_NV_Cu |
 | Het_VTN_Cu | if |  | 0: Lam_Trong_VTN · 1: Co_VTN_Cu |
 | Lap_Yeu_Cau_NT | code | `nodes/WF-0/Lap_Yeu_Cau_NT.js` (15 dòng); đọc `Gop_Config`, `Tra_Danh_Sach` | Goi_SW_NT |

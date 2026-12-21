@@ -290,5 +290,51 @@ kiem(kM4.mau_qtda_co === 'khong' && kM4.vat_tu_ton_dong_vnd === '', 'Không còn
   kiem((q.rows['|V|Tư vấn'] || {}).kt === 150000000 && (q.rows['|II|Xây dựng'] || {}).kt === 2000000000 && (q.rows['V|1|Khảo sát địa chất lập báo cáo nghiên cứu'] || {}).kt === undefined, 'Kiểm toán chỉ có bảng theo khoản mục: ghép vào dòng nhóm, dòng con để trống');
 })();
 
+// Quyết định dự toán chỉ có một phần khoản mục (người dùng chốt 21/12/2026): không làm dự toán dòng tổng, khoản mục; dự toán lấy QĐ dự án (Doc_Exact_Store
+// giữ bảng dự toán QĐ dự án, đánh dấu _du_toan_du_phong); dòng chi tiết trùng tên vẫn lấy số của quyết định một phần khoản mục
+(function () {
+  const rows = [
+    r('', '', 'Tổng số', 1000000000, true),
+    r('I', '', 'Chi phí xây dựng', 700000000),
+    r('II', '', 'Chi phí quản lý dự án', 50000000),
+    r('III', '', 'Chi phí tư vấn', 200000000, true),
+    r('1', 'III', 'Lập báo cáo nghiên cứu khả thi', 80000000),
+    r('2', 'III', 'Giám sát thi công xây dựng', 120000000),
+    r('IV', '', 'Chi phí khác', 50000000, true),
+    r('1', 'IV', 'Phí thẩm định báo cáo nghiên cứu khả thi', 10000000),
+    r('2', 'IV', 'Bảo hiểm công trình', 40000000)];
+  const qdDA = { doc_group: 'PHAP_LY', loai_ho_so: 'quyet_dinh_du_an', so_van_ban: '10/QĐ-THU', ngay_van_ban: '2024-01-10', trich_yeu: 'Phê duyệt dự án đầu tư xây dựng', du_toan: { tong_du_toan_vnd: 1100000000, hang_muc: [
+    { ten: 'Chi phí xây dựng', gia_tri_vnd: 750000000 }, { ten: 'Chi phí quản lý dự án', gia_tri_vnd: 60000000 }, { ten: 'Chi phí tư vấn', gia_tri_vnd: 210000000 },
+    { ten: 'Chi phí khác', gia_tri_vnd: 55000000 }, { ten: 'Chi phí dự phòng', gia_tri_vnd: 25000000 }] } };
+  const qdMP = { doc_group: 'PHAP_LY', loai_ho_so: 'du_toan', so_van_ban: '20/QĐ-THU', ngay_van_ban: '2024-06-01', du_toan: { tong_du_toan_vnd: 95000000, hang_muc: [
+    { ma: 'I', ten: 'CHI PHÍ TƯ VẤN', gia_tri_vnd: 85000000 }, { ma: '1', cha: 'I', ten: 'Chi phí lập báo cáo nghiên cứu khả thi', gia_tri_vnd: 85000000 },
+    { ma: 'II', ten: 'CHI PHÍ KHÁC', gia_tri_vnd: 10000000 }, { ma: '1', cha: 'II', ten: 'Phí thẩm định báo cáo nghiên cứu khả thi', gia_tri_vnd: 10000000 },
+    { ma: '2', cha: 'II', ten: 'Chi phí rà phá bom mìn', gia_tri_vnd: 0 }] } };
+  const pbCua = function (ds) {
+    const ex = ds.map(function (d, i) { return { dossier_id: DID, ref_id: 'MP-' + i, store_type: 'exact', chunk_no: 1, chunk_total: 1, payload_json: JSON.stringify(d), source_file: 'Van ban ' + i + '.pdf' }; });
+    const exR = chay('nodes/WF-0/Doc_Exact_Store.js', { Doc_Exact_Store_Tho: ex }).map(function (i) { return i.json; });
+    const out = chay('nodes/WF-0/Tong_Hop_Thong_Tin.js', { Gop_Config: [{ dossier_id: DID }], Doc_Raw_Chi_Phi_CDT: [], Doc_TTDA_Cu: [], Gom_File: [{ dossier_id: DID, _liet_ke: [] }], Loc_Doc_Them: [], Doc_Exact_Store: exR });
+    const tt = {}; out.forEach(function (i) { if (i.json.key) tt[i.json.key] = i.json.value; });
+    let v = tt.phan_bo_json || ''; for (let n = 2; n <= 8; n++) v += tt['phan_bo_json__' + n] || '';
+    return { pb: JSON.parse(v), exR: exR };
+  };
+  const k1 = 'III|1|Lập báo cáo nghiên cứu khả thi', k2 = 'IV|1|Phí thẩm định báo cáo nghiên cứu khả thi';
+  const a = pbCua([{ doc_group: 'CHI_PHI', loai_ho_so: 'mau_04_qtda', rows: rows }, qdDA, qdMP]), pa = a.pb;
+  kiem(a.exR.some(function (x) { return /_du_toan_du_phong/.test(x.payload_json) && /"du_toan"/.test(x.payload_json); }), 'Dự toán một phần: Doc_Exact_Store giữ bảng dự toán QĐ dự án (đánh dấu dự phòng), không xóa');
+  kiem(pa.du_toan.nguon.indexOf('10/QĐ-THU') === 0 && pa.du_toan.tong === 1100000000 && pa.du_toan.nhom.XD === 750000000 && pa.du_toan.nhom.TV === 210000000 && pa.du_toan.theo_qd_du_an === true, 'Dự toán một phần: QĐ dự toán chỉ có tư vấn, chi phí khác không làm dự toán tổng, khoản mục; lấy QĐ dự án');
+  kiem(pa.rows[k1].dt === 85000000 && pa.rows[k1].dt_mot_phan === 1 && /20\/QĐ-THU/.test(pa.rows[k1].dt_nguon) && pa.rows[k2].dt === 10000000, 'Dự toán một phần: dòng chi tiết trùng tên vẫn lấy số của quyết định một phần khoản mục, ghi nguồn');
+  kiem(!pa.du_toan.them.length && pa.canh_bao.some(function (c) { return /chi co mot phan khoan muc/.test(c) && /thieu XD, QLDA/.test(c); }), 'Dự toán một phần: dòng không ghép được không thêm vào Phụ lục 02; cảnh báo khoản mục thiếu');
+  // không có QĐ dự án: không có dự toán tổng, khoản mục; Dat_Du_Toan_Raw giữ Mẫu 04, dòng chi tiết trùng tên lấy số quyết định
+  const pn = pbCua([{ doc_group: 'CHI_PHI', loai_ho_so: 'mau_04_qtda', rows: rows }, qdMP]).pb;
+  kiem(!pn.du_toan.nhom && pn.du_toan.mot_phan.length === 1 && pn.rows[k1].dt === 85000000, 'Dự toán một phần, không có QĐ dự án: không dựng dự toán khoản mục, vẫn giữ số dòng chi tiết');
+  const raw = dtRaw([
+    { code: '', parent_code: '', name: 'Tổng số', approved_budget_vnd: 1000000000 },
+    { code: 'III', parent_code: '', name: 'Chi phí tư vấn', approved_budget_vnd: 200000000 },
+    { code: '1', parent_code: 'III', name: 'Lập báo cáo nghiên cứu khả thi', approved_budget_vnd: 80000000 },
+    { code: '2', parent_code: 'III', name: 'Giám sát thi công xây dựng', approved_budget_vnd: 120000000 }]);
+  const kq = {}; chayDT(raw, pn).forEach(function (o) { kq[o.row_number] = o; });
+  kiem(kq[2].approved_budget_vnd === 1000000000 && kq[3].approved_budget_vnd === 200000000 && /một phần khoản mục/.test(kq[2].du_toan_nguon) && kq[4].approved_budget_vnd === 85000000 && /20\/QĐ-THU/.test(kq[4].du_toan_nguon) && kq[5].approved_budget_vnd === 120000000, 'Dự toán một phần: Raw giữ Mẫu 04 ở dòng tổng, khoản mục; dòng chi tiết trùng tên lấy số quyết định');
+})();
+
 console.log(loi ? 'Thử ghép gói WF-0: ' + loi + ' lỗi' : 'Thử ghép gói WF-0: không lỗi');
 process.exit(loi ? 1 : 0);

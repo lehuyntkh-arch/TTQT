@@ -2,6 +2,8 @@
 // Giữ tên Doc_Exact_Store vì Tong_Hop_Thong_Tin, Loc_Thong_Tin, Phan_Nhom_Ho_So đọc $('Doc_Exact_Store'); node Sheets tên Doc_Exact_Store_Tho.
 // Dự toán (người dùng chốt 05/12/2026): có QĐ phê duyệt dự toán riêng thì bỏ bảng dự toán bóc từ QĐ dự án; không có thì QĐ phê duyệt/điều chỉnh dự án là QĐ phê duyệt dự toán
 // (bản bóc cũ chưa có bảng dự toán trong QĐ dự án: dựng 7 khoản từ cơ cấu tổng mức đầu tư của QĐ mới nhất), đánh dấu _du_toan_theo_qd_du_an.
+// Thay quy tắc ngày 05/12/2026 (người dùng chốt 21/12/2026): có QĐ dự toán riêng thì bảng dự toán của QĐ dự án KHÔNG bị bỏ mà đánh dấu _du_toan_du_phong:
+// Tong_Hop_Thong_Tin chỉ dùng nó khi mọi QĐ dự toán riêng chỉ có một phần khoản mục (ví dụ dự toán chi phí chuẩn bị đầu tư chỉ có tư vấn, chi phí khác).
 const rong = function (b) {
   if (!b || typeof b !== 'object') { return true; }
   const s = JSON.stringify(b);
@@ -73,16 +75,16 @@ Object.keys(theoHS).forEach(function (did) {
   const ds = theoHS[did];
   const rieng = ds.some(function (d) { return coDT(d.j) && d.j.loai_ho_so !== 'quyet_dinh_du_an'; });
   const qd = ds.filter(function (d) { return laQDDA(d.j); });
-  if (rieng) { qd.forEach(function (d) { if (d.j.du_toan) { delete d.j.du_toan; d.doi = true; } }); return; }
+  const danh = function (d) { if (rieng) { d.j._du_toan_du_phong = true; } else { d.j._du_toan_theo_qd_du_an = true; } d.doi = true; };
   const coBang = qd.filter(function (d) { return coDT(d.j); });
-  if (coBang.length) { coBang.forEach(function (d) { d.j._du_toan_theo_qd_du_an = true; d.doi = true; }); return; }
+  if (coBang.length) { coBang.forEach(danh); return; }
   const TEN_CC = [['boi_thuong_vnd', 'Chi phí bồi thường, hỗ trợ, tái định cư'], ['xay_dung_vnd', 'Chi phí xây dựng'], ['thiet_bi_vnd', 'Chi phí thiết bị'], ['quan_ly_du_an_vnd', 'Chi phí quản lý dự án'], ['tu_van_vnd', 'Chi phí tư vấn đầu tư xây dựng'], ['khac_vnd', 'Chi phí khác'], ['du_phong_vnd', 'Chi phí dự phòng']];
   const q = qd.filter(function (d) { const c = (d.j.thong_tin_du_an || {}).co_cau; return c && TEN_CC.some(function (k) { return Number(c[k[0]]) > 0; }); })
     .sort(function (a, b) { return String(a.j.ngay_van_ban || '').localeCompare(String(b.j.ngay_van_ban || '')); }).slice(-1)[0];
   if (!q) return;
   const c = q.j.thong_tin_du_an.co_cau;
   q.j.du_toan = { tong_du_toan_vnd: q.j.thong_tin_du_an.tong_muc_dau_tu_vnd || null, hang_muc: TEN_CC.filter(function (k) { return Number(c[k[0]]) > 0; }).map(function (k, i) { return { ma: String(i + 1), ten: k[1], cha: null, gia_tri_vnd: Math.round(Number(c[k[0]])) }; }) };
-  q.j._du_toan_theo_qd_du_an = true; q.doi = true;
+  danh(q);
 });
 const out = [];
 docs.forEach(function (d) {
