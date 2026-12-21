@@ -59,7 +59,10 @@
           "id": "sr7OwZdBJDmop91t",
           "name": "GSheets_TTQT"
         }
-      }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
     },
     {
       "id": "e70432b9-5ebe-4319-9db4-b5400a88e24f",
@@ -101,7 +104,10 @@
           "id": "sr7OwZdBJDmop91t",
           "name": "GSheets_TTQT"
         }
-      }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
     },
     {
       "id": "6972695a-7ac4-4117-a168-201ebf11d87b",
@@ -113,7 +119,7 @@
         400
       ],
       "parameters": {
-        "jsCode": "// SW-NT (người dùng chốt 07/12/2026): tìm BIÊN BẢN NGHIỆM THU KHỐI LƯỢNG HOÀN THÀNH trong bộ hồ sơ (kể cả file scan rất lớn), chọn biên bản cuối của từng hợp đồng,\n// chỉ bóc bảng của biên bản đó vào Nghiem_Thu; đọc lại theo cửa sổ trang các bảng khối lượng hợp đồng/phụ lục bị cắt (KL_CAT).\n// Lập kế hoạch: chọn file ứng viên theo tên, bỏ file đã tìm ở lần chạy trước (Exact_Store TB-), chia mỗi file thành cửa sổ byte để tách ảnh trang.\nconst vao = $('Nhan_Yeu_Cau').first().json || {};\nconst did = String(vao.dossier_id || '').trim();\nconst cfg = {};\n$('Doc_Config').all().forEach(function (i) { if (i.json && i.json.key) cfg[i.json.key] = i.json.value; });\nconst BUOC = 8 * 1048576, THUA = 6 * 1048576;\nconst khongDau = function (s) { return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase(); };\nlet files = vao.files;\nif (typeof files === 'string') { try { files = JSON.parse(files); } catch (e) { files = []; } }\nfiles = Array.isArray(files) ? files : [];\n// Exact_Store của hồ sơ: ghép mảnh theo ref_id\nconst nhom = {};\n$('Doc_Exact').all().forEach(function (i) { const r = i.json || {}; if (String(r.dossier_id || '') !== did || !r.ref_id) return; (nhom[r.ref_id] = nhom[r.ref_id] || []).push(r); });\nconst doc = {};\nObject.keys(nhom).forEach(function (ref) {\n  const a = nhom[ref].sort(function (x, y) { return Number(x.chunk_no) - Number(y.chunk_no); });\n  try { doc[ref] = { d: JSON.parse(a.map(function (x) { return String(x.payload_json || ''); }).join('')), src: a[0].source_file, kieu: a[0].store_type }; } catch (e) { }\n});\nconst tim = {}, daBoc = {}, daKC = {};\nObject.keys(doc).forEach(function (ref) {\n  const d = doc[ref].d || {};\n  if (d.tim_bbnt && d.tim_bbnt.file_id) tim[d.tim_bbnt.file_id] = Object.assign({ cache: true }, d.tim_bbnt);\n  if (d.bbnt && d.bbnt.key) daBoc[d.bbnt.key] = ref;\n  if (d.thay_ref) daKC[d.thay_ref] = ref;\n});\n// File ứng viên: PDF có tên (kể cả thư mục) chỉ hồ sơ quyết toán/thanh toán/nghiệm thu khối lượng; bỏ diễn giải, nhật ký, vật liệu, công việc, bản vẽ, đưa vào sử dụng; bỏ gói tư vấn\nconst CO = /quyet toan|thanh toan|nghiem thu|ntkl|klht|bbnt|khoi luong hoan thanh/;\nconst BO = /dien giai|nhat ky|nvl|vat lieu|vldv|cvxd|cong viec|ban ve|hoan cong|dua vao su dung|bien phap|giay de nghi|de nghi thanh toan|hoa don|uy nhiem chi|bao lanh|tam ung/;\nconst TU_VAN = /tu van|giam sat|thiet ke|khao sat|tham tra|tham dinh|kiem dinh|kiem toan|bao hiem|quan ly du an/;\nconst THI_CONG = /thi cong|xay lap|xay dung|lap dat|mua sam|cung cap|thiet bi|\\bxl\\s*\\d|\\btb\\s*\\d/;\nconst ungVien = files.filter(function (f) {\n  const ten = khongDau(f.name || f.ten_file), duong = khongDau((f.thu_muc || '') + '/' + (f.name || '')), goi = khongDau(f.goi || '');\n  if (!/\\.pdf$/.test(ten)) return false;\n  if (TU_VAN.test(goi) && !THI_CONG.test(goi)) return false;\n  return CO.test(duong) && !BO.test(ten);\n});\nconst viec = [];\nconst S = { did: did, cfg: { MODEL_RE: cfg.MODEL_RE || 'models/gemini-3.1-flash-lite', MODEL_MANH: cfg.MODEL_MANH || 'models/gemini-3.5-flash-lite', CHO_GIAY: Number(cfg.SW_NT_CHO_GIAY) > 0 ? Number(cfg.SW_NT_CHO_GIAY) : 60 },\n  pha: 'tim', viec: viec, tim: {}, hd: {}, bb: [], chon: [], kq: {}, het: {}, tok: { free_vao: 0, free_ra: 0, tp_vao: 0, tp_ra: 0 }, goi: 0, log: [], flags: [], daBoc: daBoc, ung_vien: ungVien.length };\nconst lapCuaSo = function (loai, f, extra) {\n  const size = Number(f.size) || 0;\n  for (let tu = 0; tu < size; tu += BUOC) viec.push(Object.assign({ loai: loai, file_id: f.id, ten: f.name, size: size, tu: tu, den: Math.min(size, tu + BUOC), b0: tu, b1: Math.min(size, tu + BUOC + THUA) - 1 }, extra || {}));\n};\nungVien.forEach(function (f) {\n  if (tim[f.id]) { S.tim[f.id] = tim[f.id]; return; }\n  S.tim[f.id] = { file_id: f.id, ten: f.name, duong_dan: (f.thu_muc ? f.thu_muc + '/' : '') + f.name, size: Number(f.size) || 0, goi: f.goi || '', trang: [], nguyen: false, loi: [] };\n  lapCuaSo('tim', f);\n});\n// Bảng khối lượng hợp đồng/phụ lục bị cắt ở SW-File (kl.cat): đọc lại theo cửa sổ 4 trang\nconst theoDuoi = {}; files.forEach(function (f) { theoDuoi[String(f.id).slice(-6)] = f; });\nObject.keys(doc).forEach(function (ref) {\n  const k = (doc[ref].d || {}).kl;\n  if (!k || !k.cat || (k.loai !== 'hop_dong' && k.loai !== 'phu_luc_hop_dong') || daKC[ref]) return;\n  const f = theoDuoi[ref.slice(-6)];\n  if (!f || !/\\.pdf$/i.test(String(f.name || ''))) { S.log.push(ref + ': bang khoi luong bi cat nhung khong thay file PDF goc de doc lai'); return; }\n  S.hd[ref] = { ref: ref, file_id: f.id, ten: f.name, size: Number(f.size) || 0, kl: Object.assign({}, k, { rows: [], cat: false }), trang: [], nguyen: false, rows: [], loi: [] };\n  lapCuaSo('quet', f, { ref: ref });\n});\nS.log.push('Ung vien ' + ungVien.length + ' file (' + Object.keys(tim).filter(function (x) { return S.tim[x]; }).length + ' file da tim o lan truoc), ' + Object.keys(S.hd).length + ' bang hop dong/phu luc bi cat can doc lai, ' + viec.length + ' cua so can tai');\nreturn [{ json: S }];\n"
+        "jsCode": "// SW-NT (người dùng chốt 07/12/2026): tìm BIÊN BẢN NGHIỆM THU KHỐI LƯỢNG HOÀN THÀNH trong bộ hồ sơ (kể cả file scan rất lớn), chọn biên bản cuối của từng hợp đồng,\n// chỉ bóc bảng của biên bản đó vào Nghiem_Thu; đọc lại theo cửa sổ trang các bảng khối lượng hợp đồng/phụ lục bị cắt (KL_CAT).\n// Lập kế hoạch: chọn file ứng viên theo tên, bỏ file đã tìm ở lần chạy trước (Exact_Store TB-), chia mỗi file thành cửa sổ byte để tách ảnh trang.\nconst vao = $('Nhan_Yeu_Cau').first().json || {};\nconst did = String(vao.dossier_id || '').trim();\nconst cfg = {};\n$('Doc_Config').all().forEach(function (i) { if (i.json && i.json.key) cfg[i.json.key] = i.json.value; });\nconst BUOC = 8 * 1048576, THUA = 6 * 1048576;\nconst khongDau = function (s) { return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase(); };\nlet files = vao.files;\nif (typeof files === 'string') { try { files = JSON.parse(files); } catch (e) { files = []; } }\nfiles = Array.isArray(files) ? files : [];\n// <manh-sach>\n// Mảnh Exact_Store của một file: lần ghi thử lại (WF-U Ghi_Exact_Store) có thể ghi một mảnh hai lần; chỉ giữ lượt ghi cuối (checksum của dòng cuối), mỗi chunk_no một dòng, xếp theo chunk_no (20/12/2026)\nconst manhSach = function (a) {\n  const ck = String(a[a.length - 1].checksum === undefined ? '' : a[a.length - 1].checksum), giu = {};\n  a.forEach(function (x) { if (String(x.checksum === undefined ? '' : x.checksum) === ck) giu[Number(x.chunk_no)] = x; });\n  return Object.keys(giu).map(function (k) { return giu[k]; }).sort(function (x, y) { return Number(x.chunk_no) - Number(y.chunk_no); });\n};\n// </manh-sach>\n// Exact_Store của hồ sơ: ghép mảnh theo ref_id\nconst nhom = {};\n$('Doc_Exact').all().forEach(function (i) { const r = i.json || {}; if (String(r.dossier_id || '') !== did || !r.ref_id) return; (nhom[r.ref_id] = nhom[r.ref_id] || []).push(r); });\nconst doc = {};\nObject.keys(nhom).forEach(function (ref) {\n  const a = manhSach(nhom[ref]);\n  try { doc[ref] = { d: JSON.parse(a.map(function (x) { return String(x.payload_json || ''); }).join('')), src: a[0].source_file, kieu: a[0].store_type }; } catch (e) { }\n});\nconst tim = {}, daBoc = {}, daKC = {};\nObject.keys(doc).forEach(function (ref) {\n  const d = doc[ref].d || {};\n  if (d.tim_bbnt && d.tim_bbnt.file_id) tim[d.tim_bbnt.file_id] = Object.assign({ cache: true }, d.tim_bbnt);\n  if (d.bbnt && d.bbnt.key) daBoc[d.bbnt.key] = ref;\n  if (d.thay_ref) daKC[d.thay_ref] = ref;\n});\n// File ứng viên: PDF có tên (kể cả thư mục) chỉ hồ sơ quyết toán/thanh toán/nghiệm thu khối lượng; bỏ diễn giải, nhật ký, vật liệu, công việc, bản vẽ, đưa vào sử dụng; bỏ gói tư vấn\nconst CO = /quyet toan|thanh toan|nghiem thu|ntkl|klht|bbnt|khoi luong hoan thanh/;\nconst BO = /dien giai|nhat ky|nvl|vat lieu|vldv|cvxd|cong viec|ban ve|hoan cong|dua vao su dung|bien phap|giay de nghi|de nghi thanh toan|hoa don|uy nhiem chi|bao lanh|tam ung/;\nconst TU_VAN = /tu van|giam sat|thiet ke|khao sat|tham tra|tham dinh|kiem dinh|kiem toan|bao hiem|quan ly du an/;\nconst THI_CONG = /thi cong|xay lap|xay dung|lap dat|mua sam|cung cap|thiet bi|\\bxl\\s*\\d|\\btb\\s*\\d/;\nconst ungVien = files.filter(function (f) {\n  const ten = khongDau(f.name || f.ten_file), duong = khongDau((f.thu_muc || '') + '/' + (f.name || '')), goi = khongDau(f.goi || '');\n  if (!/\\.pdf$/.test(ten)) return false;\n  if (TU_VAN.test(goi) && !THI_CONG.test(goi)) return false;\n  return CO.test(duong) && !BO.test(ten);\n});\nconst viec = [];\nconst S = { did: did, cfg: { MODEL_RE: cfg.MODEL_RE || 'models/gemini-3.1-flash-lite', MODEL_MANH: cfg.MODEL_MANH || 'models/gemini-3.5-flash-lite', CHO_GIAY: Number(cfg.SW_NT_CHO_GIAY) > 0 ? Number(cfg.SW_NT_CHO_GIAY) : 60 },\n  pha: 'tim', viec: viec, tim: {}, hd: {}, bb: [], chon: [], kq: {}, het: {}, tok: { free_vao: 0, free_ra: 0, tp_vao: 0, tp_ra: 0 }, goi: 0, log: [], flags: [], daBoc: daBoc, ung_vien: ungVien.length };\nconst lapCuaSo = function (loai, f, extra) {\n  const size = Number(f.size) || 0;\n  for (let tu = 0; tu < size; tu += BUOC) viec.push(Object.assign({ loai: loai, file_id: f.id, ten: f.name, size: size, tu: tu, den: Math.min(size, tu + BUOC), b0: tu, b1: Math.min(size, tu + BUOC + THUA) - 1 }, extra || {}));\n};\nungVien.forEach(function (f) {\n  if (tim[f.id]) { S.tim[f.id] = tim[f.id]; return; }\n  S.tim[f.id] = { file_id: f.id, ten: f.name, duong_dan: (f.thu_muc ? f.thu_muc + '/' : '') + f.name, size: Number(f.size) || 0, goi: f.goi || '', trang: [], nguyen: false, loi: [] };\n  lapCuaSo('tim', f);\n});\n// Bảng khối lượng hợp đồng/phụ lục bị cắt ở SW-File (kl.cat): đọc lại theo cửa sổ 4 trang\nconst theoDuoi = {}; files.forEach(function (f) { theoDuoi[String(f.id).slice(-6)] = f; });\nObject.keys(doc).forEach(function (ref) {\n  const k = (doc[ref].d || {}).kl;\n  if (!k || !k.cat || (k.loai !== 'hop_dong' && k.loai !== 'phu_luc_hop_dong') || daKC[ref]) return;\n  const f = theoDuoi[ref.slice(-6)];\n  if (!f || !/\\.pdf$/i.test(String(f.name || ''))) { S.log.push(ref + ': bang khoi luong bi cat nhung khong thay file PDF goc de doc lai'); return; }\n  S.hd[ref] = { ref: ref, file_id: f.id, ten: f.name, size: Number(f.size) || 0, kl: Object.assign({}, k, { rows: [], cat: false }), trang: [], nguyen: false, rows: [], loi: [] };\n  lapCuaSo('quet', f, { ref: ref });\n});\nS.log.push('Ung vien ' + ungVien.length + ' file (' + Object.keys(tim).filter(function (x) { return S.tim[x]; }).length + ' file da tim o lan truoc), ' + Object.keys(S.hd).length + ' bang hop dong/phu luc bi cat can doc lai, ' + viec.length + ' cua so can tai');\nreturn [{ json: S }];\n"
       }
     },
     {
@@ -649,7 +655,10 @@
           "id": "sr7OwZdBJDmop91t",
           "name": "GSheets_TTQT"
         }
-      }
+      },
+      "retryOnFail": false,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
     },
     {
       "id": "d7652b3f-f525-4013-946c-2ada3c853c59",
@@ -689,7 +698,10 @@
           "id": "sr7OwZdBJDmop91t",
           "name": "GSheets_TTQT"
         }
-      }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
     },
     {
       "id": "cbe855e4-57bf-4171-80b6-7d2c28e62422",
@@ -729,7 +741,10 @@
           "id": "sr7OwZdBJDmop91t",
           "name": "GSheets_TTQT"
         }
-      }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
     },
     {
       "id": "c9ccdea1-df98-4598-b9e7-06d5fcd69643",
@@ -1026,8 +1041,9 @@
   "settings": {
     "executionOrder": "v1",
     "availableInMCP": true,
-    "callerPolicy": "workflowsFromSameOwner"
+    "callerPolicy": "workflowsFromSameOwner",
+    "errorWorkflow": "baHEAAKuonVj3SNA"
   },
-  "versionId": "e78bdde4-9b72-4df2-a114-697c36fea84f",
-  "updatedAt": "2026-12-13T11:19:31.136Z"
+  "versionId": "7638c141-189a-4852-a43b-f0c185a81e31",
+  "updatedAt": "2026-12-20T13:24:49.819Z"
 }

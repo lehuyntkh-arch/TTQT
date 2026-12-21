@@ -1,0 +1,21 @@
+# Sổ điều phối: bảng tổng các việc
+
+Đọc file này đầu mỗi phiên, trước mọi tác vụ (quy tắc ở AGENTS.md, mục "Sổ điều phối"). Mỗi việc lớn một file theo mẫu [_mau.md](_mau.md). Việc xong chuyển xuống "Đã đóng", không xóa.
+
+Vai trò, để không chép trùng:
+- Sổ điều phối (thư mục này): kế hoạch, trạng thái từng bước, phiên làm việc của từng agent, lỗi gặp và đã khắc phục chưa.
+- Nhật ký mục 8 `docs/thiet_ke_quy_trinh.md`: một dòng tóm tắt khi một đợt xong.
+- `docs/thiet_ke_quy_trinh.md`: quy tắc và thiết kế đã chốt.
+
+## Đang mở
+
+| Mã việc | Tên | Trạng thái | Bước kế tiếp | Cần người dùng quyết | File |
+| --- | --- | --- | --- | --- | --- |
+| luu_tru_du_lieu | Lưu trữ kết quả hồ sơ đã xong (thư mục theo dự án trong Luu_Tru, sheet đối chiếu), dọn dữ liệu khỏi TTQT_BoNho, giới hạn Run_Log 90 ngày | đang mở | B3 (chạy thật TEST), B5 | Đồng ý chạy WF-LT thật với một hồ sơ TEST | [luu_tru_du_lieu.md](luu_tru_du_lieu.md) |
+
+## Đã đóng
+
+| Mã việc | Tên | Trạng thái | Ngày đóng | File |
+| --- | --- | --- | --- | --- |
+| ra_soat_kho | Rà soát, tối ưu kho theo docs/prompt_ra_soat.md (chuẩn dùng chung cho agent, vòng học từ lỗi) | đã đóng | 20/12/2026 | [ra_soat_kho.md](ra_soat_kho.md) |
+| xuat_3_buoc | Luồng xuất 3 bước WF-C1/WF-C2/WF-C3 + SW-KT (chuyển sang mẫu sổ 20/12/2026) | đã đóng | 20/12/2026 | [xuat_3_buoc.md](xuat_3_buoc.md) |

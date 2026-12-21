@@ -1,0 +1,3 @@
+// Dừng không xóa gì (thiếu bản hệ thống tạo/bản chốt, hoặc lưu trữ chưa đủ file): một dòng Run_Log; WF-E gom thành lỗi mềm (can_xem, loi)
+const j = $input.first().json;
+return [{ json: { thoi_diem: new Date(Date.now() + 7 * 3600000).toISOString().replace('T', ' ').slice(0, 19), workflow: 'WF-LT_Luu_Tru', node: j.thieu ? 'Chon_Ban_Chot' : 'Kiem_Luu', dossier_id: j.dossier_id || $('Kiem_Xac_Nhan').first().json.dossier_id, trang_thai: j.thieu ? 'can_xem' : 'loi', token_vao: 0, token_ra: 0, ghi_chu: String(j.ly_do || '').slice(0, 45000) } }];

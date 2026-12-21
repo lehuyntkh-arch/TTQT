@@ -93,7 +93,9 @@ Dùng khi muốn sửa phụ lục trước rồi để hệ thống lập báo 
 4. **Sửa báo cáo** rồi lưu như bước 2 (báo cáo xuất ra cũng mang dấu hồ sơ).
 5. **Quyết định (WF-C3).** Mở WF-C3_Xuat_Quyet_Dinh, nhập mã (có thể dán link báo cáo, link phụ lục). WF-C3 tìm báo cáo (.docx) sửa sau lần xuất báo cáo và phụ lục (.xlsx) sửa sau lần xuất phụ lục, lập dự thảo quyết định theo **số liệu của báo cáo** (báo cáo khác phụ lục thì theo báo cáo) và ghi danh sách đối chiếu cuối quyết định: báo cáo khác phụ lục, số trong báo cáo chưa có trong quyết định, sheet QĐ-… của phụ lục lệch báo cáo (khi đó sửa phụ lục cho khớp rồi chạy lại WF-C3), số hệ thống không đọc được trong báo cáo (đã lấy theo phụ lục, cần kiểm tra). Sheet QĐ-… đi kèm quyết định trong file phụ lục Excel.
 
-Kết quả từng lần chạy ghi ở Run_Log (workflow WF-C1/WF-C2/WF-C3): file đã dùng, file xuất, kết quả AI rà hoặc lý do dừng. Dừng với "Không có file … mang dấu hồ sơ": file chưa đồng bộ lên Drive, lưu thành file mới không qua Save As, hoặc là file lập tay không phải file hệ thống xuất; dán link file vào form để chỉ định.
+**Tự chạy bước 3, 5 (WF-H, đã publish 20/12/2026).** Thay vì mở form, chuyển file đã sửa xong vào một thư mục tên **Hoàn chỉnh** (tạo ở đâu trong A- QUYẾT TOÁN cũng được, mỗi hồ sơ một thư mục hoặc dùng chung). Khoảng 10–40 phút sau: phụ lục .xlsx thì WF-C2 tự lập báo cáo; báo cáo .docx (kèm hoặc không kèm phụ lục) thì WF-C3 tự lập dự thảo quyết định. Mỗi phiên bản file chỉ chạy một lần; muốn chạy lại thì sửa và lưu lại file. Chỉ cho vào thư mục này file đã hoàn chỉnh: báo cáo bỏ vào là coi như chốt, phụ lục cùng lượt đi kèm báo cáo, không lập lại báo cáo. File không có dấu hồ sơ ghi Run_Log trạng thái can_xem (WF-E gom thành lỗi), khi đó chạy form như bước 3, 5 và dán link.
+
+Kết quả từng lần chạy ghi ở Run_Log (workflow WF-C1/WF-C2/WF-C3/WF-H): file đã dùng, file xuất, kết quả AI rà hoặc lý do dừng. Dừng với "Không có file … mang dấu hồ sơ": file chưa đồng bộ lên Drive, lưu thành file mới không qua Save As, hoặc là file lập tay không phải file hệ thống xuất; dán link file vào form để chỉ định.
 
 ## Bước 4 – Sửa và chạy lại
 
@@ -136,6 +138,10 @@ Chạy WF-X khi hồ sơ đã trình xong và trước khi làm hồ sơ mới. 
 | File và thư mục con trong Ho_So (khi chọn *Có*) | Thư mục Ho_So/Ket_Qua và các file báo cáo đã xuất |
 
 Dòng của mã hồ sơ khác không bị đụng tới. Tab Thong_Tin_Du_An và Locked_Numbers khớp dòng theo khóa, nên dọn trước khi làm hồ sơ mới để không lẫn số liệu.
+
+## Báo lỗi khi thao tác (WF-E)
+
+Gặp lỗi (số sai, câu chữ sai, thiếu dữ liệu, sai mẫu, workflow treo): mở form **Báo lỗi TTQT** https://n8n.lehuyntkh.asia/form/63723ae1-2915-4f37-afbc-fdb1def215b7, chọn bước, loại lỗi, ghi rõ lỗi ở đâu và đúng ra phải thế nào. Lỗi workflow dừng giữa chừng và lỗi trong Run\_Log, Review\_Flags, Xuat\_Tu\_Dong, Findings "Bỏ qua" được WF-E tự ghi mỗi 30 phút vào tab Loi\_Van\_Hanh (không sửa tay tab này). Định kỳ gõ `/xu-ly-loi` cho trợ lý AI: AI phân tích mọi lỗi đang mở và đề xuất sửa trong một lượt, chỉ sửa khi được duyệt.
 
 ## Xử lý sự cố thường gặp
 

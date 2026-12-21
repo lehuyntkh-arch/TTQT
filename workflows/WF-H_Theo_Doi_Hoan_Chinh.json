@@ -1,0 +1,731 @@
+{
+  "id": "pJY9TK6OO25FYA9I",
+  "name": "WF-H_Theo_Doi_Hoan_Chinh",
+  "description": "TTQT (rà soát kho Đ15): mỗi 30 phút tìm file .xlsx/.docx mới trong các thư mục \"Hoàn chỉnh\", đọc dấu hồ sơ TTQT_ma_ho_so, gọi WF-C2 (phụ lục hoàn chỉnh → báo cáo) hoặc WF-C3 (báo cáo hoàn chỉnh → dự thảo quyết định); ghi Run_Log trước khi gọi để không gọi",
+  "nodes": [
+    {
+      "id": "9d3208b9-c227-4a16-b6c3-9abd955bf00b",
+      "name": "Lich_30_Phut",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 30
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "a188c240-d639-463a-b232-592340b92b7e",
+      "name": "Chay_Tay",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        200
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "e190cd72-a56a-44bf-abf2-6663caf1df68",
+      "name": "Doc_Config",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        220,
+        100
+      ],
+      "parameters": {
+        "authentication": "oAuth2",
+        "resource": "sheet",
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1Htk_KZfZyaXvKmpX4T9lSmkW3WW-eih47nNRcv_KA6Q"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Config_He_Thong"
+        },
+        "options": {}
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "sr7OwZdBJDmop91t",
+          "name": "GSheets_TTQT"
+        }
+      }
+    },
+    {
+      "id": "5b02e320-2c48-4e8a-bba3-002b7a8b1f75",
+      "name": "Lap_Tim_Thu_Muc",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        100
+      ],
+      "parameters": {
+        "jsCode": "// WF-H (rà soát kho Đ15, người dùng chốt 20/12/2026): chuyên viên chuyển file đã hoàn chỉnh (phụ lục .xlsx, báo cáo .docx) vào thư mục con\n// tên \"Hoàn chỉnh\" (đặt ở đâu trong Drive cũng được, mỗi hồ sơ một thư mục hoặc dùng chung). Tìm mọi thư mục mang tên đó.\n// Config HOAN_CHINH_TEN_THU_MUC (tùy chọn, nhiều tên cách nhau dấu phẩy) thay tên mặc định.\nconst cfg = {};\n$('Doc_Config').all().forEach(function (i) { if (i.json && i.json.key) cfg[String(i.json.key)] = String(i.json.value || '').trim(); });\nconst ten = (cfg.HOAN_CHINH_TEN_THU_MUC || 'Hoàn chỉnh,Hoan chinh,Hoan_Chinh').split(',').map(function (s) { return s.trim(); }).filter(Boolean);\nconst ds = [];\nten.forEach(function (t) { [t.normalize('NFC'), t.normalize('NFD')].forEach(function (x) { if (ds.indexOf(x) < 0) ds.push(x); }); });\nconst q = function (s) { return String(s).replace(/\\\\/g, '\\\\\\\\').replace(/'/g, \"\\\\'\"); };\nreturn [{ json: { q: \"mimeType = 'application/vnd.google-apps.folder' and trashed = false and (\" + ds.map(function (x) { return \"name = '\" + q(x) + \"'\"; }).join(' or ') + ')', cho_phut: Math.max(0, Number(cfg.HOAN_CHINH_CHO_PHUT) || 10) } }];\n"
+      }
+    },
+    {
+      "id": "888b44ac-0908-4f4d-b259-eac3f956adfc",
+      "name": "Tim_Thu_Muc",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        660,
+        100
+      ],
+      "parameters": {
+        "authentication": "oAuth2",
+        "resource": "fileFolder",
+        "operation": "search",
+        "searchMethod": "query",
+        "queryString": "={{ $(\"Lap_Tim_Thu_Muc\").first().json.q }}",
+        "returnAll": true,
+        "filter": {},
+        "options": {
+          "fields": [
+            "*"
+          ]
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "D0E9YITOxgcG8ySR",
+          "name": "GDrive_TTQT"
+        }
+      }
+    },
+    {
+      "id": "eac187e0-b9a8-42e5-a559-1ee60f73bdba",
+      "name": "Lap_Tim_File",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        100
+      ],
+      "parameters": {
+        "jsCode": "// File .xlsx, .docx nằm ngay trong các thư mục \"Hoàn chỉnh\" (30 thư mục sửa gần nhất). Không có thư mục thì dừng (không ra item).\nconst tm = $input.all().map(function (i) { return i.json || {}; }).filter(function (x) { return x.id && x.trashed !== true; })\n  .sort(function (a, b) { return String(b.modifiedTime || '').localeCompare(String(a.modifiedTime || '')); }).slice(0, 30);\nif (!tm.length) return [];\nreturn [{ json: { q: '(' + tm.map(function (x) { return \"'\" + x.id + \"' in parents\"; }).join(' or ') + \") and trashed = false and (mimeType = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' or mimeType = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document')\" } }];\n"
+      }
+    },
+    {
+      "id": "33d50e02-6785-4644-bf27-73713187e52c",
+      "name": "Tim_File",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        1100,
+        100
+      ],
+      "parameters": {
+        "authentication": "oAuth2",
+        "resource": "fileFolder",
+        "operation": "search",
+        "searchMethod": "query",
+        "queryString": "={{ $(\"Lap_Tim_File\").first().json.q }}",
+        "returnAll": true,
+        "filter": {},
+        "options": {
+          "fields": [
+            "*"
+          ]
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "D0E9YITOxgcG8ySR",
+          "name": "GDrive_TTQT"
+        }
+      }
+    },
+    {
+      "id": "f129e771-99b0-4342-a897-22239264c9a8",
+      "name": "Doc_Run_Log",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1320,
+        100
+      ],
+      "parameters": {
+        "authentication": "oAuth2",
+        "resource": "sheet",
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1Htk_KZfZyaXvKmpX4T9lSmkW3WW-eih47nNRcv_KA6Q"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Run_Log"
+        },
+        "options": {}
+      },
+      "executeOnce": true,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "sr7OwZdBJDmop91t",
+          "name": "GSheets_TTQT"
+        }
+      }
+    },
+    {
+      "id": "1a4e008c-2514-4b17-a3d3-7719529248ab",
+      "name": "Chon_File",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1540,
+        100
+      ],
+      "parameters": {
+        "jsCode": "// Chọn file cần xử lý: chưa có trong Run_Log của WF-H theo khóa id@modifiedTime (mỗi phiên bản file chỉ xử lý MỘT lần, kể cả khi lần đó lỗi;\n// chuyên viên lưu lại file thì có phiên bản mới), sửa lần cuối cách đây ít nhất HOAN_CHINH_CHO_PHUT phút (mặc định 10, chờ đồng bộ xong).\n// Cũ trước, tối đa 10 file mỗi lượt; còn lại lượt sau.\nconst WF = 'WF-H_Theo_Doi_Hoan_Chinh';\nconst cho = $('Lap_Tim_Thu_Muc').first().json.cho_phut;\nconst da = {};\n$('Doc_Run_Log').all().forEach(function (i) {\n  const r = i.json || {}; if (r.workflow !== WF) return;\n  (String(r.ghi_chu || '').match(/file [\\w-]+@[\\w:.\\-]+/g) || []).forEach(function (k) { da[k.slice(5)] = true; });\n});\nconst moc = new Date(Date.now() - cho * 60000).toISOString();\nconst ds = $('Tim_File').all().map(function (i) { return i.json || {}; })\n  .filter(function (x) { return x.id && x.trashed !== true && /\\.(xlsx|docx)$/i.test(String(x.name || '')) && !/^~\\$/.test(String(x.name || '')); })\n  .map(function (x) { return { id: x.id, name: x.name, modifiedTime: x.modifiedTime || '', loai: /\\.docx$/i.test(x.name) ? 'BC' : 'PL', khoa: x.id + '@' + (x.modifiedTime || '') }; })\n  .filter(function (x) { return !da[x.khoa] && x.modifiedTime && x.modifiedTime <= moc; })\n  .sort(function (a, b) { return a.modifiedTime.localeCompare(b.modifiedTime); })\n  .slice(0, 10);\nreturn ds.map(function (x) { return { json: x }; });\n"
+      }
+    },
+    {
+      "id": "bb24a328-5633-4bfa-98d2-092b9a3e4748",
+      "name": "Tai_File",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        1760,
+        100
+      ],
+      "parameters": {
+        "authentication": "oAuth2",
+        "resource": "file",
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $json.id }}"
+        },
+        "options": {
+          "binaryPropertyName": "data"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "D0E9YITOxgcG8ySR",
+          "name": "GDrive_TTQT"
+        }
+      }
+    },
+    {
+      "id": "0afe42cc-b5ce-4a27-8c5c-6e1d9a6d3608",
+      "name": "Chia_Viec",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1980,
+        100
+      ],
+      "parameters": {
+        "jsCode": "// Đọc dấu hồ sơ từng file (thuộc tính ẩn TTQT_ma_ho_so; phụ lục không có thì dòng ma_ho_so sheet Thong_Tin_Chung, như WF-C3 Chon_Ho_So) rồi chia việc:\n// - hồ sơ có báo cáo .docx mới: gọi WF-C3 (dự thảo quyết định) với báo cáo mới nhất + phụ lục mới nhất cùng lượt (không có thì WF-C3 tự tìm);\n//   phụ lục cùng lượt đi kèm, không gọi WF-C2 (báo cáo đã hoàn chỉnh, lập lại sẽ đè);\n// - hồ sơ chỉ có phụ lục .xlsx mới: gọi WF-C2 (báo cáo theo phụ lục hoàn chỉnh) với phụ lục mới nhất;\n// - file không đọc được dấu: ghi Run_Log trang_thai can_xem (WF-E gom thành lỗi mềm), không gọi gì.\n// Tối đa 3 lần gọi WF-C2/WF-C3 mỗi lượt; hồ sơ còn lại để lượt sau (chưa ghi Run_Log nên vẫn được chọn lại).\nconst PizZip = require('pizzip');\nconst TOI_DA = 3;\nconst goc = $('Chon_File').all().map(function (i) { return i.json; });\nconst items = $input.all();\nconst dx = function (t) { return String(t).replace(/&#x([0-9a-f]+);/gi, function (a, h) { return String.fromCodePoint(parseInt(h, 16)); }).replace(/&#(\\d+);/g, function (a, d) { return String.fromCodePoint(+d); }).replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '\"').replace(/&apos;/g, \"'\").replace(/&amp;/g, '&'); };\nconst chu = function (x) { let s = ''; const re = /<t(?:\\s[^>]*)?>([\\s\\S]*?)<\\/t>/g; let m; while ((m = re.exec(x))) s += dx(m[1]); return s; };\nfunction docDau(z, laPL) {\n  const c = z.file('docProps/custom.xml'), m = c ? c.asText().match(/name=\"TTQT_ma_ho_so\"[^>]*>\\s*<vt:lpwstr>([^<]*)</) : null;\n  const kq = { dau: m ? dx(m[1]).trim() : '', ma: '', tq: '' };\n  if (!laPL) return kq;\n  const ssF = z.file('xl/sharedStrings.xml'), ss = ssF ? (ssF.asText().match(/<si\\b[\\s\\S]*?<\\/si>/g) || []).map(chu) : [];\n  z.file(/^xl\\/worksheets\\/[^/]+\\.xml$/).forEach(function (f) {\n    const x = f.asText(); if (x.indexOf('ma_ho_so') < 0 && !/<c\\b[^>]*t=\"s\"/.test(x)) return;\n    (x.match(/<row\\b[\\s\\S]*?<\\/row>/g) || []).forEach(function (r) {\n      const o = {};\n      (r.match(/<c\\b[^>]*?(?:\\/>|>[\\s\\S]*?<\\/c>)/g) || []).forEach(function (c) {\n        const ref = (c.match(/\\sr=\"([A-Z]+)\\d+\"/) || [])[1], t = (c.match(/\\st=\"([^\"]+)\"/) || [])[1], v = (c.match(/<v>([\\s\\S]*?)<\\/v>/) || [])[1];\n        if (!ref) return; o[ref] = t === 's' ? (ss[+v] || '') : t === 'inlineStr' ? chu(c) : dx(v || '');\n      });\n      const k = String(o.B || '').trim();\n      if (k === 'ma_ho_so' && !kq.ma) kq.ma = String(o.E || o.D || '').trim();\n      if (k === 'tham_quyen' && !kq.tq) kq.tq = String(o.E || '').trim().toUpperCase();\n    });\n  });\n  return kq;\n}\nconst viec = [], hs = {}, thuTu = [];\nfor (let i = 0; i < items.length; i++) {\n  const it = items[i], f = Object.assign({}, goc[i] || {}, it.json && it.json.id ? { id: it.json.id } : {});\n  if (!f.khoa) continue;\n  let d = null, loi = '';\n  if (!it.binary || !it.binary.data) loi = 'không tải được';\n  else { try { d = docDau(new PizZip(await this.helpers.getBinaryDataBuffer(i, 'data')), f.loai === 'PL'); } catch (e) { loi = 'không mở được (' + String(e.message || e).slice(0, 80) + ')'; } }\n  const ma = d ? (d.dau || d.ma) : '';\n  if (!ma) { viec.push({ viec: 'ghi', dossier_id: '', khoa: [f.khoa], ten: f.name, ghi_chu: loi || 'không có dấu hồ sơ TTQT_ma_ho_so (file không lập từ bản WF-C1/WF-C2 xuất); chạy WF-C2/WF-C3 bằng form, dán link file' }); continue; }\n  if (!hs[ma]) { hs[ma] = { BC: [], PL: [] }; thuTu.push(ma); }\n  hs[ma][f.loai].push(f);\n}\nlet goi = 0;\nthuTu.forEach(function (ma) {\n  if (goi >= TOI_DA) return;\n  const h = hs[ma], bc = h.BC[h.BC.length - 1], pl = h.PL[h.PL.length - 1];\n  const khoa = h.BC.concat(h.PL).map(function (x) { return x.khoa; });\n  const ten = h.BC.concat(h.PL).map(function (x) { return x.name; }).join(', ');\n  goi++;\n  if (bc) viec.push({ viec: 'C3', dossier_id: ma, bc_file_id: bc.id, pl_file_id: pl ? pl.id : '', khoa: khoa, ten: ten,\n    ghi_chu: 'gọi WF-C3: báo cáo ' + bc.name + (pl ? ', phụ lục ' + pl.name : ', phụ lục WF-C3 tự tìm') + (h.BC.length + h.PL.length > (pl ? 2 : 1) ? ' (bản cũ hơn cùng lượt bỏ qua)' : '') });\n  else viec.push({ viec: 'C2', dossier_id: ma, file_id: pl.id, khoa: khoa, ten: ten,\n    ghi_chu: 'gọi WF-C2: phụ lục ' + pl.name + (h.PL.length > 1 ? ' (bản cũ hơn cùng lượt bỏ qua)' : '') });\n});\nreturn viec.map(function (v) { return { json: v }; });\n"
+      }
+    },
+    {
+      "id": "ab1cdcee-efef-4166-8feb-806af5b53197",
+      "name": "Tao_Log_Truoc",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2200,
+        100
+      ],
+      "parameters": {
+        "jsCode": "// Ghi Run_Log TRƯỚC khi gọi WF-C2/WF-C3: đánh dấu đã nhận các phiên bản file (khóa \"file id@modifiedTime\"), để lượt sau hoặc lượt chạy chồng không gọi lại.\nconst WF = 'WF-H_Theo_Doi_Hoan_Chinh', nut = { C2: 'Goi_WF_C2', C3: 'Goi_WF_C3', ghi: 'Chia_Viec' };\nconst t = new Date().toISOString();\nreturn $input.all().map(function (i) {\n  const v = i.json;\n  return { json: { thoi_diem: t, workflow: WF, node: nut[v.viec], dossier_id: v.dossier_id || '', trang_thai: v.viec === 'ghi' ? 'can_xem' : 'dang_xuat', token_vao: 0, token_ra: 0,\n    ghi_chu: v.khoa.map(function (k) { return 'file ' + k; }).join('; ') + ' | ' + v.ten + ' | ' + v.ghi_chu } };\n});\n"
+      }
+    },
+    {
+      "id": "7d00f2da-0101-4edd-b0c8-b57772337f6e",
+      "name": "Ghi_Log_Truoc",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2420,
+        100
+      ],
+      "parameters": {
+        "authentication": "oAuth2",
+        "resource": "sheet",
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1Htk_KZfZyaXvKmpX4T9lSmkW3WW-eih47nNRcv_KA6Q"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Run_Log"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "schema": []
+        },
+        "options": {
+          "cellFormat": "RAW",
+          "handlingExtraData": "ignoreIt"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "sr7OwZdBJDmop91t",
+          "name": "GSheets_TTQT"
+        }
+      }
+    },
+    {
+      "id": "3c1c6fe1-87a6-48b8-807f-07b06373f3e4",
+      "name": "Viec_C2",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2640,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// Hồ sơ cần lập báo cáo (WF-C2) theo phụ lục hoàn chỉnh mới. Không có thì dừng nhánh.\nreturn $('Chia_Viec').all().map(function (i) { return i.json; }).filter(function (v) { return v.viec === 'C2'; })\n  .map(function (v) { return { json: { dossier_id: v.dossier_id, file_id: v.file_id } }; });\n"
+      }
+    },
+    {
+      "id": "641afc9a-08f1-4b20-85b2-f7465c9adb0f",
+      "name": "Viec_C3",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2640,
+        220
+      ],
+      "parameters": {
+        "jsCode": "// Hồ sơ cần lập dự thảo quyết định (WF-C3) theo báo cáo hoàn chỉnh mới. Không có thì dừng nhánh.\nreturn $('Chia_Viec').all().map(function (i) { return i.json; }).filter(function (v) { return v.viec === 'C3'; })\n  .map(function (v) { return { json: { dossier_id: v.dossier_id, bc_file_id: v.bc_file_id, pl_file_id: v.pl_file_id } }; });\n"
+      }
+    },
+    {
+      "id": "635be72a-8473-4cf2-b2fd-e3f8977acb52",
+      "name": "Goi_WF_C2",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        2860,
+        0
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "6Zjmhio0auPjwz5d",
+          "cachedResultName": "WF-C2_Xuat_Bao_Cao"
+        },
+        "mode": "each",
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "dossier_id": "={{ $json.dossier_id }}",
+            "file_id": "={{ $json.file_id }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "dossier_id",
+              "displayName": "dossier_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "file_id",
+              "displayName": "file_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "2874c89c-61be-485d-b2f8-5c70ce61132f",
+      "name": "Goi_WF_C3",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        2860,
+        220
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "FxyAHw1r5YGsLJuK",
+          "cachedResultName": "WF-C3_Xuat_Quyet_Dinh"
+        },
+        "mode": "each",
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "dossier_id": "={{ $json.dossier_id }}",
+            "bc_file_id": "={{ $json.bc_file_id }}",
+            "pl_file_id": "={{ $json.pl_file_id }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "dossier_id",
+              "displayName": "dossier_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "bc_file_id",
+              "displayName": "bc_file_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "pl_file_id",
+              "displayName": "pl_file_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "0b5fca44-6bd7-4a37-a79d-e72f1b87d6c0",
+      "name": "Tao_Run_Log",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3080,
+        100
+      ],
+      "parameters": {
+        "jsCode": "// Kết quả từng lần gọi WF-C2/WF-C3 (Ket_Qua của workflow con: trang_thai, ghi_chu; lỗi thì trang_thai loi để WF-E gom).\nconst WF = 'WF-H_Theo_Doi_Hoan_Chinh', nut = $prevNode.name, nguon = nut === 'Goi_WF_C3' ? 'Viec_C3' : 'Viec_C2';\nconst vao = $(nguon).all().map(function (i) { return i.json; });\nconst t = new Date().toISOString();\nreturn $input.all().map(function (it, i) {\n  const j = it.json || {}, v = vao[i] || {};\n  const loi = j.error ? String(j.error.message || j.error).slice(0, 300) : '';\n  return { json: { thoi_diem: t, workflow: WF, node: nut, dossier_id: j.dossier_id || v.dossier_id || '', trang_thai: loi ? 'loi' : String(j.trang_thai || 'loi'), token_vao: 0, token_ra: 0,\n    ghi_chu: 'kết quả ' + (nut === 'Goi_WF_C3' ? 'WF-C3' : 'WF-C2') + ': ' + (loi || j.ghi_chu || 'không có kết quả trả về') } };\n});\n"
+      }
+    },
+    {
+      "id": "7d8a787b-debd-4c54-af2a-005b5ecdca78",
+      "name": "Ghi_Run_Log",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        3300,
+        100
+      ],
+      "parameters": {
+        "authentication": "oAuth2",
+        "resource": "sheet",
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1Htk_KZfZyaXvKmpX4T9lSmkW3WW-eih47nNRcv_KA6Q"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Run_Log"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "schema": []
+        },
+        "options": {
+          "cellFormat": "RAW",
+          "handlingExtraData": "ignoreIt"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "sr7OwZdBJDmop91t",
+          "name": "GSheets_TTQT"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Lich_30_Phut": {
+      "main": [
+        [
+          {
+            "node": "Doc_Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Chay_Tay": {
+      "main": [
+        [
+          {
+            "node": "Doc_Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Doc_Config": {
+      "main": [
+        [
+          {
+            "node": "Lap_Tim_Thu_Muc",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lap_Tim_Thu_Muc": {
+      "main": [
+        [
+          {
+            "node": "Tim_Thu_Muc",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tim_Thu_Muc": {
+      "main": [
+        [
+          {
+            "node": "Lap_Tim_File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lap_Tim_File": {
+      "main": [
+        [
+          {
+            "node": "Tim_File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tim_File": {
+      "main": [
+        [
+          {
+            "node": "Doc_Run_Log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Doc_Run_Log": {
+      "main": [
+        [
+          {
+            "node": "Chon_File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Chon_File": {
+      "main": [
+        [
+          {
+            "node": "Tai_File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tai_File": {
+      "main": [
+        [
+          {
+            "node": "Chia_Viec",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Chia_Viec": {
+      "main": [
+        [
+          {
+            "node": "Tao_Log_Truoc",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tao_Log_Truoc": {
+      "main": [
+        [
+          {
+            "node": "Ghi_Log_Truoc",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ghi_Log_Truoc": {
+      "main": [
+        [
+          {
+            "node": "Viec_C2",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Viec_C3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Viec_C2": {
+      "main": [
+        [
+          {
+            "node": "Goi_WF_C2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Goi_WF_C2": {
+      "main": [
+        [
+          {
+            "node": "Tao_Run_Log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Viec_C3": {
+      "main": [
+        [
+          {
+            "node": "Goi_WF_C3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Goi_WF_C3": {
+      "main": [
+        [
+          {
+            "node": "Tao_Run_Log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tao_Run_Log": {
+      "main": [
+        [
+          {
+            "node": "Ghi_Run_Log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": true,
+    "errorWorkflow": "baHEAAKuonVj3SNA",
+    "saveDataSuccessExecution": "none"
+  },
+  "versionId": "de5bb187-9d0c-4e64-93bf-ca238504ddb2",
+  "updatedAt": "2026-12-20T13:24:54.826Z"
+}

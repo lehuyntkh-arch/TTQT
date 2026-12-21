@@ -99,7 +99,24 @@ const kiem = function (dk, ten) { console.log((dk ? 'OK   ' : 'LỖI  ') + ten);
   const vao = S.zipStore(sau);
   const n = await chay('nodes/WF-C/Nen_File.js', [bin(vao, 'a.docx'), bin(Buffer.from('khong phai zip'), 'hong.docx')]);
   kiem(giong(S.unzip(n[0].binary.data.buf), sau) && n[0].binary.data.buf.length < vao.length / 3, 'Nen_File: nội dung giữ nguyên, file nhỏ hơn');
+  // Đ13: đếm chỗ trống trong chữ (kể cả bị chia qua nhiều run), cả docx và xlsx
+  const z2 = new PizZip();
+  z2.file('[Content_Types].xml', '<Types/>');
+  z2.file('word/document.xml', '<w:p><w:r><w:t>[CẦN BỔ SUNG: a]</w:t></w:r><w:r><w:t>[ĐIỀN</w:t></w:r><w:r><w:t> TAY]</w:t></w:r><w:r><w:t>[CẦN KIỂM TRA] [CẦN BỔ SUNG: b]</w:t></w:r></w:p>');
+  const z3 = new PizZip();
+  z3.file('[Content_Types].xml', '<Types/>');
+  z3.file('xl/sharedStrings.xml', '<sst><si><t>[ĐIỀN TAY]</t></si><si><t>x</t></si></sst>');
+  const n2 = await chay('nodes/WF-C/Nen_File.js', [bin(z2.generate({ type: 'nodebuffer' }), 'b.docx'), bin(z3.generate({ type: 'nodebuffer' }), 'c.xlsx')]);
+  const dc2 = n2[0].json.dem_cho || {}, dc3 = n2[1].json.dem_cho || {};
+  kiem(dc2.cbs === 2 && dc2.dt === 1 && dc2.ckt === 1 && dc3.cbs === 0 && dc3.dt === 1 && dc3.ckt === 0, 'Nen_File: đếm chỗ trống CBS/DT/CKT trong docx, xlsx');
   kiem(/Nen_File: khong nen duoc hong\.docx/.test(n[1].json.canh_bao || '') && n[1].binary.data.buf.toString() === 'khong phai zip', 'Nen_File: file hỏng giữ nguyên, có cảnh báo');
+
+  // Lọc mảnh Exact_Store trùng (khối <manh-sach>, chép ở 4 node)
+  const sM = doc('nodes/WF-0/Doc_Exact_Store.js'); const manhSach = new Function(sM.slice(sM.indexOf('// <manh-sach>'), sM.indexOf('// </manh-sach>')) + ';return manhSach')();
+  const ghep = function (a) { return manhSach(a).map(function (x) { return x.payload_json; }).join(''); };
+  kiem(ghep([{ chunk_no: 2, checksum: 'h', payload_json: 'b' }, { chunk_no: 1, checksum: 'h', payload_json: 'a' }, { chunk_no: 2, checksum: 'h', payload_json: 'b' }]) === 'ab', 'manhSach: mảnh ghi hai lần chỉ lấy một');
+  kiem(ghep([{ chunk_no: 1, checksum: 'cu', payload_json: 'x' }, { chunk_no: 2, checksum: 'cu', payload_json: 'y' }, { chunk_no: 1, checksum: 'moi', payload_json: 'z' }]) === 'z', 'manhSach: hai lượt ghi khác nhau thì lấy lượt cuối');
+  kiem(ghep([{ chunk_no: 1, payload_json: 'a' }, { chunk_no: 2, payload_json: 'b' }]) === 'ab', 'manhSach: dòng cũ không có checksum vẫn ghép đủ');
 
   console.log('Thử node dùng thư viện: ' + (loi ? loi + ' lỗi' : 'không lỗi'));
   process.exit(loi ? 1 : 0);
