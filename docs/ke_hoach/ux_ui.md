@@ -24,6 +24,10 @@
 | 21/12/2026 | Đ2a | Câu sau khi gửi form: báo đã nhận, chờ bao lâu, xem kết quả ở đâu (viết riêng từng form) | "Báo đã nhận, chờ bao lâu (Recommended)" |
 | 21/12/2026 | Đ2b | Đợt 2 sửa mọi form trừ WF-LT (bản nháp) | "Mọi form, trừ WF-LT (Recommended)" |
 | 21/12/2026 | Q4 | Workflow đang publish: chạy thử đạt thì publish luôn, không hỏi lại | "Thử đạt thì publish luôn" |
+| 21/12/2026 | Q6 | Đo định dạng tab hiện có bằng workflow tạm chỉ đọc (archive sau) | "Workflow tạm chỉ đọc (Recommended)" |
+| 21/12/2026 | Đ3a | Đợt 3 áp cho tab Findings, Review_Flags, Run_Log | "Findings, Review_Flags, Run_Log (Recommended)" |
+| 21/12/2026 | Đ3b | Được đổi: cố định dòng tiêu đề; ghi chú tiếng Việt ở ô tiêu đề; tô màu có điều kiện theo trạng thái, mức; ẩn cột hệ thống; gợi ý chọn ở cột status chỉ cảnh báo, không chặn giá trị hệ thống ghi. Không đổi tên tab, tên cột, thứ tự cột, giá trị | chọn cả 4 trong hộp hỏi |
+| 21/12/2026 | Đ3c | Sao lưu TTQT_BoNho, áp định dạng lên bản sao, gửi link xem; người dùng duyệt rồi mới áp vào bản thật | "Sao lưu, thử trên bản sao, chờ duyệt (Recommended)" |
 
 ## Các bước
 
@@ -42,7 +46,9 @@ Trạng thái: chưa làm, đang làm, xong, lỗi, chờ người dùng, bỏ. 
 | U2a | 6 form v2.6 (WF-0, WF-B, WF-C, WF-R, WF-U, WF-X): nhãn tiếng Việt, fieldName = khóa cũ, gợi ý, nút, mô tả 3 ý | Đợt 1 | xong | Claude Code | 21/12/2026 | cùng commit | khóa từng ô theo getFieldIdentifier của n8n: 13/13 form không đổi; chạy WF-R qua form mã TEST-UX-FORM: Form_Nhap_Ma nhận dossier_id; kiem_cau_truc mục 15 | WF-LT (bản nháp) để sau; publish WF-B, WF-C, WF-R |
 | U2b | 6 form v2.3 (WF-C1, WF-C2, WF-C3, WF-E hai form, SW-KM, SW-KT): giữ nhãn, sửa mô tả 3 ý, gợi ý, nút | Q2 | xong | Claude Code | 21/12/2026 | cùng commit | như U2a | publish cả 6 workflow |
 | U3a | Câu sau khi gửi form bằng tiếng Việt (chờ bao lâu, xem kết quả ở đâu) | Đ2a | xong | Claude Code | 21/12/2026 | cùng commit | đọc lại tham số trên n8n | WF-U giữ trang xác nhận riêng, không đặt câu |
-| U4 | Trình bày tab Findings, Review_Flags, Run_Log | Q6 | chưa làm | — | — | — | — | Đợt 3, hỏi riêng |
+| U4a | Đo định dạng hiện có 3 tab (cột ẩn, dòng cố định, màu, ghi chú, danh sách chọn) và cách node ghi | Q6 | xong | Claude Code | 21/12/2026 | không cần | workflow tạm chỉ đọc (archive) | Đã có từ trước: cả 3 tab cố định dòng tiêu đề; Findings đủ ghi chú, tô màu theo status, severity, cột hệ thống ẩn, danh sách chọn status (32/32 dòng dữ liệu có); Review_Flags tô màu mo, Cao, danh sách chọn trang_thai (117/117), chỉ trang_thai có ghi chú; Run_Log (tab ẩn) chưa có ghi chú, màu, bộ lọc. Mọi node ghi 3 tab theo tên cột (autoMapInputData), không theo vị trí |
+| U4b | Áp phần còn thiếu lên bản thử TTQT_BoNho_Thu_UX_20261221: sửa ghi chú rule_id (R01–R16), ghi chú 11 cột Review_Flags, 8 cột Run_Log, tô màu trang_thai Run_Log (lỗi đỏ, can_xem/dung vàng), bộ lọc Run_Log | U4a, Đ3c | xong | Claude Code | 21/12/2026 | cùng commit | workflow tạm (archive): đọc lại bản thử: tiêu đề cột giữ nguyên, đủ ghi chú, 2 luật màu mới; bản thật không đổi | Sheets tự giới hạn vùng màu, bộ lọc theo số dòng hiện có, nên bỏ ý mở rộng vùng màu tới hết cột |
+| U4c | Sao lưu TTQT_BoNho rồi áp đúng các thay đổi U4b vào bản thật sau khi người dùng duyệt bản thử; xóa bản thử | U4b | chờ người dùng | — | — | — | đọc lại như U4b; chạy WF-R form mã TEST- | |
 | U3b | Trang kết thúc báo kết quả thật | Q3 | chưa làm | — | — | — | — | Đợt 4 |
 
 ## Phiên làm việc
@@ -51,6 +57,7 @@ Mới nhất trên. Ghi cuối mỗi phiên, kể cả khi dừng giữa chừng
 
 | Ngày giờ | Agent | Bước | Đã làm | Kết quả kiểm | Lỗi gặp | Đã khắc phục | Giao lại |
 | --- | --- | --- | --- | --- | --- | --- | --- |
+| 21/12/2026 | Claude Code | U4a, U4b | Hỏi Q6, Đ3a–Đ3c; đo 3 tab bằng workflow tạm chỉ đọc; chép TTQT_BoNho thành bản thử, áp ghi chú, màu, bộ lọc lên bản thử | Bản thử đọc lại đạt; bản thật không đổi; 5 workflow tạm đã archive | Lần đọc kèm dữ liệu ô không trả luật tô màu nên kiểm tự động báo 0 luật | đã khắc phục (đọc riêng luật tô màu: bản thử có 2 luật mới ở Run_Log) | Người dùng xem bản thử rồi duyệt U4c; ghi nhận ngoài phạm vi: WF-U ghi muc_do "Trung binh" không dấu |
 | 21/12/2026 | Claude Code | Rà soát Đợt 2 | So bản n8n trước/sau 12 workflow (chỉ node form đổi, không đổi nối); rà mọi node đọc đầu ra form (đều đọc theo khóa cũ); workflow tạm (đã archive) mở 10 trang form đã publish và kiểm tiêu đề, nhãn, nút, mô tả 3 ý, link Bắt đầu, câu sau gửi; gửi thật form WF-R qua trang form (TEST-UX-FORM2) | 10/10 trang form đúng; form WF-R nhãn "Mã hồ sơ" về đúng khóa dossier_id (Run_Log ghi TEST-UX-FORM2); `npm run kiem` đạt | Câu mặc định của n8n trên trang form còn tiếng Anh ("Form Submitted", "Select an option ...", "This field is required") | không sửa (do n8n sinh, ngoài tham số form) | Xóa 2 dòng thử Run_Log (TEST-UX-FORM, TEST-UX-FORM2); WF-0, WF-U, WF-X chưa publish nên chỉ kiểm được bản nháp |
 | 21/12/2026 | Claude Code | U2a, U2b, U3a | Sửa nháp 13 form ở 12 workflow (MCP update_workflow), publish 9 workflow đang chạy thật (SW-KM, SW-KT, WF-C, WF-E, WF-C1, WF-C2, WF-C3, WF-B, WF-R); WF-0, WF-U, WF-X vẫn không publish; vá workflows/ theo bản n8n (form, versionId, updatedAt); kiem_cau_truc mục 15 kiểm khóa ô form | `npm run kiem` đạt; khóa 13/13 form không đổi; WF-R chạy qua form (TEST-UX-FORM) đạt | Proxy đám mây chặn REST n8n nên không chạy được `npm run keo`; vá tay workflows/ | đã khắc phục (vá theo tham số đã gửi, n8n lưu đúng như gửi, đối chiếu WF-C1 bản đầy đủ) | Dòng thử Run_Log TEST-UX-FORM cần xóa; Đợt 3 (U4) chờ Q6; Đợt 4 (U3b) chờ Q3 |
 | 21/12/2026 | Claude Code | U0–U5b | Chạy docs/prompt_ux.md Giai đoạn 1, 2 (13 đề xuất, 4 đợt, Q1–Q6); làm Đợt 1 | `npm run kiem` đạt | Bản đồ node ghi "append" cho node Sheets không đặt operation (WF-LT Doc_*, WF-X Doc_Tab…), thực chất là đọc (ngoài phạm vi, báo người dùng) | chưa khắc phục (chờ người dùng) | Đợt 2 cần trả lời Q2, Q3, Q4, Q6 |
