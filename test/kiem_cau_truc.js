@@ -7,7 +7,7 @@
 // 7. Không có chuỗi giống khóa API, token, khóa riêng trong kho; 8. Sheets sau trigger lịch có thử lại; 9. Xoa_<X>_Tinh có nhánh xóa hết
 // 10. Khóa miễn phí trước (người dùng chốt 16/12/2026): node Gemini gắn khóa trả phí Gemini_TTQT phải có node <tên>_Free gắn Gemini_TTQT_Free cùng mô hình, cùng lời nhắc,
 //     và đường vào node trả phí chỉ đi qua nhánh lỗi của khóa miễn phí (trừ SW-NT Gemini_Tra_Phi: Chon_Bac chọn bậc; WF-L Doc_TXT: không sửa WF-L)
-// 11. Lệnh quy trình .claude/commands và .agents/workflows đúng bằng bản sinh từ lenh/ (npm run dong-bo-lenh)
+// 11. Lệnh quy trình .claude/commands, .agents/workflows và .agents/skills đúng bằng bản sinh từ lenh/ (npm run dong-bo-lenh)
 // 12. AGENTS.md (quy tắc) và CLAUDE.md (bản đồ) không chép trùng câu: quy tắc chỉ ở AGENTS.md
 // 13. Node dùng thư viện ngoài (require xlsx, pizzip, exceljs, docxtemplater) có tên trong README.md mục "Phụ thuộc image ttqt-n8n"
 // 14. Vòng học từ lỗi (rà soát kho Đ9, Đ12): mọi workflow (trừ WF-E, WF-L) đặt errorWorkflow = WF-E; node Sheets ghi append, appendOrUpdate,
@@ -18,6 +18,8 @@ const fs = require('fs'), path = require('path');
 const { GOC, tenFile, promptCua } = require('../scripts/chung');
 const CRED = ['GSheets_TTQT', 'GDrive_TTQT', 'Gemini_TTQT', 'Gemini_TTQT_Free'];
 const loi = [];
+// Đọc file văn bản, đổi CRLF thành LF: file sửa trên Windows không làm kiểm báo lệch giả (rà soát chuyển Antigravity 21/12/2026)
+const docLF = function (f) { return fs.readFileSync(f, 'utf8').replace(/\r\n/g, '\n'); };
 fs.readdirSync(path.join(GOC, 'workflows')).filter(function (f) { return /\.json$/.test(f); }).forEach(function (f) {
   const w = JSON.parse(fs.readFileSync(path.join(GOC, 'workflows', f), 'utf8'));
   const wf = w.name.split('_')[0], thuMuc = path.join(GOC, 'nodes', wf);
@@ -41,7 +43,7 @@ fs.readdirSync(path.join(GOC, 'workflows')).filter(function (f) { return /\.json
   const co = fs.existsSync(thuMuc) ? fs.readdirSync(thuMuc).filter(function (x) { return /\.(js|txt)$/.test(x); }) : [];
   Object.keys(canCo).forEach(function (x) {
     if (co.indexOf(x) < 0) loi.push(wf + ': thiếu nodes/' + wf + '/' + x + ' (chạy npm run tach)');
-    else if (fs.readFileSync(path.join(thuMuc, x), 'utf8') !== canCo[x]) loi.push(wf + ': nodes/' + wf + '/' + x + ' khác code trong workflows/' + f);
+    else if (docLF(path.join(thuMuc, x)) !== String(canCo[x]).replace(/\r\n/g, '\n')) loi.push(wf + ': nodes/' + wf + '/' + x + ' khác code trong workflows/' + f);
   });
   co.forEach(function (x) { if (!(x in canCo)) loi.push(wf + ': nodes/' + wf + '/' + x + ' không còn node tương ứng'); });
 });
@@ -70,9 +72,9 @@ fs.readdirSync(path.join(GOC, 'workflows')).filter(function (f) { return /\.json
 // 5. Bản đồ node tự sinh khớp workflows/
 (function () {
   const bd = require('../scripts/ban_do');
-  if (!fs.existsSync(bd.FILE) || fs.readFileSync(bd.FILE, 'utf8') !== bd.noiDung()) loi.push('docs/ban_do_node.md không khớp workflows/: chạy npm run tach');
+  if (!fs.existsSync(bd.FILE) || docLF(bd.FILE) !== bd.noiDung().replace(/\r\n/g, '\n')) loi.push('docs/ban_do_node.md không khớp workflows/: chạy npm run tach');
   const ml = require('../scripts/muc_luc_ham');
-  if (!fs.existsSync(ml.FILE) || fs.readFileSync(ml.FILE, 'utf8') !== ml.noiDung()) loi.push('docs/muc_luc_ham.md không khớp nodes/: chạy npm run ban-do');
+  if (!fs.existsSync(ml.FILE) || docLF(ml.FILE) !== ml.noiDung().replace(/\r\n/g, '\n')) loi.push('docs/muc_luc_ham.md không khớp nodes/: chạy npm run ban-do');
 })();
 // 6. Điều kiện theo một hồ sơ cụ thể trong code node (bỏ chú thích; chú thích được nêu TEST-… làm ví dụ)
 (function () {
@@ -172,7 +174,7 @@ fs.readdirSync(path.join(GOC, 'workflows')).filter(function (f) { return /\.json
   Object.keys(ra).forEach(function (p) {
     const f = path.join(GOC, p);
     if (!fs.existsSync(f)) loi.push(p + ': chưa sinh, chạy npm run dong-bo-lenh');
-    else if (fs.readFileSync(f, 'utf8') !== ra[p]) loi.push(p + ': khác bản sinh từ lenh/ (sửa ở lenh/ rồi chạy npm run dong-bo-lenh)');
+    else if (docLF(f) !== ra[p]) loi.push(p + ': khác bản sinh từ lenh/ (sửa ở lenh/ rồi chạy npm run dong-bo-lenh)');
   });
   dangCo().forEach(function (p) { if (!ra[p]) loi.push(p + ': không có nguồn ở lenh/ (thêm vào lenh/ hoặc xóa)'); });
 })();

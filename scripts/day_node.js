@@ -1,15 +1,13 @@
 // Đẩy code MỘT node Code từ file trong kho lên n8n qua REST API (không chép tay, dùng cho node lớn như Soan_File).
-// Dùng: npm run day-node -- (= NODE_USE_ENV_PROXY=1 node scripts/day_node.js, để fetch đi qua proxy)
-//       node scripts/day_node.js <workflowId> <tên node> <file .js> [--luu <file kết quả>] [--thu]
+// Dùng: npm run day-node -- <workflowId> <tên node> <file .js> [--luu <file kết quả>] [--thu]
 //   --thu : chỉ tải workflow về và so, không gửi.
 //   --luu : ghi workflow sau khi đẩy (dạng {"workflow": {...}}) để chạy tiếp: npm run dong-bo -- <file kết quả>
-// Khóa API: KHÔNG ghi vào kho. Proxy của môi trường đám mây tự gắn header X-N8N-API-KEY (Network secrets);
-// chạy trên máy riêng thì đặt biến môi trường N8N_API_KEY. Địa chỉ n8n: biến N8N_URL (mặc định bên dưới).
+// Khóa API, địa chỉ n8n, proxy: scripts/n8n_api.js (máy riêng đặt biến N8N_API_KEY; không ghi khóa vào kho).
 // Chỉ đổi parameters.jsCode của đúng node đó; các node, kết nối, thiết lập khác giữ nguyên. Không publish.
 const fs = require('fs');
+const { quaProxy, goi } = require('./n8n_api');
+quaProxy();
 
-const URL_GOC = (process.env.N8N_URL || 'https://n8n.lehuyntkh.asia').replace(/\/$/, '');
-const KHOA = process.env.N8N_API_KEY || 'proxy-gan-khoa';
 const a = process.argv.slice(2);
 const thu = a.includes('--thu');
 const iLuu = a.indexOf('--luu');
@@ -23,19 +21,8 @@ if (!wfId || !tenNode || !fileCode) {
 const SETTINGS_NHAN = ['saveExecutionProgress', 'saveManualExecutions', 'saveDataErrorExecution', 'saveDataSuccessExecution',
   'executionTimeout', 'errorWorkflow', 'timezone', 'executionOrder', 'callerPolicy', 'callerIds', 'timeSavedPerExecution', 'availableInMCP'];
 
-async function goi(method, duong, body) {
-  const r = await fetch(URL_GOC + '/api/v1' + duong, {
-    method: method,
-    headers: { 'X-N8N-API-KEY': KHOA, 'Content-Type': 'application/json', Accept: 'application/json' },
-    body: body ? JSON.stringify(body) : undefined
-  });
-  const t = await r.text();
-  if (!r.ok) throw new Error(method + ' ' + duong + ': ' + r.status + ' ' + t.slice(0, 500));
-  return JSON.parse(t);
-}
-
 (async function () {
-  const code = fs.readFileSync(fileCode, 'utf8');
+  const code = fs.readFileSync(fileCode, 'utf8').replace(/\r\n/g, '\n'); // file sửa trên Windows có thể xuống dòng CRLF
   const w = await goi('GET', '/workflows/' + wfId);
   const n = (w.nodes || []).find(function (x) { return x.name === tenNode; });
   if (!n) throw new Error('Không thấy node "' + tenNode + '" trong ' + w.name);

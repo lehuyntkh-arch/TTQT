@@ -4,7 +4,12 @@ on:
   pull_request:
 jobs:
   kiem-thu:
-    runs-on: ubuntu-latest
+    # Chay ca Linux va Windows: tro ly AI (Claude Code, Antigravity) co the lam viec tren may Windows (21/12/2026)
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

@@ -4,3 +4,7 @@ node_modules/
 .DS_Store
 __pycache__/
 skill/*.zip
+
+# Cấu hình MCP của Antigravity có token: chỉ để ở thư mục người dùng, không đưa lên kho
+.agents/mcp_config.json
+.gemini/
