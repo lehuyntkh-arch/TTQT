@@ -15,7 +15,7 @@ Hệ thống không bao giờ tự quyết số thẩm tra: số nào khác số
 ## 7 bước
 
 1. **Chép hồ sơ.** Dọn sạch thư mục Ho_So (hồ sơ cũ dọn bằng WF-X), chép bộ hồ sơ mới vào. File .doc, .xls phải lưu lại thành .docx, .xlsx. Đặt một mã ngắn không dấu, ví dụ `DS-2026-01` (mã `TEST-…` chỉ để chạy thử).
-2. **Bóc tách (WF-0).** Mở workflow **WF-0_Chay_Tron_Goi** trong n8n, bấm **Execute workflow**, nhập mã. Chờ 10–20 phút. Xong, WF-0 tự gọi WF-B đối chiếu.
+2. **Bóc tách (WF-0).** Mở form **WF-0** (đường link cố định ở mục Chuẩn bị của [Hướng dẫn vận hành](huong_dan_van_hanh.md)), nhập mã. Chờ 10–20 phút. Xong, WF-0 tự gọi WF-B đối chiếu.
 3. **Kiểm thông tin dự án.** Mở bảng tính TTQT_BoNho, tab **Thong_Tin_Du_An**: ô trống hoặc sai thì sửa tay (hệ thống giữ ô đã sửa). Kiểm kỹ `nhom_du_an`, `cap_quan_ly` vì chúng quyết định mẫu Sở Tài chính hay UBND tỉnh. Tab **Review_Flags**: file cần đọc tay.
 4. **Quyết định phát hiện.** Tab **Findings**, đọc mức Cao trước. Mỗi dòng đặt cột `status` là *Chấp nhận* hoặc *Bỏ qua*; có ý kiến khác thì ghi vào ô vàng `y_kien_cv`, AI (WF-R) rà trong vài phút. Số thẩm tra khác số chủ đầu tư thì nhập ở tab **Raw_Chi_Phi_CDT** (ô trắng).
 5. **Nhận phụ lục.** Khi không còn dòng *Mới* và bảng tính để yên 5 phút, hệ thống tự xuất PhuLuc_&lt;mã&gt;_&lt;giờ&gt;.xlsx vào Ket_Qua. Tải về, sửa số ở các sheet phụ lục, sửa chữ ở cột E sheet Thong_Tin_Chung, lưu vào thư mục đồng bộ Drive (A- QUYẾT TOÁN), tên tùy ý. Không sửa thẳng file trong Ket_Qua.

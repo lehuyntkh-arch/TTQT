@@ -16,6 +16,7 @@
 //     bật thử lại; workflow có trigger lịch không lưu lượt chạy thành công; WF-L không sửa
 // 15. Tài liệu (UX/UI Đợt 1, 21/12/2026): liên kết tương đối trong README.md, AGENTS.md, CLAUDE.md, docs/ trỏ tới file có thật; mọi file .md trong docs/,
 //     docs/luu_tru/ có tên ở docs/README.md; form n8n có mô tả, khóa dữ liệu từng ô dạng khoa_khong_dau; workflow WF-… có form chuyên viên dùng được nhắc trong docs/huong_dan_van_hanh.md
+// 16. Code node bật Execute Once không đọc $input.all() (Execute Once chỉ đưa dòng đầu vào đầu tiên)
 const fs = require('fs'), path = require('path');
 const { GOC, tenFile, promptCua } = require('../scripts/chung');
 const CRED = ['GSheets_TTQT', 'GDrive_TTQT', 'Gemini_TTQT', 'Gemini_TTQT_Free'];
@@ -36,6 +37,8 @@ fs.readdirSync(path.join(GOC, 'workflows')).filter(function (f) { return /\.json
     while ((m = re.exec(s))) { if (!ten[m[1]]) loi.push(wf + ' / ' + n.name + ': tham chiếu $(\'' + m[1] + '\') tới node không có'); }
     Object.keys(n.credentials || {}).forEach(function (k) { const c = n.credentials[k] || {}; if (CRED.indexOf(c.name) < 0) loi.push(wf + ' / ' + n.name + ': credential lạ "' + c.name + '"'); });
     if (n.disabled) loi.push(wf + ' / ' + n.name + ': node đang tắt');
+    // 16. Code node bật Execute Once chỉ nhận dòng đầu vào đầu tiên: $input.all() khi đó mất các dòng sau (lỗi WF-E Gom_Loi, phát hiện 21/12/2026)
+    if (n.executeOnce && /\$input\.all\(\)/.test(String((n.parameters || {}).jsCode || '').replace(/\/\/[^\n]*/g, ''))) loi.push(wf + ' / ' + n.name + ': bật Execute Once mà đọc $input.all() (chỉ nhận dòng đầu; tắt Execute Once hoặc đọc $(\'Tên node\').all())');
     const laTrigger = /trigger/i.test(n.type) || /stickyNote/.test(n.type);
     if (!laTrigger && !coVao[n.name]) loi.push(wf + ' / ' + n.name + ': không có đầu vào');
     const p = n.parameters || {};

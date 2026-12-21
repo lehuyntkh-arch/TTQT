@@ -12,10 +12,12 @@ Người mới: đọc [Bắt đầu ở đây](bat_dau.md) (một trang, hồ s
 - **Chép hồ sơ vào Ho_So.** Có thể chia thư mục con (theo gói thầu hoặc theo nhóm); hệ thống quét mọi cấp.
 - **Định dạng file.** Đọc được .pdf, .docx, .xlsx. File .doc, .xls phải lưu lại thành .docx, .xlsx. File trên 40 MB chỉ được xem trang đầu và báo ở Review_Flags.
 - **Mã hồ sơ.** Đặt một mã ngắn, không dấu, dùng chung cho mọi bước, ví dụ `DS-2026-01`. Mã bắt đầu bằng `TEST-` chỉ dùng khi chạy thử.
-- **Mở form.** Workflow đã publish có đường link form cố định (bảng dưới), mở bằng trình duyệt, không cần vào n8n. Workflow chưa publish (WF-0, WF-U, WF-X): mở workflow trong n8n, bấm **Execute workflow**, nhập mã vào form hiện ra. Mỗi form có ba dòng hướng dẫn (dùng khi nào, nhập gì, sau khi bấm thì xem kết quả ở đâu) và báo bằng tiếng Việt sau khi gửi.
+- **Mở form.** Workflow đã publish có đường link form cố định (bảng dưới), mở bằng trình duyệt, không cần vào n8n. Workflow chưa publish (WF-X, WF-LT): mở workflow trong n8n, bấm **Execute workflow**, nhập mã vào form hiện ra. Mỗi form có ba dòng hướng dẫn (dùng khi nào, nhập gì, sau khi bấm thì xem kết quả ở đâu) và báo bằng tiếng Việt sau khi gửi. Form WF-B, WF-X, Báo lỗi giữ nguyên trang sau khi bấm rồi hiện **trang kết quả** (số dòng, nơi xem, việc tiếp); đóng trang trước khi trang kết quả hiện thì dữ liệu vẫn ghi đủ, chỉ lượt chạy nằm ở mục Executions của n8n với trạng thái Waiting (xóa được). Hiện trang *Problem submitting response* là workflow dừng vì lỗi: xem Run_Log hoặc báo lỗi.
 
 | Form | Đường link cố định |
 | --- | --- |
+| WF-0 bóc tách hồ sơ | https://n8n.lehuyntkh.asia/form/8d6f57a2-1552-452b-9900-c80579a1a9f4 |
+| WF-U cập nhật hồ sơ khi chủ đầu tư nộp lại | https://n8n.lehuyntkh.asia/form/628f8cac-4fd6-4f2a-9d90-b16018a5faa1 |
 | WF-B chạy lại đối chiếu | https://n8n.lehuyntkh.asia/form/ff9e0732-36dd-4b48-b248-d7903ab2724b |
 | WF-R rà ý kiến ngay (không chờ 5 phút) | https://n8n.lehuyntkh.asia/form/f28aeb79-5099-4564-8003-1907cf81bdec |
 | WF-C1 xuất phụ lục ngay | https://n8n.lehuyntkh.asia/form/95104a53-471d-4149-8c8a-1e34010d57c7 |
@@ -39,7 +41,7 @@ Người mới: đọc [Bắt đầu ở đây](bat_dau.md) (một trang, hồ s
 
 WF-0 đọc từng file trong Ho_So, ghi số liệu vào TTQT_BoNho rồi tự tổng hợp thông tin dự án.
 
-1. Mở **WF-0_Chay_Tron_Goi**, bấm Execute workflow, nhập mã hồ sơ.
+1. Mở form **WF-0** (đường link ở mục Chuẩn bị), nhập mã hồ sơ.
 2. Chờ đến khi workflow báo xong. Mỗi file nghỉ khoảng 5 giây. File nào Gemini quá tải thì hết vòng workflow đợi 3 phút rồi đọc lại, tối đa 3 vòng.
 3. Mở TTQT_BoNho và kiểm ba tab:
    - **Run_Log**, dòng *Tong_Hop*: mỗi vòng gửi bao nhiêu file, lỗi bao nhiêu. Gặp "CHUA BOC TACH DUOC" thì chạy lại WF-0 cùng mã; hệ thống chỉ đọc lại file còn thiếu.
@@ -53,7 +55,7 @@ Nên kiểm kỹ `nhom_du_an` và `cap_quan_ly` (tinh/xa): WF-C dùng hai ô nà
 
 WF-B chạy các quy tắc đối chiếu bằng code, tính lại chi phí thẩm tra, phê duyệt quyết toán theo Điều 20 Nghị định 193/2026/NĐ-CP và khóa các số tổng.
 
-1. WF-0 xong đợt cuối thì tự gọi WF-B, không cần mở. Chỉ mở form **WF-B** (đường link ở mục Chuẩn bị), nhập cùng mã hồ sơ, khi cần chạy lại sau khi sửa số.
+1. WF-0 xong đợt cuối thì tự gọi WF-B, không cần mở. Chỉ mở form **WF-B** (đường link ở mục Chuẩn bị), nhập cùng mã hồ sơ, khi cần chạy lại sau khi sửa số. Giữ nguyên trang khoảng 15 giây: trang kết quả báo số dòng Findings cần quyết (mức Cao, còn *Mới*), số thay thế đã ghi vào Raw_Chi_Phi_CDT, lệch khối lượng R13; nhắc khi Raw_Chi_Phi_CDT chưa có dòng của mã (gõ sai mã hoặc chưa chạy WF-0).
 2. Mở tab **Findings**, đọc mức Cao trước. Đặt cột `status` là *Chấp nhận* hoặc *Bỏ qua*. Có ý kiến riêng hoặc số khác thì ghi vào cột `y_kien_cv` (ô vàng): status tự thành *Ý kiến riêng*, WF-R (AI) rà trong vài phút, ghi số anh/chị nêu vào Raw_Chi_Phi_CDT và soạn đoạn đưa vào báo cáo. Lần chạy sau WF-B giữ nguyên status và ý kiến; phát hiện không còn thì bỏ, trừ dòng đã có ý kiến.
 3. Khoản nào số thẩm tra khác số chủ đầu tư thì nhập vào cột `verified_settlement_vnd` của tab **Raw_Chi_Phi_CDT** (số nguyên, đơn vị đồng). Ô trống nghĩa là chấp nhận số chủ đầu tư. Dòng chi phí thẩm tra, phê duyệt quyết toán để trống thì hệ thống lấy số tính lại. Trong tab này ô trắng là ô được sửa (I, J, K, L, M, O); ô xám do hệ thống ghi, sửa tay thì Sheets hỏi lại (không ảnh hưởng workflow). Rê chuột lên tiêu đề cột để xem giải thích. Cột I (giá trúng thầu) trống là bình thường: hệ thống dùng giá tự ghép từ quyết định kết quả lựa chọn nhà thầu, hợp đồng, hiện ở cột xám `gia_trung_thau_he_thong` (cột R) để đối chiếu; chỉ nhập cột I khi giá đó sai hoặc trống.
    - Phát hiện số Mẫu 04 của chủ đầu tư sai, đã thống nhất với chủ đầu tư nhưng chưa có file mới: sửa cột `cdt_settlement_vnd` (J) ở dòng con, rồi sửa dòng nhóm và dòng Tổng cho hết ô cam (ô cam = khác tổng các dòng con, vì các ô không có công thức tự cộng); dòng đó đã có số ở K, L thì xóa; chạy WF-B. Khi chủ đầu tư gửi file mới: chép vào Ho_So, chạy WF-0, rồi *Chấp nhận* bảng mới ở dòng R09 `bang-chi-phi` (hoặc dùng WF-X với chi_ref_id để xóa bảng cũ).
@@ -131,7 +133,7 @@ WF-0 chạy lại cùng mã chỉ đọc file mới hoặc file còn lỗi, khô
 Dùng khi chủ đầu tư gửi bản sửa của tờ trình đề nghị quyết toán hoặc của Mẫu 01–08/QTDA (PDF, Word hay Excel) để thay bản cũ. Không cần biết bản cũ nằm ở file nào.
 
 1. Trong Ho_So tạo thư mục con **Cap_Nhat** (chỉ tạo một lần), bỏ các file mới vào đó. Không xóa, không đổi tên file cũ.
-2. Mở **WF-U_Cap_Nhat_Ho_So**, bấm Execute workflow, nhập mã hồ sơ. Giữ nguyên trang form: hệ thống đọc file mới (vài phút).
+2. Mở form **WF-U** (đường link ở mục Chuẩn bị), nhập mã hồ sơ. Giữ nguyên trang form: hệ thống đọc file mới (vài phút).
 3. Trang xác nhận hiện ra, liệt kê: file cũ bị **thay cả** (sẽ chuyển sang Ho_So/_Ban_Cu), file cũ bị **thay một phần** (vd tờ trình cũ kèm Mẫu 02, 03, 06 không nộp lại: chỉ bỏ phần được nộp lại, phần kia giữ), số dòng bảng chi phí được chép số đã nhập tay. Chọn **Đồng ý thay** rồi Gửi; chọn Hủy thì không thay gì.
 4. Hệ thống thay dữ liệu, chuyển file, rồi tự chạy WF-0 và WF-B. Khi Run_Log có dòng của WF-B: xem Review_Flags loại **CAP_NHAT** (dòng chi phí cũ có số nhập tay mà bảng mới không có, hoặc số chủ đầu tư đề nghị đã đổi nên phải xem lại số thẩm tra), rà Findings, chạy WF-C.
 
@@ -148,7 +150,7 @@ Chạy WF-X khi hồ sơ đã trình xong và trước khi làm hồ sơ mới. 
    - **Xóa cả file trong Ho_So?**: *Không* chỉ xóa dữ liệu trong TTQT_BoNho; *Có* xóa thêm mọi file và thư mục con trong Ho_So;
    - **Chỉ dọn dữ liệu của một số file (ref_id)**: để trống là dọn cả hồ sơ; điền ref_id (cách nhau dấu phẩy) thì chỉ xóa dòng của các file đó để WF-0 đọc lại.
    Bấm **Dọn hồ sơ**.
-3. Chờ 1–2 phút (workflow nghỉ 5 giây giữa các tab để không vượt hạn mức Google Sheets). Dọn nhiều mã thì chạy lần lượt, cách nhau khoảng 1 phút; bị lỗi giữa chừng thì chạy lại cùng mã. Xem kết quả ở dòng *WF-X_Don_Dep* trong Run_Log: số dòng đã xóa từng tab, tên file đã xóa.
+3. Chờ 1–2 phút (workflow nghỉ 5 giây giữa các tab để không vượt hạn mức Google Sheets). Dọn nhiều mã thì chạy lần lượt, cách nhau khoảng 1 phút; bị lỗi giữa chừng thì chạy lại cùng mã. Trang kết quả báo số dòng đã xóa từng tab và số file đã xóa; chi tiết (tên file) ở dòng *WF-X_Don_Dep* trong Run_Log. Hiện trang *Problem submitting response* thường do mã gõ lại không khớp: không có gì bị xóa.
 
 | Bị xóa (chỉ dòng của mã hồ sơ đó) | Giữ lại |
 | --- | --- |
@@ -159,7 +161,7 @@ Dòng của mã hồ sơ khác không bị đụng tới. Tab Thong_Tin_Du_An v�
 
 ## Báo lỗi khi thao tác (WF-E)
 
-Gặp lỗi (số sai, câu chữ sai, thiếu dữ liệu, sai mẫu, workflow treo): mở form **Báo lỗi TTQT** https://n8n.lehuyntkh.asia/form/63723ae1-2915-4f37-afbc-fdb1def215b7, chọn bước, loại lỗi, ghi rõ lỗi ở đâu và đúng ra phải thế nào. Lỗi workflow dừng giữa chừng và lỗi trong Run\_Log, Review\_Flags, Xuat\_Tu\_Dong, Findings "Bỏ qua" được WF-E tự ghi mỗi 30 phút vào tab Loi\_Van\_Hanh (không sửa tay tab này). Định kỳ gõ `/xu-ly-loi` cho trợ lý AI: AI phân tích mọi lỗi đang mở và đề xuất sửa trong một lượt, chỉ sửa khi được duyệt.
+Gặp lỗi (số sai, câu chữ sai, thiếu dữ liệu, sai mẫu, workflow treo): mở form **Báo lỗi TTQT** https://n8n.lehuyntkh.asia/form/63723ae1-2915-4f37-afbc-fdb1def215b7, chọn bước, loại lỗi, ghi rõ lỗi ở đâu và đúng ra phải thế nào. Trang kết quả báo lỗi đã vào tab Loi\_Van\_Hanh và đã được báo mấy lần (cùng lỗi thì gộp một dòng, cột so\_lan tăng). Lỗi workflow dừng giữa chừng và lỗi trong Run\_Log, Review\_Flags, Xuat\_Tu\_Dong, Findings "Bỏ qua" được WF-E tự ghi mỗi 30 phút vào tab Loi\_Van\_Hanh (không sửa tay tab này). Định kỳ gõ `/xu-ly-loi` cho trợ lý AI: AI phân tích mọi lỗi đang mở và đề xuất sửa trong một lượt, chỉ sửa khi được duyệt.
 
 ## Xử lý sự cố thường gặp
 

@@ -6,7 +6,7 @@
     {
       "parameters": {
         "formTitle": "Dọn hồ sơ thẩm tra quyết toán",
-        "formDescription": "<b>Dùng khi:</b> hồ sơ đã trình xong, trước khi làm hồ sơ mới; hoặc cần đọc lại một vài file (điền ref_id).<br><b>Nhập:</b> mã hồ sơ hai lần (gõ khác thì không xóa gì), chọn có xóa file trong Ho_So không.<br><b>Sau khi bấm:</b> khoảng 1–2 phút. Xóa mọi dòng của mã hồ sơ trong TTQT_BoNho (giữ Legal_Store, Run_Log, Config); nếu chọn Có thì xóa VĨNH VIỄN file và thư mục con trong Ho_So, giữ Ket_Qua. Không hoàn tác được: tải về file cần giữ trước.<br>Hướng dẫn: <a href=\"https://github.com/lehuyntkh-arch/TTQT/blob/main/docs/bat_dau.md\" target=\"_blank\">Bắt đầu ở đây</a>",
+        "formDescription": "<b>Dùng khi:</b> hồ sơ đã trình xong, trước khi làm hồ sơ mới; hoặc cần đọc lại một vài file (điền ref_id).<br><b>Nhập:</b> mã hồ sơ hai lần (gõ khác thì không xóa gì), chọn có xóa file trong Ho_So không.<br><b>Sau khi bấm:</b> giữ nguyên trang này khoảng 1–2 phút; trang kết quả báo số dòng đã xóa từng tab và số file đã xóa. Xóa mọi dòng của mã hồ sơ trong TTQT_BoNho (giữ Legal_Store, Run_Log, Config); nếu chọn Có thì xóa VĨNH VIỄN file và thư mục con trong Ho_So, giữ Ket_Qua. Không hoàn tác được: tải về file cần giữ trước. Hiện trang báo lỗi (Problem submitting response) thường do mã gõ lại không khớp: không có gì bị xóa.<br>Hướng dẫn: <a href=\"https://github.com/lehuyntkh-arch/TTQT/blob/main/docs/bat_dau.md\" target=\"_blank\">Bắt đầu ở đây</a>",
         "formFields": {
           "values": [
             {
@@ -46,13 +46,7 @@
           ]
         },
         "options": {
-          "buttonLabel": "Dọn hồ sơ",
-          "respondWithOptions": {
-            "values": {
-              "respondWith": "text",
-              "formSubmittedText": "Đã nhận. Đang dọn, khoảng 1–2 phút. Xem kết quả: dòng WF-X_Don_Dep ở Run_Log (số dòng đã xóa từng tab). Mã gõ lại không khớp thì không có gì bị xóa."
-            }
-          }
+          "buttonLabel": "Dọn hồ sơ"
         }
       },
       "id": "3b327869-ec40-4a6d-bde8-c991dcad2d17",
@@ -492,6 +486,36 @@
       "retryOnFail": true,
       "maxTries": 3,
       "waitBetweenTries": 5000
+    },
+    {
+      "id": "ba0ffa46-3ef0-40d9-8f52-24f6878656ec",
+      "name": "Tom_Tat_Form",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2432,
+        160
+      ],
+      "parameters": {
+        "jsCode": "// Trang kết quả cho form WF-X: số dòng đã xóa từng tab, file trong Ho_So, việc tiếp (đọc lại Tong_Ket, Kiem_Xac_Nhan, Tao_Run_Log)\nconst t = $('Tong_Ket').first().json || {};\nconst k = $('Kiem_Xac_Nhan').first().json || {};\nconst ref = String(k.ref_id || '').trim();\nconst theo = t.theo_tab || {};\nconst co = Object.keys(theo).filter(function (x) { return Number(theo[x]) > 0; });\nconst tong = co.reduce(function (a, x) { return a + Number(theo[x]); }, 0);\nlet files = [];\ntry { files = $('Loc_File_Xoa').all().map(function (i) { return i.json; }).filter(function (f) { return !f._bo; }); } catch (e) { files = []; }\nlet daXoa = 0;\ntry { daXoa = $('Xoa_File').all().length; } catch (e) { daXoa = 0; }\nconst cau = [];\ncau.push('Hồ sơ ' + t.dossier_id + (ref ? ', chỉ dữ liệu của file ' + ref : '') + ': ' + (tong ? 'đã xóa ' + tong + ' dòng trong TTQT_BoNho (' + co.map(function (x) { return x + ' ' + theo[x]; }).join(', ') + ').' : 'không có dòng nào để xóa trong TTQT_BoNho (kiểm lại mã hồ sơ' + (ref ? ', ref_id' : '') + ').'));\ncau.push(t.xoa_file ? 'Đã xóa vĩnh viễn ' + daXoa + '/' + files.length + ' file, thư mục trong Ho_So (giữ Ket_Qua).' : 'Không xóa file trong Ho_So.');\ncau.push(ref ? 'Việc tiếp: chạy WF-0 cùng mã hồ sơ để đọc lại file đó.' : 'Run_Log giữ dòng WF-X_Don_Dep ghi lại lần dọn này.');\nreturn [{ json: { thong_bao: cau.join(' ') } }];\n"
+      }
+    },
+    {
+      "id": "133871e3-d3cc-4bcd-85ee-b104cdbe561d",
+      "name": "Trang_Ket_Qua",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.5,
+      "position": [
+        2656,
+        160
+      ],
+      "parameters": {
+        "completionMessage": "={{ $json.thong_bao }}",
+        "completionTitle": "Đã dọn hồ sơ",
+        "operation": "completion",
+        "respondWith": "text"
+      },
+      "webhookId": "99662423-d2c9-46db-911b-5e023a7b7537"
     }
   ],
   "connections": {
@@ -709,6 +733,28 @@
           }
         ]
       ]
+    },
+    "Ghi_Run_Log": {
+      "main": [
+        [
+          {
+            "node": "Tom_Tat_Form",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tom_Tat_Form": {
+      "main": [
+        [
+          {
+            "node": "Trang_Ket_Qua",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "settings": {
@@ -717,6 +763,6 @@
     "binaryMode": "separate",
     "errorWorkflow": "baHEAAKuonVj3SNA"
   },
-  "versionId": "32a3d3cb-5df6-48ee-b1c7-c2f068128e9c",
-  "updatedAt": "2026-12-21T01:52:57.376Z"
+  "versionId": "9cf2d059-8071-47f2-b1f6-8b13d4cd3b49",
+  "updatedAt": "2026-12-21T03:01:03.274Z"
 }
