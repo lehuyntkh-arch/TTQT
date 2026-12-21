@@ -12,7 +12,8 @@
     "ban-do": "node scripts/ban_do.js",
     "dong-bo-lenh": "node scripts/dong_bo_lenh.js",
     "thu-wfc": "node test/chay_wfc.js",
-    "day-node": "NODE_USE_ENV_PROXY=1 node scripts/day_node.js"
+    "day-node": "node scripts/day_node.js",
+    "keo": "node scripts/keo_workflow.js"
   },
   "devDependencies": {
     "docxtemplater": "^3",

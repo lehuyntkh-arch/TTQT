@@ -7,7 +7,7 @@ Người dùng không viết code, đã quen n8n. Luôn trả lời bằng tiế
 
 0. **Sổ điều phối `docs/ke_hoach/README.md`** (bảng tổng việc đang mở) và file kế hoạch của việc liên quan: đọc trước mọi tác vụ. Quy tắc ở mục "Sổ điều phối" dưới đây.
 1. `CLAUDE.md`: bản đồ kiến trúc gọn (workflow, ID, luồng dữ liệu, "sửa X mở file Y", hàm chép ở nhiều node). Đọc trước tiên, thay cho việc mở `workflows/*.json`; node nào nối với gì xem `docs/ban_do_node.md` (tự sinh).
-2. `README.md`: cấu trúc kho, kiểm thử, quy trình sửa. Máy mới: `docs/cai_dat_may_moi.md` (chỉ cần Git, Node 22). Quy trình có sẵn dạng lệnh (Claude Code: `.claude/commands/`; Antigravity: `.agents/workflows/`; nguồn chung `lenh/`): `/sua-node`, `/them-quy-tac`, `/dong-bo`, `/xu-ly-loi`.
+2. `README.md`: cấu trúc kho, kiểm thử, quy trình sửa. Máy mới: `docs/cai_dat_may_moi.md` (chỉ cần Git, Node 22). Quy trình có sẵn dạng lệnh (Claude Code: `.claude/commands/`; Antigravity: `.agents/skills/`, bản cũ `.agents/workflows/`; nguồn chung `lenh/`): `/sua-node`, `/them-quy-tac`, `/dong-bo`, `/xu-ly-loi`.
 3. `docs/thiet_ke_quy_trinh.md`: **tài liệu thiết kế, nguồn sự thật** (nguyên tắc, ID, luồng, từng workflow, quy tắc WF-B, số liệu đã chốt, bẫy, nhật ký).
 4. `docs/ai_skill_ttqt.md`: bài học từ hồ sơ đã thẩm tra (lối viết báo cáo, phụ lục, lỗi CĐT hay gặp), hướng phát triển.
 5. `docs/huong_dan_van_hanh.md`: cách chuyên viên chạy một hồ sơ (WF-0 → WF-B → WF-C → WF-X).

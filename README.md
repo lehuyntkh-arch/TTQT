@@ -18,9 +18,9 @@ Hệ thống lập dự thảo báo cáo thẩm tra, dự thảo quyết định
 | `test/` | Bộ thử cục bộ: chạy code node với dữ liệu hồ sơ TEST, so với kết quả mẫu |
 | `docker/` | Image n8n có thêm thư viện JS cho Code node, file compose và hướng dẫn chuyển image trên máy ảo |
 | `scripts/` | `dong_bo.js` lấy workflow từ n8n về `workflows/` và tách; `tach_workflow.js` tách code, prompt ra `nodes/`; `ban_do.js` sinh `docs/ban_do_node.md` và (qua `muc_luc_ham.js`) `docs/muc_luc_ham.md`; `chung.js` quy tắc tên file, prompt dùng chung |
-| `lenh/` | Nguồn DUY NHẤT của lệnh quy trình (`/sua-node`, `/them-quy-tac`, `/dong-bo`, `/xu-ly-loi`); `npm run dong-bo-lenh` sinh ra `.claude/commands/` (Claude Code) và `.agents/workflows/` (Antigravity) |
+| `lenh/` | Nguồn DUY NHẤT của lệnh quy trình (`/sua-node`, `/them-quy-tac`, `/dong-bo`, `/xu-ly-loi`); `npm run dong-bo-lenh` sinh ra `.claude/commands/` (Claude Code), `.agents/skills/` và `.agents/workflows/` (Antigravity) |
 | `.claude/` | `settings.json` (lệnh Claude được chạy không hỏi, chặn đọc `.env`), `commands/` (tự sinh từ `lenh/`) |
-| `.agents/` | `workflows/` lệnh cho Antigravity (tự sinh từ `lenh/`); quy tắc Antigravity đọc thẳng `AGENTS.md` |
+| `.agents/` | Lệnh cho Antigravity, tự sinh từ `lenh/`: `skills/<tên>/SKILL.md` (dạng mới) và `workflows/` (dạng cũ, trùng tên thì skill thắng); quy tắc Antigravity đọc thẳng `AGENTS.md`; cài đặt: `docs/cai_dat_may_moi.md` mục 4, 5 |
 | `docs/ke_hoach/` | Sổ điều phối: bảng tổng việc đang mở/đã đóng, mỗi việc lớn một file (kế hoạch, trạng thái bước, phiên làm việc của từng agent); mẫu `_mau.md` |
 | `docs/` | `thiet_ke_quy_trinh.md` (nguồn sự thật), `nhat_ky.md` (nhật ký cũ), `ban_do_node.md` (bản đồ node tự sinh), `muc_luc_ham.md` (mục lục hàm node lớn, tự sinh), `huong_dan_van_hanh.md`, `ai_skill_ttqt.md` |
 
@@ -36,7 +36,7 @@ Phiên bản thư viện trong `package.json` (bộ thử) phải khớp `docker
 
 ```bash
 npm ci                          # một lần: thư viện cho bộ thử (cần Node 22, xem docs/cai_dat_may_moi.md)
-npm run kiem                    # chạy mọi bước dưới (CI cũng chạy đúng lệnh này)
+npm run kiem                    # chạy mọi bước dưới (CI chạy đúng lệnh này trên Linux và Windows)
 node test/kiem_cu_phap.js       # cú pháp mọi code node, JSON workflow
 node test/kiem_cau_truc.js      # $('Tên node') đúng tên; nodes/, bản đồ node, mục lục hàm khớp workflows/; chỉ 4 credentials; khối chon-bang;
                                 # không điều kiện theo một hồ sơ; không chuỗi giống khóa API; Sheets sau trigger lịch có thử lại;
