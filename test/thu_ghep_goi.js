@@ -336,5 +336,30 @@ kiem(kM4.mau_qtda_co === 'khong' && kM4.vat_tu_ton_dong_vnd === '', 'Không còn
   kiem(kq[2].approved_budget_vnd === 1000000000 && kq[3].approved_budget_vnd === 200000000 && /một phần khoản mục/.test(kq[2].du_toan_nguon) && kq[4].approved_budget_vnd === 85000000 && /20\/QĐ-THU/.test(kq[4].du_toan_nguon) && kq[5].approved_budget_vnd === 120000000, 'Dự toán một phần: Raw giữ Mẫu 04 ở dòng tổng, khoản mục; dòng chi tiết trùng tên lấy số quyết định');
 })();
 
+// Người dùng chốt 21/12/2026: (A) QĐ phê duyệt (điều chỉnh) giá/dự toán gói thầu chỉ là giá gói thầu, không làm giá trúng thầu;
+// (B) gói gộp xây dựng và thiết bị chưa có cơ cấu giá mà hồ sơ có gói thiết bị riêng: giá gói gộp vào dòng xây dựng, dòng thiết bị lấy giá gói thiết bị
+(function () {
+  const rowsAB = [
+    r('', '', 'Tổng số', 3300000000, true),
+    r('II', '', 'Xây dựng', 2600000000, true), r('II.1', 'II', 'Chi phí xây dựng', 2600000000),
+    r('III', '', 'Thiết bị', 480000000, true), r('III.1', 'III', 'Chi phí thiết bị', 480000000),
+    r('V', '', 'Tư vấn', 220000000, true), r('1', 'V', 'Khảo sát địa chất, lập thiết kế bản vẽ thi công và dự toán', 200000000), r('2', 'V', 'Thẩm tra thiết kế bản vẽ thi công và dự toán', 20000000)];
+  const qdGia = { doc_group: 'PHAP_LY', loai_ho_so: 'ket_qua_lcnt', so_van_ban: '76/QĐ-THU', ngay_van_ban: '2024-03-13', trich_yeu: 'Phê duyệt điều chỉnh giá dự toán các gói thầu: số 01; 02 dự án thử',
+    lcnt: { goi_thau: [{ so_goi: '01', ten_goi: 'Tư vấn khảo sát địa chất, lập thiết kế bản vẽ thi công và dự toán', gia_trung_thau_vnd: 260000000 }, { so_goi: '02', ten_goi: 'Thẩm tra thiết kế bản vẽ thi công và dự toán', gia_trung_thau_vnd: 25000000 }] } };
+  const dsAB = [{ doc_group: 'CHI_PHI', loai_ho_so: 'mau_04_qtda', rows: rowsAB }, qdGia,
+    hd('01/HĐ-TK', 'Gói thầu số 01: Tư vấn khảo sát địa chất, lập thiết kế bản vẽ thi công và dự toán', 200000000),
+    hd('02/HĐ-TT', 'Gói thầu số 02: Thẩm tra thiết kế bản vẽ thi công và dự toán', 20000000),
+    hd('05/HĐXL', 'Gói thầu số 05: Thi công xây dựng và lắp đặt thiết bị', 2500000000),
+    hd('06/HĐTB', 'Gói thầu số 06: Cung cấp và lắp đặt thiết bị văn phòng và dạy học', 480000000)];
+  const exAB = dsAB.map(function (d, i) { return { dossier_id: DID, ref_id: 'AB-' + i, store_type: 'exact', chunk_no: 1, chunk_total: 1, payload_json: JSON.stringify(d), source_file: 'Van ban ' + i + '.pdf' }; });
+  const exRAB = chay('nodes/WF-0/Doc_Exact_Store.js', { Doc_Exact_Store_Tho: exAB }).map(function (i) { return i.json; });
+  const oAB = chay('nodes/WF-0/Tong_Hop_Thong_Tin.js', { Gop_Config: [{ dossier_id: DID }], Doc_Raw_Chi_Phi_CDT: [], Doc_TTDA_Cu: [], Gom_File: [{ dossier_id: DID, _liet_ke: [] }], Loc_Doc_Them: [], Doc_Exact_Store: exRAB });
+  const tAB = {}; oAB.forEach(function (i) { if (i.json.key) tAB[i.json.key] = i.json.value; });
+  let vAB = tAB.phan_bo_json || ''; for (let n = 2; n <= 8; n++) vAB += tAB['phan_bo_json__' + n] || '';
+  const pAB = JSON.parse(vAB), gtAB = function (k) { const m = k.split('|'); return (pAB.rows[m[0] + '|' + m[1] + '|' + m[2].slice(0, 40)] || {}).gt; };
+  kiem(gtAB('V|1|Khảo sát địa chất, lập thiết kế bản vẽ thi công và dự toán') === 200000000 && gtAB('V|2|Thẩm tra thiết kế bản vẽ thi công và dự toán') === 20000000, 'QĐ điều chỉnh giá dự toán gói thầu chỉ là giá gói thầu: cột giá trúng thầu lấy giá hợp đồng, không lấy giá trong QĐ');
+  kiem(gtAB('II|II.1|Chi phí xây dựng') === 2500000000 && gtAB('III|III.1|Chi phí thiết bị') === 480000000 && pAB.canh_bao.some(function (c) { return /thiet bi rieng/.test(c); }), 'Gói gộp xây dựng và thiết bị chưa có cơ cấu giá, có gói thiết bị riêng: gói gộp vào dòng xây dựng, dòng thiết bị lấy giá gói thiết bị');
+})();
+
 console.log(loi ? 'Thử ghép gói WF-0: ' + loi + ' lỗi' : 'Thử ghép gói WF-0: không lỗi');
 process.exit(loi ? 1 : 0);

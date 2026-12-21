@@ -5,7 +5,7 @@ const fs = require('fs'), path = require('path');
 const doc = function (p) { return fs.readFileSync(path.join(__dirname, '..', p), 'utf8'); };
 let loi = 0;
 const kiem = function (dk, ten) { console.log((dk ? 'OK   ' : 'LỖI  ') + ten); if (!dk) loi++; };
-const chay = function (f, S) { const inp = [{ json: S }]; return new Function('$input', doc(f))({ all: function () { return inp; }, first: function () { return inp[0]; } }); };
+const chay = function (f, S, nyc) { const inp = [{ json: S }]; const $ = function () { if (!nyc) throw new Error('khong co node'); return { first: function () { return { json: nyc }; } }; }; return new Function('$input', '$', doc(f))({ all: function () { return inp; }, first: function () { return inp[0]; } }, $); };
 
 // Trang: l = d (tiêu đề biên bản), t (chữ nối tiếp), p (bảng khối lượng), k (văn bản khác)
 let o = 0;
@@ -47,6 +47,13 @@ const S3 = { did: 'TEST-THU', tim: {}, hd: {}, tok: {}, log: [], bb: [b3('K1', 0
   kq: { K1: { rows: dong(6), loi: [], meta: {} }, K2: { rows: dong(2), loi: [], meta: {} }, K3: { rows: dong(10), loi: [], meta: {} } } };
 const co = chay('nodes/SW-NT/Ket_Thuc.js', S3).filter(function (i) { return i.json._dich === 'flag'; }).map(function (i) { return i.json; });
 kiem(co.length === 2 && co[0].loai_co === 'NT_KHONG_BANG' && co[1].loai_co === 'NT_IT_DONG', 'Cờ: biên bản không kèm bảng → NT_KHONG_BANG; 5 trang bảng mà 2 dòng → NT_IT_DONG; đủ dòng → không cờ');
+
+// 4. Cờ đã có ở Review_Flags từ lần chạy trước (WF-0 truyền co_cu): không ghi lại; cờ mới vẫn ghi (người dùng chốt 21/12/2026)
+const nt = function (k) { return 'NT-' + ('F' + k + 'XXXXXX').slice(-6) + '-p1'; };
+const ra4 = chay('nodes/SW-NT/Ket_Thuc.js', S3, { co_cu: JSON.stringify([nt('K1') + '|NT_KHONG_BANG|Trung bình']) });
+const co4 = ra4.filter(function (i) { return i.json._dich === 'flag'; }).map(function (i) { return i.json; });
+const log4 = ra4.filter(function (i) { return i.json._dich === 'log'; }).map(function (i) { return i.json; })[0] || {};
+kiem(co4.length === 1 && co4[0].loai_co === 'NT_IT_DONG' && log4.trang_thai === 'co_loi' && /1 co Review_Flags da ghi/.test(log4.ghi_chu || ''), 'Cờ đã ghi ở lần chạy trước (cùng file, loại, mức độ) không ghi lại; cờ mới vẫn ghi; Run_Log ghi số cờ bỏ');
 
 console.log(loi ? 'Thử chọn biên bản SW-NT: ' + loi + ' lỗi' : 'Thử chọn biên bản SW-NT: không lỗi');
 process.exit(loi ? 1 : 0);

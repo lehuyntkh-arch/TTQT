@@ -10,7 +10,11 @@ const ghi = function (ref, kieu, payload, src) {
   let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 1000000007;
   for (let m = 0; m < n; m++) out.push({ json: { _dich: 'exact', dossier_id: did, ref_id: ref, store_type: kieu, chunk_no: m + 1, chunk_total: n, checksum: String(h), payload_json: s.slice(m * K, (m + 1) * K), source_file: src } });
 };
-const co = function (ref, loai, muc, mo, ten) { out.push({ json: { _dich: 'flag', dossier_id: did, package_id: 'CHUNG', ref_id: ref, loai_co: loai, mo_ta: String(mo).slice(0, 45000), nguoi_xu_ly: '', trang_thai: 'mo', muc_do: muc, ten_file: ten || '', duong_dan: '', dung_luong_mb: '', loai_tai_lieu: 'bien ban nghiem thu khoi luong hoan thanh' } }); };
+// Cờ đã có ở Review_Flags (cùng file, loại cờ, mức độ; WF-0 truyền vào co_cu): không ghi lại mỗi lần chạy (người dùng chốt 21/12/2026)
+let coCu = []; try { coCu = JSON.parse(String($('Nhan_Yeu_Cau').first().json.co_cu || '[]')); } catch (e) { coCu = []; }
+const daCoCo = {}; (Array.isArray(coCu) ? coCu : []).forEach(function (k) { daCoCo[String(k)] = true; });
+let soCoCu = 0;
+const co = function (ref, loai, muc, mo, ten) { if (daCoCo[ref + '|' + loai + '|' + muc]) { soCoCu++; return; } out.push({ json: { _dich: 'flag', dossier_id: did, package_id: 'CHUNG', ref_id: ref, loai_co: loai, mo_ta: String(mo).slice(0, 45000), nguoi_xu_ly: '', trang_thai: 'mo', muc_do: muc, ten_file: ten || '', duong_dan: '', dung_luong_mb: '', loai_tai_lieu: 'bien ban nghiem thu khoi luong hoan thanh' } }); };
 const LAU_DAI = /khong phai PDF anh scan/;
 // 1. Kết quả tìm trang của từng file
 Object.keys(S.tim || {}).forEach(function (fid) {
@@ -53,8 +57,8 @@ Object.keys(S.hd || {}).forEach(function (ref) {
   hdGhi.push(ref + ' -> KC-' + id6(h.file_id) + ' (' + h.rows.length + ' dong' + (kl.cat ? ', con loi: ' + h.loi.join('; ').slice(0, 200) : '') + ')');
 });
 const t = S.tok || {};
-out.push({ json: { _dich: 'log', thoi_diem: new Date().toISOString(), workflow: 'SW-NT_Bien_Ban_KLHT', node: 'Ket_Thuc', dossier_id: did, trang_thai: out.some(function (i) { return i.json._dich === 'flag'; }) ? 'co_loi' : 'xong',
+out.push({ json: { _dich: 'log', thoi_diem: new Date().toISOString(), workflow: 'SW-NT_Bien_Ban_KLHT', node: 'Ket_Thuc', dossier_id: did, trang_thai: soCoCu || out.some(function (i) { return i.json._dich === 'flag'; }) ? 'co_loi' : 'xong',
   token_vao: (t.free_vao || 0) + (t.tp_vao || 0), token_ra: (t.free_ra || 0) + (t.tp_ra || 0),
   ghi_chu: (S.log.join('. ') + '. Goi Gemini ' + (S.goi || 0) + ' lan; khoa mien phi ' + (t.free_vao || 0) + '/' + (t.free_ra || 0) + ' token, tra phi ' + (t.tp_vao || 0) + '/' + (t.tp_ra || 0) + ' token' + (Object.keys(S.het || {}).length ? '; het han muc: ' + Object.keys(S.het).join(', ') : '')
-    + '. Bien ban da boc: ' + (daGhi.join('; ') || 'khong') + '. Bang HD/PL doc lai: ' + (hdGhi.join('; ') || 'khong') + '.').slice(0, 45000) } });
+    + '. Bien ban da boc: ' + (daGhi.join('; ') || 'khong') + '. Bang HD/PL doc lai: ' + (hdGhi.join('; ') || 'khong') + '.' + (soCoCu ? ' ' + soCoCu + ' co Review_Flags da ghi o lan chay truoc, khong ghi lai.' : '')).slice(0, 45000) } });
 return out;

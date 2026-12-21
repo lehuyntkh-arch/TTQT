@@ -11,4 +11,7 @@ ds.forEach(function (f) {
   daCo[k] = true;
   files.push({ id: f.id, name: f.name, size: Number(f.size) || 0, thu_muc: f.thu_muc || '', goi: f.goi || '' });
 });
-return [{ json: { dossier_id: did, files: JSON.stringify(files), so_file: files.length } }];
+// Cờ SW-NT đã có ở Review_Flags (đọc ở Doc_Da_Co): SW-NT không ghi lại (người dùng chốt 21/12/2026)
+const coCu = [];
+try { $('Doc_Da_Co').all().forEach(function (i) { const r = i.json || {}; if (String(r.dossier_id || '') !== did || !/^(TB-|NT-|KC-)/.test(String(r.ref_id || ''))) return; const k = String(r.ref_id || '') + '|' + r.loai_co + '|' + String(r.muc_do || ''); if (coCu.indexOf(k) < 0) coCu.push(k); }); } catch (e) { }
+return [{ json: { dossier_id: did, files: JSON.stringify(files), so_file: files.length, co_cu: JSON.stringify(coCu) } }];

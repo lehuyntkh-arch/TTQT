@@ -384,9 +384,10 @@ if (cpDoc) {
   const soNhacG = function (s) { const o = []; boDau(s).replace(/gói(?:\s*thầu)?\s*(?:số)?\s*0*(\d{1,2})\b/g, function (m, n) { if (o.indexOf(+n) < 0) o.push(+n); return m; }); return o.sort(); };
   docs.forEach(function (x) {
     const ds = (x.d.lcnt && Array.isArray(x.d.lcnt.goi_thau)) ? x.d.lcnt.goi_thau : [];
-    // Kế hoạch lựa chọn nhà thầu, QĐ phê duyệt hồ sơ mời thầu/hồ sơ yêu cầu chỉ có GIÁ GÓI THẦU, không phải giá trúng thầu
+    // Kế hoạch lựa chọn nhà thầu, QĐ phê duyệt hồ sơ mời thầu/hồ sơ yêu cầu, QĐ phê duyệt (điều chỉnh) giá/dự toán gói thầu (người dùng chốt 21/12/2026)
+    // chỉ có GIÁ GÓI THẦU, không phải giá trúng thầu
     const tyX = String(x.d.trich_yeu || '') + ' ' + String(x.src || '');
-    const chiGiaGoi = x.d.loai_ho_so === 'ke_hoach_lcnt' || /kế hoạch lựa chọn|hồ sơ (yêu cầu|mời thầu)|\bHSYC\b|\bHSMT\b/i.test(tyX) && !/kết quả lựa chọn|chỉ định thầu/i.test(tyX);
+    const chiGiaGoi = x.d.loai_ho_so === 'ke_hoach_lcnt' || /kế hoạch lựa chọn|hồ sơ (yêu cầu|mời thầu)|\bHSYC\b|\bHSMT\b|(gi[áa]|d[ựu] to[áa]n)\s+(d[ựu] to[áa]n\s+)?(c[áa]c\s+)?g[óo]i\s+th[ầa]u/i.test(tyX) && !/kết quả lựa chọn|chỉ định thầu/i.test(tyX);
     const qdX = (x.d.so_van_ban || '') + (x.d.ngay_van_ban ? ' ngày ' + ngay(x.d.ngay_van_ban) : '');
     ds.forEach(function (g) {
       const ma = maGoi(g.so_goi, g.ten_goi);
@@ -531,8 +532,16 @@ if (cpDoc) {
     const dong = timDong(g.so, tenSach(g.ten), khoanPhuHop(g.ten), g.ten, [giaCuoi, base && !thieuGia ? base : null, gia]);
     if (!dong.length) { pb.canh_bao.push('Goi thau ' + (g.so !== null ? 'so ' + g.so + ' ' : '') + g.ten + ' (' + gia + ') chua gan duoc voi dong chi phi nao'); return; }
     if (dong.every(function (d) { return pb.rows[d.k] && pb.rows[d.k].gt; })) { pb.canh_bao.push('Goi ' + (g.ma || '') + ' ' + tenSach(g.ten) + ' (' + gia + ', ' + nguon + '): cac dong chi phi tuong ung da co gia tu goi khac, khong cong them'); return; }
-    const dongMoi = dong.filter(function (d) { return !(pb.rows[d.k] && pb.rows[d.k].gt); });
+    let dongMoi = dong.filter(function (d) { return !(pb.rows[d.k] && pb.rows[d.k].gt); });
     const cc = ccGoi(g);
+    // Gói gộp xây dựng và thiết bị chưa đọc được cơ cấu giá mà hồ sơ có gói thiết bị riêng (có giá): giá gói gộp vào hết dòng xây dựng,
+    // dòng thiết bị lấy giá gói thiết bị riêng (người dùng chốt 21/12/2026; phần lắp đặt thiết bị trong gói thi công là chi phí xây dựng)
+    const goiTB = !cc && dongMoi.some(function (d) { return d.cat === 'TB'; }) && dongMoi.some(function (d) { return d.cat !== 'TB'; })
+      ? goi.filter(function (g2) { const n = boDau(tenSach(g2.ten)); return g2 !== g && /thiết bị/.test(n) && !/thi công|xây lắp|xây dựng/.test(n) && (g2.gtt || g2.hd.some(function (c) { return c.gia || c.pl; })); })[0] : null;
+    if (goiTB) {
+      dongMoi = dongMoi.filter(function (d) { return d.cat !== 'TB'; });
+      pb.canh_bao.push('Goi ' + (g.ma || '') + ' ' + tenSach(g.ten) + ': goi gom xay dung va thiet bi, chua doc duoc co cau gia hop dong; ho so co goi thiet bi rieng ' + (goiTB.ma || '') + ' ' + tenSach(goiTB.ten) + ': gia ' + gia + ' vao dong xay dung, dong thiet bi lay gia goi thiet bi rieng');
+    }
     chiaGoi(dongMoi, gia, 'gt', cc);
     if (giaCuoi && giaCuoi !== gia) dongMoi.forEach(function (d) { pb.rows[d.k].pl_ds = plDs; });
     // giá hợp đồng cuối cùng (sau phụ lục, kể cả phụ lục giảm giá): dùng để đối chiếu số đã thanh toán từng dòng
@@ -543,7 +552,7 @@ if (cpDoc) {
       if (cc) { (cc.canh || []).forEach(function (c) { pb.canh_bao.push(c); }); pb.cc.push({ nguon: cc.nguon || '', luu_y: cc.luu_y || '', goi: g.ma || '', ten: tenSach(g.ten), hop_dong: g.hd.map(function (c) { return c.so; }).filter(Boolean).join(', '), xd: cc.xd, tb: cc.tb, dong_xd: dongMoi.filter(function (d) { return d.cat !== 'TB'; }).map(function (d) { return d.k; }), dong_tb: dongMoi.filter(function (d) { return d.cat === 'TB'; }).map(function (d) { return d.k; }) }); }
       else pb.canh_bao.push('Goi ' + (g.ma || '') + ' ' + tenSach(g.ten) + ': goi gom ca xay dung va thiet bi (hai khoan muc rieng cua TMDT) nhung chua doc duoc co cau gia hop dong (phan xay dung, phan thiet bi); gia ' + gia + ' tam chia theo gia tri de nghi; chuyen vien doi chieu bang gia hop dong de phan bo gia tri quyet toan');
     }
-    if (!(cc && coTB && coXD) && dong.filter(function (d) { return d.cdt > 0; }).length > 1) pb.canh_bao.push('Goi thau ' + (g.so !== null ? 'so ' + g.so + ' ' : '') + g.ten + ': gia ' + gia + ' da chia tam cho ' + dong.length + ' dong theo ty le gia tri de nghi (' + dong.map(function (d) { return d.r.name; }).join('; ') + '), can tach lai theo quyet dinh/hop dong');
+    if (!(cc && coTB && coXD) && (goiTB ? dongMoi : dong).filter(function (d) { return d.cdt > 0; }).length > 1) pb.canh_bao.push('Goi thau ' + (g.so !== null ? 'so ' + g.so + ' ' : '') + g.ten + ': gia ' + gia + ' da chia tam cho ' + dong.length + ' dong theo ty le gia tri de nghi (' + dong.map(function (d) { return d.r.name; }).join('; ') + '), can tach lai theo quyet dinh/hop dong');
     // Dữ kiện để nêu nguyên nhân chênh lệch (WF-C): ngày ký hợp đồng, phụ lục, thanh lý, nghiệm thu hoàn thành có giá trị
     const soHD = g.hd.map(function (c) { return chuanSo(c.so); }).filter(Boolean);
     const ketThuc = [];

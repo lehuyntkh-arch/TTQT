@@ -12,7 +12,7 @@ Luồng xuất 3 bước WF-C1/WF-C2/WF-C3 + SW-KT (AI rà soát) đã xong 20/1
 | --- | --- | --- | --- | --- |
 | WF-0_Chay_Tron_Goi | czqPrXmPS1j2QtWM | Form dossier_id; Tu_Dot_Truoc (tự gọi đợt sau) | Quét Ho_So, gọi SW-File từng file, SW-NT, tổng hợp Thong_Tin_Du_An, khối lượng, dự toán vào Raw; tự gọi WF-B sau đợt cuối | Có (publish 21/12/2026, link form cố định; sửa thì hỏi trước) |
 | SW-File_Boc_Tach | viain8livEBq0Q6N | Execute (dossier_id, package_id, file_id, ten_file, trang_dau) | Bóc MỘT file: Excel bằng code, PDF/DOCX bằng Gemini | Có (publish 21/12/2026: WF-0, WF-U gọi bản publish; sửa thì hỏi trước) |
-| SW-NT_Bien_Ban_KLHT | v0aVNWHKMoSeA5jW | Execute (dossier_id, files) | Tìm, bóc biên bản nghiệm thu KLHT cuối; đọc lại bảng HĐ/PL bị cắt | Có (publish 21/12/2026; WF-0 gọi; sửa thì hỏi trước) |
+| SW-NT_Bien_Ban_KLHT | v0aVNWHKMoSeA5jW | Execute (dossier_id, files, co_cu) | Tìm, bóc biên bản nghiệm thu KLHT cuối; đọc lại bảng HĐ/PL bị cắt | Có (publish 21/12/2026; WF-0 gọi; sửa thì hỏi trước) |
 | WF-B_Quy_Tac_Doi_Chieu | XzhYzZdTaZnYRyQ9 | Form; Tu_WF0 (Execute) | Quy tắc R_CHK, R01–R16 → Findings, Locked_Numbers | Có (hỏi trước) |
 | WF-R_Ra_Soat_Y_Kien | jTKQftoUX2oBAd50 | Form; lịch 5 phút | AI rà y_kien_cv trên Findings (bỏ dòng R15), áp số chuyên viên, gọi lại WF-B | Có (hỏi trước) |
 | WF-C_Soan_Bao_Cao | d8yfSNKryWlEPoIw | Form_Nhap_Ma (dossier_id); Tu_WF_C1 (dossier_id, che_do, pl_file_id, tham_quyen, bc_file_id) | Soạn Word (báo cáo, dự thảo QĐ) + phụ lục Excel vào Ket_Qua; che_do phu_luc = chỉ phụ lục (WF-C1); che_do bao_cao = chỉ báo cáo chính theo phụ lục hoàn chỉnh pl_file_id, mang dấu hồ sơ (WF-C2); che_do quyet_dinh = chỉ dự thảo QĐ theo báo cáo hoàn chỉnh bc_file_id (WF-C3) | Có (hỏi trước; WF-C1 gọi) |

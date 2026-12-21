@@ -2,7 +2,7 @@
 
 Node code > 40 KB. Tìm hàm ở đây rồi đọc đúng khoảng dòng (Read offset/limit), không đọc cả file. Số dòng là của `nodes/<WF>/<Node>.js`; hàm con chỉ liệt kê cho hàm dài > 80 dòng. Chú thích lấy từ dòng `//` ngay trên hàm: viết chú thích một câu khi thêm hàm.
 
-## WF-0/Tong_Hop_Thong_Tin.js (1327 dòng)
+## WF-0/Tong_Hop_Thong_Tin.js (1336 dòng)
 
 - 5 `docRows`
 - 6 `has`
@@ -38,7 +38,7 @@ Node code > 40 KB. Tìm hàm ở đây rồi đọc đúng khoảng dòng (Read 
 - 283 `soGoi`: Số gói chỉ tính khi tên BẮT ĐẦU bằng "Gói (thầu) số N" (tránh "... đánh giá HSDT gói thầu số 01")
 - 284–292 `catOf`
 - 293 `khoaDong`
-- 297–894 khối `if (cpDoc)`
+- 297–903 khối `if (cpDoc)`
   - 299 `laTong`
   - 304 `chia`
   - 313 `chiaGoi`: Gói thi công gộp xây dựng và thiết bị (hai khoản mục riêng của TMĐT): chia theo cơ cấu giá hợp đồng nếu hợp đồng/phụ lụ…
@@ -51,60 +51,60 @@ Node code > 40 KB. Tìm hàm ở đây rồi đọc đúng khoảng dòng (Read 
   - 377 `khacViec`: Cùng mã gói nhưng tên khác hẳn thì là gói khác (KHLCNT có thể đánh số gói dịch vụ trùng số gói chính); gói chưa có tên …
   - 378 `timGoi`
   - 384 `soNhacG`
-  - 402 `coCau`
-  - 403 `chuanSo`
-  - 407 `khoaSo`: Gói thi công gộp mà hợp đồng không ghi tách cơ cấu giá (người dùng chốt 08/12/2026): phần thiết bị = tổng các dòng thuộ…
-  - 408 `cungSo`
-  - 409 `boDauKD`
-  - 410 `khoaTen`
-  - 411 `laMucLon`
-  - 412 `ccBang`
-  - 469 `ccGoi`
-  - 472 `laFileHD`: Cùng một hợp đồng có thể nằm ở nhiều file (bản hợp đồng, thông báo tiến độ, bản sao): gộp theo số hợp đồng, không cộng …
-  - 630 `ngKT`
+  - 403 `coCau`
+  - 404 `chuanSo`
+  - 408 `khoaSo`: Gói thi công gộp mà hợp đồng không ghi tách cơ cấu giá (người dùng chốt 08/12/2026): phần thiết bị = tổng các dòng thuộ…
+  - 409 `cungSo`
+  - 410 `boDauKD`
+  - 411 `khoaTen`
+  - 412 `laMucLon`
+  - 413 `ccBang`
+  - 470 `ccGoi`
+  - 473 `laFileHD`: Cùng một hợp đồng có thể nằm ở nhiều file (bản hợp đồng, thông báo tiến độ, bản sao): gộp theo số hợp đồng, không cộng …
+  - 639 `ngKT`
 
-**895 Danh mục văn bản của dự án (cho Phụ lục 01 và kiểm tra thiếu hồ sơ)**
+**904 Danh mục văn bản của dự án (cho Phụ lục 01 và kiểm tra thiếu hồ sơ)**
 
-- 899 `chuanSoVB`: Nguồn theo thứ tự ưu tiên: file gốc trong hồ sơ > văn bản được dẫn chiếu trong văn bản khác > Mẫu 02/QTDA do CĐT kê khai. Người ký, chức vụ…
-- 901–906 `khopSo`: Hai số là một khi giống hệt, hoặc cùng độ dài và chỉ khác ở chỗ một bên có ký tự lạ ('?') đứng thay một chữ cái (5138ˆ/QĐ-CAT-PH10 = 5138A/…
-- 907 `coKyLa`
-- 909–916 `tachNgaySo`: Ô số hiệu ghi kèm ngày ("5138A/QĐ-CAT-PH10 ngày 18/7/2024"): tách ngày ra để so cả số lẫn ngày (ngày ghi trong ô số hiệu là ngày người lập …
-- 921–929 `tuongDongTY`
-- 931–934 `cungVB`: Hai FILE GỐC khác nhau cùng số: cùng loại mà trích yếu không tương đồng trên 80% (so theo chữ) là hai văn bản (vd hai QĐ chỉ định thầu hai …
-- 936 `laVBQP`: Văn bản quy phạm (luật, nghị định, thông tư, quyết định quy phạm của UBND) không đưa vào danh mục văn bản của dự án
-- 937 `loaiTheoTen`
-- 940 `khongVaoDM`: Hồ sơ năng lực, chứng chỉ, quyết định phân công/bổ nhiệm nhân sự của nhà thầu không thuộc danh mục văn bản pháp lý, hợp đồng (Phụ lục 01)
-- 941–1000 `themVB`
+- 908 `chuanSoVB`: Nguồn theo thứ tự ưu tiên: file gốc trong hồ sơ > văn bản được dẫn chiếu trong văn bản khác > Mẫu 02/QTDA do CĐT kê khai. Người ký, chức vụ…
+- 910–915 `khopSo`: Hai số là một khi giống hệt, hoặc cùng độ dài và chỉ khác ở chỗ một bên có ký tự lạ ('?') đứng thay một chữ cái (5138ˆ/QĐ-CAT-PH10 = 5138A/…
+- 916 `coKyLa`
+- 918–925 `tachNgaySo`: Ô số hiệu ghi kèm ngày ("5138A/QĐ-CAT-PH10 ngày 18/7/2024"): tách ngày ra để so cả số lẫn ngày (ngày ghi trong ô số hiệu là ngày người lập …
+- 930–938 `tuongDongTY`
+- 940–943 `cungVB`: Hai FILE GỐC khác nhau cùng số: cùng loại mà trích yếu không tương đồng trên 80% (so theo chữ) là hai văn bản (vd hai QĐ chỉ định thầu hai …
+- 945 `laVBQP`: Văn bản quy phạm (luật, nghị định, thông tư, quyết định quy phạm của UBND) không đưa vào danh mục văn bản của dự án
+- 946 `loaiTheoTen`
+- 949 `khongVaoDM`: Hồ sơ năng lực, chứng chỉ, quyết định phân công/bổ nhiệm nhân sự của nhà thầu không thuộc danh mục văn bản pháp lý, hợp đồng (Phụ lục 01)
+- 950–1009 `themVB`
 
-**1045 Hồ sơ cha (gói thầu) cho mục II Phụ lục 01 (người dùng chốt 01/12/2026)**
+**1054 Hồ sơ cha (gói thầu) cho mục II Phụ lục 01 (người dùng chốt 01/12/2026)**
 
-- 1052–1061 `maTrong`
-- 1062–1068 `maGoiDM`
-- 1070 `tenSachG`: bỏ tiền tố "Gói thầu XX:", dấu ngoặc kép và phần nhắc gói khác ("Giám sát gói thầu XL01 'Thi công ...'" -> "Giám sát")
-- 1071 `soGiong`
-- 1072–1082 `timGoiDM`
-- 1083–1092 `themGoi`
-- 1093 `ngayVB`
-- 1099 `tenKH`
-- 1118 `laCon`
-- 1120 `so0`
-- 1121 `duoi`
-- 1122 `gan`
-- 1124 `theoTen`
+- 1061–1070 `maTrong`
+- 1071–1077 `maGoiDM`
+- 1079 `tenSachG`: bỏ tiền tố "Gói thầu XX:", dấu ngoặc kép và phần nhắc gói khác ("Giám sát gói thầu XL01 'Thi công ...'" -> "Giám sát")
+- 1080 `soGiong`
+- 1081–1091 `timGoiDM`
+- 1092–1101 `themGoi`
+- 1102 `ngayVB`
+- 1108 `tenKH`
+- 1127 `laCon`
+- 1129 `so0`
+- 1130 `duoi`
+- 1131 `gan`
+- 1133 `theoTen`
 
-**1167 Cột Số tiền của Phụ lục 01 (người dùng chốt 01/12/2026)**
+**1176 Cột Số tiền của Phụ lục 01 (người dùng chốt 01/12/2026)**
 
-- 1172–1256 khối `(function ()`: QĐ/NQ phê duyệt chủ trương (báo cáo đề xuất chủ trương, báo cáo NCTKT), QĐ phê duyệt/điều chỉnh dự án (BCKTKT, BCNCKT): tổng mức đầu tư đượ…
-  - 1174 `so`
-  - 1175 `ghi`
-  - 1176 `laQDNQ`
-  - 1177 `loaiGia`
-  - 1189 `tmdtCua`
-  - 1193 `giaHD`
-  - 1234 `hdCua`: Phụ lục hợp đồng: theo thứ tự thời gian trong từng hợp đồng, phụ lục không ghi giá sau điều chỉnh thì giữ giá liền trước
-- 1274 `fmtVB`: Chủ trương, QĐ phê duyệt dự án khi hồ sơ không có file gốc: lấy theo dẫn chiếu (ghi rõ nguồn)
-- 1275 `vbLoai`
-- 1285 `nguonBo`: Khóa cũ ghi từ văn bản khác dự án, hoặc ngày hoàn thành từ biên bản nay bị loại: ghi đè/xóa
+- 1181–1265 khối `(function ()`: QĐ/NQ phê duyệt chủ trương (báo cáo đề xuất chủ trương, báo cáo NCTKT), QĐ phê duyệt/điều chỉnh dự án (BCKTKT, BCNCKT): tổng mức đầu tư đượ…
+  - 1183 `so`
+  - 1184 `ghi`
+  - 1185 `laQDNQ`
+  - 1186 `loaiGia`
+  - 1198 `tmdtCua`
+  - 1202 `giaHD`
+  - 1243 `hdCua`: Phụ lục hợp đồng: theo thứ tự thời gian trong từng hợp đồng, phụ lục không ghi giá sau điều chỉnh thì giữ giá liền trước
+- 1283 `fmtVB`: Chủ trương, QĐ phê duyệt dự án khi hồ sơ không có file gốc: lấy theo dẫn chiếu (ghi rõ nguồn)
+- 1284 `vbLoai`
+- 1294 `nguonBo`: Khóa cũ ghi từ văn bản khác dự án, hoặc ngày hoàn thành từ biên bản nay bị loại: ghi đè/xóa
 
 ## WF-B/Chay_Quy_Tac.js (516 dòng)
 
