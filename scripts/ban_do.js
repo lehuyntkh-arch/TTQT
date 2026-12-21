@@ -11,7 +11,8 @@ const chiTiet = function (wf, n) {
   const p = n.parameters || {}, t = n.type.split('.').pop(), ct = [];
   if (p.jsCode) ct.push('`nodes/' + wf + '/' + tenFile(n.name) + '.js` (' + p.jsCode.split('\n').length + ' dòng)');
   if (promptCua(p)) ct.push('prompt `nodes/' + wf + '/' + tenFile(n.name) + '.txt`');
-  if (t === 'googleSheets') ct.push((p.operation || 'append') + ' ' + rl(p.sheetName));
+  // Node Sheets không đặt operation là đọc (mặc định của n8n, như kiem_cau_truc mục 14)
+  if (t === 'googleSheets') ct.push((p.operation || 'read') + ' ' + rl(p.sheetName));
   else if (t === 'googleDrive') ct.push((p.resource ? p.resource + '.' : '') + (p.operation || 'download'));
   else if (t === 'httpRequest') ct.push((p.method || 'GET') + ' ' + ngan(rl(p.url), 60));
   else if (t === 'executeWorkflow') ct.push('gọi ' + rl(p.workflowId));

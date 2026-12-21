@@ -1164,7 +1164,7 @@
         420
       ],
       "parameters": {
-        "jsCode": "// Ghi chú cần chuyên viên xem lại (dòng chi phí cũ không khớp bảng mới, số CĐT đổi) và cảnh báo khi liệt kê Cap_Nhat → Review_Flags loại CAP_NHAT\nconst k = $('Lap_Ke_Hoach').first().json;\nconst c = $('Chon_File_Moi').first().json;\nconst ds = (k.ghi_chu || []).concat((c.canh || []).map(function (s) { return { ref_id: '', mo_ta: 'CAP NHAT: ' + s }; }));\nconst ra = ds.map(function (g) { return { json: { dossier_id: k.dossier_id, package_id: 'CHUNG', ref_id: g.ref_id || '', loai_co: 'CAP_NHAT', muc_do: 'Trung binh', mo_ta: String(g.mo_ta).slice(0, 45000), nguoi_xu_ly: '', trang_thai: 'mo' } }; });\nreturn ra.length ? ra : [{ json: { _bo: true } }];\n"
+        "jsCode": "// Ghi chú cần chuyên viên xem lại (dòng chi phí cũ không khớp bảng mới, số CĐT đổi) và cảnh báo khi liệt kê Cap_Nhat → Review_Flags loại CAP_NHAT\nconst k = $('Lap_Ke_Hoach').first().json;\nconst c = $('Chon_File_Moi').first().json;\nconst ds = (k.ghi_chu || []).concat((c.canh || []).map(function (s) { return { ref_id: '', mo_ta: 'CAP NHAT: ' + s }; }));\nconst ra = ds.map(function (g) { return { json: { dossier_id: k.dossier_id, package_id: 'CHUNG', ref_id: g.ref_id || '', loai_co: 'CAP_NHAT', muc_do: 'Trung bình', mo_ta: String(g.mo_ta).slice(0, 45000), nguoi_xu_ly: '', trang_thai: 'mo' } }; });\nreturn ra.length ? ra : [{ json: { _bo: true } }];"
       }
     },
     {
@@ -2265,6 +2265,6 @@
     "availableInMCP": true,
     "errorWorkflow": "baHEAAKuonVj3SNA"
   },
-  "versionId": "74dd9e51-1936-4ad1-a72f-1a2abf737b21",
-  "updatedAt": "2026-12-21T01:52:56.974Z"
+  "versionId": "ede2f272-702b-4d9f-9c7c-2fa982e175d3",
+  "updatedAt": "2026-12-21T04:18:15.915Z"
 }
