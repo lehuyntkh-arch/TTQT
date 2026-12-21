@@ -13,7 +13,7 @@ Vai trò, để không chép trùng:
 | --- | --- | --- | --- | --- | --- |
 | luu_tru_du_lieu | Lưu trữ kết quả hồ sơ đã xong (thư mục theo dự án trong Luu_Tru, sheet đối chiếu), dọn dữ liệu khỏi TTQT_BoNho, giới hạn Run_Log 90 ngày | đang mở | B3 (chạy thật TEST), B5 | Đồng ý chạy WF-LT thật với một hồ sơ TEST | [luu_tru_du_lieu.md](luu_tru_du_lieu.md) |
 | chuyen_antigravity | Chuyển sang Antigravity (skill, n8n MCP, `npm run keo`, Windows), giữ Claude Code chạy trơn tru | đang mở | B7 | Thử kho trong Antigravity (B7) | [chuyen_antigravity.md](chuyen_antigravity.md) |
-| ux_ui | Tinh chỉnh UX/UI theo docs/prompt_ux.md (tài liệu kho, form n8n, tab chuyên viên đọc; chỉ đổi phần hiển thị) | đang mở | Đợt 3 (U4 trình bày tab) | Q6 (Đợt 3), Q3 (Đợt 4) | [ux_ui.md](ux_ui.md) |
+| ux_ui | Tinh chỉnh UX/UI theo docs/prompt_ux.md (tài liệu kho, form n8n, tab chuyên viên đọc; chỉ đổi phần hiển thị) | đang mở | Đợt 3 U4c: áp vào TTQT_BoNho thật | Duyệt bản thử TTQT_BoNho_Thu_UX_20261221; Q3 (Đợt 4) | [ux_ui.md](ux_ui.md) |
 
 ## Đã đóng
 
