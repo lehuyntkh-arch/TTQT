@@ -15,7 +15,7 @@
 //     Nguon_Von, Von_Theo_Nam, Khoi_Luong, Nghiem_Thu) KHÔNG thử lại (thử lại sau lần ghi đã thành công sinh dòng trùng, cộng hai lần); node đọc Sheets
 //     bật thử lại; workflow có trigger lịch không lưu lượt chạy thành công; WF-L không sửa
 // 15. Tài liệu (UX/UI Đợt 1, 21/12/2026): liên kết tương đối trong README.md, AGENTS.md, CLAUDE.md, docs/ trỏ tới file có thật; mọi file .md trong docs/,
-//     docs/luu_tru/ có tên ở docs/README.md; form n8n có mô tả; workflow WF-… có form chuyên viên dùng được nhắc trong docs/huong_dan_van_hanh.md
+//     docs/luu_tru/ có tên ở docs/README.md; form n8n có mô tả, khóa dữ liệu từng ô dạng khoa_khong_dau; workflow WF-… có form chuyên viên dùng được nhắc trong docs/huong_dan_van_hanh.md
 const fs = require('fs'), path = require('path');
 const { GOC, tenFile, promptCua } = require('../scripts/chung');
 const CRED = ['GSheets_TTQT', 'GDrive_TTQT', 'Gemini_TTQT', 'Gemini_TTQT_Free'];
@@ -259,6 +259,14 @@ fs.readdirSync(path.join(GOC, 'workflows')).filter(function (f) { return /\.json
     const w = JSON.parse(fs.readFileSync(path.join(GOC, 'workflows', f), 'utf8')), wf = w.name.split('_')[0];
     const forms = w.nodes.filter(function (n) { return /formTrigger/.test(n.type); });
     forms.forEach(function (n) { if (!String((n.parameters || {}).formDescription || '').trim()) loi.push(wf + ' / ' + n.name + ': form chưa có mô tả (formDescription)'); });
+    // Khóa dữ liệu của ô: bản 2.4+ là fieldName (không có thì fieldLabel), bản cũ hơn luôn là fieldLabel. Nhãn tiếng Việt mà khóa rơi vào nhãn thì code đọc khóa cũ hỏng (UX Đợt 2, 21/12/2026)
+    forms.forEach(function (n) {
+      (((n.parameters || {}).formFields || {}).values || []).forEach(function (v) {
+        if (v.fieldType === 'html' || v.fieldType === 'hiddenField') return;
+        const khoa = (n.typeVersion >= 2.4 && v.fieldName) ? v.fieldName : (v.fieldLabel || '');
+        if (!/^[a-z0-9_]+$/.test(khoa)) loi.push(wf + ' / ' + n.name + ': ô "' + (v.fieldLabel || '') + '" có khóa dữ liệu "' + khoa + '" không phải dạng khoa_khong_dau' + (n.typeVersion >= 2.4 ? ' (đặt fieldName = khóa cũ)' : ' (form ' + n.typeVersion + ': nhãn là khóa, không đổi nhãn)'));
+      });
+    });
     if (forms.length && /^WF-/.test(wf) && BO_QUA.indexOf(wf) < 0 && !new RegExp('\\b' + wf.replace(/-/g, '\\-') + '\\b').test(hd)) loi.push('docs/huong_dan_van_hanh.md: chưa nhắc ' + wf + ' (workflow có form chuyên viên dùng)');
   });
 })();

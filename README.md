@@ -50,7 +50,7 @@ node test/kiem_cau_truc.js      # $('Tên node') đúng tên; nodes/, bản đ�
                                 # Xoa_<X>_Tinh có nhánh xóa hết; cặp khóa Gemini miễn phí; lệnh .claude/.agents đúng bản sinh từ lenh/;
                                 # AGENTS.md và CLAUDE.md không chép trùng câu; node dùng thư viện có trong mục "Phụ thuộc image";
                                 # mọi workflow (trừ WF-E, WF-L) đặt errorWorkflow = WF-E; node ghi Sheets (append, appendOrUpdate, update, clear) có thử lại (trừ append vào tab dữ liệu: ghi trùng dòng); node đọc Sheets có thử lại; workflow có trigger lịch không lưu lượt chạy thành công;
-                                # tài liệu: liên kết tương đối không gãy, docs/README.md liệt kê đủ file docs/, form có mô tả, hướng dẫn vận hành nhắc đủ workflow có form
+                                # tài liệu: liên kết tương đối không gãy, docs/README.md liệt kê đủ file docs/, form có mô tả, khóa dữ liệu ô form dạng khoa_khong_dau, hướng dẫn vận hành nhắc đủ workflow có form
 node test/kiem_so.js            # sổ điều phối docs/ke_hoach/ đúng mẫu, bảng tổng khớp
 node test/chay.js               # chuỗi WF-0 → WF-B trên hồ sơ TEST-DS06, so với test/ket_qua_mau/ (--cap-nhat ghi lại mẫu)
 node test/thu_quy_tac.js        # quy tắc WF-B trên dữ liệu tự dựng

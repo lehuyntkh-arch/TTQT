@@ -15,16 +15,26 @@
       ],
       "parameters": {
         "formTitle": "Chạy quy tắc đối chiếu thẩm tra",
-        "formDescription": "Nhập dossier_id của hồ sơ đã bóc tách (ví dụ TEST-01).",
+        "formDescription": "<b>Dùng khi:</b> cần chạy lại đối chiếu sau khi sửa Thong_Tin_Du_An hoặc số ở Raw_Chi_Phi_CDT (WF-0 đã tự chạy WF-B lần đầu).<br><b>Nhập:</b> mã hồ sơ đã bóc tách.<br><b>Sau khi bấm:</b> khoảng 10 giây; Findings, Locked_Numbers được cập nhật, trạng thái và ý kiến đã ghi ở Findings được giữ.<br>Hướng dẫn: <a href=\"https://github.com/lehuyntkh-arch/TTQT/blob/main/docs/bat_dau.md\" target=\"_blank\">Bắt đầu ở đây</a>",
         "formFields": {
           "values": [
             {
-              "fieldLabel": "dossier_id",
-              "requiredField": true
+              "fieldLabel": "Mã hồ sơ",
+              "requiredField": true,
+              "fieldName": "dossier_id",
+              "placeholder": "Ví dụ DS-2026-01 (chạy thử: TEST-01)"
             }
           ]
         },
-        "options": {}
+        "options": {
+          "buttonLabel": "Chạy",
+          "respondWithOptions": {
+            "values": {
+              "respondWith": "text",
+              "formSubmittedText": "Đã nhận. Đối chiếu chạy khoảng 10 giây. Xem kết quả: tab Findings, Locked_Numbers và dòng mới ở Run_Log."
+            }
+          }
+        }
       }
     },
     {
@@ -1290,6 +1300,6 @@
     "availableInMCP": true,
     "errorWorkflow": "baHEAAKuonVj3SNA"
   },
-  "versionId": "b90e7e9d-cddc-4003-80ad-1309fcceeb9c",
-  "updatedAt": "2026-12-20T13:24:50.380Z"
+  "versionId": "408f84ca-c9bf-4188-a6f7-198b3320c1a6",
+  "updatedAt": "2026-12-21T01:52:29.274Z"
 }

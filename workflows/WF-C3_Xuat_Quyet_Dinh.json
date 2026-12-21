@@ -15,12 +15,13 @@
       ],
       "parameters": {
         "formTitle": "Xuất dự thảo quyết định từ báo cáo hoàn chỉnh (bước 3 luồng xuất 3 bước)",
-        "formDescription": "WF tự tìm báo cáo (.docx sửa sau lần xuất báo cáo) và phụ lục (.xlsx sửa sau lần xuất phụ lục) chuyên viên đã hoàn chỉnh, mang dấu đúng mã hồ sơ, tên file tùy ý; lập dự thảo quyết định theo số liệu của báo cáo hoàn chỉnh, đối chiếu với sheet QĐ-… của phụ lục, AI rà (SW-KT), lưu Ket_Qua. Muốn chỉ định file thì dán link.",
+        "formDescription": "<b>Dùng khi:</b> đã sửa xong báo cáo (cách khác: bỏ báo cáo vào thư mục \"Hoàn chỉnh\", WF-H tự chạy sau 10–40 phút).<br><b>Nhập:</b> ô dossier_id: mã hồ sơ; hai ô link để trống thì hệ thống tự tìm báo cáo .docx sửa sau lần xuất báo cáo và phụ lục .xlsx sửa sau lần xuất phụ lục, mang dấu đúng mã hồ sơ.<br><b>Sau khi bấm:</b> lập dự thảo quyết định theo số liệu của báo cáo (báo cáo khác phụ lục thì theo báo cáo), AI rà chữ, lưu Ket_Qua. Cuối dự thảo có danh sách đối chiếu tô vàng: sheet QĐ-… lệch báo cáo thì sửa phụ lục rồi chạy lại.<br>Hướng dẫn: <a href=\"https://github.com/lehuyntkh-arch/TTQT/blob/main/docs/bat_dau.md\" target=\"_blank\">Bắt đầu ở đây</a>",
         "formFields": {
           "values": [
             {
               "fieldLabel": "dossier_id",
-              "requiredField": true
+              "requiredField": true,
+              "placeholder": "Mã hồ sơ, ví dụ DS-2026-01"
             },
             {
               "fieldLabel": "link_bao_cao",
@@ -32,7 +33,15 @@
             }
           ]
         },
-        "options": {}
+        "options": {
+          "buttonLabel": "Chạy",
+          "respondWithOptions": {
+            "values": {
+              "respondWith": "text",
+              "formSubmittedText": "Đã nhận. Đang lập dự thảo quyết định theo báo cáo hoàn chỉnh và cho AI rà chữ, khoảng 1–3 phút. Xem kết quả: file quyết định trong Ket_Qua, dòng WF-C3 ở Run_Log (không tìm được báo cáo thì Run_Log ghi lý do)."
+            }
+          }
+        }
       }
     },
     {
@@ -863,6 +872,6 @@
     "availableInMCP": true,
     "errorWorkflow": "baHEAAKuonVj3SNA"
   },
-  "versionId": "504e5b1a-5b79-4ff7-94de-a9f4926f529b",
-  "updatedAt": "2026-12-20T11:44:00.066Z"
+  "versionId": "44c50f99-6b4a-4bfc-b684-cf3519478ac1",
+  "updatedAt": "2026-12-21T01:53:35.774Z"
 }

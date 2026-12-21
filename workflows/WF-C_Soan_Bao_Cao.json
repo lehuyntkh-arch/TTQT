@@ -15,16 +15,26 @@
       ],
       "parameters": {
         "formTitle": "Soạn báo cáo, dự thảo quyết định và phụ lục",
-        "formDescription": "Nhập dossier_id đã chạy WF-B (ví dụ TEST-01).",
+        "formDescription": "<b>Dùng khi:</b> muốn xuất cả báo cáo, dự thảo quyết định, phụ lục một lần (cách cũ; cách mặc định là luồng 3 bước WF-C1 → WF-C2 → WF-C3).<br><b>Nhập:</b> mã hồ sơ đã chạy WF-B, Findings không còn dòng Mới.<br><b>Sau khi bấm:</b> khoảng 15 giây, 3 file mới vào Ket_Qua; tên file kèm giờ chạy nên không ghi đè lần trước.<br>Hướng dẫn: <a href=\"https://github.com/lehuyntkh-arch/TTQT/blob/main/docs/bat_dau.md\" target=\"_blank\">Bắt đầu ở đây</a>",
         "formFields": {
           "values": [
             {
-              "fieldLabel": "dossier_id",
-              "requiredField": true
+              "fieldLabel": "Mã hồ sơ",
+              "requiredField": true,
+              "fieldName": "dossier_id",
+              "placeholder": "Ví dụ DS-2026-01 (chạy thử: TEST-01)"
             }
           ]
         },
-        "options": {}
+        "options": {
+          "buttonLabel": "Chạy",
+          "respondWithOptions": {
+            "values": {
+              "respondWith": "text",
+              "formSubmittedText": "Đã nhận. Đang soạn 3 file, khoảng 15 giây. Xem kết quả: thư mục Ket_Qua, dòng WF-C ở Run_Log. Sau 2 phút chưa có file thì xem Run_Log."
+            }
+          }
+        }
       }
     },
     {
@@ -1032,6 +1042,6 @@
     "saveDataSuccessExecution": "none",
     "errorWorkflow": "baHEAAKuonVj3SNA"
   },
-  "versionId": "673ae188-38fa-473e-a70e-da46f8cfb6a0",
-  "updatedAt": "2026-12-20T13:24:51.278Z"
+  "versionId": "9f2e4707-c1a1-4c96-ad16-1b93d9cc6572",
+  "updatedAt": "2026-12-21T01:52:29.797Z"
 }

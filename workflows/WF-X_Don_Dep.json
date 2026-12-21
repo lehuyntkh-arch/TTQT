@@ -6,19 +6,23 @@
     {
       "parameters": {
         "formTitle": "Dọn hồ sơ thẩm tra quyết toán",
-        "formDescription": "Xóa mọi dòng của mã hồ sơ trong TTQT_BoNho (giữ Legal_Store, Run_Log, Config). Nếu chọn, xóa VĨNH VIỄN các file và thư mục con trong Ho_So, giữ thư mục Ket_Qua. Không hoàn tác được.",
+        "formDescription": "<b>Dùng khi:</b> hồ sơ đã trình xong, trước khi làm hồ sơ mới; hoặc cần đọc lại một vài file (điền ref_id).<br><b>Nhập:</b> mã hồ sơ hai lần (gõ khác thì không xóa gì), chọn có xóa file trong Ho_So không.<br><b>Sau khi bấm:</b> khoảng 1–2 phút. Xóa mọi dòng của mã hồ sơ trong TTQT_BoNho (giữ Legal_Store, Run_Log, Config); nếu chọn Có thì xóa VĨNH VIỄN file và thư mục con trong Ho_So, giữ Ket_Qua. Không hoàn tác được: tải về file cần giữ trước.<br>Hướng dẫn: <a href=\"https://github.com/lehuyntkh-arch/TTQT/blob/main/docs/bat_dau.md\" target=\"_blank\">Bắt đầu ở đây</a>",
         "formFields": {
           "values": [
             {
-              "fieldLabel": "dossier_id",
-              "requiredField": true
+              "fieldLabel": "Mã hồ sơ cần dọn",
+              "requiredField": true,
+              "fieldName": "dossier_id",
+              "placeholder": "Ví dụ DS-2026-01 (chạy thử: TEST-01)"
             },
             {
-              "fieldLabel": "nhap_lai_dossier_id",
-              "requiredField": true
+              "fieldLabel": "Gõ lại mã hồ sơ",
+              "requiredField": true,
+              "fieldName": "nhap_lai_dossier_id",
+              "placeholder": "Gõ lại đúng mã ở ô trên"
             },
             {
-              "fieldLabel": "xoa_file_ho_so",
+              "fieldLabel": "Xóa cả file trong Ho_So?",
               "fieldOptions": {
                 "values": [
                   {
@@ -30,16 +34,26 @@
                 ]
               },
               "fieldType": "dropdown",
-              "requiredField": true
+              "requiredField": true,
+              "fieldName": "xoa_file_ho_so"
             },
             {
-              "fieldLabel": "chi_ref_id",
+              "fieldLabel": "Chỉ dọn dữ liệu của một số file (ref_id)",
               "placeholder": "Để trống = dọn cả hồ sơ; điền một hay nhiều ref_id cách nhau dấu phẩy (vd PL-PsXtlk, CP-2rbOsw) = chỉ xóa dòng của các file đó để đọc lại",
-              "requiredField": false
+              "requiredField": false,
+              "fieldName": "chi_ref_id"
             }
           ]
         },
-        "options": {}
+        "options": {
+          "buttonLabel": "Dọn hồ sơ",
+          "respondWithOptions": {
+            "values": {
+              "respondWith": "text",
+              "formSubmittedText": "Đã nhận. Đang dọn, khoảng 1–2 phút. Xem kết quả: dòng WF-X_Don_Dep ở Run_Log (số dòng đã xóa từng tab). Mã gõ lại không khớp thì không có gì bị xóa."
+            }
+          }
+        }
       },
       "id": "3b327869-ec40-4a6d-bde8-c991dcad2d17",
       "name": "Form_Xac_Nhan",
@@ -703,6 +717,6 @@
     "binaryMode": "separate",
     "errorWorkflow": "baHEAAKuonVj3SNA"
   },
-  "versionId": "c3d9d246-ff37-40a3-9e08-a8cf1c84f370",
-  "updatedAt": "2026-12-20T13:24:53.675Z"
+  "versionId": "32a3d3cb-5df6-48ee-b1c7-c2f068128e9c",
+  "updatedAt": "2026-12-21T01:52:57.376Z"
 }

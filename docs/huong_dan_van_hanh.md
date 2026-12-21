@@ -12,7 +12,7 @@ Người mới: đọc [Bắt đầu ở đây](bat_dau.md) (một trang, hồ s
 - **Chép hồ sơ vào Ho_So.** Có thể chia thư mục con (theo gói thầu hoặc theo nhóm); hệ thống quét mọi cấp.
 - **Định dạng file.** Đọc được .pdf, .docx, .xlsx. File .doc, .xls phải lưu lại thành .docx, .xlsx. File trên 40 MB chỉ được xem trang đầu và báo ở Review_Flags.
 - **Mã hồ sơ.** Đặt một mã ngắn, không dấu, dùng chung cho mọi bước, ví dụ `DS-2026-01`. Mã bắt đầu bằng `TEST-` chỉ dùng khi chạy thử.
-- **Mở form.** Workflow đã publish có đường link form cố định (bảng dưới), mở bằng trình duyệt, không cần vào n8n. Workflow chưa publish (WF-0, WF-U, WF-X): mở workflow trong n8n, bấm **Execute workflow**, nhập mã vào form hiện ra.
+- **Mở form.** Workflow đã publish có đường link form cố định (bảng dưới), mở bằng trình duyệt, không cần vào n8n. Workflow chưa publish (WF-0, WF-U, WF-X): mở workflow trong n8n, bấm **Execute workflow**, nhập mã vào form hiện ra. Mỗi form có ba dòng hướng dẫn (dùng khi nào, nhập gì, sau khi bấm thì xem kết quả ở đâu) và báo bằng tiếng Việt sau khi gửi.
 
 | Form | Đường link cố định |
 | --- | --- |
@@ -142,10 +142,12 @@ Ghi chú: hợp đồng, quyết định, chứng từ không bao giờ bị tha
 Chạy WF-X khi hồ sơ đã trình xong và trước khi làm hồ sơ mới. Xóa là vĩnh viễn, không hoàn tác được, nên trước khi chạy hãy tải về các file trong Ket_Qua cần giữ.
 
 1. Mở **WF-X_Don_Dep**, bấm Execute workflow.
-2. Form hỏi ba ô:
-   - `dossier_id`: mã hồ sơ cần dọn;
-   - `nhap_lai_dossier_id`: gõ lại đúng mã. Gõ khác thì workflow dừng, không xóa gì;
-   - `xoa_file_ho_so`: *Không* chỉ xóa dữ liệu trong TTQT_BoNho; *Có* xóa thêm mọi file và thư mục con trong Ho_So.
+2. Form hỏi bốn ô:
+   - **Mã hồ sơ cần dọn**;
+   - **Gõ lại mã hồ sơ**: gõ lại đúng mã. Gõ khác thì workflow dừng, không xóa gì;
+   - **Xóa cả file trong Ho_So?**: *Không* chỉ xóa dữ liệu trong TTQT_BoNho; *Có* xóa thêm mọi file và thư mục con trong Ho_So;
+   - **Chỉ dọn dữ liệu của một số file (ref_id)**: để trống là dọn cả hồ sơ; điền ref_id (cách nhau dấu phẩy) thì chỉ xóa dòng của các file đó để WF-0 đọc lại.
+   Bấm **Dọn hồ sơ**.
 3. Chờ 1–2 phút (workflow nghỉ 5 giây giữa các tab để không vượt hạn mức Google Sheets). Dọn nhiều mã thì chạy lần lượt, cách nhau khoảng 1 phút; bị lỗi giữa chừng thì chạy lại cùng mã. Xem kết quả ở dòng *WF-X_Don_Dep* trong Run_Log: số dòng đã xóa từng tab, tên file đã xóa.
 
 | Bị xóa (chỉ dòng của mã hồ sơ đó) | Giữ lại |
@@ -172,6 +174,6 @@ Gặp lỗi (số sai, câu chữ sai, thiếu dữ liệu, sai mẫu, workflow 
 | Báo cáo chọn sai mẫu (Sở Tài chính / UBND tỉnh) | Sửa `nhom_du_an`, `cap_quan_ly` trong Thong_Tin_Du_An, chạy lại WF-C |
 | Findings có R09 `mau-06-chua-doc`, hoặc hồ sơ làm trước 14/12/2026 có Mẫu 06 | Hệ thống chưa đọc số Mẫu 06. Chạy WF-X với chi_ref_id của file chứa Mẫu 06 (tờ trình hoặc file Excel bộ mẫu), rồi chạy lại WF-0 và WF-B. Không muốn đọc lại thì *Bỏ qua* và ghi số tay vào báo cáo |
 | WF-C2/WF-C3 dừng "Không có file … mang dấu hồ sơ" | Kiểm file đã đồng bộ lên Drive (A- QUYẾT TOÁN) chưa; file phải sửa từ file hệ thống xuất (giữ dấu). Dán link file vào form để chỉ định |
-| WF-X dừng với "Ma ho so nhap lai … khong trung" | Gõ lại đúng mã ở ô thứ hai; chưa có gì bị xóa |
+| WF-X dừng với "Ma ho so nhap lai … khong trung" | Gõ lại đúng mã ở ô "Gõ lại mã hồ sơ"; chưa có gì bị xóa |
 
 Lỗi khác: ghi lại mã hồ sơ, tên workflow và dòng Run_Log cuối cùng để kiểm tra.

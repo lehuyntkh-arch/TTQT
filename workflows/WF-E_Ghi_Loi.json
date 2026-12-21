@@ -38,7 +38,7 @@
       ],
       "parameters": {
         "formTitle": "Báo lỗi TTQT",
-        "formDescription": "Chuyên viên ghi lỗi gặp khi thao tác (số sai, câu chữ sai, thiếu dữ liệu, sai mẫu, treo). Lỗi được gom vào tab Loi_Van_Hanh để trợ lý AI phân tích và sửa trong một lượt (/xu-ly-loi).",
+        "formDescription": "<b>Dùng khi:</b> gặp lỗi khi thao tác: số sai, câu chữ sai, thiếu dữ liệu, sai mẫu, workflow treo.<br><b>Nhập:</b> dossier_id = mã hồ sơ (trống nếu lỗi chung); buoc = bước gặp lỗi; loai = loại lỗi; muc_do = mức độ; mo_ta = lỗi gì, ở đâu, đúng ra phải thế nào; link_file = link file lỗi (tùy chọn).<br><b>Sau khi bấm:</b> lỗi vào tab Loi_Van_Hanh; trợ lý AI phân tích, đề xuất sửa khi chạy lệnh /xu-ly-loi, chỉ sửa khi được duyệt.<br>Hướng dẫn: <a href=\"https://github.com/lehuyntkh-arch/TTQT/blob/main/docs/bat_dau.md\" target=\"_blank\">Bắt đầu ở đây</a>",
         "formFields": {
           "values": [
             {
@@ -142,7 +142,7 @@
           "respondWithOptions": {
             "values": {
               "respondWith": "text",
-              "formSubmittedText": "Đã ghi lỗi. Cảm ơn."
+              "formSubmittedText": "Đã ghi lỗi vào tab Loi_Van_Hanh. Trợ lý AI sẽ phân tích khi chạy lệnh /xu-ly-loi. Cảm ơn."
             }
           }
         }
@@ -525,7 +525,7 @@
       ],
       "parameters": {
         "formTitle": "Cập nhật trạng thái lỗi TTQT",
-        "formDescription": "Trợ lý AI gửi sau khi người dùng duyệt (lệnh /xu-ly-loi bước 6). JSON mảng [{khoa, trang_thai, commit_sua, ma_viec, nhom_nguyen_nhan, ghi_chu}].",
+        "formDescription": "<b>Dùng khi:</b> trợ lý AI cập nhật trạng thái lỗi sau khi người dùng duyệt (lệnh /xu-ly-loi bước 6). Chuyên viên không cần dùng form này.<br><b>Nhập:</b> du_lieu = JSON mảng [{khoa, trang_thai, commit_sua, ma_viec, nhom_nguyen_nhan, ghi_chu}].<br><b>Sau khi bấm:</b> Cap_Nhat_Loi đổi trạng thái ở tab Loi_Van_Hanh; khóa lạ hoặc trạng thái sai thì dừng, không ghi gì.",
         "formFields": {
           "values": [
             {
@@ -537,7 +537,13 @@
           ]
         },
         "options": {
-          "buttonLabel": "Cập nhật"
+          "buttonLabel": "Cập nhật",
+          "respondWithOptions": {
+            "values": {
+              "respondWith": "text",
+              "formSubmittedText": "Đã nhận. Xem kết quả ở node Cap_Nhat_Loi của lượt chạy, tab Loi_Van_Hanh."
+            }
+          }
         }
       },
       "webhookId": "cbf6fc59-f5bd-4bd5-9bd6-0d7387541697"
@@ -844,6 +850,6 @@
     "availableInMCP": true,
     "saveDataSuccessExecution": "none"
   },
-  "versionId": "befc7885-294b-4ebc-8328-e6dd47914b66",
-  "updatedAt": "2026-12-20T13:24:54.123Z"
+  "versionId": "2cc5b459-2679-4aa7-8458-1010be511369",
+  "updatedAt": "2026-12-21T01:54:07.930Z"
 }

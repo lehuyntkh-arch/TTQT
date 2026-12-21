@@ -15,12 +15,13 @@
       ],
       "parameters": {
         "formTitle": "AI rà soát file xuất (SW-KT)",
-        "formDescription": "AI1 rà file (phụ lục .xlsx, báo cáo/quyết định .docx) theo khung hồ sơ mẫu và Findings đã quyết; AI2 chỉ sửa chữ (không đổi chữ số); tối đa 2 vòng. Ghi đè đúng file đó, chỗ sửa tô vàng, danh sách ở sheet AI_Sua / cuối văn bản. Thường WF-C1 tự gọi.",
+        "formDescription": "<b>Dùng khi:</b> muốn AI rà lại một file xuất (thường WF-C1, WF-C2, WF-C3 tự gọi, chuyên viên không cần dùng).<br><b>Nhập:</b> dossier_id = mã hồ sơ; file = ID hoặc link Google Drive; loai = PL phụ lục, BC báo cáo, QD quyết định; nhom = nhóm dự án A, B, C.<br><b>Sau khi bấm:</b> AI1 rà file theo khung hồ sơ mẫu và Findings đã quyết, AI2 chỉ sửa chữ (không đổi chữ số), tối đa 2 vòng; ghi đè đúng file đó, chỗ sửa tô vàng, danh sách ở sheet AI_Sua hoặc cuối văn bản.",
         "formFields": {
           "values": [
             {
               "fieldLabel": "dossier_id",
-              "requiredField": true
+              "requiredField": true,
+              "placeholder": "Mã hồ sơ, ví dụ DS-2026-01"
             },
             {
               "fieldLabel": "file",
@@ -65,7 +66,15 @@
             }
           ]
         },
-        "options": {}
+        "options": {
+          "buttonLabel": "Chạy",
+          "respondWithOptions": {
+            "values": {
+              "respondWith": "text",
+              "formSubmittedText": "Đã nhận. AI đang rà file, tối đa 2 vòng, khoảng 1–3 phút. Xem kết quả: chỗ sửa tô vàng trong chính file đó, dòng SW-KT ở Run_Log."
+            }
+          }
+        }
       }
     },
     {
@@ -1260,6 +1269,6 @@
     "availableInMCP": true,
     "errorWorkflow": "baHEAAKuonVj3SNA"
   },
-  "versionId": "b8a8b5d4-65bc-4007-9129-bd12a41ac0ed",
-  "updatedAt": "2026-12-20T11:44:19.092Z"
+  "versionId": "d8d40c19-314c-48d1-8d50-0e60452701d5",
+  "updatedAt": "2026-12-21T01:54:09.378Z"
 }

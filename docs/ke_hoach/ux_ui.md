@@ -20,6 +20,10 @@
 | 21/12/2026 | Q1 | Chuyên viên đọc hướng dẫn ở kho GitHub (riêng tư); mô tả form sau này gắn link tới trang Bắt đầu | "Kho GitHub (Recommended)" |
 | 21/12/2026 | Q5 | Hướng dẫn cho người mới lấy luồng xuất 3 bước làm mặc định; WF-C xuất một lần ghi là cách cũ | "Luồng 3 bước (Recommended)" |
 | 21/12/2026 | Đ1 | Duyệt Đợt 1 (chỉ sửa trong kho): U0, U1a–U1d, U3c, U5a, U5b | "Duyệt Đợt 1" |
+| 21/12/2026 | Q2 | 6 form bản 2.3 (nhãn là khóa dữ liệu): giữ nhãn, chỉ sửa mô tả, gợi ý, nút, câu sau khi gửi | "Giữ nhãn, sửa phần khác (Recommended)" |
+| 21/12/2026 | Đ2a | Câu sau khi gửi form: báo đã nhận, chờ bao lâu, xem kết quả ở đâu (viết riêng từng form) | "Báo đã nhận, chờ bao lâu (Recommended)" |
+| 21/12/2026 | Đ2b | Đợt 2 sửa mọi form trừ WF-LT (bản nháp) | "Mọi form, trừ WF-LT (Recommended)" |
+| 21/12/2026 | Q4 | Workflow đang publish: chạy thử đạt thì publish luôn, không hỏi lại | "Thử đạt thì publish luôn" |
 
 ## Các bước
 
@@ -35,9 +39,9 @@ Trạng thái: chưa làm, đang làm, xong, lỗi, chờ người dùng, bỏ. 
 | U3c | Chú giải mã trạng thái Run_Log, Loi_Van_Hanh, mã cờ Review_Flags, thông điệp viết hoa không dấu (giữ nguyên chuỗi gốc) | U1c | xong | Claude Code | 21/12/2026 | cùng commit | so với code ngày 21/12/2026 | Chuỗi gốc là dữ liệu WF-C, WF-E so khớp: không đổi |
 | U5a | AGENTS.md: thứ tự đọc nhất quán, trỏ mục lục docs/ | U1d | xong | Claude Code | 21/12/2026 | cùng commit | `npm run kiem` (mục 12 không chép trùng) | |
 | U5b | Bộ kiểm: liên kết trong tài liệu không gãy; mục lục docs/ đủ file; hướng dẫn nhắc đủ workflow có form chuyên viên dùng | U1a–U1d | xong | Claude Code | 21/12/2026 | cùng commit | `npm run kiem`; thử làm gãy một liên kết | |
-| U2a | 7 form v2.6: fieldName = khóa cũ, nhãn tiếng Việt, gợi ý, nút, mô tả 3 ý | Đợt 1 | chưa làm | — | — | — | test_workflow: đầu ra trigger đúng khóa | Đợt 2, hỏi publish |
-| U2b | 6 form v2.3: sửa mô tả, gợi ý, nút (Q2) | Đợt 1 | chưa làm | — | — | — | test_workflow | Đợt 2 |
-| U3a | Câu sau khi gửi form bằng tiếng Việt | Đợt 1 | chưa làm | — | — | — | mở form thử | Đợt 2 |
+| U2a | 6 form v2.6 (WF-0, WF-B, WF-C, WF-R, WF-U, WF-X): nhãn tiếng Việt, fieldName = khóa cũ, gợi ý, nút, mô tả 3 ý | Đợt 1 | xong | Claude Code | 21/12/2026 | cùng commit | khóa từng ô theo getFieldIdentifier của n8n: 13/13 form không đổi; chạy WF-R qua form mã TEST-UX-FORM: Form_Nhap_Ma nhận dossier_id; kiem_cau_truc mục 15 | WF-LT (bản nháp) để sau; publish WF-B, WF-C, WF-R |
+| U2b | 6 form v2.3 (WF-C1, WF-C2, WF-C3, WF-E hai form, SW-KM, SW-KT): giữ nhãn, sửa mô tả 3 ý, gợi ý, nút | Q2 | xong | Claude Code | 21/12/2026 | cùng commit | như U2a | publish cả 6 workflow |
+| U3a | Câu sau khi gửi form bằng tiếng Việt (chờ bao lâu, xem kết quả ở đâu) | Đ2a | xong | Claude Code | 21/12/2026 | cùng commit | đọc lại tham số trên n8n | WF-U giữ trang xác nhận riêng, không đặt câu |
 | U4 | Trình bày tab Findings, Review_Flags, Run_Log | Q6 | chưa làm | — | — | — | — | Đợt 3, hỏi riêng |
 | U3b | Trang kết thúc báo kết quả thật | Q3 | chưa làm | — | — | — | — | Đợt 4 |
 
@@ -47,6 +51,7 @@ Mới nhất trên. Ghi cuối mỗi phiên, kể cả khi dừng giữa chừng
 
 | Ngày giờ | Agent | Bước | Đã làm | Kết quả kiểm | Lỗi gặp | Đã khắc phục | Giao lại |
 | --- | --- | --- | --- | --- | --- | --- | --- |
+| 21/12/2026 | Claude Code | U2a, U2b, U3a | Sửa nháp 13 form ở 12 workflow (MCP update_workflow), publish 9 workflow đang chạy thật (SW-KM, SW-KT, WF-C, WF-E, WF-C1, WF-C2, WF-C3, WF-B, WF-R); WF-0, WF-U, WF-X vẫn không publish; vá workflows/ theo bản n8n (form, versionId, updatedAt); kiem_cau_truc mục 15 kiểm khóa ô form | `npm run kiem` đạt; khóa 13/13 form không đổi; WF-R chạy qua form (TEST-UX-FORM) đạt | Proxy đám mây chặn REST n8n nên không chạy được `npm run keo`; vá tay workflows/ | đã khắc phục (vá theo tham số đã gửi, n8n lưu đúng như gửi, đối chiếu WF-C1 bản đầy đủ) | Dòng thử Run_Log TEST-UX-FORM cần xóa; Đợt 3 (U4) chờ Q6; Đợt 4 (U3b) chờ Q3 |
 | 21/12/2026 | Claude Code | U0–U5b | Chạy docs/prompt_ux.md Giai đoạn 1, 2 (13 đề xuất, 4 đợt, Q1–Q6); làm Đợt 1 | `npm run kiem` đạt | Bản đồ node ghi "append" cho node Sheets không đặt operation (WF-LT Doc_*, WF-X Doc_Tab…), thực chất là đọc (ngoài phạm vi, báo người dùng) | chưa khắc phục (chờ người dùng) | Đợt 2 cần trả lời Q2, Q3, Q4, Q6 |
 
 ## Đang dở, không được làm tiếp khi chưa hỏi
