@@ -1,0 +1,45 @@
+# Mục lục tài liệu
+
+Tìm tài liệu theo người đọc. Mọi file trong `docs/` đều có tên ở trang này (`npm run kiem` báo khi thiếu).
+
+## Chuyên viên thẩm tra
+
+| Tài liệu | Đọc khi |
+| --- | --- |
+| [bat_dau.md](bat_dau.md) | Lần đầu dùng hệ thống: 7 bước cho hồ sơ đầu tiên, thấy gì làm gì |
+| [huong_dan_van_hanh.md](huong_dan_van_hanh.md) | Chạy từng bước, đường link form, sửa và chạy lại, dọn hồ sơ, sự cố thường gặp |
+| [thuat_ngu.md](thuat_ngu.md) | Gặp từ lạ: tên tab, mã trạng thái Run_Log, mã cờ Review_Flags, thông điệp chữ hoa không dấu |
+
+## Trợ lý AI (Claude Code, Antigravity, Codex…)
+
+Bắt đầu ở [../AGENTS.md](../AGENTS.md) (quy tắc chung, thứ tự đọc), rồi [../CLAUDE.md](../CLAUDE.md) (bản đồ kiến trúc).
+
+| Tài liệu | Đọc khi |
+| --- | --- |
+| [ke_hoach/README.md](ke_hoach/README.md) | Đầu mọi phiên: sổ điều phối, việc đang mở |
+| [thiet_ke_quy_trinh.md](thiet_ke_quy_trinh.md) | Nguồn sự thật: quy tắc đã chốt, ID, từng workflow, quy tắc đối chiếu, nhật ký (chỉ đọc đúng mục) |
+| [luong_du_lieu.md](luong_du_lieu.md) | Luồng từng workflow: node nối nhau, tab đọc, ghi |
+| [ban_do_node.md](ban_do_node.md) | Một node đứng đâu, nối với gì (tự sinh, không sửa tay) |
+| [muc_luc_ham.md](muc_luc_ham.md) | Hàm trong node lớn, khoảng dòng (tự sinh, không sửa tay) |
+| [ai_skill_ttqt.md](ai_skill_ttqt.md) | Bài học từ hồ sơ đã thẩm tra: lối viết báo cáo, phụ lục, lỗi chủ đầu tư hay gặp |
+| [nhat_ky.md](nhat_ky.md) | Nhật ký cũ (10 dòng gần nhất ở mục 8 tài liệu thiết kế) |
+
+## Kỹ thuật, cài đặt
+
+| Tài liệu | Đọc khi |
+| --- | --- |
+| [../README.md](../README.md) | Cấu trúc kho, kiểm thử, quy trình sửa |
+| [cai_dat_may_moi.md](cai_dat_may_moi.md) | Cài máy mới (Git, Node 22), Antigravity, khóa API n8n |
+
+## Prompt dùng lại
+
+| Tài liệu | Dùng khi |
+| --- | --- |
+| [prompt_ra_soat.md](prompt_ra_soat.md) | Rà soát định kỳ toàn kho (3 giai đoạn) |
+| [prompt_ux.md](prompt_ux.md) | Tinh chỉnh UX/UI: tài liệu, form, tab chuyên viên đọc (3 giai đoạn) |
+
+## Lưu trữ
+
+| Tài liệu | Nội dung |
+| --- | --- |
+| [luu_tru/thiet_ke_ban2_20261129.md](luu_tru/thiet_ke_ban2_20261129.md) | Tài liệu thiết kế bản 2 (29/11/2026), chỉ để tra lại |

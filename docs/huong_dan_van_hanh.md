@@ -2,22 +2,36 @@
 
 24/11/2026 · Huy Le · Bản gốc soạn trên Claude Docs: https://claude.ai/artifact/USGM6PnfC15PmBhVzUGxMV
 
-Mỗi hồ sơ chạy qua bốn workflow theo thứ tự WF-0 → WF-B → WF-C → WF-X, cùng một mã hồ sơ. Chuyên viên không nhập tay thông tin dự án; chỉ rà soát và sửa chỗ hệ thống báo.
+Mỗi hồ sơ đi qua các bước sau, cùng một mã hồ sơ: WF-0 bóc tách (tự gọi WF-B đối chiếu) → chuyên viên rà Findings (WF-R tự rà ý kiến, tự xuất phụ lục bằng WF-C1) → WF-C2 lập báo cáo theo phụ lục đã sửa → WF-C3 lập dự thảo quyết định theo báo cáo đã sửa → WF-X dọn. Chuyên viên không nhập tay thông tin dự án; chỉ rà soát và sửa chỗ hệ thống báo.
+
+Người mới: đọc [Bắt đầu ở đây](bat_dau.md) (một trang, hồ sơ đầu tiên) trước; gặp từ lạ (Findings, Run_Log, mã cờ, chữ hoa không dấu) tra [Thuật ngữ](thuat_ngu.md).
 
 ## Chuẩn bị
 
 - **Một hồ sơ mỗi lần.** Thư mục Ho_So chỉ chứa bộ hồ sơ đang làm. Bộ cũ phải dọn bằng WF-X trước. Thư mục Ket_Qua giữ nguyên.
 - **Chép hồ sơ vào Ho_So.** Có thể chia thư mục con (theo gói thầu hoặc theo nhóm); hệ thống quét mọi cấp.
 - **Định dạng file.** Đọc được .pdf, .docx, .xlsx. File .doc, .xls phải lưu lại thành .docx, .xlsx. File trên 40 MB chỉ được xem trang đầu và báo ở Review_Flags.
-- **Mã hồ sơ.** Đặt một mã ngắn, không dấu, dùng chung cho cả bốn bước, ví dụ `DS-2026-01`. Mã bắt đầu bằng `TEST-` chỉ dùng khi chạy thử.
-- **Mở form.** Mở workflow trong n8n, bấm **Execute workflow**, nhập mã vào form hiện ra. Các workflow chưa publish nên chưa có đường link form cố định.
+- **Mã hồ sơ.** Đặt một mã ngắn, không dấu, dùng chung cho mọi bước, ví dụ `DS-2026-01`. Mã bắt đầu bằng `TEST-` chỉ dùng khi chạy thử.
+- **Mở form.** Workflow đã publish có đường link form cố định (bảng dưới), mở bằng trình duyệt, không cần vào n8n. Workflow chưa publish (WF-0, WF-U, WF-X): mở workflow trong n8n, bấm **Execute workflow**, nhập mã vào form hiện ra.
+
+| Form | Đường link cố định |
+| --- | --- |
+| WF-B chạy lại đối chiếu | https://n8n.lehuyntkh.asia/form/ff9e0732-36dd-4b48-b248-d7903ab2724b |
+| WF-R rà ý kiến ngay (không chờ 5 phút) | https://n8n.lehuyntkh.asia/form/f28aeb79-5099-4564-8003-1907cf81bdec |
+| WF-C1 xuất phụ lục ngay | https://n8n.lehuyntkh.asia/form/95104a53-471d-4149-8c8a-1e34010d57c7 |
+| WF-C2 lập báo cáo theo phụ lục đã sửa | https://n8n.lehuyntkh.asia/form/5de4dfc7-bc0f-4459-8493-41ee9b0ac655 |
+| WF-C3 lập dự thảo quyết định theo báo cáo đã sửa | https://n8n.lehuyntkh.asia/form/528821f0-9569-4a3d-953b-762c601689c8 |
+| WF-C xuất cả 3 file một lần (cách cũ) | https://n8n.lehuyntkh.asia/form/8d0b635e-5081-43f2-bbc1-4bde6c0e822d |
+| WF-E báo lỗi | https://n8n.lehuyntkh.asia/form/63723ae1-2915-4f37-afbc-fdb1def215b7 |
 
 | Bước | Workflow | Việc | Thời gian |
 | --- | --- | --- | --- |
-| 1 | WF-0_Chay_Tron_Goi | Bóc tách hồ sơ, tổng hợp thông tin dự án | 10–20 phút cho khoảng 50 file |
-| 2 | WF-B_Quy_Tac_Doi_Chieu | Đối chiếu, tính phí thẩm tra, khóa số | Khoảng 10 giây |
-| 3 | WF-C_Soan_Bao_Cao | Xuất báo cáo, dự thảo quyết định, phụ lục (một lần) | Khoảng 15 giây |
-| 3 (luồng 3 bước) | WF-C1 (tự chạy) → WF-C2 → WF-C3 | Xuất phụ lục → báo cáo theo phụ lục đã sửa → quyết định theo báo cáo đã sửa, mỗi file AI rà chữ | 1–3 phút mỗi bước |
+| 1 | WF-0_Chay_Tron_Goi | Bóc tách hồ sơ, tổng hợp thông tin dự án; xong đợt cuối tự gọi WF-B | 10–20 phút cho khoảng 50 file |
+| 2 | WF-B_Quy_Tac_Doi_Chieu (tự chạy) | Đối chiếu, tính phí thẩm tra, khóa số | Khoảng 10 giây |
+| 2 | WF-R_Ra_Soat_Y_Kien (tự chạy mỗi 5 phút) | AI rà ý kiến chuyên viên ghi ở Findings, áp số, chạy lại WF-B | Vài phút sau khi ghi ý kiến |
+| 3 | WF-C1 (tự chạy) → WF-C2 → WF-C3 | Luồng xuất 3 bước: phụ lục → báo cáo theo phụ lục đã sửa → quyết định theo báo cáo đã sửa, mỗi file AI rà chữ | 1–3 phút mỗi bước |
+| 3 (tự động) | WF-H_Theo_Doi_Hoan_Chinh (mỗi 30 phút) | File đã sửa bỏ vào thư mục "Hoàn chỉnh" thì tự gọi WF-C2 hoặc WF-C3 | 10–40 phút |
+| 3 (cách cũ) | WF-C_Soan_Bao_Cao | Xuất báo cáo, dự thảo quyết định, phụ lục một lần | Khoảng 15 giây |
 | 4 (khi cần) | WF-U_Cap_Nhat_Ho_So | Chủ đầu tư nộp lại tờ trình, mẫu biểu đã sửa | 2–5 phút đọc file, rồi WF-0, WF-B tự chạy |
 | 5 | WF-X_Don_Dep | Dọn hồ sơ sau khi xong | Khoảng 1–2 phút |
 
@@ -39,7 +53,7 @@ Nên kiểm kỹ `nhom_du_an` và `cap_quan_ly` (tinh/xa): WF-C dùng hai ô nà
 
 WF-B chạy các quy tắc đối chiếu bằng code, tính lại chi phí thẩm tra, phê duyệt quyết toán theo Điều 20 Nghị định 193/2026/NĐ-CP và khóa các số tổng.
 
-1. Mở **WF-B_Quy_Tac_Doi_Chieu**, nhập cùng mã hồ sơ.
+1. WF-0 xong đợt cuối thì tự gọi WF-B, không cần mở. Chỉ mở form **WF-B** (đường link ở mục Chuẩn bị), nhập cùng mã hồ sơ, khi cần chạy lại sau khi sửa số.
 2. Mở tab **Findings**, đọc mức Cao trước. Đặt cột `status` là *Chấp nhận* hoặc *Bỏ qua*. Có ý kiến riêng hoặc số khác thì ghi vào cột `y_kien_cv` (ô vàng): status tự thành *Ý kiến riêng*, WF-R (AI) rà trong vài phút, ghi số anh/chị nêu vào Raw_Chi_Phi_CDT và soạn đoạn đưa vào báo cáo. Lần chạy sau WF-B giữ nguyên status và ý kiến; phát hiện không còn thì bỏ, trừ dòng đã có ý kiến.
 3. Khoản nào số thẩm tra khác số chủ đầu tư thì nhập vào cột `verified_settlement_vnd` của tab **Raw_Chi_Phi_CDT** (số nguyên, đơn vị đồng). Ô trống nghĩa là chấp nhận số chủ đầu tư. Dòng chi phí thẩm tra, phê duyệt quyết toán để trống thì hệ thống lấy số tính lại. Trong tab này ô trắng là ô được sửa (I, J, K, L, M, O); ô xám do hệ thống ghi, sửa tay thì Sheets hỏi lại (không ảnh hưởng workflow). Rê chuột lên tiêu đề cột để xem giải thích. Cột I (giá trúng thầu) trống là bình thường: hệ thống dùng giá tự ghép từ quyết định kết quả lựa chọn nhà thầu, hợp đồng, hiện ở cột xám `gia_trung_thau_he_thong` (cột R) để đối chiếu; chỉ nhập cột I khi giá đó sai hoặc trống.
    - Phát hiện số Mẫu 04 của chủ đầu tư sai, đã thống nhất với chủ đầu tư nhưng chưa có file mới: sửa cột `cdt_settlement_vnd` (J) ở dòng con, rồi sửa dòng nhóm và dòng Tổng cho hết ô cam (ô cam = khác tổng các dòng con, vì các ô không có công thức tự cộng); dòng đó đã có số ở K, L thì xóa; chạy WF-B. Khi chủ đầu tư gửi file mới: chép vào Ho_So, chạy WF-0, rồi *Chấp nhận* bảng mới ở dòng R09 `bang-chi-phi` (hoặc dùng WF-X với chi_ref_id để xóa bảng cũ).
@@ -62,11 +76,27 @@ WF-B chạy các quy tắc đối chiếu bằng code, tính lại chi phí th�
 | R14 | Tổng dự toán Mẫu 04 của chủ đầu tư khác quyết định dự toán mới nhất (mức Cao) |
 | R15 | Chọn nghị định ghi trong câu "thanh toán qua Kho bạc Nhà nước theo quy định tại …" (mục III.2.3 báo cáo) |
 
-## Bước 3 – Soạn báo cáo (WF-C)
+## Bước 3 – Xuất phụ lục, báo cáo, quyết định (luồng 3 bước)
 
-WF-C chọn bộ mẫu theo thẩm quyền (QĐ 2475/QĐ-UBND), điền vào mẫu Word của Sở và xuất 3 file mới vào **Ho_So/Ket_Qua**; file mẫu không bị sửa.
+Cách làm mặc định: sửa phụ lục trước rồi để hệ thống lập báo cáo theo đúng phụ lục đã sửa, sau đó lập quyết định theo đúng báo cáo đã sửa. Mỗi file xuất ra được AI (SW-KT) rà chữ: chỉ sửa chính tả, câu chữ, không bao giờ đổi chữ số; chỗ sửa tô vàng, liệt kê ở sheet AI_Sua (Excel) hoặc cuối văn bản (Word).
 
-1. Mở **WF-C_Soan_Bao_Cao**, nhập cùng mã hồ sơ. WF-C dừng nếu chưa chạy WF-B.
+1. **Phụ lục (WF-C1, tự chạy).** Khi Findings không còn dòng *Mới* và bảng tính để yên 5 phút, WF-R tự gọi WF-C1 xuất PhuLuc_&lt;mã&gt;_&lt;giờ&gt;.xlsx vào Ket_Qua (muốn chạy ngay thì mở form WF-C1, nhập mã). Phụ lục có sheet nội bộ **Thong_Tin_Chung**: phần A thông tin dự án, phần B từng đoạn báo cáo hệ thống soạn. Chuyên viên sửa số ở các sheet phụ lục, sửa chữ ở **cột E** sheet Thong_Tin_Chung (ô cột E để trống = bỏ đoạn đó); không sửa cột B, D.
+2. **Lưu phụ lục đã sửa** vào thư mục máy đồng bộ với Drive (A- QUYẾT TOÁN), tên file tùy ý. Hệ thống nhận file nhờ dấu hồ sơ ẩn trong file, không theo tên. Đừng sửa thẳng file trong Ket_Qua.
+3. **Báo cáo (WF-C2).** Mở form WF-C2, nhập mã (muốn chỉ định file thì dán link phụ lục). WF-C2 tìm file .xlsx sửa sau lần xuất phụ lục, mang đúng dấu hồ sơ, lập báo cáo theo phụ lục đó (đoạn theo cột E, bảng theo sheet BC-…) và ghi danh sách **ĐỐI CHIẾU SỐ LIỆU** tô vàng cuối báo cáo (số phụ lục không có trong báo cáo, phụ lục tự lệch…). Xử lý xong thì xóa danh sách này.
+4. **Sửa báo cáo** rồi lưu như bước 2 (báo cáo xuất ra cũng mang dấu hồ sơ).
+5. **Quyết định (WF-C3).** Mở form WF-C3, nhập mã (có thể dán link báo cáo, link phụ lục). WF-C3 tìm báo cáo (.docx) sửa sau lần xuất báo cáo và phụ lục (.xlsx) sửa sau lần xuất phụ lục, lập dự thảo quyết định theo **số liệu của báo cáo** (báo cáo khác phụ lục thì theo báo cáo) và ghi danh sách đối chiếu cuối quyết định: báo cáo khác phụ lục, số trong báo cáo chưa có trong quyết định, sheet QĐ-… của phụ lục lệch báo cáo (khi đó sửa phụ lục cho khớp rồi chạy lại WF-C3), số hệ thống không đọc được trong báo cáo (đã lấy theo phụ lục, cần kiểm tra). Sheet QĐ-… đi kèm quyết định trong file phụ lục Excel.
+
+**Tự chạy bước 3, 5 (WF-H, đã publish 20/12/2026).** Thay vì mở form, chuyển file đã sửa xong vào một thư mục tên **Hoàn chỉnh** (tạo ở đâu trong A- QUYẾT TOÁN cũng được, mỗi hồ sơ một thư mục hoặc dùng chung). Khoảng 10–40 phút sau: phụ lục .xlsx thì WF-C2 tự lập báo cáo; báo cáo .docx (kèm hoặc không kèm phụ lục) thì WF-C3 tự lập dự thảo quyết định. Mỗi phiên bản file chỉ chạy một lần; muốn chạy lại thì sửa và lưu lại file. Chỉ cho vào thư mục này file đã hoàn chỉnh: báo cáo bỏ vào là coi như chốt, phụ lục cùng lượt đi kèm báo cáo, không lập lại báo cáo. File không có dấu hồ sơ ghi Run_Log trạng thái can_xem (WF-E gom thành lỗi), khi đó chạy form như bước 3, 5 và dán link.
+
+Kết quả từng lần chạy ghi ở Run_Log (workflow WF-C1/WF-C2/WF-C3/WF-H): file đã dùng, file xuất, kết quả AI rà hoặc lý do dừng. Dừng với "Không có file … mang dấu hồ sơ": file chưa đồng bộ lên Drive, lưu thành file mới không qua Save As, hoặc là file lập tay không phải file hệ thống xuất; dán link file vào form để chỉ định.
+
+Các nhãn [CẦN BỔ SUNG], [CẦN KIỂM TRA], [ĐIỀN TAY] trong file xuất: xử lý theo bảng ở mục dưới.
+
+## Bước 3 (cách cũ) – Xuất cả 3 file một lần (WF-C)
+
+Dùng khi không cần sửa phụ lục trước. WF-C chọn bộ mẫu theo thẩm quyền (QĐ 2475/QĐ-UBND), điền vào mẫu Word của Sở và xuất 3 file mới vào **Ho_So/Ket_Qua**; file mẫu không bị sửa.
+
+1. Mở form **WF-C** (đường link ở mục Chuẩn bị), nhập cùng mã hồ sơ. WF-C dừng nếu chưa chạy WF-B.
 2. Mở 3 file trong Ket_Qua. Tên file kèm giờ chạy nên mỗi lần chạy không ghi đè lần trước:
    - BaoCao_Phong_&lt;mã&gt;_&lt;giờ&gt;.docx (nhóm C cấp tỉnh) hoặc báo cáo Tổ thẩm tra (dự án UBND tỉnh phê duyệt);
    - DuThao_QD_&lt;STC hoặc UBND&gt;_&lt;mã&gt;_&lt;giờ&gt;.docx;
@@ -83,30 +113,16 @@ Sheet *Phát hiện (nội bộ)* chỉ để chuyên viên dùng, xóa trước
 
 WF-C dùng bộ mẫu Word, Excel Phòng thống nhất trong 03_Mau_bieu, tìm theo tên file: "Nhóm C - Báo cáo…", "Nhóm C - Quyết định…" (.docx), "Nhóm C - Phụ lục…" (.xlsx) và tương tự "Nhóm A,B - …"; có nhiều file cùng loại thì dùng file mới nhất. Muốn đổi mẫu chỉ cần chép file mới đúng tên vào 03_Mau_bieu. Cột Giá trúng thầu luôn là giá theo QĐ kết quả lựa chọn nhà thầu hoặc chỉ định thầu; phụ lục hợp đồng tăng giá chỉ nêu trong nhận xét. File phụ lục Excel được điền vào chính file mẫu của Phòng; các sheet BC-… được dán sẵn vào cuối báo cáo, các sheet QĐ-… vào cuối dự thảo quyết định (trang nằm ngang), thay cho dòng "[COPY …]" của mẫu. Sửa số trên file Excel thì phải sửa cả bảng đã dán trong Word (hoặc chạy lại WF-C).
 
-## Bước 3 (cách mới) – Luồng xuất 3 bước: phụ lục → báo cáo → quyết định
-
-Dùng khi muốn sửa phụ lục trước rồi để hệ thống lập báo cáo theo đúng phụ lục đã sửa, sau đó lập quyết định theo đúng báo cáo đã sửa. Mỗi file xuất ra được AI (SW-KT) rà chữ: chỉ sửa chính tả, câu chữ, không bao giờ đổi chữ số; chỗ sửa tô vàng, liệt kê ở sheet AI_Sua (Excel) hoặc cuối văn bản (Word).
-
-1. **Phụ lục (WF-C1, tự chạy).** Khi Findings không còn dòng *Mới* và bảng tính để yên 5 phút, WF-R tự gọi WF-C1 xuất PhuLuc_&lt;mã&gt;_&lt;giờ&gt;.xlsx vào Ket_Qua (muốn chạy ngay thì mở WF-C1, nhập mã). Phụ lục có sheet nội bộ **Thong_Tin_Chung**: phần A thông tin dự án, phần B từng đoạn báo cáo hệ thống soạn. Chuyên viên sửa số ở các sheet phụ lục, sửa chữ ở **cột E** sheet Thong_Tin_Chung (ô cột E để trống = bỏ đoạn đó); không sửa cột B, D.
-2. **Lưu phụ lục đã sửa** vào thư mục máy đồng bộ với Drive (A- QUYẾT TOÁN), tên file tùy ý. Hệ thống nhận file nhờ dấu hồ sơ ẩn trong file, không theo tên. Đừng sửa thẳng file trong Ket_Qua.
-3. **Báo cáo (WF-C2).** Mở WF-C2_Xuat_Bao_Cao, nhập mã (muốn chỉ định file thì dán link phụ lục). WF-C2 tìm file .xlsx sửa sau lần xuất phụ lục, mang đúng dấu hồ sơ, lập báo cáo theo phụ lục đó (đoạn theo cột E, bảng theo sheet BC-…) và ghi danh sách **ĐỐI CHIẾU SỐ LIỆU** tô vàng cuối báo cáo (số phụ lục không có trong báo cáo, phụ lục tự lệch…). Xử lý xong thì xóa danh sách này.
-4. **Sửa báo cáo** rồi lưu như bước 2 (báo cáo xuất ra cũng mang dấu hồ sơ).
-5. **Quyết định (WF-C3).** Mở WF-C3_Xuat_Quyet_Dinh, nhập mã (có thể dán link báo cáo, link phụ lục). WF-C3 tìm báo cáo (.docx) sửa sau lần xuất báo cáo và phụ lục (.xlsx) sửa sau lần xuất phụ lục, lập dự thảo quyết định theo **số liệu của báo cáo** (báo cáo khác phụ lục thì theo báo cáo) và ghi danh sách đối chiếu cuối quyết định: báo cáo khác phụ lục, số trong báo cáo chưa có trong quyết định, sheet QĐ-… của phụ lục lệch báo cáo (khi đó sửa phụ lục cho khớp rồi chạy lại WF-C3), số hệ thống không đọc được trong báo cáo (đã lấy theo phụ lục, cần kiểm tra). Sheet QĐ-… đi kèm quyết định trong file phụ lục Excel.
-
-**Tự chạy bước 3, 5 (WF-H, đã publish 20/12/2026).** Thay vì mở form, chuyển file đã sửa xong vào một thư mục tên **Hoàn chỉnh** (tạo ở đâu trong A- QUYẾT TOÁN cũng được, mỗi hồ sơ một thư mục hoặc dùng chung). Khoảng 10–40 phút sau: phụ lục .xlsx thì WF-C2 tự lập báo cáo; báo cáo .docx (kèm hoặc không kèm phụ lục) thì WF-C3 tự lập dự thảo quyết định. Mỗi phiên bản file chỉ chạy một lần; muốn chạy lại thì sửa và lưu lại file. Chỉ cho vào thư mục này file đã hoàn chỉnh: báo cáo bỏ vào là coi như chốt, phụ lục cùng lượt đi kèm báo cáo, không lập lại báo cáo. File không có dấu hồ sơ ghi Run_Log trạng thái can_xem (WF-E gom thành lỗi), khi đó chạy form như bước 3, 5 và dán link.
-
-Kết quả từng lần chạy ghi ở Run_Log (workflow WF-C1/WF-C2/WF-C3/WF-H): file đã dùng, file xuất, kết quả AI rà hoặc lý do dừng. Dừng với "Không có file … mang dấu hồ sơ": file chưa đồng bộ lên Drive, lưu thành file mới không qua Save As, hoặc là file lập tay không phải file hệ thống xuất; dán link file vào form để chỉ định.
-
 ## Bước 4 – Sửa và chạy lại
 
 | Đã thay đổi gì | Chạy lại |
 | --- | --- |
-| Sửa Thong_Tin_Du_An (tên, địa điểm, ngày…) | WF-B → WF-C |
-| Nhập số thẩm tra, sửa số chủ đầu tư (ô trắng) ở Raw_Chi_Phi_CDT | WF-B → WF-C |
-| Đặt status phát hiện trong Findings | WF-C |
-| Chủ đầu tư nộp bổ sung file (chép vào Ho_So) | WF-0 → WF-B → WF-C |
-| Chủ đầu tư nộp lại tờ trình, Mẫu 01–08/QTDA đã sửa (thay bản cũ) | WF-U (tự chạy WF-0, WF-B) → WF-C |
-| WF-0 báo còn file chưa bóc tách được | WF-0 → WF-B → WF-C |
+| Sửa Thong_Tin_Du_An (tên, địa điểm, ngày…) | WF-B → phụ lục mới (WF-C1) hoặc WF-C |
+| Nhập số thẩm tra, sửa số chủ đầu tư (ô trắng) ở Raw_Chi_Phi_CDT | WF-B → phụ lục mới (WF-C1) hoặc WF-C |
+| Đặt status phát hiện trong Findings | Không cần: WF-R tự xuất phụ lục mới khi Findings đổi (hoặc chạy WF-C) |
+| Chủ đầu tư nộp bổ sung file (chép vào Ho_So) | WF-0 (tự chạy WF-B) → rà Findings |
+| Chủ đầu tư nộp lại tờ trình, Mẫu 01–08/QTDA đã sửa (thay bản cũ) | WF-U (tự chạy WF-0, WF-B) → rà Findings |
+| WF-0 báo còn file chưa bóc tách được | WF-0 (tự chạy WF-B) |
 
 WF-0 chạy lại cùng mã chỉ đọc file mới hoặc file còn lỗi, không tốn lại lượt đọc các file đã xong.
 
