@@ -60,4 +60,4 @@ Nguồn sự thật là mục 1 [thiet_ke_quy_trinh.md](thiet_ke_quy_trinh.md) v
 
 | Ngày | Agent | Phạm vi | Kết quả |
 | --- | --- | --- | --- |
-| 22/12/2026 | Claude Code | Lời nhắc của SW-File, WF-0, WF-R, SW-KT, SW-KM, SW-NT | Sửa P1–P7 (bản nháp n8n), rút lại 2 đề xuất (mục 4), thêm `test/thu_prompt.js` |
+| 22/12/2026 | Claude Code | Lời nhắc của SW-File, WF-0, WF-R, SW-KT, SW-KM, SW-NT | Sửa P1–P7 (đã publish), rút lại 2 đề xuất (mục 4), thêm `test/thu_prompt.js` |
