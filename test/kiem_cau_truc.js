@@ -39,7 +39,7 @@ fs.readdirSync(path.join(GOC, 'workflows')).filter(function (f) { return /\.json
     if (n.disabled) loi.push(wf + ' / ' + n.name + ': node đang tắt');
     // 16. Code node bật Execute Once chỉ nhận dòng đầu vào đầu tiên: $input.all() khi đó mất các dòng sau (lỗi WF-E Gom_Loi, phát hiện 21/12/2026)
     if (n.executeOnce && /\$input\.all\(\)/.test(String((n.parameters || {}).jsCode || '').replace(/\/\/[^\n]*/g, ''))) loi.push(wf + ' / ' + n.name + ': bật Execute Once mà đọc $input.all() (chỉ nhận dòng đầu; tắt Execute Once hoặc đọc $(\'Tên node\').all())');
-    const laTrigger = /trigger/i.test(n.type) || /stickyNote/.test(n.type);
+    const laTrigger = /trigger|nodes-base\.webhook$/i.test(n.type) || /stickyNote/.test(n.type);
     if (!laTrigger && !coVao[n.name]) loi.push(wf + ' / ' + n.name + ': không có đầu vào');
     const p = n.parameters || {};
     if (p.jsCode) canCo[tenFile(n.name) + '.js'] = p.jsCode;

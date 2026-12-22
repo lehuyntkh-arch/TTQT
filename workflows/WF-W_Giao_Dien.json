@@ -1,0 +1,1438 @@
+{
+  "id": "WFWGiaoDienTTQT1",
+  "name": "WF-W_Giao_Dien",
+  "description": "Cổng cho giao diện xử lý phát hiện (giao_dien/): đọc hồ sơ từ TTQT_BoNho, ghi quyết định của chuyên viên vào Findings (so giá trị cũ, không đè người vừa sửa) rồi gọi WF-B tính lại. Chỉ nhận yêu cầu có khóa khớp bản băm trong Kiem_Khoa.",
+  "nodes": [
+    {
+      "id": "36bc5cb6-816b-5023-eddb-7b02c5b17a2a",
+      "name": "Webhook_Giao_Dien",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "webhookId": "025f38fc-cf44-a451-4f65-75670ba8362c",
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "ttqt-giao-dien",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "position": [
+        0,
+        600
+      ]
+    },
+    {
+      "id": "8695086b-23bb-a8d1-94ba-93ec33af9515",
+      "name": "Bam_Khoa",
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 1,
+      "parameters": {
+        "action": "hash",
+        "type": "SHA256",
+        "value": "={{ String($json.headers['x-ttqt-khoa'] || '') }}",
+        "dataPropertyName": "bam",
+        "encoding": "hex"
+      },
+      "position": [
+        220,
+        600
+      ]
+    },
+    {
+      "id": "4f38bc0d-65c6-6a33-6bf9-e0f1c6ba9cf0",
+      "name": "Kiem_Khoa",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "// Cửa vào WF-W: khóa ở tiêu đề x-ttqt-khoa phải khớp bản băm điền sẵn khi máy chủ giao diện xuất workflow (khóa gốc không nằm ở đây).\n// Sai khóa, lệnh lạ hoặc thiếu mã hồ sơ thì đi nhánh báo lỗi, không đọc bảng nào.\nconst KHOA_SHA256 = 'DIEN_KHI_CAI_SHA256_KHOA';\nconst VIEC = ['thu', 'ds', 'doc', 'mau', 'ghi'];\nconst w = $('Webhook_Giao_Dien').first().json, b = w.body || {};\nconst T = function (v) { return String(v === null || v === undefined ? '' : v).trim(); };\nconst ra = function (o) { return [{ json: o }]; };\nif (!/^[0-9a-f]{64}$/.test(KHOA_SHA256) || T($input.first().json.bam) !== KHOA_SHA256) return ra({ nhanh: 5, loi: 'sai_khoa' });\nconst nhanh = VIEC.indexOf(T(b.viec)), did = T(b.dossier_id);\nif (nhanh < 0) return ra({ nhanh: 5, loi: 'Không có lệnh ' + T(b.viec).slice(0, 30) });\nif ((nhanh === 2 || nhanh === 4) && !did) return ra({ nhanh: 5, loi: 'Thiếu mã hồ sơ' });\nif (nhanh === 3 && !/^[\\w-]{10,80}$/.test(T(b.file_id))) return ra({ nhanh: 5, loi: 'Mã file mẫu không hợp lệ' });\nif (nhanh === 4 && (!Array.isArray(b.dong) || !b.dong.length || b.dong.length > 500)) return ra({ nhanh: 5, loi: 'Không có dòng để ghi' });\nreturn ra({ nhanh: nhanh, ok: 1, phien_ban: 1, dossier_id: did, file_id: T(b.file_id) });\n"
+      },
+      "position": [
+        440,
+        600
+      ]
+    },
+    {
+      "id": "5295ad10-9454-5e60-607f-e40f2e71e3cc",
+      "name": "Re_Viec",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "parameters": {
+        "mode": "expression",
+        "numberOutputs": 6,
+        "output": "={{ $json.nhanh }}"
+      },
+      "position": [
+        660,
+        600
+      ]
+    },
+    {
+      "id": "a1107e0e-88b1-bd66-0e52-5d367b389cb8",
+      "name": "Tra_Thu",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "parameters": {
+        "respondWith": "firstIncomingItem",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "position": [
+        880,
+        0
+      ]
+    },
+    {
+      "id": "ebf17a74-7a66-58ac-e6fc-fabfc3a0c578",
+      "name": "DS_Findings",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "parameters": {
+        "resource": "sheet",
+        "operation": "read",
+        "authentication": "oAuth2",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1Htk_KZfZyaXvKmpX4T9lSmkW3WW-eih47nNRcv_KA6Q"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Findings"
+        }
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "sr7OwZdBJDmop91t",
+          "name": "GSheets_TTQT"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "position": [
+        880,
+        200
+      ]
+    },
+    {
+      "id": "e79b75f8-3b18-f85e-d681-ef79e4ba393d",
+      "name": "DS_TTDA",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "parameters": {
+        "resource": "sheet",
+        "operation": "read",
+        "authentication": "oAuth2",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1Htk_KZfZyaXvKmpX4T9lSmkW3WW-eih47nNRcv_KA6Q"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Thong_Tin_Du_An"
+        }
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "sr7OwZdBJDmop91t",
+          "name": "GSheets_TTQT"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "position": [
+        1100,
+        200
+      ]
+    },
+    {
+      "id": "8fa9023e-db41-101f-20c8-a30f1da2dd03",
+      "name": "DS_Xuat",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "parameters": {
+        "resource": "sheet",
+        "operation": "read",
+        "authentication": "oAuth2",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1Htk_KZfZyaXvKmpX4T9lSmkW3WW-eih47nNRcv_KA6Q"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Xuat_Tu_Dong"
+        }
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "sr7OwZdBJDmop91t",
+          "name": "GSheets_TTQT"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "position": [
+        1320,
+        200
+      ]
+    },
+    {
+      "id": "5e4a9fb5-85b8-47c9-a6b3-edb5d9250d02",
+      "name": "Gop_Danh_Sach",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "// Danh sách hồ sơ có Findings: tên dự án, chủ đầu tư, tình trạng từng phát hiện, lần xuất phụ lục gần nhất\nconst T = function (v) { return String(v === null || v === undefined ? '' : v).trim(); };\nconst lay = function (n) { return $(n).all().map(function (i) { return i.json || {}; }); };\nconst hs = {};\nlay('DS_Findings').forEach(function (f) {\n  const d = T(f.dossier_id); if (!d || !f.finding_id) return;\n  (hs[d] = hs[d] || { dossier_id: d, ten: '', chu_dau_tu: '', nhom: '', findings: [], xuat: null }).findings.push({ finding_id: T(f.finding_id), status: T(f.status), y: T(f.y_kien_cv) ? 1 : 0 });\n});\nconst KHOA = { ten_du_an: 'ten', chu_dau_tu: 'chu_dau_tu', nhom_du_an: 'nhom' };\nlay('DS_TTDA').forEach(function (r) { const h = hs[T(r.dossier_id)], k = KHOA[T(r.key)]; if (h && k) h[k] = T(r.value); });\nlay('DS_Xuat').forEach(function (r) { const h = hs[T(r.dossier_id)]; if (h) h.xuat = { trang_thai: T(r.trang_thai), luc_xong: T(r.luc_xong), file: T(r.file_phu_luc) }; });\nreturn [{ json: { ho_so: Object.keys(hs).sort().map(function (k) { return hs[k]; }) } }];\n"
+      },
+      "position": [
+        1540,
+        200
+      ]
+    },
+    {
+      "id": "709974b6-4fdd-99cd-9045-fc1bd7457e93",
+      "name": "Tra_Danh_Sach",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "parameters": {
+        "respondWith": "firstIncomingItem",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "position": [
+        1760,
+        200
+      ]
+    },
+    {
+      "id": "16e582f5-10d4-e53c-6247-53d82d0f5c6e",
+      "name": "HS_Config",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "parameters": {
+        "resource": "sheet",
+        "operation": "read",
+        "authentication": "oAuth2",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1Htk_KZfZyaXvKmpX4T9lSmkW3WW-eih47nNRcv_KA6Q"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Config_He_Thong"
+        }
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "sr7OwZdBJDmop91t",
+          "name": "GSheets_TTQT"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "position": [
+        880,
+        400
+      ]
+    },
+    {
+      "id": "2757f58c-d933-8207-f0da-0da639019e6e",
+      "name": "HS_TTDA",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "parameters": {
+        "resource": "sheet",
+        "operation": "read",
+        "authentication": "oAuth2",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1Htk_KZfZyaXvKmpX4T9lSmkW3WW-eih47nNRcv_KA6Q"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Thong_Tin_Du_An"
+        }
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "sr7OwZdBJDmop91t",
+          "name": "GSheets_TTQT"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "position": [
+        1100,
+        400
+      ]
+    },
+    {
+      "id": "395cda77-f031-d8db-dc08-975a65462bcc",
+      "name": "HS_Raw_CP",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "parameters": {
+        "resource": "sheet",
+        "operation": "read",
+        "authentication": "oAuth2",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1Htk_KZfZyaXvKmpX4T9lSmkW3WW-eih47nNRcv_KA6Q"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Raw_Chi_Phi_CDT"
+        }
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "sr7OwZdBJDmop91t",
+          "name": "GSheets_TTQT"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "position": [
+        1320,
+        400
+      ]
+    },
+    {
+      "id": "184e2f9d-2c1b-6cdb-b0c5-af1a44caf5fe",
+      "name": "HS_Nguon_Von",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "parameters": {
+        "resource": "sheet",
+        "operation": "read",
+        "authentication": "oAuth2",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1Htk_KZfZyaXvKmpX4T9lSmkW3WW-eih47nNRcv_KA6Q"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Nguon_Von"
+        }
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "sr7OwZdBJDmop91t",
+          "name": "GSheets_TTQT"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "position": [
+        1540,
+        400
+      ]
+    },
+    {
+      "id": "17c3d935-b376-9908-6d42-649fa0f8ce7d",
+      "name": "HS_Von_Theo_Nam",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "parameters": {
+        "resource": "sheet",
+        "operation": "read",
+        "authentication": "oAuth2",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1Htk_KZfZyaXvKmpX4T9lSmkW3WW-eih47nNRcv_KA6Q"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Von_Theo_Nam"
+        }
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "sr7OwZdBJDmop91t",
+          "name": "GSheets_TTQT"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "position": [
+        1760,
+        400
+      ]
+    },
+    {
+      "id": "ed7e4e0a-176f-637a-2008-692d80df70e1",
+      "name": "HS_Raw_Phap_Ly",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "parameters": {
+        "resource": "sheet",
+        "operation": "read",
+        "authentication": "oAuth2",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1Htk_KZfZyaXvKmpX4T9lSmkW3WW-eih47nNRcv_KA6Q"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Raw_Phap_Ly"
+        }
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "sr7OwZdBJDmop91t",
+          "name": "GSheets_TTQT"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "position": [
+        1980,
+        400
+      ]
+    },
+    {
+      "id": "20604793-7fd8-e2fa-3538-1d0a5e3a70bd",
+      "name": "HS_Raw_Hop_Dong",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "parameters": {
+        "resource": "sheet",
+        "operation": "read",
+        "authentication": "oAuth2",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1Htk_KZfZyaXvKmpX4T9lSmkW3WW-eih47nNRcv_KA6Q"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Raw_Hop_Dong"
+        }
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "sr7OwZdBJDmop91t",
+          "name": "GSheets_TTQT"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "position": [
+        2200,
+        400
+      ]
+    },
+    {
+      "id": "753cb42e-e240-d9ae-928d-0c71ca19aaf0",
+      "name": "HS_Nghiem_Thu",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "parameters": {
+        "resource": "sheet",
+        "operation": "read",
+        "authentication": "oAuth2",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1Htk_KZfZyaXvKmpX4T9lSmkW3WW-eih47nNRcv_KA6Q"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Nghiem_Thu"
+        }
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "sr7OwZdBJDmop91t",
+          "name": "GSheets_TTQT"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "position": [
+        2420,
+        400
+      ]
+    },
+    {
+      "id": "96af8fd8-95a2-71bd-6e20-3b26bb741045",
+      "name": "HS_Findings",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "parameters": {
+        "resource": "sheet",
+        "operation": "read",
+        "authentication": "oAuth2",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1Htk_KZfZyaXvKmpX4T9lSmkW3WW-eih47nNRcv_KA6Q"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Findings"
+        }
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "sr7OwZdBJDmop91t",
+          "name": "GSheets_TTQT"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "position": [
+        2640,
+        400
+      ]
+    },
+    {
+      "id": "64824b0b-8ffd-e414-55a6-b5a1025a6874",
+      "name": "HS_Xuat",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "parameters": {
+        "resource": "sheet",
+        "operation": "read",
+        "authentication": "oAuth2",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1Htk_KZfZyaXvKmpX4T9lSmkW3WW-eih47nNRcv_KA6Q"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Xuat_Tu_Dong"
+        }
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "sr7OwZdBJDmop91t",
+          "name": "GSheets_TTQT"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "position": [
+        2860,
+        400
+      ]
+    },
+    {
+      "id": "71d19c58-0337-290c-d5f1-ab05b3782ff2",
+      "name": "HS_Liet_Ke_Mau",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput",
+      "parameters": {
+        "filter": {
+          "folderId": {
+            "__rl": true,
+            "mode": "id",
+            "value": "={{ ($('HS_Config').all().map(i => i.json).find(r => r.key === 'MAU_BIEU_FOLDER_ID') || {}).value }}"
+          },
+          "whatToSearch": "files"
+        },
+        "options": {
+          "fields": [
+            "*"
+          ]
+        },
+        "resource": "fileFolder",
+        "returnAll": true
+      },
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "D0E9YITOxgcG8ySR",
+          "name": "GDrive_TTQT"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "position": [
+        3080,
+        400
+      ]
+    },
+    {
+      "id": "49196c47-683f-6e4a-e35c-c67ea18e5024",
+      "name": "Gop_Ho_So",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "// Gom dữ liệu một hồ sơ cho bản nháp phụ lục: đúng các tab WF-B, WF-C đọc, chỉ giữ dòng của hồ sơ, chưa tính gì (trình duyệt chạy mã WF-B, WF-C)\nconst did = $('Kiem_Khoa').first().json.dossier_id;\nconst T = function (v) { return String(v === null || v === undefined ? '' : v).trim(); };\nconst lay = function (n) { return $(n).all().map(function (i) { return i.json || {}; }); };\nconst cua = function (n) { return lay(n).filter(function (r) { return T(r.dossier_id) === did; }); };\nconst xuat = cua('HS_Xuat')[0];\nreturn [{ json: {\n  ttda: cua('HS_TTDA'), raw: cua('HS_Raw_CP'), nv: cua('HS_Nguon_Von'), vtn: cua('HS_Von_Theo_Nam'), phap_ly: cua('HS_Raw_Phap_Ly'), hop_dong: cua('HS_Raw_Hop_Dong'), nghiem_thu: cua('HS_Nghiem_Thu'), findings: cua('HS_Findings'),\n  config: lay('HS_Config').filter(function (r) { return /^MAU_|_FOLDER_ID$/.test(T(r.key)); }).map(function (r) { return { key: r.key, value: r.value }; }),\n  mau_bieu: lay('HS_Liet_Ke_Mau').filter(function (f) { return f.id && f.name; }).map(function (f) { return { id: f.id, name: f.name, trashed: f.trashed === true, modifiedTime: f.modifiedTime, createdTime: f.createdTime }; }),\n  xuat: xuat ? { trang_thai: T(xuat.trang_thai), luc_xong: T(xuat.luc_xong), file: T(xuat.file_phu_luc), ghi_chu: T(xuat.ghi_chu) } : null\n} }];\n"
+      },
+      "position": [
+        3300,
+        400
+      ]
+    },
+    {
+      "id": "a24d8a76-1e9b-910b-12fe-981b83871cea",
+      "name": "Tra_Ho_So",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "parameters": {
+        "respondWith": "firstIncomingItem",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "position": [
+        3520,
+        400
+      ]
+    },
+    {
+      "id": "e421dcb7-1880-0659-76ff-e26745183f8f",
+      "name": "Tai_File_Mau",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "parameters": {
+        "authentication": "oAuth2",
+        "fileId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $json.file_id }}"
+        },
+        "operation": "download",
+        "options": {
+          "binaryPropertyName": "data"
+        },
+        "resource": "file"
+      },
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "D0E9YITOxgcG8ySR",
+          "name": "GDrive_TTQT"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "position": [
+        880,
+        600
+      ]
+    },
+    {
+      "id": "a8070e09-677a-653c-24e9-90ecd22bc0e4",
+      "name": "Doi_Base64",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "// File mẫu (Word, Excel) thành base64 để trình duyệt dựng bản nháp; quá 15 MB thì báo lỗi\nconst b = await this.helpers.getBinaryDataBuffer(0, 'data');\nif (b.length > 15 * 1024 * 1024) return [{ json: { loi: 'File mẫu quá lớn' } }];\nreturn [{ json: { b64: b.toString('base64') } }];\n"
+      },
+      "position": [
+        1100,
+        600
+      ]
+    },
+    {
+      "id": "d07b443e-872a-8fe9-3527-513b0f8bf232",
+      "name": "Tra_File_Mau",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "parameters": {
+        "respondWith": "firstIncomingItem",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "position": [
+        1320,
+        600
+      ]
+    },
+    {
+      "id": "6134cf63-ed92-57d8-e03d-323e091a70e6",
+      "name": "Ghi_Doc_Findings",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "parameters": {
+        "resource": "sheet",
+        "operation": "read",
+        "authentication": "oAuth2",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1Htk_KZfZyaXvKmpX4T9lSmkW3WW-eih47nNRcv_KA6Q"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Findings"
+        }
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "sr7OwZdBJDmop91t",
+          "name": "GSheets_TTQT"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "position": [
+        880,
+        800
+      ]
+    },
+    {
+      "id": "194a74e6-b06c-4723-c275-0bb83b15fa3b",
+      "name": "So_Truoc_Ghi",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "// So quyết định gửi lên với Findings hiện tại trước khi ghi: chỉ ghi dòng thuộc hồ sơ và chưa ai sửa từ lúc trang đọc;\n// dòng đã đổi trả về \"xung_dot\" để chuyên viên xem lại, không tự đè.\nconst w = $('Webhook_Giao_Dien').first().json.body, did = $('Kiem_Khoa').first().json.dossier_id;\nconst T = function (v) { return String(v === null || v === undefined ? '' : v).trim(); };\nconst HOP = ['Mới', 'Chấp nhận', 'Bỏ qua', 'Ý kiến riêng'];\nconst co = {}; $('Ghi_Doc_Findings').all().forEach(function (i) { const f = i.json || {}; if (T(f.dossier_id) === did) co[T(f.finding_id)] = f; });\nconst ghi = [], xung = [], bo = [];\nw.dong.forEach(function (r) {\n  const id = T(r.finding_id), f = co[id], st = T(r.status), y = T(r.y_kien_cv);\n  if (!f || HOP.indexOf(st) < 0 || (st === 'Ý kiến riêng') !== !!y) { bo.push(id); return; }\n  const giong = T(f.status) === st && T(f.y_kien_cv) === y;\n  if (!giong && (T(f.status) !== T(r.cu_status) || T(f.y_kien_cv) !== T(r.cu_y))) { xung.push({ finding_id: id, status: T(f.status), y: T(f.y_kien_cv) }); return; }\n  ghi.push({ finding_id: id, status: st, y_kien_cv: y });\n});\nreturn [{ json: { ghi: ghi, co_ghi: ghi.length > 0, xung_dot: xung, bo: bo, dossier_id: did, nguoi: T(w.nguoi).slice(0, 80) } }];\n"
+      },
+      "position": [
+        1100,
+        800
+      ]
+    },
+    {
+      "id": "e3710801-f950-7b14-c822-b311d66ebf66",
+      "name": "Co_Dong_Ghi",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "b533daed-ecd8-2565-3210-8373d6f616de",
+              "leftValue": "={{ $json.co_ghi }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "position": [
+        1320,
+        800
+      ]
+    },
+    {
+      "id": "8bb5ccce-fbd7-4993-2e11-78754806baf5",
+      "name": "Tach_Dong_Ghi",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "// Mỗi dòng Findings cần ghi thành một item (cột khớp finding_id, status, y_kien_cv)\nreturn $('So_Truoc_Ghi').first().json.ghi.map(function (r) { return { json: r }; });\n"
+      },
+      "position": [
+        1540,
+        800
+      ]
+    },
+    {
+      "id": "a2ae7c42-7eb8-46cf-60b6-d15345738f26",
+      "name": "Ghi_Findings",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "parameters": {
+        "authentication": "oAuth2",
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "matchingColumns": [
+            "finding_id"
+          ],
+          "schema": [],
+          "value": {}
+        },
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1Htk_KZfZyaXvKmpX4T9lSmkW3WW-eih47nNRcv_KA6Q"
+        },
+        "operation": "update",
+        "options": {
+          "cellFormat": "RAW",
+          "handlingExtraData": "ignoreIt"
+        },
+        "resource": "sheet",
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Findings"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "sr7OwZdBJDmop91t",
+          "name": "GSheets_TTQT"
+        }
+      },
+      "position": [
+        1760,
+        800
+      ]
+    },
+    {
+      "id": "2a90eba9-5a40-bf50-bc5f-ba016dc56c42",
+      "name": "Ket_Ghi",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "// Trả kết quả ghi cho trang: dòng đã ghi, dòng có người sửa trước\nconst k = $('So_Truoc_Ghi').first().json;\nreturn [{ json: { da_ghi: k.ghi.map(function (r) { return r.finding_id; }), xung_dot: k.xung_dot, bo: k.bo } }];\n"
+      },
+      "position": [
+        1980,
+        800
+      ]
+    },
+    {
+      "id": "41c05264-bfbf-2c1d-dca5-a5cd0ae0f8d6",
+      "name": "Tra_Ket_Ghi",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "parameters": {
+        "respondWith": "firstIncomingItem",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "position": [
+        2200,
+        800
+      ]
+    },
+    {
+      "id": "19838d0b-1ca3-bf10-1275-3c07865913c7",
+      "name": "Can_Tinh_Lai",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "b533daed-ecd8-2565-3210-8373d6f616de",
+              "leftValue": "={{ $('So_Truoc_Ghi').first().json.co_ghi }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "position": [
+        2420,
+        800
+      ]
+    },
+    {
+      "id": "517fc687-1e55-8290-760a-673efbb097b9",
+      "name": "Tao_Run_Log",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "// Một dòng Run_Log cho mỗi lần ghi từ giao diện (đúng lược đồ chung), để tra ai ghi, bao nhiêu dòng\nconst k = $('So_Truoc_Ghi').first().json;\nreturn [{ json: { thoi_diem: new Date().toISOString(), workflow: 'WF-W', node: 'Ghi_Findings', dossier_id: k.dossier_id, trang_thai: 'ok', token_vao: 0, token_ra: 0, ghi_chu: k.nguoi + ' ghi ' + k.ghi.length + ' dong Findings tu giao dien' + (k.xung_dot.length ? ', ' + k.xung_dot.length + ' dong bo qua vi vua bi sua' : '') } }];\n"
+      },
+      "position": [
+        2640,
+        800
+      ]
+    },
+    {
+      "id": "8815e408-281c-20a6-a281-efe699363a0b",
+      "name": "Ghi_Run_Log",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "parameters": {
+        "authentication": "oAuth2",
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "matchingColumns": [],
+          "schema": [],
+          "value": {}
+        },
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1Htk_KZfZyaXvKmpX4T9lSmkW3WW-eih47nNRcv_KA6Q"
+        },
+        "operation": "append",
+        "options": {
+          "cellFormat": "RAW",
+          "handlingExtraData": "ignoreIt"
+        },
+        "resource": "sheet",
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Run_Log"
+        }
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "sr7OwZdBJDmop91t",
+          "name": "GSheets_TTQT"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "position": [
+        2860,
+        800
+      ]
+    },
+    {
+      "id": "6cc607be-b0b5-78d7-b288-61ecc78be3f4",
+      "name": "Goi_WF_B",
+      "disabled": false,
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "onError": "continueRegularOutput",
+      "parameters": {
+        "options": {
+          "waitForSubWorkflow": true
+        },
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "cachedResultName": "WF-B_Quy_Tac_Doi_Chieu",
+          "mode": "id",
+          "value": "XzhYzZdTaZnYRyQ9"
+        },
+        "workflowInputs": {
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true,
+          "mappingMode": "defineBelow",
+          "matchingColumns": [],
+          "schema": [
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
+              "displayName": "dossier_id",
+              "id": "dossier_id",
+              "required": false,
+              "type": "string"
+            }
+          ],
+          "value": {
+            "dossier_id": "={{ $('So_Truoc_Ghi').first().json.dossier_id }}"
+          }
+        }
+      },
+      "executeOnce": true,
+      "position": [
+        3080,
+        800
+      ]
+    },
+    {
+      "id": "7565a411-6216-85c4-6ca3-d0ce3dd7682d",
+      "name": "Tra_Loi",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "parameters": {
+        "respondWith": "firstIncomingItem",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "position": [
+        880,
+        1000
+      ]
+    }
+  ],
+  "connections": {
+    "Webhook_Giao_Dien": {
+      "main": [
+        [
+          {
+            "node": "Bam_Khoa",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Bam_Khoa": {
+      "main": [
+        [
+          {
+            "node": "Kiem_Khoa",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Kiem_Khoa": {
+      "main": [
+        [
+          {
+            "node": "Re_Viec",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Re_Viec": {
+      "main": [
+        [
+          {
+            "node": "Tra_Thu",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "DS_Findings",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "HS_Config",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Tai_File_Mau",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Ghi_Doc_Findings",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Tra_Loi",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "DS_Findings": {
+      "main": [
+        [
+          {
+            "node": "DS_TTDA",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "DS_TTDA": {
+      "main": [
+        [
+          {
+            "node": "DS_Xuat",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "DS_Xuat": {
+      "main": [
+        [
+          {
+            "node": "Gop_Danh_Sach",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gop_Danh_Sach": {
+      "main": [
+        [
+          {
+            "node": "Tra_Danh_Sach",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HS_Config": {
+      "main": [
+        [
+          {
+            "node": "HS_TTDA",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HS_TTDA": {
+      "main": [
+        [
+          {
+            "node": "HS_Raw_CP",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HS_Raw_CP": {
+      "main": [
+        [
+          {
+            "node": "HS_Nguon_Von",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HS_Nguon_Von": {
+      "main": [
+        [
+          {
+            "node": "HS_Von_Theo_Nam",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HS_Von_Theo_Nam": {
+      "main": [
+        [
+          {
+            "node": "HS_Raw_Phap_Ly",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HS_Raw_Phap_Ly": {
+      "main": [
+        [
+          {
+            "node": "HS_Raw_Hop_Dong",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HS_Raw_Hop_Dong": {
+      "main": [
+        [
+          {
+            "node": "HS_Nghiem_Thu",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HS_Nghiem_Thu": {
+      "main": [
+        [
+          {
+            "node": "HS_Findings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HS_Findings": {
+      "main": [
+        [
+          {
+            "node": "HS_Xuat",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HS_Xuat": {
+      "main": [
+        [
+          {
+            "node": "HS_Liet_Ke_Mau",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HS_Liet_Ke_Mau": {
+      "main": [
+        [
+          {
+            "node": "Gop_Ho_So",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gop_Ho_So": {
+      "main": [
+        [
+          {
+            "node": "Tra_Ho_So",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tai_File_Mau": {
+      "main": [
+        [
+          {
+            "node": "Doi_Base64",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Doi_Base64": {
+      "main": [
+        [
+          {
+            "node": "Tra_File_Mau",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ghi_Doc_Findings": {
+      "main": [
+        [
+          {
+            "node": "So_Truoc_Ghi",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "So_Truoc_Ghi": {
+      "main": [
+        [
+          {
+            "node": "Co_Dong_Ghi",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Co_Dong_Ghi": {
+      "main": [
+        [
+          {
+            "node": "Tach_Dong_Ghi",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Ket_Ghi",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tach_Dong_Ghi": {
+      "main": [
+        [
+          {
+            "node": "Ghi_Findings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ghi_Findings": {
+      "main": [
+        [
+          {
+            "node": "Ket_Ghi",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ket_Ghi": {
+      "main": [
+        [
+          {
+            "node": "Tra_Ket_Ghi",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tra_Ket_Ghi": {
+      "main": [
+        [
+          {
+            "node": "Can_Tinh_Lai",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Can_Tinh_Lai": {
+      "main": [
+        [
+          {
+            "node": "Tao_Run_Log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tao_Run_Log": {
+      "main": [
+        [
+          {
+            "node": "Ghi_Run_Log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ghi_Run_Log": {
+      "main": [
+        [
+          {
+            "node": "Goi_WF_B",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": true,
+    "saveDataSuccessExecution": "none",
+    "errorWorkflow": "baHEAAKuonVj3SNA"
+  },
+  "versionId": "",
+  "updatedAt": ""
+}

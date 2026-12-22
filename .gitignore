@@ -8,3 +8,10 @@ skill/*.zip
 # Cấu hình MCP của Antigravity có token: chỉ để ở thư mục người dùng, không đưa lên kho
 .agents/mcp_config.json
 .gemini/
+
+# Giao diện và bộ cài: phần sinh tự động, dữ liệu, khóa trên máy cài
+giao_dien/web/sinh/
+giao_dien/du_lieu/
+cai_dat/nap/
+cai_dat/sao_luu/
+cai_dat/.da_nap

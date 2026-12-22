@@ -686,6 +686,51 @@ TTQT: rà soát nhanh bằng AI các dòng Findings có ý kiến chuyên viên 
 | Goi_WF_0 | executeWorkflow | gọi WF-0_Chay_Tron_Goi; đọc `Lap_Ke_Hoach` | Trang_Xong |
 | Trang_Xong | form | đọc `Lap_Ke_Hoach` |  |
 
+## WF-W_Giao_Dien (`WFWGiaoDienTTQT1`, 38 node)
+
+Cổng cho giao diện xử lý phát hiện (giao_dien/): đọc hồ sơ từ TTQT_BoNho, ghi quyết định của chuyên viên vào Findings (so giá trị cũ, không đè người vừa sửa) rồi gọi WF-B tính lại. Chỉ nhận yêu cầu có khóa khớp bản băm trong Kiem_Khoa.
+
+| Node | Loại | Chi tiết | → Tiếp |
+| --- | --- | --- | --- |
+| Webhook_Giao_Dien | webhook |  | Bam_Khoa |
+| Bam_Khoa | crypto |  | Kiem_Khoa |
+| Kiem_Khoa | code | `nodes/WF-W/Kiem_Khoa.js` (15 dòng); đọc `Webhook_Giao_Dien` | Re_Viec |
+| Re_Viec | switch |  | 0: Tra_Thu · 1: DS_Findings · 2: HS_Config · 3: Tai_File_Mau · 4: Ghi_Doc_Findings · 5: Tra_Loi |
+| Tra_Thu | respondToWebhook |  |  |
+| DS_Findings | googleSheets | read Findings; GSheets_TTQT; thử lại 3 | DS_TTDA |
+| HS_Config | googleSheets | read Config_He_Thong; GSheets_TTQT; thử lại 3 | HS_TTDA |
+| Tai_File_Mau | googleDrive | file.download; GDrive_TTQT; thử lại 3 | Doi_Base64 |
+| Ghi_Doc_Findings | googleSheets | read Findings; GSheets_TTQT; thử lại 3 | So_Truoc_Ghi |
+| Tra_Loi | respondToWebhook |  |  |
+| DS_TTDA | googleSheets | read Thong_Tin_Du_An; GSheets_TTQT; thử lại 3 | DS_Xuat |
+| HS_TTDA | googleSheets | read Thong_Tin_Du_An; GSheets_TTQT; thử lại 3 | HS_Raw_CP |
+| Doi_Base64 | code | `nodes/WF-W/Doi_Base64.js` (5 dòng) | Tra_File_Mau |
+| So_Truoc_Ghi | code | `nodes/WF-W/So_Truoc_Ghi.js` (16 dòng); đọc `Webhook_Giao_Dien`, `Kiem_Khoa`, `Ghi_Doc_Findings` | Co_Dong_Ghi |
+| DS_Xuat | googleSheets | read Xuat_Tu_Dong; GSheets_TTQT; thử lại 3 | Gop_Danh_Sach |
+| HS_Raw_CP | googleSheets | read Raw_Chi_Phi_CDT; GSheets_TTQT; thử lại 3 | HS_Nguon_Von |
+| Tra_File_Mau | respondToWebhook |  |  |
+| Co_Dong_Ghi | if |  | 0: Tach_Dong_Ghi · 1: Ket_Ghi |
+| Gop_Danh_Sach | code | `nodes/WF-W/Gop_Danh_Sach.js` (13 dòng) | Tra_Danh_Sach |
+| HS_Nguon_Von | googleSheets | read Nguon_Von; GSheets_TTQT; thử lại 3 | HS_Von_Theo_Nam |
+| Tach_Dong_Ghi | code | `nodes/WF-W/Tach_Dong_Ghi.js` (3 dòng); đọc `So_Truoc_Ghi` | Ghi_Findings |
+| Tra_Danh_Sach | respondToWebhook |  |  |
+| HS_Von_Theo_Nam | googleSheets | read Von_Theo_Nam; GSheets_TTQT; thử lại 3 | HS_Raw_Phap_Ly |
+| Ghi_Findings | googleSheets | update Findings; GSheets_TTQT; thử lại 3 | Ket_Ghi |
+| HS_Raw_Phap_Ly | googleSheets | read Raw_Phap_Ly; GSheets_TTQT; thử lại 3 | HS_Raw_Hop_Dong |
+| Ket_Ghi | code | `nodes/WF-W/Ket_Ghi.js` (4 dòng); đọc `So_Truoc_Ghi` | Tra_Ket_Ghi |
+| HS_Raw_Hop_Dong | googleSheets | read Raw_Hop_Dong; GSheets_TTQT; thử lại 3 | HS_Nghiem_Thu |
+| Tra_Ket_Ghi | respondToWebhook |  | Can_Tinh_Lai |
+| HS_Nghiem_Thu | googleSheets | read Nghiem_Thu; GSheets_TTQT; thử lại 3 | HS_Findings |
+| Can_Tinh_Lai | if | đọc `So_Truoc_Ghi` | Tao_Run_Log |
+| HS_Findings | googleSheets | read Findings; GSheets_TTQT; thử lại 3 | HS_Xuat |
+| Tao_Run_Log | code | `nodes/WF-W/Tao_Run_Log.js` (4 dòng); đọc `So_Truoc_Ghi` | Ghi_Run_Log |
+| HS_Xuat | googleSheets | read Xuat_Tu_Dong; GSheets_TTQT; thử lại 3 | HS_Liet_Ke_Mau |
+| Ghi_Run_Log | googleSheets | append Run_Log; GSheets_TTQT; thử lại 3 | Goi_WF_B |
+| HS_Liet_Ke_Mau | googleDrive | fileFolder.download; đọc `HS_Config`; GDrive_TTQT; onError continueRegularOutput; thử lại 3 | Gop_Ho_So |
+| Goi_WF_B | executeWorkflow | gọi WF-B_Quy_Tac_Doi_Chieu; đọc `So_Truoc_Ghi`; onError continueRegularOutput |  |
+| Gop_Ho_So | code | `nodes/WF-W/Gop_Ho_So.js` (13 dòng); đọc `Kiem_Khoa` | Tra_Ho_So |
+| Tra_Ho_So | respondToWebhook |  |  |
+
 ## WF-X_Don_Dep (`qKd1ghqkFR5ufohC`, 20 node)
 
 TTQT: form gõ lại mã hồ sơ; xóa mọi dòng của dossier_id trong 11 tab TTQT_BoNho (giữ Legal_Store, Run_Log, Config); tùy chọn xóa vĩnh viễn file trong Ho_So, giữ Ket_Qua; ghi Run_Log.

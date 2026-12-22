@@ -1,0 +1,7 @@
+{$TTQT_TEN_MIEN} {
+	encode gzip
+	reverse_proxy web:8080
+}
+{$N8N_TEN_MIEN} {
+	reverse_proxy n8n:5678
+}

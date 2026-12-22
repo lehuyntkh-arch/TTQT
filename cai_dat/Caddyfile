@@ -1,0 +1,4 @@
+{$TTQT_TEN_MIEN} {
+	encode gzip
+	reverse_proxy web:8080
+}

@@ -2,6 +2,11 @@ name: Kiem thu TTQT
 on:
   push:
   pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: kiem-thu-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   kiem-thu:
     # Chay ca Linux va Windows: tro ly AI (Claude Code, Antigravity) co the lam viec tren may Windows (21/12/2026)
@@ -10,6 +15,7 @@ jobs:
       matrix:
         os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

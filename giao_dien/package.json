@@ -1,0 +1,17 @@
+{
+  "name": "ttqt-giao-dien",
+  "private": true,
+  "description": "Giao diện xử lý phát hiện TTQT. Các gói dưới đây chỉ dùng lúc dựng trang; máy chủ khi chạy không cần gói ngoài.",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "dung": "node dung.js",
+    "chay": "node dung.js && node may_chu/may_chu.js"
+  },
+  "devDependencies": {
+    "@fontsource/be-vietnam-pro": "^5.3.1",
+    "@fontsource/tinos": "^5.3.1",
+    "buffer": "^6.0.3",
+    "esbuild": "^0.28.0",
+    "pizzip": "^3.2.0"
+  }
+}

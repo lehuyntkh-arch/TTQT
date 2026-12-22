@@ -1,0 +1,92 @@
+// Máy chủ giao diện TTQT: phục vụ trang, đăng nhập, chuyển lệnh sang n8n. Chỉ dùng thư viện có sẵn của Node 22.
+const http = require('http'), fs = require('fs'), path = require('path'), zlib = require('zlib');
+const taoKho = require('./kho'), taoTK = require('./tai_khoan'), taoHS = require('./ho_so');
+const { loi } = taoTK;
+
+function tao(mt, tc) {
+  tc = tc || {};
+  const APP = tc.app || path.join(__dirname, '..');
+  const WEB = tc.web || path.join(APP, 'web');
+  const kho = taoKho(mt.TTQT_DU_LIEU || path.join(APP, 'du_lieu')), tk = taoTK(kho, tc.gio), hs = taoHS(kho, mt, APP);
+  const TIN_PROXY = mt.TTQT_TIN_PROXY || ''; // 'cloudflare' hoặc 'caddy': trang nằm sau proxy do bộ cài dựng, tin tiêu đề của đúng proxy đó
+  const LOAI = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png' };
+  const AN_TOAN = { 'x-content-type-options': 'nosniff', 'x-frame-options': 'DENY', 'referrer-policy': 'same-origin', 'permissions-policy': 'camera=(), microphone=(), geolocation=()',
+    'content-security-policy': "default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'" };
+  const tra = function (rq, rs, ma, v, dau) {
+    let b = Buffer.isBuffer(v) ? v : Buffer.from(typeof v === 'string' ? v : JSON.stringify(v));
+    const h = Object.assign({ 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }, AN_TOAN, dau);
+    if (b.length > 1400 && /gzip/.test(rq.headers['accept-encoding'] || '') && !/woff2|png/.test(h['content-type'])) { b = zlib.gzipSync(b); h['content-encoding'] = 'gzip'; h.vary = 'accept-encoding'; }
+    h['content-length'] = b.length; rs.writeHead(ma, h); rs.end(rq.method === 'HEAD' ? undefined : b);
+  };
+  const docThan = function (rq) {
+    return new Promise(function (r, l) { let n = 0; const m = []; rq.on('data', function (d) { n += d.length; if (n > 5e6) { l(loi(413, 'Dữ liệu gửi lên quá lớn.')); rq.destroy(); } else m.push(d); }); rq.on('end', function () { try { const o = JSON.parse(Buffer.concat(m).toString('utf8') || '{}'); if (!o || typeof o !== 'object' || Array.isArray(o)) throw 0; r(o); } catch (e) { l(loi(400, 'Dữ liệu gửi lên không đọc được.')); } }); rq.on('error', l); });
+  };
+  const cookie = function (rq) { const m = /(?:^|;\s*)ttqt=([\w-]{20,80})(?:;|$)/.exec(rq.headers.cookie || ''); return m ? m[1] : ''; };
+  const https = function (rq) { return !!TIN_PROXY && /^https/.test(rq.headers['x-forwarded-proto'] || ''); };
+  const ipCua = function (rq) { const f = TIN_PROXY === 'cloudflare' ? rq.headers['cf-connecting-ip'] : TIN_PROXY === 'caddy' ? String(rq.headers['x-forwarded-for'] || '').split(',').pop().trim() : ''; if (f) return f; return rq.socket.remoteAddress; };
+  const datCK = function (rq, ma) { return { 'set-cookie': 'ttqt=' + ma + '; Path=/; HttpOnly; SameSite=Strict' + (https(rq) ? '; Secure' : '') + (ma ? '' : '; Max-Age=0') }; };
+  const toi = function (u) { return { ten: u.ten, ho_ten: u.ho_ten, vai: u.vai, mau: hs.laMau() }; };
+
+  // [quyền tối thiểu, hàm]: 0 không cần đăng nhập, 1 xem, 2 quyết, 3 quản trị
+  const API = {
+    'GET /api/toi': [0, function (c) { return c.u ? { nguoi: toi(c.u) } : { nguoi: null, chua_cai: tk.chuaCo() }; }],
+    'POST /api/cai-dat': [0, async function (c) { const r = await tk.khoiTao(c.than, mt.TTQT_MA_CAI_DAT, c.ip); kho.nhatKy({ viec: 'cai_dat', ai: r.u.ho_ten, ten: r.u.ten }); c.dau = datCK(c.rq, r.ma); return { nguoi: toi(r.u) }; }],
+    'POST /api/dang-nhap': [0, async function (c) { const r = await tk.dangNhap(c.than.ten, c.than.mat_khau, c.ip); kho.nhatKy({ viec: 'dang_nhap', ai: r.u.ho_ten, ten: r.u.ten }); c.dau = datCK(c.rq, r.ma); return { nguoi: toi(r.u) }; }],
+    'POST /api/kich-hoat': [0, async function (c) { const r = await tk.kichHoat(c.than.ten, c.than.ma_moi, c.than.mat_khau, c.ip); kho.nhatKy({ viec: 'kich_hoat', ai: r.u.ho_ten, ten: r.u.ten }); c.dau = datCK(c.rq, r.ma); return { nguoi: toi(r.u) }; }],
+    'POST /api/dang-xuat': [0, function (c) { tk.dangXuat(c.ma); c.dau = datCK(c.rq, ''); return { ok: 1 }; }],
+    'POST /api/doi-mat-khau': [1, async function (c) { await tk.doiMK(c.u, c.than.cu, c.than.moi, c.ma, c.ip); kho.nhatKy({ viec: 'doi_mat_khau', ai: c.u.ho_ten, ten: c.u.ten }); return { ok: 1 }; }],
+    'GET /api/ho-so': [1, function (c) { return hs.danhSach(c.q.get('moi') === '1').then(function (d) { return { ho_so: d }; }); }],
+    'GET /api/ho-so/doc': [1, async function (c) { const did = c.q.get('id') || ''; const H = await hs.layHoSo(did, c.q.get('moi') === '1'); return { ho_so: H, soan: hs.dangSoan(did) }; }],
+    'GET /api/ho-so/soan': [1, function (c) { return hs.dangSoan(c.q.get('id') || ''); }],
+    'POST /api/ho-so/quyet': [2, function (c) { return hs.quyet(c.u, String(c.than.id || ''), c.than); }],
+    'POST /api/ho-so/ghi': [2, function (c) { return hs.ghi(c.u, String(c.than.id || '')); }],
+    'GET /api/nhat-ky': [1, function (c) { const id = c.q.get('id'); if (!id && c.u.vai !== 'quan_tri') throw loi(403, 'Chỉ quản trị xem được nhật ký chung.'); return { dong: kho.docNhatKy(id ? function (o) { return o.did === id; } : null, 300) }; }],
+    'GET /api/quan-tri/nguoi-dung': [3, function () { return { nguoi: tk.danhSach() }; }],
+    'POST /api/quan-tri/them': [3, function (c) { const r = tk.them(c.than); kho.nhatKy({ viec: 'them_nguoi', ai: c.u.ho_ten, ten: c.u.ten, sang: r.u.ten }); return r; }],
+    'POST /api/quan-tri/sua': [3, function (c) { const r = tk.sua(c.u, c.than.ten, c.than); kho.nhatKy({ viec: 'sua_nguoi', ai: c.u.ho_ten, ten: c.u.ten, sang: r.u.ten + (c.than.cap_lai ? ', cấp lại mã mời' : c.than.vai ? ', vai trò ' + c.than.vai : c.than.khoa ? ', khóa' : ', mở khóa') }); return r; }],
+    'GET /api/quan-tri/ket-noi': [3, function () { return { n8n: hs.cauHinh().n8n }; }],
+    'POST /api/quan-tri/ket-noi': [3, function (c) { hs.luuKetNoi(c.u, c.than.n8n); return { n8n: hs.cauHinh().n8n }; }],
+    'POST /api/quan-tri/thu': [3, function () { return hs.thu(); }],
+    'GET /api/quan-tri/wf-w': [3, function (c) { c.dau = { 'content-disposition': 'attachment; filename="WF-W_Giao_Dien.json"' }; return hs.wfw(); }]
+  };
+  const MUC = { chi_xem: 1, chuyen_vien: 2, quan_tri: 3 };
+
+  const may = http.createServer(async function (rq, rs) {
+    let u; try { u = new URL(rq.url, 'http://x'); } catch (e) { return tra(rq, rs, 400, { loi: 'Địa chỉ sai.' }); }
+    try {
+      if (u.pathname === '/suc-khoe') return tra(rq, rs, 200, { ok: 1 });
+      if (u.pathname.indexOf('/api/') === 0) {
+        const a = API[rq.method + ' ' + u.pathname]; if (!a) throw loi(404, 'Không có lệnh này.');
+        const c = { rq: rq, q: u.searchParams, ma: cookie(rq), ip: ipCua(rq), than: {}, dau: {} };
+        c.u = tk.xemPhien(c.ma);
+        if (a[0] && !c.u) throw loi(401, 'Phiên đăng nhập đã hết. Đăng nhập lại.');
+        if (a[0] > 1 && MUC[c.u.vai] < a[0]) throw loi(403, 'Tài khoản của bạn không có quyền làm việc này.');
+        if (rq.method === 'POST') { // chặn trang khác gửi lệnh hộ: tiêu đề riêng và Origin cùng máy chủ
+          const o = rq.headers.origin; let cung = true; if (o) { try { cung = new URL(o).host === rq.headers.host; } catch (e) { cung = false; } }
+          if (rq.headers['x-ttqt'] !== '1' || !cung) throw loi(403, 'Yêu cầu bị chặn vì không đến từ trang TTQT.');
+          c.than = await docThan(rq);
+        }
+        const v = await a[1](c); return tra(rq, rs, 200, v, c.dau);
+      }
+      if (rq.method !== 'GET' && rq.method !== 'HEAD') throw loi(405, 'Không hỗ trợ.');
+      let p = decodeURIComponent(u.pathname); if (p === '/') p = '/index.html';
+      const f = path.join(WEB, path.normalize(p));
+      if (f.indexOf(WEB + path.sep) !== 0 || !LOAI[path.extname(f)]) throw loi(404, 'Không có trang này.');
+      let st; try { st = fs.statSync(f); } catch (e) { throw loi(404, 'Không có trang này.'); }
+      const et = '"' + st.size.toString(36) + '-' + Math.round(st.mtimeMs).toString(36) + '"', d = { 'content-type': LOAI[path.extname(f)], 'cache-control': 'no-cache', etag: et };
+      if (rq.headers['if-none-match'] === et) { rs.writeHead(304, Object.assign({}, AN_TOAN, d)); return rs.end(); }
+      tra(rq, rs, 200, fs.readFileSync(f), d);
+    } catch (e) {
+      const ma = e.ma || (e instanceof URIError ? 400 : 500); if (ma === 500) console.error(new Date().toISOString(), rq.method, u.pathname, e);
+      if (!rs.headersSent) tra(rq, rs, ma, { loi: ma === 500 ? 'Máy chủ gặp lỗi. Xem nhật ký container ttqt-web.' : e.message });
+    }
+  });
+  may.requestTimeout = 120000;
+  return { may: may, kho: kho, tk: tk, hs: hs };
+}
+module.exports = tao;
+if (require.main === module) {
+  const cong = +process.env.PORT || 8080, r = tao(process.env);
+  r.may.listen(cong, function () { console.log('Giao diện TTQT chạy ở cổng ' + cong + (r.hs.laMau() ? ' (chưa nối n8n, dùng hồ sơ mẫu)' : ', n8n ' + r.hs.cauHinh().n8n)); });
+  ['SIGTERM', 'SIGINT'].forEach(function (s) { process.on(s, function () { r.may.close(function () { process.exit(0); }); setTimeout(function () { process.exit(0); }, 3000).unref(); }); });
+}

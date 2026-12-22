@@ -1,0 +1,8 @@
+**
+!nodes/WF-B
+!nodes/WF-C
+!workflows/WF-W_Giao_Dien.json
+!giao_dien
+giao_dien/node_modules
+giao_dien/web/sinh
+giao_dien/du_lieu

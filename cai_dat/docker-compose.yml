@@ -1,0 +1,77 @@
+# Bộ cài TTQT trên máy chủ riêng. Đừng chạy tay lần đầu: bộ cài (cai.sh, Cai_TTQT.bat) ghi .env và bật đúng phần cần.
+# COMPOSE_PROFILES trong .env chọn phần thêm: tron-bo (n8n), cloudflare, ten-mien
+name: ttqt
+services:
+  web:
+    build:
+      context: ..
+      dockerfile: giao_dien/Dockerfile
+    image: ttqt-web:tai-cho
+    restart: unless-stopped
+    ports:
+      - "${TTQT_NGHE:-0.0.0.0}:${TTQT_CONG:-8686}:8080"
+    environment:
+      TTQT_MA_CAI_DAT: ${TTQT_MA_CAI_DAT:?Chạy bộ cài để tạo .env}
+      TTQT_N8N: ${TTQT_N8N:-}
+      TTQT_N8N_KHOA: ${TTQT_N8N_KHOA:-}
+      TTQT_TIN_PROXY: ${TTQT_TIN_PROXY:-}
+      TZ: Asia/Ho_Chi_Minh
+    volumes:
+      - du_lieu:/du_lieu
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    logging: &nhat_ky
+      driver: json-file
+      options: { max-size: 10m, max-file: "3" }
+
+  n8n:
+    profiles: [tron-bo]
+    build: ../docker
+    image: ttqt-n8n:2.46.6
+    restart: unless-stopped
+    ports:
+      - "${TTQT_NGHE:-0.0.0.0}:${TTQT_CONG_N8N:-5678}:5678"
+    environment:
+      NODE_FUNCTION_ALLOW_EXTERNAL: xlsx,docxtemplater,pizzip,exceljs
+      NODE_FUNCTION_ALLOW_BUILTIN: zlib
+      GENERIC_TIMEZONE: Asia/Ho_Chi_Minh
+      TZ: Asia/Ho_Chi_Minh
+      WEBHOOK_URL: ${N8N_DIA_CHI:-}
+      N8N_EDITOR_BASE_URL: ${N8N_DIA_CHI:-}
+      N8N_PROXY_HOPS: ${N8N_PROXY_HOPS:-0}
+      N8N_SECURE_COOKIE: ${N8N_SECURE_COOKIE:-false}
+      N8N_DIAGNOSTICS_ENABLED: "false"
+    volumes:
+      - n8n_data:/home/node/.n8n
+      - ./nap:/nap:ro
+    logging: *nhat_ky
+
+  caddy:
+    profiles: [ten-mien]
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    environment:
+      TTQT_TEN_MIEN: ${TTQT_TEN_MIEN:-}
+      N8N_TEN_MIEN: ${N8N_TEN_MIEN:-}
+    volumes:
+      - ./${TTQT_CADDYFILE:-Caddyfile}:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+    logging: *nhat_ky
+
+  cloudflared:
+    profiles: [cloudflare]
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:-}
+    logging: *nhat_ky
+
+volumes:
+  du_lieu:
+  n8n_data:
+  caddy_data:

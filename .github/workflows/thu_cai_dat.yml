@@ -1,0 +1,49 @@
+name: Thu bo cai
+# Cai that bang Docker tren may GitHub: chi giao dien (cai.sh), tron bo co n8n (cai.sh), va cai.ps1 chay bang PowerShell
+on:
+  workflow_dispatch:
+  push:
+    paths: ['cai_dat/**', 'giao_dien/**', 'docker/Dockerfile', 'workflows/WF-W_Giao_Dien.json', 'nodes/WF-W/**', '.github/workflows/thu_cai_dat.yml']
+permissions:
+  contents: read
+concurrency:
+  group: cai-dat-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  TTQT_TU_DONG: '1'
+  TTQT_GIU_MA: '1'
+jobs:
+  cai:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { ten: giao-dien, vo: sh, tron_bo: '0' }
+          - { ten: tron-bo, vo: sh, tron_bo: '1' }
+          - { ten: powershell, vo: ps1, tron_bo: '1' }
+    name: ${{ matrix.ten }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      TTQT_TRON_BO: ${{ matrix.tron_bo }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cai
+        run: ${{ matrix.vo == 'ps1' && 'pwsh -NoProfile -File cai_dat/cai.ps1' || 'bash cai_dat/cai.sh' }} < /dev/null
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Thu dang nhap, ho so mau, ket noi n8n
+        run: node cai_dat/thu_that.js
+      - name: Cai lai (cap nhat), sao luu, cap lai mat khau
+        run: |
+          if [ "${{ matrix.vo }}" = ps1 ]; then K="pwsh -NoProfile -File cai_dat/cai.ps1"; else K="bash cai_dat/cai.sh"; fi
+          $K < /dev/null; $K sao-luu < /dev/null; $K quen-mat-khau quantri < /dev/null | tee /tmp/moi.txt; grep -q 'Mã mời: ' /tmp/moi.txt
+          tar tzf cai_dat/sao_luu/*.tgz | grep -q du_lieu/nguoi_dung.json
+          node cai_dat/thu_that.js sau
+      - name: Caddyfile hop le
+        if: matrix.ten == 'giao-dien'
+        run: for f in Caddyfile Caddyfile.tron_bo; do docker run --rm -e TTQT_TEN_MIEN=a.example.com -e N8N_TEN_MIEN=b.example.com -v "$PWD/cai_dat/$f:/etc/caddy/Caddyfile:ro" caddy:2-alpine caddy validate --config /etc/caddy/Caddyfile; done
+      - name: Nhat ky khi loi
+        if: failure()
+        run: cd cai_dat && docker compose ps -a; docker compose logs --tail 80
