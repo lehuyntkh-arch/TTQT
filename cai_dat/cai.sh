@@ -77,7 +77,10 @@ fi
 if [[ "$HS" == *tron-bo* ]]; then
   WFW="$(cksum < nap/workflows/WF-W_Giao_Dien.json)"
   if [ -f .da_nap ] && [ "$(cat .da_nap)" != "$WFW" ] && [ -n "$CU_WEB" ]; then
-    noi "Cập nhật WF-W trong n8n…"; $C stop n8n; $C run --rm --no-deps -T n8n import:workflow --input=/nap/workflows/WF-W_Giao_Dien.json </dev/null; $C run --rm --no-deps -T n8n publish:workflow --id=WFWGiaoDienTTQT1 </dev/null
+    noi "Cập nhật WF-W trong n8n…"; $C stop n8n
+    # n8n không cho nhập đè workflow đang publish mà lệnh vẫn báo xong (2.46.6): gỡ publish trước
+    $C run --rm --no-deps -T n8n unpublish:workflow --id=WFWGiaoDienTTQT1 </dev/null
+    $C run --rm --no-deps -T n8n import:workflow --input=/nap/workflows/WF-W_Giao_Dien.json </dev/null; $C run --rm --no-deps -T n8n publish:workflow --id=WFWGiaoDienTTQT1 </dev/null
   fi
   printf '%s' "$WFW" > .da_nap
 fi

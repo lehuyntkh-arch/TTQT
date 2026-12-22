@@ -52,9 +52,7 @@ const cong = function (v) { return /^\d{2,5}$/.test(v) && +v < 65536 ? '' : 'C�
     fs.readdirSync(path.join(GOC, 'workflows')).filter(function (f) { return /\.json$/.test(f); }).forEach(function (f) {
       const w = JSON.parse(fs.readFileSync(path.join(GOC, 'workflows', f), 'utf8').split('DIEN_KHI_CAI_SHA256_KHOA').join(bam));
       w.nodes.forEach(function (n) { Object.keys(n.credentials || {}).forEach(function (k) { const c = n.credentials[k]; if (c && c.id) cr[c.id] = { id: c.id, name: c.name, type: k, data: {} }; }); });
-      w.active = false; delete w.updatedAt;
-      // versionId theo nội dung: nhập đè mà thiếu mã mới thì n8n giữ mã cũ và publish lại nội dung cũ, không báo gì
-      w.versionId = ''; w.versionId = crypto.createHash('sha256').update(JSON.stringify(w)).digest('hex').replace(/^(.{8})(.{4}).(.{3}).(.{3})(.{12}).*$/, '$1-$2-4$3-8$4-$5'); fs.writeFileSync(path.join(N, 'workflows', f), JSON.stringify(w));
+      w.active = false; delete w.versionId; delete w.updatedAt; fs.writeFileSync(path.join(N, 'workflows', f), JSON.stringify(w));
     });
     fs.writeFileSync(path.join(N, 'credentials.json'), JSON.stringify(Object.values(cr)));
   }

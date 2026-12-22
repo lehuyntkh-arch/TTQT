@@ -73,7 +73,9 @@ if ($HS -like '*tron-bo*' -and -not (Test-Path .da_nap)) {
 if ($HS -like '*tron-bo*') {
   $wfw = (Get-FileHash 'nap/workflows/WF-W_Giao_Dien.json').Hash; $cuW = [string](Get-Content .da_nap -Raw)
   if ($CuWeb -and $cuW.Trim() -ne $wfw) {
-    Noi 'Cập nhật WF-W trong n8n…'; Chay compose stop n8n; Chay compose run --rm --no-deps -T n8n import:workflow --input=/nap/workflows/WF-W_Giao_Dien.json; Chay compose run --rm --no-deps -T n8n publish:workflow --id=WFWGiaoDienTTQT1
+    Noi 'Cập nhật WF-W trong n8n…'; Chay compose stop n8n
+    # n8n không cho nhập đè workflow đang publish mà lệnh vẫn báo xong (2.46.6): gỡ publish trước
+    Chay compose run --rm --no-deps -T n8n unpublish:workflow --id=WFWGiaoDienTTQT1; Chay compose run --rm --no-deps -T n8n import:workflow --input=/nap/workflows/WF-W_Giao_Dien.json; Chay compose run --rm --no-deps -T n8n publish:workflow --id=WFWGiaoDienTTQT1
   }
   Set-Content .da_nap $wfw -NoNewline
 }
