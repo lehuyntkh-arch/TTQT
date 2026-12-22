@@ -1,26 +1,38 @@
 ---
 name: model-routing
-description: Phân tầng model theo chiến lược Nhẹ trước Mạnh sau (Tầng 0–3) và bàn giao subagent đủ 6 mục trên Antigravity Remote Agents. Dùng khi cần gọi define_subagent/invoke_subagent, chọn Model flash_lite/flash/pro, hoặc quyết định có cần leo thang lên Orchestrator/Neon/Carbon.
+description: Phân vai model (Opus 5.5 High / Carbon High lập kế hoạch, Neon Extra thực thi khó, Helium Medium đơn giản/hỏi đáp; subagent flash_lite/flash/pro) và bàn giao subagent đủ 6 mục trên Antigravity Remote Agents. Dùng khi cần gọi define_subagent/invoke_subagent, chọn Model, hoặc quyết định chuyển vai Planner/Executor qua Orchestrator hay đổi model phiên chính.
 ---
 
 # Điều phối Model & Bàn giao Subagent (`model-routing`)
 
 Skill dùng chung đa repo cho Google Antigravity (ưu tiên Remote Agents / Web).
 
-## 1. Ma trận phân tầng Tầng 0–3
+## 1. Ma trận phân vai & phân tầng Model
 
-| Tầng | Động cơ / Model | Loại tác vụ | Ghi chú Remote Agents |
+| Vai trò / Tầng | Phiên chính / Giao diện | Subagent (`invoke_subagent`) | Loại tác vụ |
 | --- | --- | --- | --- |
-| **Tầng 0 (0 token)** | 1 script Node/Python/Bash | Chờ tiến trình dài, poll API/CI, lọc/đếm log & JSON lớn (> 80 dòng / > 8 KB), kiểm cú pháp/format | Chạy 1 lần, tự lọc và chỉ in bản tóm tắt ≤ 40 dòng |
-| **Tầng 1 (Nhanh, rẻ)** | Phiên nhẹ (ví dụ `Gemini 4 Hydrogen` — kiểm tên model nhẹ thực tế trên giao diện / `antigravity.google/docs/models.md`); Subagent `Model: "flash_lite"` hoặc `"flash"` | Hỏi đáp nhanh, kiểm trạng thái, đọc/tóm tắt tài liệu, tra cứu file, chạy kiểm thử có sẵn không sửa code | `flash_lite` cho kiểm tra 1 bước; `flash` cho tra cứu nhiều file |
-| **Tầng 2 (Sâu)** | Subagent `Model: "pro"` **hoặc** đổi phiên chính sang `Orchestrator` | Mọi tác vụ **đụng chạm tới code** (sửa logic, thêm tính năng, refactor, viết test mới), tìm nguyên nhân gốc lỗi khó, rà soát thiết kế/bảo mật đa file | Tối đa 1–2 subagent `pro` mỗi lượt, phạm vi file tách biệt |
-| **Tầng 3 (Tối đa)** | Đổi phiên chính sang `Gemini 4 Neon` / `Gemini 4 Carbon` | Thiết kế kiến trúc mới, lỗi liên tầng hóc búa, hoặc Tầng 2 xử lý không dứt điểm sau 2 vòng | Tóm tắt bối cảnh gọn rồi đề xuất người dùng chuyển model trên giao diện |
+| **Tầng 0 (0 token)** | 1 script Node/Python/Bash | — | Chờ tiến trình dài, poll API/CI, lọc/đếm log & JSON lớn (> 80 dòng / > 8 KB), kiểm cú pháp/format; in tóm tắt ≤ 40 dòng |
+| **Tầng 1 — Đơn giản, hỏi đáp** | **`Gemini Helium (Medium)`** | `Model: "flash_lite"` (1 bước) hoặc `"flash"` (nhiều file) | Hỏi đáp nhanh, kiểm trạng thái, đọc/tóm tắt tài liệu, tra cứu file, chạy kiểm thử có sẵn không sửa code |
+| **Tầng 2 — Lập kế hoạch (Planner)** | **`Claude Opus 5.5 (High)`** hoặc **`Gemini Carbon (High)`** *(tùy gói cước)* | — (phối hợp từ phiên chính) | Khảo sát đa file, chốt thiết kế, lập kế hoạch sửa code nhiều bước, rà soát rủi ro/kiến trúc |
+| **Tầng 3 — Thực thi khó, phức tạp** | **`Gemini Neon (Extra / xhigh)`** | `Model: "pro"` (tối đa 1–2 subagent, tách phạm vi file) | Sửa logic phức tạp, refactor đa file, sửa lỗi khó sau khi đã chốt kế hoạch |
 
-**An toàn 2 chiều:**
-- Không gọi `pro` cho việc đọc/kiểm tra/theo dõi đơn giản.
-- Không dùng `flash_lite` / `flash` để tự quyết sửa logic phức tạp hay ra quyết định kiến trúc.
+**Lưu ý kỹ thuật & An toàn 2 chiều:**
+- Công cụ `invoke_subagent` chỉ hỗ trợ 4 giá trị `Model`: `"flash_lite"`, `"flash"`, `"pro"`, `"inherit"` (không truyền được tên model + thinking level cụ thể).
+- Không gọi `pro` hoặc dùng `Opus 5.5` / `Carbon` / `Neon Extra` cho việc đọc/kiểm/hỏi đáp đơn giản.
+- Không dùng `flash_lite` / `flash` hoặc `Helium Medium` để tự ý sửa logic phức tạp không qua kế hoạch.
 
-## 2. Quy tắc kỹ thuật trên Remote Agents
+## 2. Hai cách vận hành cặp Planner → Executor
+
+- **Cách A — `Orchestrator` tùy chỉnh (App / CLI, gói Google AI Pro / Ultra):**
+  - App: `Settings > Models > Orchestrator Settings` → đặt **Planner** = `Claude Opus 5.5 (High)` hoặc `Gemini Carbon (High)`, **Executor** = `Gemini Neon (Extra)`.
+  - CLI: chạy `/model` → chọn dòng `Orchestrator` → chọn Planner, bấm `Tab` chọn Executor và mức suy nghĩ.
+  - *Lưu ý:* Trên **Gemini Enterprise**, `Orchestrator` cố định `Carbon (High) + Hydrogen (High)` (không tùy chỉnh riêng). `Claude Opus 5.5` tùy thuộc gói cước / PAYG / credits.
+- **Cách B — Đổi model tay ngay giữa phiên (Antigravity Web / Mobile):**
+  1. Mở phiên bằng `Claude Opus 5.5 (High)` hoặc `Gemini Carbon (High)` để khảo sát và chốt kế hoạch.
+  2. Chốt xong, bấm đổi model phiên chính sang `Gemini Neon (Extra)` để thực thi (giữ nguyên lịch sử chat).
+  3. Khi xong việc, hỏi đáp nhanh hoặc kiểm trạng thái nhẹ → chuyển sang `Gemini Helium (Medium)`.
+
+## 3. Quy tắc kỹ thuật trên Remote Agents
 
 1. Luôn gọi subagent với **`Workspace: "inherit"`** (Remote Agents không hỗ trợ `branch` hoặc `share`).
 2. Nếu chạy song song nhiều subagent: phân chia rõ subagent nào **chỉ đọc** và mỗi subagent ghi **tập file riêng không chồng chéo**.

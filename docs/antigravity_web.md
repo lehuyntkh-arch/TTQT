@@ -2,19 +2,23 @@
 
 Trang ngắn dành cho người không viết code khi mở kho TTQT (hoặc bất kỳ repo nào khác) trên **Antigravity Web / Remote Agents**. Cài máy riêng, n8n MCP, khóa `N8N_API_KEY`: xem [cai_dat_may_moi.md](cai_dat_may_moi.md).
 
-## 1. Chọn model khi mở phiên mới ("Nhẹ trước, Mạnh sau")
+## 1. Chọn model theo loại việc
 
-| Việc định làm | Chọn model mở phiên |
+| Việc định làm | Chọn model |
 | --- | --- |
-| Hỏi đáp, tra cứu tài liệu, kiểm trạng thái, chạy `/dong-bo`, chạy `npm run kiem` không sửa code | **Model nhẹ** (ví dụ `Gemini 4 Hydrogen` — kiểm tên mới nhất trên bộ chọn giao diện / `antigravity.google/docs/models.md`) |
-| Sửa code/node có kế hoạch (`/sua-node`, `/them-quy-tac`, `/xu-ly-loi`) hoặc nhiều bước rõ ràng | **`Orchestrator`** (lập kế hoạch bằng model mạnh, thực thi bằng model nhanh) |
-| Thiết kế workflow mới, sửa lõi phức tạp (`Soan_File`, `Tong_Hop_Thong_Tin`, `Dung_Phu_Luc`), lỗi khó kéo dài | **`Gemini 4 Neon`** hoặc **`Gemini 4 Carbon`** *(tùy gói cước)* |
+| Hỏi đáp, tra cứu tài liệu, kiểm trạng thái, chạy `/dong-bo`, chạy `npm run kiem` không sửa code | **`Gemini Helium (Medium)`** |
+| Lập kế hoạch cho việc khó, sửa code/node nhiều bước (`/sua-node`, `/them-quy-tac`, `/xu-ly-loi`), thiết kế workflow, rà soát rủi ro | **`Claude Opus 5.5 (High)`** hoặc **`Gemini Carbon (High)`** *(tùy gói cước)* |
+| Thực thi việc khó, phức tạp (sửa `Soan_File`, `Tong_Hop_Thong_Tin`, `Dung_Phu_Luc`, refactor hoặc lỗi sâu đa file) | **`Gemini Neon (Extra / xhigh)`** |
 
-## 2. Khi nào đổi model ngay giữa phiên
+## 2. Hai cách ghép Lập kế hoạch → Thực thi
 
-- Đổi model trên giao diện vẫn giữ nguyên lịch sử chat.
-- Mở phiên nhẹ để khảo sát, khi trợ lý tóm tắt xong và đề xuất sửa lớn → bấm đổi lên **`Orchestrator`** hoặc **`Neon`/`Carbon`**.
-- Sửa xong việc khó, muốn hỏi đáp nhẹ hoặc chốt sổ → bấm hạ về model nhẹ để tiết kiệm quota.
+- **Cách 1 — `Orchestrator` tùy chỉnh (App / CLI, gói Google AI Pro / Ultra):**
+  - App: vào `Settings > Models > Orchestrator Settings` → đặt **Planner** = `Claude Opus 5.5 (High)` hoặc `Gemini Carbon (High)`, **Executor** = `Gemini Neon (Extra)`.
+  - CLI: gõ `/model` → chọn `Orchestrator` → chọn Planner, bấm `Tab` chọn Executor.
+  - *Lưu ý gói cước:* `Claude Opus 5.5` tùy thuộc gói cước / PAYG / credits; trên Gemini Enterprise, `Orchestrator` cố định `Carbon (High) + Hydrogen (High)` (không tùy chỉnh riêng).
+- **Cách 2 — Đổi model tay giữa phiên (Antigravity Web / Mobile):**
+  - Đổi model trên giao diện vẫn giữ nguyên lịch sử chat.
+  - Mở phiên bằng **`Claude Opus 5.5 (High)`** hoặc **`Gemini Carbon (High)`** để khảo sát & chốt kế hoạch → chốt xong đổi sang **`Gemini Neon (Extra)`** để thực thi → xong việc, hỏi đáp nhanh hoặc kiểm trạng thái nhẹ thì chuyển về **`Gemini Helium (Medium)`**.
 
 ## 3. Bốn thói quen tiết kiệm quota nhất
 
@@ -28,13 +32,13 @@ Trang ngắn dành cho người không viết code khi mở kho TTQT (hoặc b�
 ## 4. Mang bộ 3 skill dùng chung sang mọi repo khác (`Plugins > Skills`)
 
 Repo đã đóng gói sẵn 3 skill nền tảng độc lập trong `.agents/skills/` (không chứa thông tin riêng của TTQT):
-- `model-routing`: phân tầng model Tầng 0–3 và mẫu bàn giao subagent đủ 6 mục.
+- `model-routing`: phân vai model (`Opus 5.5 High` / `Carbon High` lập kế hoạch, `Neon Extra` thực thi khó, `Helium Medium` hỏi đáp; subagent `flash_lite`/`flash`/`pro`) và mẫu bàn giao subagent đủ 6 mục.
 - `zero-token-watch`: theo dõi tiến trình dài bằng script Node 0-token (`scripts/watch_cmd.js`).
 - `context-hygiene`: lọc log/JSON lớn, `/compact`, và script kiểm ngân sách ngữ cảnh (`scripts/kiem_ngu_canh.js`).
 
 **Cách dùng chung một lần cho mọi repo:**
 1. Mở giao diện Antigravity → vào mục **`Plugins > Skills`** (hoặc `Personal Skills` tùy phiên bản giao diện).
-2. Tải lên / thêm 3 thư mục: `.agents/skills/model-routing`, `.agents/skills/zero-token-watch`, `.agents/skills/context-hygiene`.
+2. Tải lên / thêm 3 thư mục: `.agents/skills/model-routing`, `.agents/skills/zero-token-watch`, `.agents/skills/context-hygiene` *(nếu trước đây bạn đã tải `model-routing` bản cũ thì tải đè bản cập nhật mới này)*.
 3. Khi mở repo mới chưa có 3 skill này, chép khối mục `Tối ưu Model, Token và Ngữ cảnh` ở cuối [AGENTS.md](../AGENTS.md) vào `AGENTS.md` của repo đó.
 
 ## 5. Lệnh kiểm nhanh ngân sách ngữ cảnh (0 token)
