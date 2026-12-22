@@ -58,7 +58,7 @@ Sub-workflow TTQT: xử lý một file hồ sơ (tải từ Drive, bóc tách b�
 | Gemini_Boc_Mau | googleGemini | prompt `nodes/SW-File/Gemini_Boc_Mau.txt`; document.analyze; đọc `Gop_Config`; Gemini_TTQT; onError continueRegularOutput; thử lại 3 | Gop_Bo_Mau |
 | Tra_Ket_Qua | code | `nodes/SW-File/Tra_Ket_Qua.js` (4 dòng); đọc `Gop_Config` |  |
 | Kiem_Free_Mau | code | `nodes/SW-File/Kiem_Free_Mau.js` (17 dòng); đọc `Cho_Free_Mau`, `Gan_File_Mau` | Re_Free_Mau |
-| Gop_Bo_Mau | code | `nodes/SW-File/Gop_Bo_Mau.js` (219 dòng); đọc `Can_Boc_Mau` | Can_Boc_KL |
+| Gop_Bo_Mau | code | `nodes/SW-File/Gop_Bo_Mau.js` (234 dòng); đọc `Can_Boc_Mau` | Can_Boc_KL |
 | Cho_Free_Mau | wait | chờ ={{ Number($('Gop_Config').first().json…; đọc `Gop_Config` | Gemini_Boc_Mau_Free |
 | Re_Free_Mau | switch |  | 0: Gop_Bo_Mau · 1: Cho_Free_Mau · 2: Gemini_Boc_Mau |
 | Can_Boc_KL | code | `nodes/SW-File/Can_Boc_KL.js` (34 dòng); đọc `Ghep_PDF_Trang_Dau`, `Tai_File` | Re_Boc_KL |
@@ -590,7 +590,7 @@ TTQT: rà soát nhanh bằng AI các dòng Findings có ý kiến chuyên viên 
 | Doc_Exact | googleSheets | read Exact_Store; GSheets_TTQT; onError continueRegularOutput; thử lại 3 | Gom_Ngu_Canh |
 | Ghi_Status | googleSheets | appendOrUpdate Findings; GSheets_TTQT; thử lại 3 |  |
 | Kiem_Xuat | code | `nodes/WF-R/Kiem_Xuat.js` (32 dòng); đọc `Lay_Gio_File`, `Doc_Findings_Nhanh` | Doc_Xuat_Tu_Dong |
-| Gom_Ngu_Canh | code | `nodes/WF-R/Gom_Ngu_Canh.js` (91 dòng); đọc `Form_Nhap_Ma`, `Doc_Config` | Co_Viec |
+| Gom_Ngu_Canh | code | `nodes/WF-R/Gom_Ngu_Canh.js` (105 dòng); đọc `Form_Nhap_Ma`, `Doc_Config` | Co_Viec |
 | Ghi_Danh_Dau | googleSheets | appendOrUpdate Findings; GSheets_TTQT; thử lại 3 | Form_Nhap_Ma |
 | Doc_Xuat_Tu_Dong | googleSheets | read Xuat_Tu_Dong; GSheets_TTQT; thử lại 3 | Quyet_Xuat |
 | Co_Viec | if |  | 0: Loop_Y_Kien · 1: Log_Rong |
@@ -605,7 +605,7 @@ TTQT: rà soát nhanh bằng AI các dòng Findings có ý kiến chuyên viên 
 | Ghi_Run_Log | googleSheets | append Run_Log; GSheets_TTQT; thử lại 3 |  |
 | Tim_File | googleDrive | fileFolder.search; GDrive_TTQT; onError continueRegularOutput | Chon_File |
 | Co_Raw | if |  | 0: Ghi_Raw · 1: Lay_TT |
-| Chon_File | code | `nodes/WF-R/Chon_File.js` (9 dòng); đọc `Lay_Viec` | Co_File_Goc |
+| Chon_File | code | `nodes/WF-R/Chon_File.js` (13 dòng); đọc `Lay_Viec` | Co_File_Goc |
 | Ghi_Raw | googleSheets | update Raw_Chi_Phi_CDT; GSheets_TTQT; thử lại 3 | Lay_TT |
 | Co_File_Goc | if |  | 0: Tai_File · 1: Gemini_Text_Free |
 | Lay_TT | code | `nodes/WF-R/Lay_TT.js` (5 dòng); đọc `Doc_Tra_Loi` | Co_TT |

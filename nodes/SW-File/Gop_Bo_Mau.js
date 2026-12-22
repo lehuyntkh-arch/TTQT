@@ -94,6 +94,21 @@ if (mq.m01) {
 if (bm.mau_03 && typeof bm.mau_03 === 'object') {
   mq.m03 = { luy_ke: bm.mau_03.luy_ke ? soNam(bm.mau_03.luy_ke) : null, theo_nam: (bm.mau_03.theo_nam || []).filter(function (n) { return n && str(n.nam); }).map(function (n) { return Object.assign({ nam: str(n.nam) }, soNam(n)); }) };
 }
+// Mẫu 03 nhiều nguồn vốn trong một năm: Gemini chép từng dòng nguồn (nguon), code cộng (Gemini không cộng; 22/12/2026). Dòng năm có ghi số thì dùng dòng năm, không cộng dòng con.
+if (mq.m03) {
+  const TR = ['duoc_giao_vnd', 'da_giai_ngan_vnd', 'tam_ung_vnd', 'duoc_giao_kbnn_vnd', 'da_giai_ngan_kbnn_vnd', 'tam_ung_kbnn_vnd'];
+  const goc = (bm.mau_03.theo_nam || []).filter(function (n) { return n && str(n.nam); }), kq3 = [], theo = {};
+  mq.m03.theo_nam.forEach(function (n, i) {
+    if (!str(goc[i].nguon)) { kq3.push(n); return; }
+    const coNam = mq.m03.theo_nam.some(function (x, k) { return x.nam === n.nam && !str(goc[k].nguon) && TR.some(function (t) { return x[t]; }); });
+    if (coNam) return;
+    const g = theo[n.nam];
+    if (!g) { theo[n.nam] = n; kq3.push(n); return; }
+    TR.forEach(function (t) { if (n[t] !== null) g[t] = (g[t] || 0) + n[t]; });
+  });
+  // dòng tiêu đề năm trống (không số) mà đã có dòng nguồn cùng năm thì bỏ
+  mq.m03.theo_nam = kq3.filter(function (n) { return !theo[n.nam] || theo[n.nam] === n; });
+}
 if (mq.m03 && mq.m03.luy_ke && mq.m03.theo_nam.length > 1) {
   const lk = mq.m03.luy_ke;
   const giong = function (n) { return n.da_giai_ngan_vnd === lk.da_giai_ngan_vnd && n.duoc_giao_vnd === lk.duoc_giao_vnd; };

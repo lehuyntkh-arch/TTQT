@@ -47,6 +47,7 @@ B. Workflow n8n (qua docs/ban_do_node.md, nodes/, settings trong bản đồ)
 - Hiện trạng ghi lỗi: Run_Log, Review_Flags, Findings (y_kien_cv), Xuat_Tu_Dong, sheet AI_Sua của SW-KT. Ai ghi, cột nào, ai đọc, có bị bỏ sót không.
 
 C. Code và kiểm thử
+- Lời nhắc Gemini: rà theo `docs/audit_prompt.md` (lỗi hay gặp, đề xuất đã loại), ghi tiếp vào file đó.
 - Hàm chép ở nhiều node (CLAUDE.md liệt kê): bản nào đã lệch ngoài ý muốn, bản nào chưa có kiểm so.
 - Workflow hay node quan trọng chưa có test. Kiểm trong `npm run kiem` còn thiếu gì. CI có chạy đủ không.
 - Bảo mật: chuỗi giống khóa, dữ liệu hồ sơ thật trong test/du_lieu, quyền trong .claude/settings.json.

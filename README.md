@@ -65,6 +65,7 @@ node test/thu_sw_kt.js          # SW-KT đọc file, áp sửa giữ định d�
 node test/thu_wfc2.js           # đọc phụ lục hoàn chỉnh WF-C2, báo cáo hoàn chỉnh WF-C3
 node test/thu_hoan_chinh.js     # WF-H: thư mục "Hoàn chỉnh", chọn file chưa xử lý, đọc dấu hồ sơ, chia việc WF-C2/WF-C3
 node test/thu_luu_tru.js        # WF-LT (đang làm): so bản hệ thống tạo với bản chuyên viên chốt (ô Excel, đoạn Word: sửa số, sửa chữ, thêm, bỏ)
+node test/thu_prompt.js         # lời nhắc Gemini: rút ngữ cảnh, file gốc thiếu, chưa có khung, Mẫu 03 nhiều nguồn, quy tắc tiên quyết còn trong lời nhắc (docs/audit_prompt.md)
 node test/thu_ghi_loi.js        # WF-E: dấu vân tay lỗi, đếm lại, tái phát, tóm tắt, cập nhật trạng thái
 node test/chay_wfc.js <dữ liệu.json> <thư mục mẫu> <thư mục ra> [dossier_id]   # WF-C chạy cục bộ, kiểm cấu trúc Word
 ```

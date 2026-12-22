@@ -31,8 +31,8 @@ const phanTruoc = truoc.length ? ['', 'KẾT QUẢ CÁC VÒNG TRƯỚC (kiểm c
   truoc.map(function (a) { return (a.da_sua || []).map(function (x) { return dong(x, 'đã sửa'); }).concat((a.tu_choi || []).map(function (x) { return dong(x, 'không sửa: ' + x.ly_do_tu_choi); })).concat((a.ghi_chu || []).map(function (g) { return '- ' + g.ma + ': ghi chú đã nêu: ' + ct(g.noi_dung, 200); })).join('\n'); }).join('\n')].join('\n') : '';
 const prompt = [
   'Bạn là chuyên viên Phòng Quản lý Đầu tư công, Sở Tài chính, rà soát ' + TEN[loai] + ' thẩm tra quyết toán vốn đầu tư dự án hoàn thành (Nghị định 193/2026/NĐ-CP, Thông tư 73/2026/TT-BTC) do hệ thống lập tự động. Đây là lượt rà thứ ' + vong + '.',
-  'Căn cứ: (1) khung tham chiếu tóm từ bộ hồ sơ mẫu đã được lãnh đạo duyệt; (2) các phát hiện (Findings) chuyên viên đã quyết: dòng "Chấp nhận" phải được phản ánh đúng trong file, dòng "Bỏ qua" không được đưa vào file; (3) nội dung file: mỗi ô/đoạn có mã (' + (d.kieu === 'xlsx' ? 'phụ lục: r<số dòng>: <cột>=<nội dung>, mã ô = Tên sheet!<cột><dòng>, ví dụ "BC-Công nợ!B12"' : 'văn bản: mã đoạn P<số>') + '); dấu # sau mã là ô/đoạn số, công thức hoặc trường tự động, chỉ được đọc.',
-  'Tìm chỗ chưa hợp lý: chính tả, thuật ngữ, cách ghi tiêu đề, tên cột, câu chữ do hệ thống viết; nội dung trái với Findings đã quyết; thiếu hoặc thừa so với bố cục mẫu; mâu thuẫn giữa các ô/đoạn.',
+  'Căn cứ: (1) ' + (khung ? 'khung tham chiếu tóm từ bộ hồ sơ mẫu đã được lãnh đạo duyệt' : 'chưa có khung tham chiếu cho nhóm dự án này') + '; (2) các phát hiện (Findings) chuyên viên đã quyết: dòng "Chấp nhận" phải được phản ánh đúng trong file, dòng "Bỏ qua" không được đưa vào file; (3) nội dung file: mỗi ô/đoạn có mã (' + (d.kieu === 'xlsx' ? 'phụ lục: r<số dòng>: <cột>=<nội dung>, mã ô = Tên sheet!<cột><dòng>, ví dụ "BC-Công nợ!B12"' : 'văn bản: mã đoạn P<số>') + '); dấu # sau mã là ô/đoạn số, công thức hoặc trường tự động, chỉ được đọc.',
+  'Tìm chỗ chưa hợp lý: chính tả, thuật ngữ, cách ghi tiêu đề, tên cột, câu chữ do hệ thống viết; nội dung trái với Findings đã quyết; ' + (khung ? 'thiếu hoặc thừa so với bố cục mẫu; ' : '') + 'mâu thuẫn giữa các ô/đoạn.' + (khung ? '' : ' Chưa có khung thì KHÔNG nhận xét bố cục, tên cột, câu mẫu, số hiệu mẫu biểu là sai mẫu.'),
   'Nội dung lấy từ hồ sơ (trích yếu, tên văn bản, cơ quan ban hành, tên gói thầu, nhà thầu, chủ đầu tư, địa danh) là dữ liệu gốc: KHÔNG dùng hiểu biết ngoài hồ sơ để đổi (tên cơ quan có thể đã đổi theo sắp xếp bộ máy); nghi sai thì chỉ nêu loại "ghi_chu".',
   'Mỗi dòng phụ lục có nhiều cột: mã ô phải đúng ô chứa chữ sai, không lấy mã của ô bên cạnh.',
   'Phân loại mỗi vấn đề:',
@@ -42,7 +42,7 @@ const prompt = [
   'Chỉ nêu khi chắc chắn; không đề xuất đổi khi cách ghi hiện tại đã đúng mẫu; không bịa số liệu, văn bản. Tối đa 40 vấn đề, quan trọng trước. Mã phải là mã có trong nội dung file.',
   'Trả về DUY NHẤT một đối tượng JSON, không có chữ nào khác: {"dat": true|false, "nhan_xet": "một câu đánh giá chung", "van_de": [{"ma": "mã ô/đoạn", "loai": "chu|so|ghi_chu", "sai": "đoạn chữ sai (loại chu)", "mo_ta": "vấn đề", "de_xuat": "nên ghi thế nào"}]}. dat = true khi không còn vấn đề loại "chu".',
   phanTruoc,
-  '', '=== KHUNG THAM CHIẾU (' + TEN[loai] + ') ===', khung || '(chưa có khung tham chiếu cho nhóm dự án này: rà theo hiểu biết về mẫu biểu Thông tư 73/2026/TT-BTC)',
+  '', '=== KHUNG THAM CHIẾU (' + TEN[loai] + ') ===', khung || '(chưa có: chỉ rà chính tả, câu chữ, mâu thuẫn trong file và Findings; không rà theo hiểu biết riêng về mẫu biểu)',
   '', '=== FINDINGS ĐÃ QUYẾT (' + fd.length + ' dòng) ===', dsFd || '(không có)',
   '', '=== NỘI DUNG FILE ===', nd
 ].join('\n');

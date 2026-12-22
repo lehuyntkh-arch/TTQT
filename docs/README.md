@@ -22,6 +22,7 @@ Bắt đầu ở [../AGENTS.md](../AGENTS.md) (quy tắc chung, thứ tự đọ
 | [ban_do_node.md](ban_do_node.md) | Một node đứng đâu, nối với gì (tự sinh, không sửa tay) |
 | [muc_luc_ham.md](muc_luc_ham.md) | Hàm trong node lớn, khoảng dòng (tự sinh, không sửa tay) |
 | [ai_skill_ttqt.md](ai_skill_ttqt.md) | Bài học từ hồ sơ đã thẩm tra: lối viết báo cáo, phụ lục, lỗi chủ đầu tư hay gặp |
+| [audit_prompt.md](audit_prompt.md) | Rà hoặc sửa lời nhắc Gemini: yêu cầu không được làm yếu, lỗi hay gặp, đề xuất đã loại |
 | [nhat_ky.md](nhat_ky.md) | Nhật ký cũ (10 dòng gần nhất ở mục 8 tài liệu thiết kế) |
 
 ## Kỹ thuật, cài đặt
