@@ -13,6 +13,23 @@ env:
   TTQT_TU_DONG: '1'
   TTQT_GIU_MA: '1'
 jobs:
+  windows:
+    name: cu-phap-windows
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Windows PowerShell 5.1 doc duoc cai.ps1, giu dung tieng Viet
+        shell: powershell
+        run: |
+          $l = $null; $a = [Management.Automation.Language.Parser]::ParseFile("$PWD\cai_dat\cai.ps1", [ref]$null, [ref]$l); if ($l) { $l; exit 1 }
+          $dung = -join [char[]](0x44, 0x1EEA, 0x4E, 0x47); if (-not $a.Extent.Text.Contains($dung)) { 'Sai bang ma'; exit 1 }; 'Dat'
+      - name: Cai_TTQT.bat goi dung cai.ps1 (lenh la thi bao loi, khong cai gi)
+        shell: cmd
+        run: |
+          echo.| cai_dat\Cai_TTQT.bat lenh-khong-co > ra.txt
+          type ra.txt
+          findstr /C:"lenh-khong-co" ra.txt
   cai:
     strategy:
       fail-fast: false

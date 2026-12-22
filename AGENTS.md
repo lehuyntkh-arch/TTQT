@@ -58,6 +58,7 @@ Người dùng không viết code, đã quen n8n. Luôn trả lời bằng tiế
 - Chỉ sửa node liên quan. Không publish workflow, không chạy hồ sơ thật (chỉ `TEST-…`) khi chưa được đồng ý.
 - Trước khi sửa node: so `updatedAt` trên n8n với `workflows/`; khác thì đồng bộ về trước.
 - Sau khi sửa trên n8n: `npm run dong-bo -- <kết quả get_workflow_details>`, `npm run kiem`, commit. Thêm quy tắc WF-B → thêm ca `test/thu_quy_tac.js`; ghép gói WF-0 → `test/thu_ghep_goi.js` (dữ liệu tự dựng).
+- Giao diện `giao_dien/`: thêm quy tắc WF-B thì thêm dòng ở mảng `LOAI` (`web/ban.js`) để chuyên viên thấy tên dễ hiểu; không chép tay công thức vào trang, bản nháp phải chạy mã trong `nodes/`. Mật khẩu, khóa chỉ nằm trên máy cài.
 - Node dùng thư viện ngoài (`README.md`, mục "Phụ thuộc image ttqt-n8n") cần image `ttqt-n8n` (`docker/`). Hỏi trước khi sửa `docker/Dockerfile` hoặc `dung_image.yml`.
 - Credentials chỉ dùng: `GSheets_TTQT`, `GDrive_TTQT`, `Gemini_TTQT`, `Gemini_TTQT_Free`. Không ghi khóa/mật khẩu vào kho.
 - Khóa Gemini (16/12/2026): luôn gọi `Gemini_TTQT_Free` trước; lỗi/rỗng/hết hạn mức mới gọi `Gemini_TTQT` (cặp `X_Free → Kiem → X`; `npm run kiem` bắt sót).

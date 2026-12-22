@@ -8,6 +8,7 @@ Tìm tài liệu theo người đọc. Mọi file trong `docs/` đều có tên 
 | --- | --- |
 | [bat_dau.md](bat_dau.md) | Lần đầu dùng hệ thống: 7 bước cho hồ sơ đầu tiên, thấy gì làm gì |
 | [huong_dan_van_hanh.md](huong_dan_van_hanh.md) | Chạy từng bước, đường link form, sửa và chạy lại, dọn hồ sơ, sự cố thường gặp |
+| [giao_dien.md](giao_dien.md) | Quyết phát hiện trên trang web thay cho bảng Findings: ba phần màn hình, ghi vào hệ thống, làm việc nhiều người |
 | [thuat_ngu.md](thuat_ngu.md) | Gặp từ lạ: tên tab, mã trạng thái Run_Log, mã cờ Review_Flags, thông điệp chữ hoa không dấu |
 
 ## Trợ lý AI (Claude Code, Antigravity, Codex…)
@@ -29,6 +30,7 @@ Bắt đầu ở [../AGENTS.md](../AGENTS.md) (quy tắc chung, thứ tự đọ
 
 | Tài liệu | Đọc khi |
 | --- | --- |
+| [../cai_dat/HUONG_DAN.md](../cai_dat/HUONG_DAN.md) | Cài giao diện hoặc trọn bộ lên máy chủ riêng, cập nhật, sao lưu, chuyển n8n |
 | [../README.md](../README.md) | Cấu trúc kho, kiểm thử, quy trình sửa |
 | [cai_dat_may_moi.md](cai_dat_may_moi.md) | Cài máy mới (Git, Node 22), Antigravity, khóa API n8n |
 | [antigravity_web.md](antigravity_web.md) | Hướng dẫn 1 trang dùng Antigravity Web: chọn model, `/btw`, `/compact`, `/automation`, tải 3 skill dùng chung |
