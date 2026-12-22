@@ -39,13 +39,15 @@
 | B3 | Trang web và máy chủ: đăng nhập, mã mời, vai trò, danh sách hồ sơ, bàn làm việc, quản trị; bản nháp chạy mã nodes/ | B2 | xong | Claude Code | 22/12/2026 | cùng commit | test/thu_giao_dien.js; Playwright hai người dùng cùng lúc, 1440, 1000, 390 | |
 | B4 | WF-W_Giao_Dien (nodes/WF-W, workflows/) | B2 | xong | Claude Code | 22/12/2026 | cùng commit | n8n 2.46.6 chạy tại chỗ: đủ nhánh, sai khóa, xung đột; node Google thay bằng dữ liệu mẫu | Chưa chạy với Google thật |
 | B5 | Bộ cài một lệnh, tài liệu, GitHub Actions cài thật | B3, B4 | xong | Claude Code | 22/12/2026 | cùng commit | test/thu_cai_dat.js; Actions "Thu bo cai": giao diện, trọn bộ, PowerShell, cú pháp Windows | Chưa thử trên Windows có Docker Desktop, chưa thử Cloudflare thật |
-| B6 | Gộp vào main; cài lên homeserver; nhập WF-W vào n8n đang chạy, publish; chạy trọn một hồ sơ TEST | B5 | chờ người dùng | — | — | — | so phụ lục WF-C1 với bản nháp cuối | Publish hỏi trước |
+| B5b | Gộp nhánh claude/giao-dien-findings vào main | B5 | xong | Claude Code | 22/12/2026 | cùng commit | Actions trên main; tải thử lệnh cài từ main | Người dùng đồng ý 22/12/2026 |
+| B6 | Cài lên homeserver; nhập WF-W vào n8n đang chạy, publish; chạy trọn một hồ sơ TEST | B5b | chờ người dùng | — | — | — | so phụ lục WF-C1 với bản nháp cuối | Publish hỏi trước |
 | B7 | Quy tắc quyết R12 theo cặp trong WF-B | — | chờ người dùng | — | — | — | test/thu_quy_tac.js | Độc lập với giao diện |
 
 ## Phiên làm việc
 
 | Ngày giờ | Agent | Bước | Đã làm | Kết quả kiểm | Lỗi gặp | Đã khắc phục | Giao lại |
 | --- | --- | --- | --- | --- | --- | --- | --- |
+| 22/12/2026 18:00 | Claude Code | B5b | Gộp vào main theo đồng ý của người dùng | npm run kiem đạt | — | — | Chờ người dùng: B6, B7 |
 | 22/12/2026 17:40 | Claude Code | B3, B4, B5 | Dựng giao diện thật, WF-W, bộ cài, tài liệu; npm run kiem chạy song song | npm run kiem đạt 20 bộ; Actions "Thu bo cai" đạt | cai.ps1 chạy trên Linux không đọc được .env do container ghi bằng root | đã khắc phục (chạy container bằng người dùng hiện tại) | Chờ người dùng: B6, B7 |
 | 22/12/2026 16:50 | Claude Code | B1 | Nghiên cứu, bản mẫu lần 2 (đăng nhập theo người, dấu quyết định, nhật ký, ba phần trên điện thoại), lập kế hoạch | Playwright đạt; npm run kiem đạt | — | — | Chờ người dùng duyệt B2, B7 |
 
