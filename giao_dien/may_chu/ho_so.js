@@ -13,7 +13,7 @@ module.exports = function taoHoSo(kho, mt, thuMucApp) {
     return c;
   };
   const goi = async function (viec, than, cho) {
-    const c = cauHinh(); if (!c.n8n) throw loi(409, 'Chưa kết nối n8n. Quản trị vào mục Kết nối.');
+    const c = cauHinh(); if (!c.n8n) throw loi(409, 'Chưa kết nối n8n. Quản trị vào mục Hệ thống.');
     let r, t;
     try {
       r = await fetch(c.n8n + '/webhook/ttqt-giao-dien', { method: 'POST', redirect: 'error', signal: AbortSignal.timeout(cho || 90000), headers: { 'content-type': 'application/json', 'x-ttqt-khoa': c.khoa_n8n }, body: JSON.stringify(Object.assign({ viec: viec }, than)) });
@@ -21,7 +21,7 @@ module.exports = function taoHoSo(kho, mt, thuMucApp) {
     } catch (e) { throw loi(502, e.name === 'TimeoutError' ? 'n8n trả lời quá lâu. Thử lại sau một phút.' : 'Không gọi được n8n ở ' + c.n8n + '. Kiểm tra địa chỉ và n8n có đang chạy.'); }
     if (r.status === 404) throw loi(502, 'n8n chưa có WF-W_Giao_Dien hoặc chưa publish.');
     let j; try { j = JSON.parse(t); } catch (e) { throw loi(502, 'n8n báo lỗi (' + r.status + '). Mở mục Executions của WF-W_Giao_Dien để xem.'); }
-    if (r.status === 401 || j.loi === 'sai_khoa') throw loi(502, 'n8n từ chối khóa kết nối. Tải lại WF-W ở mục Kết nối rồi nhập vào n8n.');
+    if (r.status === 401 || j.loi === 'sai_khoa') throw loi(502, 'n8n từ chối khóa kết nối. Tải lại WF-W ở mục Hệ thống rồi nhập vào n8n.');
     if (!r.ok || j.loi) throw loi(502, 'n8n: ' + String(j.loi || j.message || r.status).slice(0, 300));
     return j;
   };
@@ -59,13 +59,14 @@ module.exports = function taoHoSo(kho, mt, thuMucApp) {
     laMau: laMau, cauHinh: cauHinh, layHoSo: layHoSo, dangSoan: dangSoan,
     danhSach: async function (moi) {
       let ds;
-      if (laMau()) { const H = await layHoSo(docMau().did); ds = [{ dossier_id: H.did, ten: ttda(H.ttda, 'ten_du_an'), chu_dau_tu: ttda(H.ttda, 'chu_dau_tu'), nhom: ttda(H.ttda, 'nhom_du_an'), findings: H.findings.map(function (f) { return { finding_id: f.finding_id, status: f.status, y: f.y_kien_cv ? 1 : 0 }; }), xuat: null }]; }
+      if (laMau()) { const H = await layHoSo(docMau().did); ds = [{ dossier_id: H.did, ten: ttda(H.ttda, 'ten_du_an'), chu_dau_tu: ttda(H.ttda, 'chu_dau_tu'), nhom: ttda(H.ttda, 'nhom_du_an'), findings: H.findings.map(function (f) { return { finding_id: f.finding_id, status: f.status, y: f.y_kien_cv ? 1 : 0, cao: f.severity === 'Cao' ? 1 : 0 }; }), so: { cdt_total: 5522360701, verified_total: 5536662701 }, xuat: null }]; }
       else ds = (await giu('ds', PHUT / 2, function () { return goi('ds', {}); }, moi)).ho_so;
+      const pc = kho.doc('phan_cong', {});
       return ds.map(function (h) {
         const d = dangSoan(h.dossier_id), q = {}; Object.values(d.quyet).forEach(function (x) { x.ids.forEach(function (i) { q[i] = x; }); });
-        let xong = 0; h.findings.forEach(function (f) { const x = q[f.finding_id]; if (x ? x.status !== 'Mới' : (f.y || (f.status && f.status !== 'Mới'))) xong++; });
+        let xong = 0, cao = 0; h.findings.forEach(function (f) { const x = q[f.finding_id]; if (x ? x.status !== 'Mới' : (f.y || (f.status && f.status !== 'Mới'))) xong++; else if (f.cao) cao++; });
         const cuoi = Object.values(d.quyet).sort(function (a, b) { return b.luc - a.luc; })[0];
-        return { dossier_id: h.dossier_id, ten: h.ten, chu_dau_tu: h.chu_dau_tu, nhom: h.nhom, tong: h.findings.length, xong: xong, cho_ghi: Object.keys(q).length, cuoi: cuoi ? { ai: cuoi.ai, luc: cuoi.luc } : null, xuat: h.xuat || null };
+        return { dossier_id: h.dossier_id, ten: h.ten, chu_dau_tu: h.chu_dau_tu, nhom: h.nhom, tong: h.findings.length, xong: xong, cao: cao, so: h.so || {}, phan_cong: pc[h.dossier_id] || null, cho_ghi: Object.keys(q).length, cuoi: cuoi ? { ai: cuoi.ai, luc: cuoi.luc } : null, xuat: h.xuat || null };
       });
     },
     quyet: function (u, did, o) { // một quyết định (hoặc bỏ quyết định) của nhóm phát hiện o.g
@@ -89,6 +90,23 @@ module.exports = function taoHoSo(kho, mt, thuMucApp) {
       kho.nhatKy({ viec: 'quyet', did: did, g: g, ai: u.ho_ten, ten: u.ten, tieu_de: String(o.tieu_de || '').slice(0, 200), tu: cu ? cu.status : null, sang: d.quyet[g] ? d.quyet[g].status : 'Bỏ chọn', y: d.quyet[g] ? d.quyet[g].y : '' });
       return d;
     },
+    phanCong: function (u, did, nguoi, han) { // quản trị giao cho bất kỳ ai được quyết; chuyên viên chỉ nhận hoặc trả hồ sơ của mình
+      if (!did || String(did).length > 200) throw loi(400, 'Thiếu mã hồ sơ.');
+      if (nguoi && nguoi.vai === 'chi_xem') throw loi(400, 'Người này chỉ có quyền xem.');
+      if (han && !/^\d{4}-\d{2}-\d{2}$/.test(han)) throw loi(400, 'Hạn chưa đúng ngày.');
+      const p = kho.doc('phan_cong', {}), cu = p[did];
+      if (u.vai !== 'quan_tri' && ((nguoi && nguoi.ten !== u.ten) || (cu && cu.ten && cu.ten !== u.ten))) throw loi(403, 'Chỉ quản trị giao hoặc đổi người phụ trách khác.');
+      if (nguoi || han) p[did] = { ten: nguoi ? nguoi.ten : '', ho_ten: nguoi ? nguoi.ho_ten : '', han: han || '' }; else delete p[did];
+      kho.ghi('phan_cong', p); kho.nhatKy({ viec: 'phan_cong', did: did, ai: u.ho_ten, ten: u.ten, tieu_de: 'Phụ trách', sang: (nguoi ? nguoi.ho_ten : 'Chưa giao') + (han ? ', hạn ' + han.split('-').reverse().join('/') : '') });
+      return p[did] || null;
+    },
+    ghiChu: function (u, did, id, noi) { // trao đổi giữa các chuyên viên về một phát hiện; không vào báo cáo, không gửi n8n
+      const t = String(noi || '').trim(); if (!t || t.length > 1000) throw loi(400, 'Ghi chú từ 1 đến 1.000 ký tự.');
+      if (String(id || '').indexOf(did + '|') !== 0 || String(id).length > 300) throw loi(400, 'Mã phát hiện không thuộc hồ sơ.');
+      const d = dangSoan(did); d.ghi_chu = d.ghi_chu || {}; const a = d.ghi_chu[id] = d.ghi_chu[id] || []; if (a.length >= 100) throw loi(400, 'Phát hiện này đã có 100 ghi chú.');
+      a.push({ ai: u.ho_ten, ten: u.ten, luc: Date.now(), noi: t }); d.so++; kho.ghi(kho.tenHS(did), d); return d;
+    },
+    tinhTrang: function () { return laMau() ? Promise.resolve(null) : goi('tinh_trang', {}, 30000); },
     ghi: async function (u, did) { // chép quyết định đang soạn vào Findings; so giá trị cũ để không đè người vừa sửa thẳng trên Sheets
       const H = await layHoSo(did), chup = Object.assign({}, dangSoan(did).quyet), co = {}; H.findings.forEach(function (f) { co[f.finding_id] = f; });
       const dong = [], choSau = [];

@@ -56,6 +56,10 @@ $D run --rm $TT --user "$(id -u):$(id -g)" -e TTQT_TU_DONG -e TTQT_TRON_BO -e TT
 HS="$(bien COMPOSE_PROFILES)"
 
 # 4. Dựng và bật
+CU_WEB=""; if $D image inspect ttqt-web:tai-cho >/dev/null 2>&1 && [ -n "$($C ps -q web 2>/dev/null)" ]; then
+  CU_WEB=1; sao_luu; $D tag ttqt-web:tai-cho ttqt-web:truoc # giữ bản đang chạy để quay về
+  ls -1t sao_luu/ttqt_*.tgz | tail -n +11 | while read -r x; do rm -f "$x"; done
+fi
 noi "Dựng giao diện (lần đầu mất vài phút)…"; $C build
 if [[ "$HS" == *tron-bo* ]] && ! [ -f .da_nap ]; then
   CU=""; if [ "${TTQT_TU_DONG:-}" != 1 ]; then printf '\nCó bản sao n8n cũ (.tgz, xem HUONG_DAN.md mục 4) muốn chuyển sang? Gõ đường dẫn, hoặc Enter để cài n8n mới: '; read -r CU <&3; fi
@@ -70,12 +74,16 @@ if [[ "$HS" == *tron-bo* ]] && ! [ -f .da_nap ]; then
   $C run --rm --no-deps -T n8n publish:workflow --id=WFWGiaoDienTTQT1 </dev/null; touch .da_nap
 fi
 $C up -d --remove-orphans
-for _ in $(seq 60); do $C exec -T web node -e "fetch('http://127.0.0.1:8080/suc-khoe').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))" </dev/null >/dev/null 2>&1 && OK=1 && break; sleep 2; done
-[ "${OK:-}" = 1 ] || { $C logs --tail 30 web; dung "Trang chưa chạy được. Gửi đoạn nhật ký ở trên để được hỗ trợ."; }
+song() { local i; for i in $(seq 60); do $C exec -T web node -e "fetch('http://127.0.0.1:8080/suc-khoe').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))" </dev/null >/dev/null 2>&1 && return 0; sleep 2; done; return 1; }
+if ! song; then
+  $C logs --tail 30 web || true
+  if [ -n "$CU_WEB" ]; then $D tag ttqt-web:truoc ttqt-web:tai-cho; $C up -d --no-build web; song && dung "Bản mới không chạy được nên đã quay về bản cũ, trang vẫn dùng bình thường. Gửi đoạn nhật ký ở trên để được hỗ trợ."; fi
+  dung "Trang chưa chạy được. Gửi đoạn nhật ký ở trên để được hỗ trợ."
+fi
 
 # 5. Kết quả
 MIEN="$(bien TTQT_TEN_MIEN)"; if [ -n "$MIEN" ]; then DC="https://$MIEN"; else IP="$(hostname -I 2>/dev/null | awk '{print $1}')"; [ -n "$IP" ] || IP="$(ipconfig getifaddr en0 2>/dev/null || echo localhost)"; DC="http://$IP:$(bien TTQT_CONG)"; fi
 noi "XONG. Mở trang: $DC"
 echo "Mã cài đặt (tạo tài khoản quản trị, chỉ dùng lần đầu): $(bien TTQT_MA_CAI_DAT)"
-if [[ "$HS" == *tron-bo* ]]; then M8="$(bien N8N_DIA_CHI)"; echo "n8n: ${M8:-http://${IP:-localhost}:$(bien TTQT_CONG_N8N)}"; echo "n8n mới cần đăng nhập Google, Gemini cho 4 credential: xem cai_dat/HUONG_DAN.md mục 3."; else echo "Bước tiếp: trong trang, mục Kết nối, nối với n8n đang chạy."; fi
+if [[ "$HS" == *tron-bo* ]]; then M8="$(bien N8N_DIA_CHI)"; echo "n8n: ${M8:-http://${IP:-localhost}:$(bien TTQT_CONG_N8N)}"; echo "n8n mới cần đăng nhập Google, Gemini cho 4 credential: xem cai_dat/HUONG_DAN.md mục 3."; else echo "Bước tiếp: trong trang, mục Hệ thống, nối với n8n đang chạy."; fi
 echo "Cập nhật về sau: chạy lại đúng lệnh cài. Sao lưu: bash $TM/cai_dat/cai.sh sao-luu"

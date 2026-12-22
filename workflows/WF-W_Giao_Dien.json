@@ -43,7 +43,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "parameters": {
-        "jsCode": "// Cửa vào WF-W: khóa ở tiêu đề x-ttqt-khoa phải khớp bản băm điền sẵn khi máy chủ giao diện xuất workflow (khóa gốc không nằm ở đây).\n// Sai khóa, lệnh lạ hoặc thiếu mã hồ sơ thì đi nhánh báo lỗi, không đọc bảng nào.\nconst KHOA_SHA256 = 'DIEN_KHI_CAI_SHA256_KHOA';\nconst VIEC = ['thu', 'ds', 'doc', 'mau', 'ghi'];\nconst w = $('Webhook_Giao_Dien').first().json, b = w.body || {};\nconst T = function (v) { return String(v === null || v === undefined ? '' : v).trim(); };\nconst ra = function (o) { return [{ json: o }]; };\nif (!/^[0-9a-f]{64}$/.test(KHOA_SHA256) || T($input.first().json.bam) !== KHOA_SHA256) return ra({ nhanh: 5, loi: 'sai_khoa' });\nconst nhanh = VIEC.indexOf(T(b.viec)), did = T(b.dossier_id);\nif (nhanh < 0) return ra({ nhanh: 5, loi: 'Không có lệnh ' + T(b.viec).slice(0, 30) });\nif ((nhanh === 2 || nhanh === 4) && !did) return ra({ nhanh: 5, loi: 'Thiếu mã hồ sơ' });\nif (nhanh === 3 && !/^[\\w-]{10,80}$/.test(T(b.file_id))) return ra({ nhanh: 5, loi: 'Mã file mẫu không hợp lệ' });\nif (nhanh === 4 && (!Array.isArray(b.dong) || !b.dong.length || b.dong.length > 500)) return ra({ nhanh: 5, loi: 'Không có dòng để ghi' });\nreturn ra({ nhanh: nhanh, ok: 1, phien_ban: 1, dossier_id: did, file_id: T(b.file_id) });\n"
+        "jsCode": "// Cửa vào WF-W: khóa ở tiêu đề x-ttqt-khoa phải khớp bản băm điền sẵn khi máy chủ giao diện xuất workflow (khóa gốc không nằm ở đây).\n// Sai khóa, lệnh lạ hoặc thiếu mã hồ sơ thì đi nhánh báo lỗi, không đọc bảng nào.\nconst KHOA_SHA256 = 'DIEN_KHI_CAI_SHA256_KHOA';\nconst VIEC = ['thu', 'ds', 'doc', 'mau', 'ghi', '', 'tinh_trang']; // vị trí = nhánh của Re_Viec; nhánh 5 là báo lỗi\nconst w = $('Webhook_Giao_Dien').first().json, b = w.body || {};\nconst T = function (v) { return String(v === null || v === undefined ? '' : v).trim(); };\nconst ra = function (o) { return [{ json: o }]; };\nif (!/^[0-9a-f]{64}$/.test(KHOA_SHA256) || T($input.first().json.bam) !== KHOA_SHA256) return ra({ nhanh: 5, loi: 'sai_khoa' });\nconst nhanh = VIEC.indexOf(T(b.viec)), did = T(b.dossier_id);\nif (nhanh < 0 || nhanh === 5) return ra({ nhanh: 5, loi: 'Không có lệnh ' + T(b.viec).slice(0, 30) });\nif ((nhanh === 2 || nhanh === 4) && !did) return ra({ nhanh: 5, loi: 'Thiếu mã hồ sơ' });\nif (nhanh === 3 && !/^[\\w-]{10,80}$/.test(T(b.file_id))) return ra({ nhanh: 5, loi: 'Mã file mẫu không hợp lệ' });\nif (nhanh === 4 && (!Array.isArray(b.dong) || !b.dong.length || b.dong.length > 500)) return ra({ nhanh: 5, loi: 'Không có dòng để ghi' });\nreturn ra({ nhanh: nhanh, ok: 1, phien_ban: 2, dossier_id: did, file_id: T(b.file_id) });\n"
       },
       "position": [
         440,
@@ -57,7 +57,7 @@
       "typeVersion": 3.2,
       "parameters": {
         "mode": "expression",
-        "numberOutputs": 6,
+        "numberOutputs": 7,
         "output": "={{ $json.nhanh }}"
       },
       "position": [
@@ -154,6 +154,42 @@
       ]
     },
     {
+      "id": "d21a46a4-8d0f-939b-7adc-48a840b6b4f4",
+      "name": "DS_Locked",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "parameters": {
+        "resource": "sheet",
+        "operation": "read",
+        "authentication": "oAuth2",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1Htk_KZfZyaXvKmpX4T9lSmkW3WW-eih47nNRcv_KA6Q"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Locked_Numbers"
+        }
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "sr7OwZdBJDmop91t",
+          "name": "GSheets_TTQT"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "position": [
+        1320,
+        200
+      ]
+    },
+    {
       "id": "8fa9023e-db41-101f-20c8-a30f1da2dd03",
       "name": "DS_Xuat",
       "type": "n8n-nodes-base.googleSheets",
@@ -185,7 +221,7 @@
       "maxTries": 3,
       "waitBetweenTries": 5000,
       "position": [
-        1320,
+        1540,
         200
       ]
     },
@@ -195,10 +231,10 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "parameters": {
-        "jsCode": "// Danh sách hồ sơ có Findings: tên dự án, chủ đầu tư, tình trạng từng phát hiện, lần xuất phụ lục gần nhất\nconst T = function (v) { return String(v === null || v === undefined ? '' : v).trim(); };\nconst lay = function (n) { return $(n).all().map(function (i) { return i.json || {}; }); };\nconst hs = {};\nlay('DS_Findings').forEach(function (f) {\n  const d = T(f.dossier_id); if (!d || !f.finding_id) return;\n  (hs[d] = hs[d] || { dossier_id: d, ten: '', chu_dau_tu: '', nhom: '', findings: [], xuat: null }).findings.push({ finding_id: T(f.finding_id), status: T(f.status), y: T(f.y_kien_cv) ? 1 : 0 });\n});\nconst KHOA = { ten_du_an: 'ten', chu_dau_tu: 'chu_dau_tu', nhom_du_an: 'nhom' };\nlay('DS_TTDA').forEach(function (r) { const h = hs[T(r.dossier_id)], k = KHOA[T(r.key)]; if (h && k) h[k] = T(r.value); });\nlay('DS_Xuat').forEach(function (r) { const h = hs[T(r.dossier_id)]; if (h) h.xuat = { trang_thai: T(r.trang_thai), luc_xong: T(r.luc_xong), file: T(r.file_phu_luc) }; });\nreturn [{ json: { ho_so: Object.keys(hs).sort().map(function (k) { return hs[k]; }) } }];\n"
+        "jsCode": "// Danh sách hồ sơ có Findings: tên dự án, chủ đầu tư, tình trạng từng phát hiện, tổng số tiền đã khóa, lần xuất phụ lục gần nhất\nconst T = function (v) { return String(v === null || v === undefined ? '' : v).trim(); };\nconst lay = function (n) { return $(n).all().map(function (i) { return i.json || {}; }); };\nconst hs = {};\nlay('DS_Findings').forEach(function (f) {\n  const d = T(f.dossier_id); if (!d || !f.finding_id) return;\n  (hs[d] = hs[d] || { dossier_id: d, ten: '', chu_dau_tu: '', nhom: '', findings: [], so: {}, xuat: null }).findings.push({ finding_id: T(f.finding_id), status: T(f.status), y: T(f.y_kien_cv) ? 1 : 0, cao: T(f.severity) === 'Cao' ? 1 : 0 });\n});\nconst KHOA = { ten_du_an: 'ten', chu_dau_tu: 'chu_dau_tu', nhom_du_an: 'nhom' };\nlay('DS_TTDA').forEach(function (r) { const h = hs[T(r.dossier_id)], k = KHOA[T(r.key)]; if (h && k) h[k] = T(r.value); });\nconst SO = ['cdt_total', 'verified_total', 'paid_total', 'no_phai_tra_total', 'no_phai_thu_total'];\nlay('DS_Locked').forEach(function (r) { const h = hs[T(r.dossier_id)], k = T(r.key), v = Number(r.value_vnd); if (h && SO.indexOf(k) >= 0 && T(r.value_vnd) !== '' && isFinite(v)) h.so[k] = v; });\nlay('DS_Xuat').forEach(function (r) { const h = hs[T(r.dossier_id)]; if (h) h.xuat = { trang_thai: T(r.trang_thai), luc_xong: T(r.luc_xong), file: T(r.file_phu_luc) }; });\nreturn [{ json: { ho_so: Object.keys(hs).sort().map(function (k) { return hs[k]; }) } }];\n"
       },
       "position": [
-        1540,
+        1760,
         200
       ]
     },
@@ -214,7 +250,7 @@
         }
       },
       "position": [
-        1760,
+        1980,
         200
       ]
     },
@@ -1029,6 +1065,71 @@
         880,
         1000
       ]
+    },
+    {
+      "id": "fb8b9e47-ac9c-5333-96f5-d118e9126dae",
+      "name": "TT_Loi",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "parameters": {
+        "resource": "sheet",
+        "operation": "read",
+        "authentication": "oAuth2",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1Htk_KZfZyaXvKmpX4T9lSmkW3WW-eih47nNRcv_KA6Q"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Loi_Van_Hanh"
+        }
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "sr7OwZdBJDmop91t",
+          "name": "GSheets_TTQT"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "position": [
+        880,
+        1200
+      ]
+    },
+    {
+      "id": "a67fb05e-39e6-76ce-df7a-ae41c8fa4016",
+      "name": "Gop_Tinh_Trang",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "// Tình trạng cho trang Hệ thống: lỗi vận hành đang mở (tab Loi_Van_Hanh do WF-E ghi), mới nhất trước. Chỉ đọc.\nconst T = function (v) { return String(v === null || v === undefined ? '' : v).trim(); };\nconst MO = ['moi', 'dang_phan_tich', 'can_nguoi_quyet'];\nconst mo = $('TT_Loi').all().map(function (i) { return i.json || {}; }).filter(function (r) { return T(r.khoa) && T(r.khoa)[0] !== '_' && MO.indexOf(T(r.trang_thai)) >= 0; });\nmo.sort(function (a, b) { return (Date.parse(T(b.lan_cuoi)) || 0) - (Date.parse(T(a.lan_cuoi)) || 0); });\nreturn [{ json: { so_loi_mo: mo.length, ds_loi: mo.slice(0, 30).map(function (r) { return { workflow: T(r.workflow), node: T(r.node), muc_do: T(r.muc_do), so_lan: Number(r.so_lan) || 0, lan_cuoi: T(r.lan_cuoi), dossier_id: T(r.dossier_id), thong_diep: T(r.thong_diep || r.mau).slice(0, 300) }; }) } }];\n"
+      },
+      "position": [
+        1100,
+        1200
+      ]
+    },
+    {
+      "id": "0a55f461-53d5-c359-3d81-0ddd22f88709",
+      "name": "Tra_Tinh_Trang",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "parameters": {
+        "respondWith": "firstIncomingItem",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "position": [
+        1320,
+        1200
+      ]
     }
   ],
   "connections": {
@@ -1108,6 +1209,13 @@
             "type": "main",
             "index": 0
           }
+        ],
+        [
+          {
+            "node": "TT_Loi",
+            "type": "main",
+            "index": 0
+          }
         ]
       ]
     },
@@ -1123,6 +1231,17 @@
       ]
     },
     "DS_TTDA": {
+      "main": [
+        [
+          {
+            "node": "DS_Locked",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "DS_Locked": {
       "main": [
         [
           {
@@ -1420,6 +1539,28 @@
         [
           {
             "node": "Goi_WF_B",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "TT_Loi": {
+      "main": [
+        [
+          {
+            "node": "Gop_Tinh_Trang",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gop_Tinh_Trang": {
+      "main": [
+        [
+          {
+            "node": "Tra_Tinh_Trang",
             "type": "main",
             "index": 0
           }

@@ -14,6 +14,7 @@ WORKDIR /app
 COPY --from=dung /kho/giao_dien/web web
 COPY giao_dien/may_chu may_chu
 COPY giao_dien/mau mau
+COPY giao_dien/package.json ./
 COPY nodes/WF-C/Doc_Thong_Tin_Du_An.js nodes/WF-C/Chon_Mau.js nodes/WF-C/
 COPY workflows/WF-W_Giao_Dien.json workflows/
 RUN mkdir -p /du_lieu && chown node:node /du_lieu

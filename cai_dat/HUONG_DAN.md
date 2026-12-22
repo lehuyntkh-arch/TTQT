@@ -29,7 +29,7 @@ Trước khi nối n8n, trang chạy bằng một hồ sơ mẫu đã đổi tê
 
 ## 2. Nối với n8n đang chạy (khi chỉ cài giao diện)
 
-Trong trang, mục **Kết nối** (chỉ quản trị thấy):
+Trong trang, mục **Hệ thống** (chỉ quản trị thấy):
 
 1. Tải `WF-W_Giao_Dien.json`. File này có khóa riêng của máy vừa cài.
 2. Trên n8n tạo workflow trống, chọn Import from File, kiểm các node Google đã nhận GSheets_TTQT, GDrive_TTQT, rồi Publish.
@@ -65,11 +65,13 @@ Chạy trong thư mục đã cài (mặc định `~/ttqt`). Windows: mở PowerS
 
 | Việc | Lệnh |
 | --- | --- |
-| Cập nhật bản mới | chạy lại lệnh cài |
+| Cập nhật bản mới | chạy lại lệnh cài (tự sao lưu trước; bản mới không chạy thì tự quay về bản cũ) |
 | Đổi cổng, đổi cách mở trang | `bash cai_dat/cai.sh dat-lai` |
 | Sao lưu tài khoản, nhật ký, n8n | `bash cai_dat/cai.sh sao-luu` (file ở `cai_dat/sao_luu/`) |
 | Quản trị quên mật khẩu | `bash cai_dat/cai.sh quen-mat-khau <tên>` rồi dùng mã mời in ra |
 | Xem nhật ký khi trang lỗi | `cd cai_dat && docker compose logs --tail 50 web` |
+
+Máy chủ còn tự giữ bản lưu 14 ngày gần nhất trong volume `ttqt_du_lieu`, thư mục `sao_luu`. Nên chép file ở `cai_dat/sao_luu/` sang máy khác mỗi tuần, vì ổ đĩa hỏng thì mất cả hai.
 
 Khôi phục từ file sao lưu (trang và n8n phải đang tắt, thay `FILE` bằng tên file):
 

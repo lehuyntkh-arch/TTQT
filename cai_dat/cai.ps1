@@ -31,13 +31,13 @@ if (-not (Test-Path (Join-Path $TM 'cai_dat/docker-compose.yml'))) { Dung "Khôn
 Set-Location (Join-Path $TM 'cai_dat')
 function Bien($k) { $l = Get-Content .env -Encoding UTF8 | Where-Object { $_ -like "$k=*" } | Select-Object -Last 1; if ($l) { $l.Substring($k.Length + 1) } else { '' } }
 
-if ($Lenh -eq 'sao-luu') {
-  if (-not (Test-Path .env)) { Dung 'Chưa cài.' }
+function SaoLuu {
   New-Item -ItemType Directory -Force sao_luu | Out-Null; $f = 'ttqt_' + (Get-Date -Format 'yyyyMMdd-HHmmss') + '.tgz'; Noi 'Tạm dừng để sao lưu…'
   Chay compose stop; & docker run --rm -v ttqt_du_lieu:/luu/du_lieu:ro -v ttqt_n8n_data:/luu/n8n:ro -v "$PWD/.env:/luu/env:ro" -v "$PWD/sao_luu:/ra" node:22-alpine tar czf "/ra/$f" -C /luu .; $rc = $LASTEXITCODE
   Chay compose up -d; if ($rc -ne 0) { Dung 'Sao lưu không thành công.' }
-  Noi "Đã lưu $PWD/sao_luu/$f. File có mật khẩu đã băm và khóa kết nối, cất nơi riêng."; exit 0
+  Noi "Đã lưu $PWD/sao_luu/$f. File có mật khẩu đã băm và khóa kết nối, cất nơi riêng."
 }
+if ($Lenh -eq 'sao-luu') { if (-not (Test-Path .env)) { Dung 'Chưa cài.' }; SaoLuu; exit 0 }
 if ($Lenh -eq 'quen-mat-khau') {
   if (-not $Ten) { Dung 'Gõ kèm tên đăng nhập.' }
   Chay compose stop web; & docker compose run --rm --no-deps web node may_chu/cap_lai.js $Ten; Chay compose up -d web; exit 0
@@ -50,6 +50,11 @@ if ($Lenh) { $ts += $Lenh }; if ($IsLinux -or $IsMacOS) { $ts = @('run', '--user
 $HS = Bien 'COMPOSE_PROFILES'
 
 # 4. Dựng và bật
+$CuWeb = $false; $ErrorActionPreference = 'Continue'; & docker image inspect ttqt-web:tai-cho *> $null; $coAnh = $LASTEXITCODE -eq 0; $dangChay = & docker compose ps -q web 2> $null; $ErrorActionPreference = 'Stop'
+if ($coAnh -and $dangChay) {
+  $CuWeb = $true; SaoLuu; Chay tag ttqt-web:tai-cho ttqt-web:truoc # giữ bản đang chạy để quay về
+  Get-ChildItem sao_luu -Filter 'ttqt_*.tgz' | Sort-Object LastWriteTime -Descending | Select-Object -Skip 10 | Remove-Item -Force
+}
 Noi 'Dựng giao diện (lần đầu mất vài phút)…'; Chay compose build
 if ($HS -like '*tron-bo*' -and -not (Test-Path .da_nap)) {
   $CU = ''; if (-not $TuDong) { $CU = (Read-Host "`nCó bản sao n8n cũ (.tgz, xem HUONG_DAN.md mục 4) muốn chuyển sang? Gõ đường dẫn, hoặc Enter để cài n8n mới").Trim('"', ' ') }
@@ -64,14 +69,21 @@ if ($HS -like '*tron-bo*' -and -not (Test-Path .da_nap)) {
   Chay compose run --rm --no-deps -T n8n publish:workflow --id=WFWGiaoDienTTQT1; New-Item -ItemType File .da_nap | Out-Null
 }
 Chay compose up -d --remove-orphans
-$ok = $false; $ErrorActionPreference = 'Continue'
-for ($i = 0; $i -lt 60; $i++) { & docker compose exec -T web node -e "fetch('http://127.0.0.1:8080/suc-khoe').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))" *> $null; if ($LASTEXITCODE -eq 0) { $ok = $true; break }; Start-Sleep 2 }
-if (-not $ok) { & docker compose logs --tail 30 web; Dung 'Trang chưa chạy được. Gửi đoạn nhật ký ở trên để được hỗ trợ.' }
+function Song {
+  for ($i = 0; $i -lt 60; $i++) { & docker compose exec -T web node -e "fetch('http://127.0.0.1:8080/suc-khoe').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))" *> $null; if ($LASTEXITCODE -eq 0) { return $true }; Start-Sleep 2 }
+  return $false
+}
+$ErrorActionPreference = 'Continue'
+if (-not (Song)) {
+  & docker compose logs --tail 30 web
+  if ($CuWeb) { & docker tag ttqt-web:truoc ttqt-web:tai-cho; & docker compose up -d --no-build web; if (Song) { Dung 'Bản mới không chạy được nên đã quay về bản cũ, trang vẫn dùng bình thường. Gửi đoạn nhật ký ở trên để được hỗ trợ.' } }
+  Dung 'Trang chưa chạy được. Gửi đoạn nhật ký ở trên để được hỗ trợ.'
+}
 
 # 5. Kết quả
 $IP = 'localhost'; try { $IP = [Net.Dns]::GetHostAddresses([Net.Dns]::GetHostName()) | Where-Object { $_.AddressFamily -eq 'InterNetwork' -and $_.ToString() -notmatch '^(127|169\.254|172\.(1[6-9]|2\d|3[01]))\.' } | Select-Object -First 1 } catch { }; if (-not $IP) { $IP = 'localhost' }
 $M = Bien 'TTQT_TEN_MIEN'; $DC = if ($M) { "https://$M" } else { "http://${IP}:$(Bien 'TTQT_CONG')" }
 Noi "XONG. Mở trang: $DC"
 Write-Host "Mã cài đặt (tạo tài khoản quản trị, chỉ dùng lần đầu): $(Bien 'TTQT_MA_CAI_DAT')"
-if ($HS -like '*tron-bo*') { $m8 = Bien 'N8N_DIA_CHI'; if (-not $m8) { $m8 = "http://${IP}:$(Bien 'TTQT_CONG_N8N')" }; Write-Host "n8n: $m8"; Write-Host 'n8n mới cần đăng nhập Google, Gemini cho 4 credential: xem cai_dat/HUONG_DAN.md mục 3.' } else { Write-Host 'Bước tiếp: trong trang, mục Kết nối, nối với n8n đang chạy.' }
+if ($HS -like '*tron-bo*') { $m8 = Bien 'N8N_DIA_CHI'; if (-not $m8) { $m8 = "http://${IP}:$(Bien 'TTQT_CONG_N8N')" }; Write-Host "n8n: $m8"; Write-Host 'n8n mới cần đăng nhập Google, Gemini cho 4 credential: xem cai_dat/HUONG_DAN.md mục 3.' } else { Write-Host 'Bước tiếp: trong trang, mục Hệ thống, nối với n8n đang chạy.' }
 Write-Host 'Cập nhật về sau: bấm đúp lại Cai_TTQT.bat.'
