@@ -68,6 +68,14 @@ if ($HS -like '*tron-bo*' -and -not (Test-Path .da_nap)) {
   }
   Chay compose run --rm --no-deps -T n8n publish:workflow --id=WFWGiaoDienTTQT1; New-Item -ItemType File .da_nap | Out-Null
 }
+# WF-W đi kèm phiên bản giao diện: bản trong kho đổi thì nhập đè và khởi động lại n8n. Workflow khác không tự đè (có thể đã sửa trên n8n)
+if ($HS -like '*tron-bo*') {
+  $wfw = (Get-FileHash 'nap/workflows/WF-W_Giao_Dien.json').Hash; $cuW = [string](Get-Content .da_nap -Raw)
+  if ($CuWeb -and $cuW.Trim() -ne $wfw) {
+    Noi 'Cập nhật WF-W trong n8n…'; Chay compose stop n8n; Chay compose run --rm --no-deps -T n8n import:workflow --input=/nap/workflows/WF-W_Giao_Dien.json; Chay compose run --rm --no-deps -T n8n publish:workflow --id=WFWGiaoDienTTQT1
+  }
+  Set-Content .da_nap $wfw -NoNewline
+}
 Chay compose up -d --remove-orphans
 function Song {
   for ($i = 0; $i -lt 60; $i++) { & docker compose exec -T web node -e "fetch('http://127.0.0.1:8080/suc-khoe').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))" *> $null; if ($LASTEXITCODE -eq 0) { return $true }; Start-Sleep 2 }

@@ -65,7 +65,7 @@ Chạy trong thư mục đã cài (mặc định `~/ttqt`). Windows: mở PowerS
 
 | Việc | Lệnh |
 | --- | --- |
-| Cập nhật bản mới | chạy lại lệnh cài (tự sao lưu trước; bản mới không chạy thì tự quay về bản cũ) |
+| Cập nhật bản mới | chạy lại lệnh cài (tự sao lưu trước; bản mới không chạy thì tự quay về bản cũ; bản trọn bộ còn cập nhật WF-W trong n8n) |
 | Đổi cổng, đổi cách mở trang | `bash cai_dat/cai.sh dat-lai` |
 | Sao lưu tài khoản, nhật ký, n8n | `bash cai_dat/cai.sh sao-luu` (file ở `cai_dat/sao_luu/`) |
 | Quản trị quên mật khẩu | `bash cai_dat/cai.sh quen-mat-khau <tên>` rồi dùng mã mời in ra |

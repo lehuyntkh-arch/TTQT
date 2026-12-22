@@ -73,6 +73,14 @@ if [[ "$HS" == *tron-bo* ]] && ! [ -f .da_nap ]; then
   fi
   $C run --rm --no-deps -T n8n publish:workflow --id=WFWGiaoDienTTQT1 </dev/null; touch .da_nap
 fi
+# WF-W đi kèm phiên bản giao diện: bản trong kho đổi thì nhập đè và khởi động lại n8n. Workflow khác không tự đè (có thể đã sửa trên n8n)
+if [[ "$HS" == *tron-bo* ]]; then
+  WFW="$(cksum < nap/workflows/WF-W_Giao_Dien.json)"
+  if [ -f .da_nap ] && [ "$(cat .da_nap)" != "$WFW" ] && [ -n "$CU_WEB" ]; then
+    noi "Cập nhật WF-W trong n8n…"; $C stop n8n; $C run --rm --no-deps -T n8n import:workflow --input=/nap/workflows/WF-W_Giao_Dien.json </dev/null; $C run --rm --no-deps -T n8n publish:workflow --id=WFWGiaoDienTTQT1 </dev/null
+  fi
+  printf '%s' "$WFW" > .da_nap
+fi
 $C up -d --remove-orphans
 song() { local i; for i in $(seq 60); do $C exec -T web node -e "fetch('http://127.0.0.1:8080/suc-khoe').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))" </dev/null >/dev/null 2>&1 && return 0; sleep 2; done; return 1; }
 if ! song; then

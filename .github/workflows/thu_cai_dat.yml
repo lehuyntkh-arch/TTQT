@@ -82,6 +82,11 @@ jobs:
           cp giao_dien/may_chu/kho.js /tmp/kho.js; echo 'throw new Error("thu ban hong");' > giao_dien/may_chu/kho.js
           if $K < /dev/null > /tmp/hong.txt 2>&1; then echo 'Phai bao loi'; exit 1; fi; tail -5 /tmp/hong.txt; grep -q 'quay về bản cũ' /tmp/hong.txt
           node cai_dat/thu_that.js sau; cp /tmp/kho.js giao_dien/may_chu/kho.js
+      - name: WF-W doi thi cap nhat vao n8n
+        if: matrix.tron_bo == '1'
+        run: |
+          if [ "${{ matrix.vo }}" = ps1 ]; then K="pwsh -NoProfile -File cai_dat/cai.ps1"; else K="bash cai_dat/cai.sh"; fi
+          sed -i 's/phien_ban: 2/phien_ban: 99/' workflows/WF-W_Giao_Dien.json; $K < /dev/null | tail -8; node cai_dat/thu_that.js wfw 99
       - name: Khoi phuc tu ban sao luu (dung lenh trong HUONG_DAN muc 5)
         if: matrix.vo == 'sh'
         run: |
