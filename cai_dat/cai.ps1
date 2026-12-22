@@ -8,6 +8,8 @@ function Noi($t) { Write-Host "`n$t" }
 function Dung($t) { Write-Host "`nDỪNG: $t" -ForegroundColor Red; exit 1 }
 function Chay { & docker @args; if ($LASTEXITCODE -ne 0) { Dung "Lệnh docker $($args[0]) $($args[1]) bị lỗi. Xem thông báo ở trên." } }
 
+if ('', 'dat-lai', 'sao-luu', 'quen-mat-khau' -notcontains $Lenh) { Dung "Không có lệnh `"$Lenh`". Dùng: dat-lai, sao-luu, quen-mat-khau <tên>." }
+
 # 1. Docker
 if (-not (Get-Command docker -ErrorAction SilentlyContinue)) { Dung 'Máy chưa có Docker Desktop. Tải ở https://www.docker.com/products/docker-desktop, cài, mở lên rồi chạy lại.' }
 $ErrorActionPreference = 'Continue'; & docker info *> $null; $chay = $LASTEXITCODE; $ErrorActionPreference = 'Stop'
@@ -42,7 +44,6 @@ if ($Lenh -eq 'quen-mat-khau') {
   if (-not $Ten) { Dung 'Gõ kèm tên đăng nhập.' }
   Chay compose stop web; & docker compose run --rm --no-deps web node may_chu/cap_lai.js $Ten; Chay compose up -d web; exit 0
 }
-if ($Lenh -ne '' -and $Lenh -ne 'dat-lai') { Dung "Không có lệnh `"$Lenh`". Dùng: dat-lai, sao-luu, quen-mat-khau <tên>." }
 
 # 3. Hỏi và ghi .env
 $tt = if ($TuDong) { '-i' } else { '-it' }; $ts = @('run', '--rm', $tt, '-e', 'TTQT_TU_DONG', '-e', 'TTQT_TRON_BO', '-e', 'TTQT_CONG', '-e', 'TTQT_CONG_N8N', '-v', "${TM}:/ttqt", '-w', '/ttqt', 'node:22-alpine', 'node', 'cai_dat/cai.js')

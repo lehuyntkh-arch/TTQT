@@ -9,6 +9,8 @@ dung() { printf '\nDỪNG: %s\n' "$*" >&2; exit 1; }
 # chạy qua "curl | bash" thì bàn phím nằm ở /dev/tty
 if [ "${TTQT_TU_DONG:-}" != 1 ] && ! [ -t 0 ]; then { exec 3</dev/tty; } 2>/dev/null || dung "Cần chạy trong cửa sổ dòng lệnh để trả lời câu hỏi."; else exec 3<&0; fi
 
+case "$LENH" in ""|dat-lai|sao-luu|quen-mat-khau) ;; *) dung "Không có lệnh \"$LENH\". Dùng: dat-lai, sao-luu, quen-mat-khau <tên>.";; esac
+
 # 1. Docker
 if ! command -v docker >/dev/null 2>&1; then
   [ "$(uname -s)" = Linux ] || dung "Máy chưa có Docker. Cài Docker Desktop ở docker.com rồi chạy lại lệnh này."
@@ -46,8 +48,6 @@ sao_luu() {
 case "$LENH" in
   sao-luu) [ -f .env ] || dung "Chưa cài."; sao_luu; exit 0;;
   quen-mat-khau) [ -n "${2:-}" ] || dung "Gõ kèm tên đăng nhập: bash cai_dat/cai.sh quen-mat-khau an"; $C stop web; $C run --rm --no-deps web node may_chu/cap_lai.js "$2" || true; $C up -d web; exit 0;;
-  ""|dat-lai) ;;
-  *) dung "Không có lệnh \"$LENH\". Dùng: dat-lai, sao-luu, quen-mat-khau <tên>.";;
 esac
 
 # 3. Hỏi và ghi .env
