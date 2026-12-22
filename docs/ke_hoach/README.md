@@ -14,7 +14,7 @@ Vai trò, để không chép trùng:
 | luu_tru_du_lieu | Lưu trữ kết quả hồ sơ đã xong (thư mục theo dự án trong Luu_Tru, sheet đối chiếu), dọn dữ liệu khỏi TTQT_BoNho, giới hạn Run_Log 90 ngày | đang mở | B3 (chạy thật TEST), B5 | Đồng ý chạy WF-LT thật với một hồ sơ TEST | [luu_tru_du_lieu.md](luu_tru_du_lieu.md) |
 | chuyen_antigravity | Chuyển sang Antigravity (skill, n8n MCP, `npm run keo`, Windows), giữ Claude Code chạy trơn tru | đang mở | B7 | Thử kho trong Antigravity (B7) | [chuyen_antigravity.md](chuyen_antigravity.md) |
 | audit_prompt | Audit lời nhắc Gemini (WF-R, SW-KT, SW-File), sổ lỗi hay gặp docs/audit_prompt.md | đang mở | B6 | Hồ sơ TEST để chạy thử (B6) | [audit_prompt.md](audit_prompt.md) |
-| giao_dien_findings | Giao diện xử lý phát hiện kèm bản nháp phụ lục, đăng nhập riêng từng người (GitHub Pages + n8n) | đang mở | B2 | Duyệt thiết kế, bật Pages, tạo WF-W và Data Table (B2); R12 quyết theo cặp (B7) | [giao_dien_findings.md](giao_dien_findings.md) |
+| giao_dien_findings | Giao diện xử lý phát hiện kèm bản nháp phụ lục, đăng nhập riêng từng người, bộ cài một lệnh lên máy chủ riêng | đang mở | B6 | Gộp main, cài thử, nhập WF-W vào n8n (B6); R12 quyết theo cặp (B7) | [giao_dien_findings.md](giao_dien_findings.md) |
 
 ## Đã đóng
 

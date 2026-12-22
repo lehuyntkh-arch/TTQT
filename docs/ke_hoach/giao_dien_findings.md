@@ -4,7 +4,7 @@
 
 - Mã việc: giao_dien_findings
 - Mục tiêu: chuyên viên quyết từng phát hiện trên một trang web, thấy ngay ô nào của phụ lục đổi (kể cả khi chưa quyết hết), mỗi quyết định ghi tên người và giờ.
-- Phạm vi: thư mục mới `giao_dien/` (trang tĩnh, đặt trên GitHub Pages); workflow mới WF-W_Giao_Dien trên n8n (đăng nhập, đọc hồ sơ, ghi quyết định); hai Data Table n8n (người dùng, phiên). KHÔNG làm: sửa quy tắc WF-B, mẫu WF-C, sửa `docker/`, thêm credential; không thay luồng xuất 3 bước (bản chính thức vẫn do WF-C1 xuất).
+- Phạm vi: `giao_dien/` (trang web và máy chủ đăng nhập), WF-W_Giao_Dien (n8n: đọc hồ sơ, ghi quyết định), `cai_dat/` (bộ cài một lệnh lên máy chủ riêng). KHÔNG làm: sửa quy tắc WF-B, mẫu WF-C, `docker/`, thêm credential; không thay luồng xuất 3 bước (bản chính thức vẫn do WF-C1 xuất).
 - Người yêu cầu: người dùng
 - Ngày mở: 22/12/2026
 - Trạng thái chung: đang mở
@@ -16,39 +16,39 @@
 | 22/12/2026 | Q1 | Findings đổi thì thấy ngay phụ lục đổi; dựng được bản nháp phụ lục khi chưa quyết | "khi findings thay đổi thì tôi phải thấy ngay được thay đổi đó ảnh hưởng đến file phụ lục thế nào (có thể dựng trước 1 bản nháp của phụ lục khi tôi chưa quyết định findings)" |
 | 22/12/2026 | Q2 | Mỗi người dùng một mật khẩu riêng | "mật khẩu đặt riêng theo từng người dùng" |
 | 22/12/2026 | Q3 | Trợ lý tự nghiên cứu, đề xuất, sửa giao diện | "đóng vai chuyên gia, tự nghiên cứu, đề xuất và chỉnh sửa cho tôi sao cho thân thiện, đẹp mắt nhất" |
+| 22/12/2026 | Q4 | Giao diện chạy trên máy chủ riêng (homeserver), không dùng GitHub Pages; GitHub chỉ giữ mã; có bộ cài một lệnh | "Thiết kế luôn cho tôi bộ front-end đẹp mắt để sau này tôi deploy về homeserver. Tất cả tối ưu trên github và làm bộ cài one-click" |
 
-Người dùng hỏi "đặt giao diện trên github được không": được, theo thiết kế dưới đây; việc bật GitHub Pages chờ người dùng đồng ý (B2).
+## Thiết kế
 
-## Thiết kế đề xuất (chờ duyệt)
-
-- Chia hai phần: GitHub Pages chỉ giữ giao diện và mã node (kho đã công khai); hồ sơ, file mẫu, người dùng, phiên đăng nhập nằm ở n8n, trang gọi qua Webhook HTTPS sau khi đăng nhập. Trang Pages luôn công khai nên không có dữ liệu hồ sơ nào trong kho.
-- Không để n8n phục vụ trang: từ 1.103.0 n8n bọc HTML của Webhook trong iframe hạn chế, trang mất localStorage và địa chỉ tương đối; tắt được bằng biến môi trường nhưng phải sửa Docker và giảm an toàn.
-- Bản nháp chạy NGUYÊN mã node WF-B `Chay_Quy_Tac` và WF-C (`Soan_File`, `Dung_Phu_Luc`, che_do phu_luc) trong trình duyệt, sinh lại từ `nodes/` mỗi lần đẩy kho, không chép tay. Bản nháp không ghi vào Ket_Qua, tên file bắt đầu `NHAP_`.
-- Mật khẩu: trình duyệt dẫn xuất bằng PBKDF2-HMAC-SHA256 600.000 vòng, muối 16 byte riêng từng người (WebCrypto); n8n chỉ lưu SHA-256 của kết quả (node Crypto; Code node hiện không mở `crypto`). Mật khẩu gốc không gửi đi, không ghi ở Sheets, kho hay chat.
-- Phiên: mã ngẫu nhiên từ node Crypto, lưu bản băm, hết hạn 8 giờ, thu hồi được. Sai 5 lần khóa 15 phút; tên không tồn tại trả lời giống mật khẩu sai.
-- Tạo tài khoản: quản trị tạo tên và vai trò, hệ thống cấp mã mời dùng một lần, người đó tự đặt mật khẩu. Vai trò: quản trị, chuyên viên (được quyết), chỉ xem. Mọi lệnh ghi kiểm vai trò ở n8n, không tin trang.
-- Webhook chỉ nhận nguồn là địa chỉ Pages; gửi POST kiểu text/plain, mã phiên trong thân để không cần preflight.
-- Ghi quyết định: update đúng dòng theo `finding_id` (status, y_kien_cv), kèm giá trị cũ để phát hiện người khác vừa sửa; tên người, giờ, giá trị cũ và mới ghi nhật ký ở Data Table (không thêm cột TTQT_BoNho). Nút "Xong" gọi luồng sẵn có (WF-R).
-- Hai dòng R12 của cùng một gói phải quyết cùng nhau. Trên hồ sơ thử, chấp nhận chỉ một trong hai dòng làm tổng thẩm tra lệch đúng bằng phần thiết bị; bảng Findings hiện vẫn cho chọn lẻ. Sửa trong WF-B hay chỉ chặn ở giao diện: người dùng quyết (B7).
+- Ba phần: trình duyệt → máy chủ giao diện (homeserver) → n8n (WF-W). Trình duyệt không gọi thẳng n8n, nên không cần CORS và khóa n8n không ra khỏi máy chủ. (Bản đầu ngày 22/12/2026 định dùng GitHub Pages và Data Table n8n: bỏ theo Q4.)
+- Không để n8n phục vụ trang: từ 1.103.0 n8n bọc HTML của Webhook trong iframe hạn chế.
+- Bản nháp chạy NGUYÊN mã `nodes/WF-B`, `nodes/WF-C` trong Web Worker, sinh lúc dựng image, không chép tay. Không ghi Ket_Qua; file tải về bắt đầu `NHAP_`.
+- Mật khẩu: scrypt N=2^17, r=8, p=1, muối 16 byte riêng từng người, băm ở máy chủ. Mã mời dùng một lần, 72 giờ. Phiên: cookie HttpOnly, SameSite=Strict, lưu bản băm, nghỉ 8 giờ thì hết, tối đa 24 giờ. Sai 5 lần khóa 15 phút theo tên và địa chỉ, 20 lần theo tên.
+- Vai trò: quan_tri, chuyen_vien, chi_xem; kiểm ở máy chủ cho từng lệnh.
+- Quyết định lưu ngay ở máy chủ (đang soạn), bấm "Ghi vào hệ thống" mới vào Findings: để lần xuất tự động của WF-R không chạy khi chuyên viên còn đang cân nhắc. Ghi có so giá trị cũ; dòng vừa bị sửa trả về để xem lại.
+- WF-W ghi xong gọi WF-B để R12 vào Raw và phát hiện phụ thuộc được tính lại. Phát hiện mới sinh từ bản nháp chưa có trong Findings thì giữ lại, ghi ở lần sau (không tự thêm dòng vào Findings).
+- Hai dòng R12 của cùng một gói quyết cùng nhau ở giao diện. Bảng Findings vẫn cho chọn lẻ: B7.
+- Bộ cài: Docker Compose, dựng image tại chỗ (chạy được cả ARM). n8n mới nhận workflow giữ nguyên ID và bốn vỏ credential rỗng cùng ID nên các workflow gọi nhau không đứt.
 
 ## Các bước
 
 | Mã | Việc | Phụ thuộc | Trạng thái | Agent | Ngày | Commit | Cách kiểm | Ghi chú |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | B1 | Bản mẫu giao diện chạy được (dữ liệu hồ sơ thử đổi tên, đăng nhập giả) | — | xong | Claude Code | 22/12/2026 | không cần | Playwright 1440, 1000, 390, 360; so phụ lục với mã WF-C: 1.919 ô, 0 lệch | Artifact riêng tư, chưa đưa vào kho |
-| B2 | Duyệt thiết kế; đồng ý bật GitHub Pages, tạo WF-W và hai Data Table | B1 | chờ người dùng | — | — | — | người dùng trả lời | |
-| B3 | Đưa trang vào `giao_dien/`, script dựng từ `nodes/`, bộ thử so bản nháp với `test/chay_wfc.js`, workflow GitHub Pages | B2 | chưa làm | — | — | — | npm run kiem; mở trang Pages | Không kèm dữ liệu hồ sơ |
-| B4 | WF-W: tạo người dùng, mã mời, đăng nhập, phiên, khóa khi sai | B2 | chưa làm | — | — | — | test_workflow: đúng, sai, hết hạn, sai vai trò, khóa | Để nháp, publish hỏi trước |
-| B5 | WF-W: danh sách hồ sơ, đọc dữ liệu một hồ sơ, ghi quyết định, nhật ký | B4 | chưa làm | — | — | — | test_workflow trên hồ sơ TEST | |
-| B6 | Rà bảo mật độc lập, publish, chạy trọn trên một hồ sơ TEST, viết hướng dẫn chuyên viên | B3, B5 | chưa làm | — | — | — | so phụ lục WF-C1 với bản nháp cuối | Hỏi trước khi publish |
-| B7 | Quy tắc quyết R12 theo cặp | — | chờ người dùng | — | — | — | test/thu_quy_tac.js | Độc lập với giao diện |
+| B2 | Duyệt hướng làm | B1 | xong | người dùng | 22/12/2026 | không cần | Q4 | Đổi từ GitHub Pages sang máy chủ riêng |
+| B3 | Trang web và máy chủ: đăng nhập, mã mời, vai trò, danh sách hồ sơ, bàn làm việc, quản trị; bản nháp chạy mã nodes/ | B2 | xong | Claude Code | 22/12/2026 | cùng commit | test/thu_giao_dien.js; Playwright hai người dùng cùng lúc, 1440, 1000, 390 | |
+| B4 | WF-W_Giao_Dien (nodes/WF-W, workflows/) | B2 | xong | Claude Code | 22/12/2026 | cùng commit | n8n 2.46.6 chạy tại chỗ: đủ nhánh, sai khóa, xung đột; node Google thay bằng dữ liệu mẫu | Chưa chạy với Google thật |
+| B5 | Bộ cài một lệnh, tài liệu, GitHub Actions cài thật | B3, B4 | xong | Claude Code | 22/12/2026 | cùng commit | test/thu_cai_dat.js; Actions "Thu bo cai": giao diện, trọn bộ, PowerShell, cú pháp Windows | Chưa thử trên Windows có Docker Desktop, chưa thử Cloudflare thật |
+| B6 | Gộp vào main; cài lên homeserver; nhập WF-W vào n8n đang chạy, publish; chạy trọn một hồ sơ TEST | B5 | chờ người dùng | — | — | — | so phụ lục WF-C1 với bản nháp cuối | Publish hỏi trước |
+| B7 | Quy tắc quyết R12 theo cặp trong WF-B | — | chờ người dùng | — | — | — | test/thu_quy_tac.js | Độc lập với giao diện |
 
 ## Phiên làm việc
 
 | Ngày giờ | Agent | Bước | Đã làm | Kết quả kiểm | Lỗi gặp | Đã khắc phục | Giao lại |
 | --- | --- | --- | --- | --- | --- | --- | --- |
+| 22/12/2026 17:40 | Claude Code | B3, B4, B5 | Dựng giao diện thật, WF-W, bộ cài, tài liệu; npm run kiem chạy song song | npm run kiem đạt 20 bộ; Actions "Thu bo cai" đạt | cai.ps1 chạy trên Linux không đọc được .env do container ghi bằng root | đã khắc phục (chạy container bằng người dùng hiện tại) | Chờ người dùng: B6, B7 |
 | 22/12/2026 16:50 | Claude Code | B1 | Nghiên cứu, bản mẫu lần 2 (đăng nhập theo người, dấu quyết định, nhật ký, ba phần trên điện thoại), lập kế hoạch | Playwright đạt; npm run kiem đạt | — | — | Chờ người dùng duyệt B2, B7 |
 
 ## Đang dở, không được làm tiếp khi chưa hỏi
 
-- B3 đến B6 khi chưa có đồng ý ở B2 (Pages, workflow mới, Data Table đều là thay đổi bên ngoài kho).
+- B6: chưa đổi gì trên n8n đang chạy. Nhập, publish WF-W và chạy hồ sơ phải được đồng ý.

@@ -58,6 +58,12 @@ jobs:
           $K < /dev/null; $K sao-luu < /dev/null; $K quen-mat-khau quantri < /dev/null | tee /tmp/moi.txt; grep -q 'Mã mời: ' /tmp/moi.txt
           tar tzf cai_dat/sao_luu/*.tgz | grep -q du_lieu/nguoi_dung.json
           node cai_dat/thu_that.js sau
+      - name: Khoi phuc tu ban sao luu (dung lenh trong HUONG_DAN muc 5)
+        if: matrix.vo == 'sh'
+        run: |
+          cd cai_dat && F=$(basename sao_luu/*.tgz) && docker compose down -v
+          docker run --rm -v ttqt_du_lieu:/luu/du_lieu -v ttqt_n8n_data:/luu/n8n -v "$PWD/sao_luu:/s" node:22-alpine tar xzf /s/$F -C /luu --exclude=env
+          docker compose up -d; sleep 15; cd .. && node cai_dat/thu_that.js sau
       - name: Caddyfile hop le
         if: matrix.ten == 'giao-dien'
         run: for f in Caddyfile Caddyfile.tron_bo; do docker run --rm -e TTQT_TEN_MIEN=a.example.com -e N8N_TEN_MIEN=b.example.com -v "$PWD/cai_dat/$f:/etc/caddy/Caddyfile:ro" caddy:2-alpine caddy validate --config /etc/caddy/Caddyfile; done
