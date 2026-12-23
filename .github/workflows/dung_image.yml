@@ -25,6 +25,6 @@ jobs:
           context: docker
           platforms: linux/amd64
           push: true
-          tags: ghcr.io/lehuyntkh-arch/ttqt-n8n:2.46.6
+          tags: ghcr.io/lehuyntkh-arch/ttqt-n8n:3.7.4
       - name: Kiem thu vien nap duoc trong image
-        run: docker run --rm --entrypoint node ghcr.io/lehuyntkh-arch/ttqt-n8n:2.46.6 -e "['xlsx','docxtemplater','pizzip','exceljs'].forEach(m=>{require(m);console.log('OK',m)})"
+        run: docker run --rm --entrypoint node ghcr.io/lehuyntkh-arch/ttqt-n8n:3.7.4 -e "['xlsx','docxtemplater','pizzip','exceljs'].forEach(m=>{require(m);console.log('OK',m)})"

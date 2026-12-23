@@ -1,7 +1,7 @@
 # Chạy n8n TTQT trên máy ảo. Đặt file này và n8n.env trong ~/n8n/ rồi: docker compose up -d
 services:
   n8n:
-    image: ghcr.io/lehuyntkh-arch/ttqt-n8n:2.46.6
+    image: ghcr.io/lehuyntkh-arch/ttqt-n8n:3.7.4
     container_name: n8n
     restart: always
     ports:
@@ -12,6 +12,10 @@ services:
       # Cho phép Code node dùng các thư viện đã cài trong image và module zlib
       - NODE_FUNCTION_ALLOW_EXTERNAL=xlsx,docxtemplater,pizzip,exceljs
       - NODE_FUNCTION_ALLOW_BUILTIN=zlib
+      # Giữ giới hạn như n8n 2.x (v3.0 giảm mặc định xuống 60s / 256 MiB / 1000 mục)
+      - N8N_RUNNERS_TASK_TIMEOUT=300
+      - N8N_COMPRESSION_NODE_MAX_DECOMPRESSED_SIZE_BYTES=2147483648
+      - N8N_COMPRESSION_NODE_MAX_ZIP_ENTRIES=5000
     volumes:
       - lehuyntkh_n8n_data:/home/node/.n8n
 

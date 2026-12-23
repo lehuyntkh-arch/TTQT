@@ -30,13 +30,16 @@ services:
   n8n:
     profiles: [tron-bo]
     build: ../docker
-    image: ttqt-n8n:2.46.6
+    image: ttqt-n8n:3.7.4
     restart: unless-stopped
     ports:
       - "${TTQT_NGHE:-0.0.0.0}:${TTQT_CONG_N8N:-5678}:5678"
     environment:
       NODE_FUNCTION_ALLOW_EXTERNAL: xlsx,docxtemplater,pizzip,exceljs
       NODE_FUNCTION_ALLOW_BUILTIN: zlib
+      N8N_RUNNERS_TASK_TIMEOUT: "300"
+      N8N_COMPRESSION_NODE_MAX_DECOMPRESSED_SIZE_BYTES: "2147483648"
+      N8N_COMPRESSION_NODE_MAX_ZIP_ENTRIES: "5000"
       GENERIC_TIMEZONE: Asia/Ho_Chi_Minh
       TZ: Asia/Ho_Chi_Minh
       WEBHOOK_URL: ${N8N_DIA_CHI:-}
