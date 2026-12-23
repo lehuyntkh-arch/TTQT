@@ -1,0 +1,25 @@
+name: Quet bao mat
+# GitHub CodeQL quet ma may chu, trang web, bo cai; ket qua o tab Security cua kho
+on:
+  push:
+    branches: [main]
+    paths: ['giao_dien/**', 'cai_dat/**', 'scripts/**', '.github/workflows/codeql.yml']
+  schedule:
+    - cron: '17 20 * * 0'
+  workflow_dispatch:
+permissions:
+  contents: read
+  security-events: write
+jobs:
+  quet:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: github/codeql-action/init@v3
+        with:
+          languages: javascript-typescript
+          config: |
+            paths: [giao_dien, cai_dat, scripts]
+            paths-ignore: ['**/node_modules', giao_dien/web/sinh]
+      - uses: github/codeql-action/analyze@v3

@@ -7,6 +7,12 @@ Trang này thay việc sửa trực tiếp bảng Findings. Bạn chọn cách x
 1. Mở địa chỉ trang do quản trị gửi, chọn "Tôi có mã mời", tự đặt mật khẩu.
 2. Ở mục Hồ sơ, mở hồ sơ cần làm. Hồ sơ hiện ở đây sau khi WF-0 và WF-B chạy xong.
 
+## Trang Hồ sơ
+
+Đầu trang là tổng số tiền của các hồ sơ đang làm. Bên dưới tìm theo tên (không cần dấu) hoặc lọc: của tôi, còn phải quyết, quá hạn. Nút **Tải bảng tổng hợp** cho file mở bằng Excel để báo cáo.
+
+Quản trị giao người phụ trách và hạn cho từng hồ sơ. Chuyên viên tự nhận hồ sơ chưa ai làm.
+
 ## Màn hình làm việc
 
 | Phần | Có gì |
@@ -19,6 +25,8 @@ Trên điện thoại, chuyển ba phần bằng thanh dưới cùng. Trên máy
 
 - **Ghi số hoặc ý kiến khác**: chọn khoản mục, nhập số, ghi căn cứ. Đây là kết luận cuối cùng, hệ thống viết báo cáo theo đó.
 - **Chọn nhầm**: bấm Hoàn tác, hoặc Bỏ chọn.
+- **Trao đổi**: viết cho đồng nghiệp ngay dưới phát hiện. Không vào báo cáo.
+- **Phiếu tổng hợp để in**: ở cuối phần Danh sách. In ra hoặc lưu PDF để kẹp hồ sơ giấy.
 - **Sinh thêm phát hiện**: có lựa chọn làm phát sinh phát hiện mới, trang báo ngay bên dưới.
 
 ## Ghi vào hệ thống

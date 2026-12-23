@@ -1,0 +1,18 @@
+# Có gì mới
+
+Số phiên bản nằm ở `giao_dien/package.json`. Trang Hệ thống báo khi có bản mới. Cập nhật bằng cách chạy lại lệnh cài.
+
+## 1.1.0 (22/12/2026)
+
+- Trang Hồ sơ: tổng số tiền đề nghị, sau thẩm tra; tìm không dấu; lọc của tôi, còn phải quyết, quá hạn; tải bảng tổng hợp mở bằng Excel.
+- Phân công người phụ trách và hạn xong cho từng hồ sơ.
+- Trao đổi ngay dưới từng phát hiện, không vào báo cáo.
+- Phiếu tổng hợp xử lý phát hiện để in hoặc lưu PDF.
+- Trang Hệ thống: phiên bản, kết nối n8n, lỗi vận hành đang mở, bản lưu, ổ đĩa.
+- Máy chủ tự giữ bản lưu 14 ngày. Bộ cài sao lưu trước khi cập nhật và tự quay về bản cũ nếu bản mới không chạy.
+- Đổi WF-W_Giao_Dien: ai đã nhập bản 1.0 vào n8n thì tải lại ở trang Hệ thống và nhập đè.
+- Dữ liệu thử trong kho đã ẩn danh.
+
+## 1.0.0 (22/12/2026)
+
+- Giao diện xử lý phát hiện kèm bản nháp phụ lục, đăng nhập riêng từng người, WF-W_Giao_Dien, bộ cài một lệnh.

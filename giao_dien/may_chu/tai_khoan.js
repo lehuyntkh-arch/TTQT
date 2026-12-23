@@ -99,6 +99,7 @@ module.exports = function taoTaiKhoan(kho, gio) {
       sai.delete(k); await datMK(u, moi); luu(); dongHet(u.ten, bam(ma));
     },
     danhSach: function () { return ds().map(congKhai); },
+    timTen: function (t) { const u = tim(t); return u && !u.khoa ? congKhai(u) : null; },
     them: function (o) { const u = taoU(o), ma = maMoi(u); ds().push(u); luu(); return { u: congKhai(u), ma_moi: ma }; },
     capLaiTaiMay: function (ten) { const u = tim(ten); u.bam = null; u.muoi = null; u.khoa = false; const ma = maMoi(u); dongHet(u.ten); luu(); return ma; },
     sua: function (ai, ten, o) {

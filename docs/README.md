@@ -30,6 +30,9 @@ Bắt đầu ở [../AGENTS.md](../AGENTS.md) (quy tắc chung, thứ tự đọ
 
 | Tài liệu | Đọc khi |
 | --- | --- |
+| [lo_trinh.md](lo_trinh.md) | Đã có gì so với một sản phẩm bán được, các hướng chờ chủ kho quyết (N1 đến N10) |
+| [../CHANGELOG.md](../CHANGELOG.md) | Mỗi phiên bản giao diện có gì mới |
+| [../SECURITY.md](../SECURITY.md) | Báo lỗ hổng, hệ thống bảo vệ gì, còn hạn chế gì |
 | [../cai_dat/HUONG_DAN.md](../cai_dat/HUONG_DAN.md) | Cài giao diện hoặc trọn bộ lên máy chủ riêng, cập nhật, sao lưu, chuyển n8n |
 | [../README.md](../README.md) | Cấu trúc kho, kiểm thử, quy trình sửa |
 | [cai_dat_may_moi.md](cai_dat_may_moi.md) | Cài máy mới (Git, Node 22), Antigravity, khóa API n8n |

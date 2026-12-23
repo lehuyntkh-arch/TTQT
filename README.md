@@ -71,6 +71,7 @@ node test/thu_luu_tru.js        # WF-LT (đang làm): so bản hệ thống tạ
 node test/thu_prompt.js         # lời nhắc Gemini: rút ngữ cảnh, file gốc thiếu, chưa có khung, Mẫu 03 nhiều nguồn, quy tắc tiên quyết còn trong lời nhắc (docs/audit_prompt.md)
 node test/thu_ghi_loi.js        # WF-E: dấu vân tay lỗi, đếm lại, tái phát, tóm tắt, cập nhật trạng thái
 node test/thu_giao_dien.js      # giao diện: bản nháp phụ lục khớp Locked_Numbers, đăng nhập, phân quyền, chống ghi đè, WF-W
+node giao_dien/thu_trinh_duyet.js   # trọn luồng trên Chrome thật (cần playwright-core, xem đầu file; CI tự chạy)
 node test/thu_cai_dat.js        # bộ cài: hỏi đáp, .env, workflow nạp cho n8n mới, cai.sh và cai.ps1 cùng các bước
 node test/chay_wfc.js <dữ liệu.json> <thư mục mẫu> <thư mục ra> [dossier_id]   # WF-C chạy cục bộ, kiểm cấu trúc Word
 ```

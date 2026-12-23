@@ -686,7 +686,7 @@ TTQT: rà soát nhanh bằng AI các dòng Findings có ý kiến chuyên viên 
 | Goi_WF_0 | executeWorkflow | gọi WF-0_Chay_Tron_Goi; đọc `Lap_Ke_Hoach` | Trang_Xong |
 | Trang_Xong | form | đọc `Lap_Ke_Hoach` |  |
 
-## WF-W_Giao_Dien (`WFWGiaoDienTTQT1`, 38 node)
+## WF-W_Giao_Dien (`WFWGiaoDienTTQT1`, 42 node)
 
 Cổng cho giao diện xử lý phát hiện (giao_dien/): đọc hồ sơ từ TTQT_BoNho, ghi quyết định của chuyên viên vào Findings (so giá trị cũ, không đè người vừa sửa) rồi gọi WF-B tính lại. Chỉ nhận yêu cầu có khóa khớp bản băm trong Kiem_Khoa.
 
@@ -695,27 +695,31 @@ Cổng cho giao diện xử lý phát hiện (giao_dien/): đọc hồ sơ từ 
 | Webhook_Giao_Dien | webhook |  | Bam_Khoa |
 | Bam_Khoa | crypto |  | Kiem_Khoa |
 | Kiem_Khoa | code | `nodes/WF-W/Kiem_Khoa.js` (15 dòng); đọc `Webhook_Giao_Dien` | Re_Viec |
-| Re_Viec | switch |  | 0: Tra_Thu · 1: DS_Findings · 2: HS_Config · 3: Tai_File_Mau · 4: Ghi_Doc_Findings · 5: Tra_Loi |
+| Re_Viec | switch |  | 0: Tra_Thu · 1: DS_Findings · 2: HS_Config · 3: Tai_File_Mau · 4: Ghi_Doc_Findings · 5: Tra_Loi · 6: TT_Loi |
 | Tra_Thu | respondToWebhook |  |  |
 | DS_Findings | googleSheets | read Findings; GSheets_TTQT; thử lại 3 | DS_TTDA |
 | HS_Config | googleSheets | read Config_He_Thong; GSheets_TTQT; thử lại 3 | HS_TTDA |
 | Tai_File_Mau | googleDrive | file.download; GDrive_TTQT; thử lại 3 | Doi_Base64 |
 | Ghi_Doc_Findings | googleSheets | read Findings; GSheets_TTQT; thử lại 3 | So_Truoc_Ghi |
 | Tra_Loi | respondToWebhook |  |  |
-| DS_TTDA | googleSheets | read Thong_Tin_Du_An; GSheets_TTQT; thử lại 3 | DS_Xuat |
+| TT_Loi | googleSheets | read Loi_Van_Hanh; GSheets_TTQT; thử lại 3 | Gop_Tinh_Trang |
+| DS_TTDA | googleSheets | read Thong_Tin_Du_An; GSheets_TTQT; thử lại 3 | DS_Locked |
 | HS_TTDA | googleSheets | read Thong_Tin_Du_An; GSheets_TTQT; thử lại 3 | HS_Raw_CP |
 | Doi_Base64 | code | `nodes/WF-W/Doi_Base64.js` (5 dòng) | Tra_File_Mau |
 | So_Truoc_Ghi | code | `nodes/WF-W/So_Truoc_Ghi.js` (16 dòng); đọc `Webhook_Giao_Dien`, `Kiem_Khoa`, `Ghi_Doc_Findings` | Co_Dong_Ghi |
-| DS_Xuat | googleSheets | read Xuat_Tu_Dong; GSheets_TTQT; thử lại 3 | Gop_Danh_Sach |
+| Gop_Tinh_Trang | code | `nodes/WF-W/Gop_Tinh_Trang.js` (7 dòng); đọc `TT_Loi` | Tra_Tinh_Trang |
+| DS_Locked | googleSheets | read Locked_Numbers; GSheets_TTQT; thử lại 3 | DS_Xuat |
 | HS_Raw_CP | googleSheets | read Raw_Chi_Phi_CDT; GSheets_TTQT; thử lại 3 | HS_Nguon_Von |
 | Tra_File_Mau | respondToWebhook |  |  |
 | Co_Dong_Ghi | if |  | 0: Tach_Dong_Ghi · 1: Ket_Ghi |
-| Gop_Danh_Sach | code | `nodes/WF-W/Gop_Danh_Sach.js` (13 dòng) | Tra_Danh_Sach |
+| Tra_Tinh_Trang | respondToWebhook |  |  |
+| DS_Xuat | googleSheets | read Xuat_Tu_Dong; GSheets_TTQT; thử lại 3 | Gop_Danh_Sach |
 | HS_Nguon_Von | googleSheets | read Nguon_Von; GSheets_TTQT; thử lại 3 | HS_Von_Theo_Nam |
 | Tach_Dong_Ghi | code | `nodes/WF-W/Tach_Dong_Ghi.js` (3 dòng); đọc `So_Truoc_Ghi` | Ghi_Findings |
-| Tra_Danh_Sach | respondToWebhook |  |  |
+| Gop_Danh_Sach | code | `nodes/WF-W/Gop_Danh_Sach.js` (15 dòng) | Tra_Danh_Sach |
 | HS_Von_Theo_Nam | googleSheets | read Von_Theo_Nam; GSheets_TTQT; thử lại 3 | HS_Raw_Phap_Ly |
 | Ghi_Findings | googleSheets | update Findings; GSheets_TTQT; thử lại 3 | Ket_Ghi |
+| Tra_Danh_Sach | respondToWebhook |  |  |
 | HS_Raw_Phap_Ly | googleSheets | read Raw_Phap_Ly; GSheets_TTQT; thử lại 3 | HS_Raw_Hop_Dong |
 | Ket_Ghi | code | `nodes/WF-W/Ket_Ghi.js` (4 dòng); đọc `So_Truoc_Ghi` | Tra_Ket_Ghi |
 | HS_Raw_Hop_Dong | googleSheets | read Raw_Hop_Dong; GSheets_TTQT; thử lại 3 | HS_Nghiem_Thu |

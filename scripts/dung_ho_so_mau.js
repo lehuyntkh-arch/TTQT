@@ -1,4 +1,4 @@
-// Sinh giao_dien/mau/ho_so_mau.json (hồ sơ xem thử của giao diện) từ test/du_lieu/TEST-DS06.json: đổi tên riêng, thêm vài tình huống (R05, R12),
+// Sinh giao_dien/mau/ho_so_mau.json (hồ sơ xem thử của giao diện) từ test/du_lieu/TEST-DS06.json: (dữ liệu đó đã ẩn danh 22/12/2026), thêm vài tình huống (R05, R12),
 // file mẫu Word tối giản tự dựng (không đưa mẫu của Phòng lên kho). Chạy: npm run ho-so-mau
 const fs = require('fs'), path = require('path'), PizZip = require('pizzip');
 const { GOC } = require('./chung');
@@ -25,12 +25,11 @@ z.file('_rels/.rels', '<?xml version="1.0"?><Relationships xmlns="' + NG + 'pack
 z.file('word/document.xml', '<?xml version="1.0"?><w:document xmlns:w="' + NG + 'wordprocessingml/2006/main"><w:body>' + w('BÁO CÁO KẾT QUẢ THẨM TRA') + '<w:sectPr/></w:body></w:document>');
 const H = { did: did, ttda: Object.values(tt), raw: D.Raw_Chi_Phi_CDT.map(function (r, i) { return Object.assign({ row_number: i + 2 }, r); }), nv: phan('nv'), vtn: phan('vtn'), phap_ly: [], hop_dong: [], nghiem_thu: [], findings: [],
   chon_mau: [{ dossier_id: did, cap_phe_duyet: 'STC', canh_bao: '', xuat_folder_id: 'root', file_id: 'mau_bc', vai_tro: 'BC_PHONG', ten_xuat: 'BaoCao_Phong', chi_doc: true }], mau: { mau_bc: z.generate({ type: 'nodebuffer', compression: 'DEFLATE' }).toString('base64') } };
-const DOI = [['Suối Tiên', 'Phước An'], ['SUỐI TIÊN', 'PHƯỚC AN'], ['Diên Khánh', 'An Bình'], ['Trụ sở làm việc Công an xã', 'Trụ sở làm việc UBND xã'], ['trụ sở làm việc Công an xã', 'trụ sở làm việc UBND xã'], ['trụ sở CA xã', 'trụ sở UBND xã'], ['Dự toán CA xã', 'Dự toán xã'], ['CA PHƯỚC AN', 'PHƯỚC AN'], ['Công an tỉnh Khánh Hòa', 'Ban Quản lý dự án tỉnh'], ['Công an tỉnh', 'Ban Quản lý dự án tỉnh'], ['Công an', 'Ban QLDA'], ['CÔNG AN', 'BAN QLDA'], ['CATPH10', 'BQLKH'], ['CAT(PH10)', 'BQL(KH)'], ['CAT-PHC(TC)', 'BQL-TC'], ['CAT-PH10', 'BQL-KH'], ['/QĐ-CAT', '/QĐ-BQL'], ['Kiến Việt Nha Trang', 'Minh Khang'], ['Kiến Việt', 'Minh Khang'], ['KIẾN VIỆT NHA TRANG', 'MINH KHANG'], ['86 Nha Trang', 'Hải Đăng'], ['86 NHA TRANG', 'HẢI ĐĂNG'], ['TL Nha Trang', 'Tân Lập'], ['Thanh Vinh', 'Đông Phong'], ['THANH VINH', 'ĐÔNG PHONG'], ['Hoa Việt', 'Trường Sơn'], ['HOA VIỆT', 'TRƯỜNG SƠN'], ['PVI Khánh Hòa', 'Bình Minh'], ['PVI KHÁNH HÒA', 'BÌNH MINH'], ['Miền Trung', 'Nam Hải'], ['Công ty TNHH Xây dựng và Đầu tư', 'Công ty TNHH Xây dựng An Phát'], ['Khánh Hòa', 'Phú Khê'], ['KHÁNH HÒA', 'PHÚ KHÊ'], ['Khanh Hoa', 'Phu Khe'], ['Ninh Hòa', 'Phú Lộc'], [did, 'HO-SO-MAU']];
-const doi = function (o) { let t = JSON.stringify(o).normalize('NFC'); DOI.forEach(function (d) { t = t.split(d[0]).join(d[1]); }); return JSON.parse(t); };
+const doi = function (o) { return JSON.parse(JSON.stringify(o).normalize('NFC').split(did).join('HO-SO-MAU')); };
 const M = doi(H);
-// Findings đầu kỳ do chính WF-B tính trên dữ liệu đã đổi tên
+// Findings đầu kỳ do chính WF-B tính trên chính dữ liệu này
 const fb = ch('nodes/WF-B/Chay_Quy_Tac.js', { Form_Ma_Ho_So: [{ dossier_id: M.did }], Doc_Thong_Tin_Du_An: M.ttda, Doc_Raw_Chi_Phi_CDT: M.raw.map(function (r) { return Object.assign({}, r); }), Doc_Nguon_Von: M.nv, Doc_Von_Theo_Nam: M.vtn, Doc_Findings_Cu: [] });
 M.findings = fb.filter(function (i) { return i.json._dich === 'finding'; }).map(function (i) { const o = Object.assign({ dossier_id: M.did, status: 'Mới', y_kien_cv: '' }, i.json); delete o._dich; if (!o.status) o.status = 'Mới'; return o; });
 fs.mkdirSync(path.join(GOC, 'giao_dien', 'mau'), { recursive: true });
 fs.writeFileSync(path.join(GOC, 'giao_dien', 'mau', 'ho_so_mau.json'), JSON.stringify(M) + '\n');
-const sot = JSON.stringify(M).match(/Công an|Nha Trang|Khánh H[òo]a|\bCAT\b/g); console.log('Hồ sơ mẫu: ' + M.findings.length + ' phát hiện, ' + M.raw.length + ' dòng chi phí' + (sot ? '; CÒN TÊN RIÊNG ' + sot.length : ''));
+console.log('Hồ sơ mẫu: ' + M.findings.length + ' phát hiện, ' + M.raw.length + ' dòng chi phí');

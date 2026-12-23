@@ -30,6 +30,24 @@ jobs:
           echo.| cai_dat\Cai_TTQT.bat lenh-khong-co > ra.txt
           type ra.txt
           findstr /C:"lenh-khong-co" ra.txt
+  trinh-duyet:
+    name: trinh-duyet
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Tron luong tren Chrome that
+        working-directory: giao_dien
+        run: npm ci --no-audit --no-fund && node dung.js && npm i --no-save --no-audit --no-fund playwright-core@1.66.1 && mkdir -p /tmp/chup && CHUP=/tmp/chup node thu_trinh_duyet.js
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: anh-man-hinh
+          path: /tmp/chup
+          retention-days: 7
   cai:
     strategy:
       fail-fast: false
@@ -56,12 +74,23 @@ jobs:
         run: |
           if [ "${{ matrix.vo }}" = ps1 ]; then K="pwsh -NoProfile -File cai_dat/cai.ps1"; else K="bash cai_dat/cai.sh"; fi
           $K < /dev/null; $K sao-luu < /dev/null; $K quen-mat-khau quantri < /dev/null | tee /tmp/moi.txt; grep -q 'Mã mời: ' /tmp/moi.txt
-          tar tzf cai_dat/sao_luu/*.tgz | grep -q du_lieu/nguoi_dung.json
+          tar tzf $(ls -t cai_dat/sao_luu/*.tgz | head -1) | grep -q du_lieu/nguoi_dung.json
           node cai_dat/thu_that.js sau
+      - name: Ban moi hong thi tu quay ve ban cu
+        run: |
+          if [ "${{ matrix.vo }}" = ps1 ]; then K="pwsh -NoProfile -File cai_dat/cai.ps1"; else K="bash cai_dat/cai.sh"; fi
+          cp giao_dien/may_chu/kho.js /tmp/kho.js; echo 'throw new Error("thu ban hong");' > giao_dien/may_chu/kho.js
+          if $K < /dev/null > /tmp/hong.txt 2>&1; then echo 'Phai bao loi'; exit 1; fi; tail -5 /tmp/hong.txt; grep -q 'quay về bản cũ' /tmp/hong.txt
+          node cai_dat/thu_that.js sau; cp /tmp/kho.js giao_dien/may_chu/kho.js
+      - name: WF-W doi thi cap nhat vao n8n
+        if: matrix.tron_bo == '1'
+        run: |
+          if [ "${{ matrix.vo }}" = ps1 ]; then K="pwsh -NoProfile -File cai_dat/cai.ps1"; else K="bash cai_dat/cai.sh"; fi
+          sed -i 's/phien_ban: 2/phien_ban: 99/' workflows/WF-W_Giao_Dien.json; $K < /dev/null > /tmp/wfw.txt 2>&1; grep -vE "Container|Image|^#" /tmp/wfw.txt | tail -60; node cai_dat/thu_that.js wfw 99
       - name: Khoi phuc tu ban sao luu (dung lenh trong HUONG_DAN muc 5)
         if: matrix.vo == 'sh'
         run: |
-          cd cai_dat && F=$(basename sao_luu/*.tgz) && docker compose down -v
+          cd cai_dat && F=$(basename $(ls -t sao_luu/*.tgz | head -1)) && docker compose down -v
           docker run --rm -v ttqt_du_lieu:/luu/du_lieu -v ttqt_n8n_data:/luu/n8n -v "$PWD/sao_luu:/s" node:22-alpine tar xzf /s/$F -C /luu --exclude=env
           docker compose up -d; sleep 15; cd .. && node cai_dat/thu_that.js sau
       - name: Caddyfile hop le

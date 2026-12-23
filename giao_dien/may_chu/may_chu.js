@@ -8,6 +8,15 @@ function tao(mt, tc) {
   const APP = tc.app || path.join(__dirname, '..');
   const WEB = tc.web || path.join(APP, 'web');
   const kho = taoKho(mt.TTQT_DU_LIEU || path.join(APP, 'du_lieu')), tk = taoTK(kho, tc.gio), hs = taoHS(kho, mt, APP);
+  const BAN = JSON.parse(fs.readFileSync(path.join(APP, 'package.json'), 'utf8')).version;
+  // hỏi GitHub mỗi ngày một lần xem có bản mới (chỉ tải một file công khai, không gửi gì đi); tắt: TTQT_KIEM_BAN_MOI=0
+  let banMoi = { luc: 0, ban: '' };
+  const moiHon = function (a, b) { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); return false; };
+  const timBanMoi = async function () {
+    if (mt.TTQT_KIEM_BAN_MOI === '0') return ''; if (Date.now() - banMoi.luc < 86400000) return banMoi.ban; let b = '';
+    try { const r = await fetch('https://raw.githubusercontent.com/lehuyntkh-arch/TTQT/main/giao_dien/package.json', { signal: AbortSignal.timeout(6000) }); const v = String((await r.json()).version || ''); if (/^\d+\.\d+\.\d+$/.test(v) && moiHon(v, BAN)) b = v; } catch (e) { /* máy không ra Internet: bỏ qua, ngày sau hỏi lại */ }
+    banMoi = { luc: Date.now(), ban: b }; return b;
+  };
   const TIN_PROXY = mt.TTQT_TIN_PROXY || ''; // 'cloudflare' hoặc 'caddy': trang nằm sau proxy do bộ cài dựng, tin tiêu đề của đúng proxy đó
   const LOAI = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png' };
   const AN_TOAN = { 'x-content-type-options': 'nosniff', 'x-frame-options': 'DENY', 'referrer-policy': 'same-origin', 'permissions-policy': 'camera=(), microphone=(), geolocation=()',
@@ -40,6 +49,14 @@ function tao(mt, tc) {
     'GET /api/ho-so/soan': [1, function (c) { return hs.dangSoan(c.q.get('id') || ''); }],
     'POST /api/ho-so/quyet': [2, function (c) { return hs.quyet(c.u, String(c.than.id || ''), c.than); }],
     'POST /api/ho-so/ghi': [2, function (c) { return hs.ghi(c.u, String(c.than.id || '')); }],
+    'GET /api/ho-so/nguoi': [2, function (c) { return { nguoi: tk.danhSach().filter(function (u) { return !u.khoa && u.vai !== 'chi_xem' && (c.u.vai === 'quan_tri' || u.ten === c.u.ten); }).map(function (u) { return { ten: u.ten, ho_ten: u.ho_ten }; }) }; }],
+    'POST /api/ho-so/phan-cong': [2, function (c) { const n = c.than.ten ? tk.timTen(c.than.ten) : null; if (c.than.ten && !n) throw loi(400, 'Không có người này hoặc tài khoản đang khóa.'); return { phan_cong: hs.phanCong(c.u, String(c.than.id || ''), n, String(c.than.han || '')) }; }],
+    'POST /api/ho-so/ghi-chu': [2, function (c) { return hs.ghiChu(c.u, String(c.than.id || ''), c.than.phat_hien, c.than.noi); }],
+    'GET /api/quan-tri/tinh-trang': [3, async function () {
+      let dia = null; try { const s = fs.statfsSync(kho.goc); dia = { trong: s.bavail * s.bsize, tong: s.blocks * s.bsize }; } catch (e) { /* hệ thống file không cho hỏi */ }
+      const k = { ban: BAN, ban_moi: await timBanMoi(), chup: kho.dsChup().pop() || '', dia: dia, nguoi: tk.danhSach().length, n8n: hs.cauHinh().n8n, loi_n8n: '', van_hanh: null };
+      try { k.van_hanh = await hs.tinhTrang(); } catch (e) { k.loi_n8n = e.message; } return k;
+    }],
     'GET /api/nhat-ky': [1, function (c) { const id = c.q.get('id'); if (!id && c.u.vai !== 'quan_tri') throw loi(403, 'Chỉ quản trị xem được nhật ký chung.'); return { dong: kho.docNhatKy(id ? function (o) { return o.did === id; } : null, 300) }; }],
     'GET /api/quan-tri/nguoi-dung': [3, function () { return { nguoi: tk.danhSach() }; }],
     'POST /api/quan-tri/them': [3, function (c) { const r = tk.them(c.than); kho.nhatKy({ viec: 'them_nguoi', ai: c.u.ho_ten, ten: c.u.ten, sang: r.u.ten }); return r; }],
@@ -82,6 +99,8 @@ function tao(mt, tc) {
     }
   });
   may.requestTimeout = 120000;
+  const chup = function () { try { kho.chup(new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10)); } catch (e) { console.error('Không chụp được bản lưu hằng ngày:', e.message); } };
+  chup(); const nhip = setInterval(chup, 3600000); nhip.unref(); may.on('close', function () { clearInterval(nhip); });
   return { may: may, kho: kho, tk: tk, hs: hs };
 }
 module.exports = tao;

@@ -27,7 +27,16 @@ module.exports = function taoKho(goc) {
     for (let i = d.length - 1; i >= 0 && ra.length < toiDa; i--) { if (!d[i]) continue; try { const o = JSON.parse(d[i]); if (!loc || loc(o)) ra.push(o); } catch (e) { /* dòng ghi dở khi mất điện */ } }
     return ra;
   };
+  // bản chụp hằng ngày trong cùng volume: phòng file hỏng hoặc sửa nhầm (phòng hỏng ổ đĩa thì dùng lệnh sao-luu của bộ cài). Giữ 14 bản.
+  const SL = path.join(goc, 'sao_luu');
+  const dsChup = function () { try { return fs.readdirSync(SL).filter(function (x) { return /^\d{4}-\d{2}-\d{2}$/.test(x); }).sort(); } catch (e) { return []; } };
+  const chup = function (ngay) {
+    if (dsChup().indexOf(ngay) >= 0) return false; const t = path.join(SL, ngay + '.tam'); fs.rmSync(t, { recursive: true, force: true }); fs.mkdirSync(t, { recursive: true, mode: 0o700 });
+    fs.readdirSync(goc).forEach(function (f) { if (f !== 'sao_luu' && f !== 'phien.json' && !/\.tam$/.test(f)) fs.cpSync(path.join(goc, f), path.join(t, f), { recursive: true }); });
+    fs.renameSync(t, path.join(SL, ngay)); const d = dsChup(); d.slice(0, Math.max(0, d.length - 14)).forEach(function (x) { fs.rmSync(path.join(SL, x), { recursive: true, force: true }); });
+    return true;
+  };
   // mã hồ sơ thành tên file an toàn
   const tenHS = function (did) { return 'quyet/' + Buffer.from(String(did)).toString('base64url'); };
-  return { doc: doc, ghi: ghi, nhatKy: nhatKy, docNhatKy: docNhatKy, tenHS: tenHS };
+  return { doc: doc, ghi: ghi, nhatKy: nhatKy, docNhatKy: docNhatKy, tenHS: tenHS, chup: chup, dsChup: dsChup, goc: goc };
 };
