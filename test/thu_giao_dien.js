@@ -24,6 +24,15 @@ async function banNhap() {
   xem('Nhập số khác: phải thu hồi về 0', a.lock.no_phai_thu_total === 3410000 && d.lock.no_phai_thu_total === 0, d.lock);
   M.dat(Object.assign({}, H, { loi_mau: 'thử' })); const e = await M.tinh([]);
   xem('Thiếu file mẫu: vẫn trả phát hiện và tổng, có lời báo', !!e.loi && e.findings.length === H.findings.length && e.lock.cdt_total > 0, e.loi);
+  const raw2 = H.raw.concat(H.raw.map(function (x, i) { return Object.assign({}, x, { ref_id: 'PL-BANG2', row_number: 500 + i, cdt_settlement_vnd: x.cdt_settlement_vnd ? Math.round(Number(x.cdt_settlement_vnd) * 0.5) : x.cdt_settlement_vnd, verified_settlement_vnd: x.verified_settlement_vnd ? Math.round(Number(x.verified_settlement_vnd) * 0.5) : x.verified_settlement_vnd }); }));
+  M.dat(Object.assign({}, H, { raw: raw2, findings: [] }));
+  const g1 = await M.tinh([]), bp = g1.findings.filter(function (f) { return /\|R09\|bang-chi-phi\|/.test(f.finding_id); });
+  xem('Nhiều bảng chi phí chưa quyết: bản nháp tạm lấy bảng ĐANG DÙNG, vẫn giữ status Mới', !g1.loi && g1.sheets.length >= 6 && bp.length === 2 && bp.every(function (f) { return f.status === 'Mới'; }) && o(g1, 'Tổng cộng (làm tròn)', 5) === a.lock.cdt_total, g1.loi || bp.map(function (f) { return f.status; }));
+  const g2 = await M.tinh(bp.map(function (f) { return { ids: [f.finding_id], dong: [f], status: 'Chấp nhận', y: '' }; }));
+  xem('Nhiều bảng chi phí chọn cả hai: vẫn báo lỗi', !!g2.loi, g2.loi);
+  const b1 = bp.find(function (f) { return !/PL-BANG2$/.test(f.finding_id); }), b2 = bp.find(function (f) { return /PL-BANG2$/.test(f.finding_id); });
+  const g3 = await M.tinh([{ ids: [b1.finding_id], dong: [b1], status: 'Bỏ qua', y: '' }, { ids: [b2.finding_id], dong: [b2], status: 'Chấp nhận', y: '' }]);
+  xem('Nhiều bảng chi phí chọn bảng thứ hai: bản nháp chuyển đúng theo bảng đã chọn', !g3.loi && g3.sheets.length >= 6 && g3.lock.cdt_total < a.lock.cdt_total && o(g3, 'Tổng cộng (làm tròn)', 5) === g3.lock.cdt_total, g3.loi || g3.lock);
 }
 
 async function mayChu() {

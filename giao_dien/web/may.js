@@ -45,8 +45,15 @@
     if (H.loi_mau) throw new Error('Chưa lấy được file mẫu: ' + H.loi_mau);
     // dòng chưa quyết: WF-C thật dừng lại; bản nháp giữ status Mới để câu chữ mang [CẦN KIỂM TRA]
     const moi = {}, tho = b.findings.map(function (f) { const o = Object.assign({ dossier_id: H.did }, f); if (!S(o.y_kien_cv) && (!o.status || o.status === 'Mới')) { moi[o.finding_id] = 1; o.status = 'Chấp nhận'; } return o; });
-    // bảng chi phí chưa chọn: chỉ giữ một dòng R09 bang-chi-phi được Chấp nhận nếu chuyên viên đã chọn
-    tho.forEach(function (o) { if (moi[o.finding_id] && /\|R09\|bang-chi-phi\|/.test(o.finding_id)) o.status = 'Mới'; });
+    // bảng chi phí nhiều bản: chuyên viên đã chọn thì giữ lựa chọn; chưa chọn bảng nào mà còn dòng Mới thì tạm lấy bảng ĐANG DÙNG (khớp Locked_Numbers) để xem trước bản nháp (WF-C thật vẫn chặn)
+    const dsBang = tho.filter(function (o) { return /\|R09\|bang-chi-phi\|/.test(o.finding_id); });
+    dsBang.forEach(function (o) { if (moi[o.finding_id]) o.status = 'Mới'; });
+    if (dsBang.length > 1 && !dsBang.some(function (o) { return o.status === 'Chấp nhận'; }) && dsBang.some(function (o) { return moi[o.finding_id]; })) {
+      const lk = b.lock.find(function (l) { return l.key === 'cdt_total'; });
+      const refLk = lk ? (String(lk.source_refs || '').match(/^Raw_Chi_Phi_CDT ([^ ]+)$/) || [])[1] : null;
+      const tam = (refLk && dsBang.find(function (o) { return o.finding_id === H.did + '|R09|bang-chi-phi|' + refLk; })) || dsBang.find(function (o) { return /ĐANG DÙNG/.test(o.message || ''); }) || dsBang[0];
+      if (tam) tam.status = 'Chấp nhận';
+    }
     const KQ = { Form_Ma_Ho_So: wrap([{ dossier_id: H.did, che_do: 'phu_luc' }]), Doc_TTDA_Tho: wrap(cp(H.ttda)), Doc_Raw_CP_Tho: wrap(cp(b.raw)), Doc_Nguon_Von: wrap(cp(H.nv)), Doc_Von_Theo_Nam: wrap(cp(H.vtn)), Doc_Raw_Phap_Ly: wrap(cp(H.phap_ly || [])), Doc_Raw_Hop_Dong: wrap(cp(H.hop_dong || [])), Doc_Locked_Numbers: wrap(b.lock), Doc_Nghiem_Thu: wrap(cp(H.nghiem_thu || [])), Doc_Findings_Tho: wrap(tho), Chon_Mau: wrap(cp(H.chon_mau)) };
     await chay(KQ, 'Doc_Thong_Tin_Du_An', []);
     KQ.Doc_Findings_Tho = wrap(tho.filter(function (o) { return o.status !== 'Mới'; }));
