@@ -904,16 +904,88 @@ if (cpDoc) {
 // ---- Danh mục văn bản của dự án (cho Phụ lục 01 và kiểm tra thiếu hồ sơ) ----
 // Nguồn theo thứ tự ưu tiên: file gốc trong hồ sơ > văn bản được dẫn chiếu trong văn bản khác > Mẫu 02/QTDA do CĐT kê khai.
 // Người ký, chức vụ chỉ lấy từ file gốc; văn bản chỉ có dẫn chiếu thì để trống, không suy đoán.
-// Chuẩn số hiệu để so: bỏ dấu thanh (ỦBND = UBND), ký tự lạ do đọc scan (ˆ ^ ~ ¨…) thành '?' (người dùng chốt 16/12/2026)
-const chuanSoVB = function (v) { return String(v || '').normalize('NFC').toUpperCase().replace(/^\s*SỐ\s*:?/, '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').normalize('NFC').replace(/[\s\-–_.()]/g, '').replace(/(^|\/)0+(\d)/g, '$1$2').replace(/[^0-9A-ZĐ\/&,:+?]/g, '?'); };
+// Chuẩn số hiệu để so: bỏ dấu thanh (ỦBND = UBND), chuẩn Đ→D (HĐ = HD, QĐ = QD), ký tự lạ do đọc scan (ˆ ^ ~ ¨…) thành '?' (người dùng chốt 16/12/2026, bổ sung 23/12/2026)
+const chuanSoVB = function (v) { return String(v || '').normalize('NFC').toUpperCase().replace(/^\s*SỐ\s*:?/, '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/Đ/g, 'D').normalize('NFC').replace(/[\s\-–_.()]/g, '').replace(/(^|\/)0+(\d)/g, '$1$2').replace(/[^0-9A-Z\/&,:+?]/g, '?'); };
 // Hai số là một khi giống hệt, hoặc cùng độ dài và chỉ khác ở chỗ một bên có ký tự lạ ('?') đứng thay một chữ cái (5138ˆ/QĐ-CAT-PH10 = 5138A/QĐ-CAT-PH10)
 const khopSo = function (a, b) {
   if (a === b) return true;
   if (!a || !b || a.length !== b.length || (a.indexOf('?') < 0 && b.indexOf('?') < 0)) return false;
-  for (let i = 0; i < a.length; i++) { const x = a[i], y = b[i]; if (x === y) continue; if ((x === '?' && /[A-ZĐ]/.test(y)) || (y === '?' && /[A-ZĐ]/.test(x))) continue; return false; }
+  for (let i = 0; i < a.length; i++) { const x = a[i], y = b[i]; if (x === y) continue; if ((x === '?' && /[A-Z]/.test(y)) || (y === '?' && /[A-Z]/.test(x))) continue; return false; }
   return true;
 };
 const coKyLa = function (so) { return chuanSoVB(so).indexOf('?') >= 0; };
+// Biến thể số hiệu (lệch dấu '/' ↔ '.' ↔ khoảng trắng, thiếu năm, chỉ có số đầu, gõ lệch 1–2 chữ ký hiệu) khi cùng ngày và cùng nhóm loại (23/12/2026)
+const khongGachVB = function (s) { return chuanSoVB(s).replace(/\//g, ''); };
+const khongNamVB = function (s) { return chuanSoVB(s).replace(/(?:^|\/)(?:19|20)\d{2}(?=\/|$)/g, '/').replace(/\/+/g, '/').replace(/^\/|\/$/g, ''); };
+const soDauVB = function (s) { const m = chuanSoVB(s).match(/^(\d+[A-Z]?)(?:\/|$)/); return m ? m[1] : ''; };
+const duoiChuVB = function (s) { return chuanSoVB(s).replace(/^\d+[A-Z]?\/?/, '').replace(/(?:^|\/)(?:19|20)\d{2}(?=\/|$)/g, '').replace(/[^A-Z0-9]/g, ''); };
+const levVB = function (a, b) {
+  if (a === b) return 0;
+  const m = a.length, n = b.length;
+  if (Math.abs(m - n) > 2) return 3;
+  let prev = []; for (let j = 0; j <= n; j++) prev[j] = j;
+  for (let i = 1; i <= m; i++) {
+    const cur = [i];
+    for (let j = 1; j <= n; j++) cur[j] = a[i - 1] === b[j - 1] ? prev[j - 1] : 1 + Math.min(prev[j - 1], prev[j], cur[j - 1]);
+    prev = cur;
+  }
+  return prev[n];
+};
+const khopBienTheVB = function (v, o) {
+  const la = NHOM_LOAI_VB[v.loai] || v.loai, lb = NHOM_LOAI_VB[o.loai] || o.loai;
+  if (la !== lb) return false;
+  const cungNgay = !!(v.ngay && o.ngay && v.ngay === o.ngay);
+  const a = chuanSoVB(v.so), b = chuanSoVB(o.so);
+  if (!a || !b) return false;
+  if (khongGachVB(a) === khongGachVB(b) && (cungNgay || !v.ngay || !o.ngay)) return true;
+  if (!cungNgay) return false;
+  const da = soDauVB(a), db = soDauVB(b);
+  if (!da || da !== db) return false;
+  // Một bên chỉ có số đầu (vd "82" và "82/QĐ-BQL") cùng ngày, cùng loại
+  if ((a.indexOf('/') < 0 && b.indexOf(da + '/') === 0) || (b.indexOf('/') < 0 && a.indexOf(db + '/') === 0)) return true;
+  // Thiếu/thừa phần năm (/2025/) cùng ngày, cùng loại
+  if (khongNamVB(a).replace(/\//g, '') === khongNamVB(b).replace(/\//g, '')) return true;
+  // Sai 1-2 ký tự ở phần đuôi ký hiệu (HĐTTr/HĐTr, HĐND/ĐHND) cùng ngày, cùng loại, cùng số đầu
+  const ua = duoiChuVB(a), ub = duoiChuVB(b);
+  if (ua && ub && ((ua.length >= 5 && ub.length >= 5 && levVB(ua, ub) <= 2) || (ua.length === ub.length && ua.length >= 4 && ua.split('').sort().join('') === ub.split('').sort().join('')))) return true;
+  return false;
+};
+// Chuẩn hóa tên loại văn bản về mã chuẩn khi AI sinh lệch hoặc xếp nhầm nhóm (23/12/2026)
+const chuanLoaiVB = function (loai, so, ty) {
+  let l = String(loai || 'khac').trim();
+  const t = boDau(ty || ''), s = String(so || '').trim();
+  if (/^(ket_qua_lua_chon_nha_thau|chi_dinh_thau|phe_duyet_ket_qua_lcnt)$/.test(l)) l = 'ket_qua_lcnt';
+  else if (/^(thiet_ke_du_toan|phe_duyet_du_toan|dieu_chinh_du_toan)$/.test(l)) l = 'du_toan';
+  else if (/^(phe_duyet_chu_truong|dieu_chinh_chu_truong)$/.test(l)) l = 'chu_truong';
+  else if (l === 'dieu_chinh') {
+    if (/dự toán|thiết kế/.test(t)) l = 'du_toan';
+    else if (/kế hoạch lựa chọn/.test(t)) l = 'ke_hoach_lcnt';
+    else if (/chủ trương/.test(t)) l = 'chu_truong';
+    else if (/dự án|nghiên cứu khả thi|kinh tế/.test(t)) l = 'dieu_chinh_du_an';
+    else if (/hợp đồng/.test(t)) l = 'phu_luc_hop_dong';
+    else l = 'khac';
+  }
+  if (l === 'ket_qua_lcnt') {
+    if (/(báo cáo đánh giá|danh sách nhà thầu đáp ứng|xếp hạng nhà thầu|phê duyệt\s*(e-)?(hồ sơ mời thầu|hsmt|hsyc))/.test(t)) l = 'tham_dinh';
+    else if (/phê duyệt.*dự toán/.test(t) && !/(kết quả|chỉ định thầu|lựa chọn nhà thầu)/.test(t)) l = 'du_toan';
+  }
+  if (l === 'tham_dinh' && /đính chính quyết định/.test(t)) {
+    if (/kế hoạch lựa chọn/.test(t)) l = 'ke_hoach_lcnt';
+    else if (/dự án|nghiên cứu khả thi|kinh tế/.test(t)) l = 'dieu_chinh_du_an';
+    else if (/dự toán|thiết kế/.test(t)) l = 'du_toan';
+  }
+  if ((l === 'khac' || l === 'ket_qua_lcnt') && /(giao|điều chỉnh|bổ sung)\s*(chỉ tiêu\s*)?kế hoạch\s*(vốn|đầu tư công|và dự toán ngân sách)/.test(t)) l = 'ke_hoach_von';
+  if (/^E\d{10,}_\d+/.test(s) && /hồ sơ mời thầu/i.test(t)) l = 'tham_dinh';
+  return l;
+};
+// Số hợp đồng nháp chưa điền số (……/2023/HĐ-…, /2022/HĐTr-…) hoặc dẫn chiếu ghi nhầm tên gói ("Gói thầu số 05")
+const laSoNhapHD = function (so) {
+  const s = String(so || '').trim();
+  if (!s) return true;
+  if (/^[\s.…_–-]*\//.test(s)) return true;
+  if (/^gói\s*(thầu)?\s*(số)?\s*\d+/i.test(s) && s.indexOf('/') < 0) return true;
+  return false;
+};
 // Ô số hiệu ghi kèm ngày ("5138A/QĐ-CAT-PH10 ngày 18/7/2024"): tách ngày ra để so cả số lẫn ngày (ngày ghi trong ô số hiệu là ngày người lập ghi cho văn bản đó)
 const tachNgaySo = function (o) {
   const m = String(o.so || '').match(/[\s,;]*(?:ngày|ngay)\s*(\d{1,2})\s*[\/.\-]\s*(\d{1,2})\s*[\/.\-]\s*(\d{4})\b.*$/i);
@@ -936,22 +1008,39 @@ const tuongDongTY = function (a, b, chiChu) {
   const chung = A.filter(function (x) { return B.indexOf(x) >= 0; }).length;
   return chung / Math.min(A.length, B.length);
 };
-// Hai FILE GỐC khác nhau cùng số: cùng loại mà trích yếu không tương đồng trên 80% (so theo chữ) là hai văn bản (vd hai QĐ chỉ định thầu hai gói ghi cùng số); khác loại để nhánh "biên bản ghi số hợp đồng" xử lý
+// Hai FILE GỐC khác nhau cùng số: cùng loại mà trích yếu không tương đồng trên 80% (so theo chữ) là hai văn bản (vd hai QĐ chỉ định thầu hai gói ghi cùng số);
+// riêng hợp đồng/phụ lục cùng số chuẩn hóa + cùng ngày (vd bản Word và bản PDF scan): luôn gộp thành một văn bản (người dùng chốt 23/12/2026)
 const cungVB = function (c, o) {
-  if (c.ban_goc && o.ban_goc && c.ref !== o.ref) return c.loai !== o.loai || tuongDongTY(c, o, true) > 0.8;
+  if (c.ban_goc && o.ban_goc && c.ref !== o.ref) {
+    if (c.loai !== o.loai) return true;
+    if (/^(hop_dong|phu_luc_hop_dong)$/.test(c.loai) && c.ngay && o.ngay && c.ngay === o.ngay) return true;
+    return tuongDongTY(c, o, true) > 0.8;
+  }
   return !c.ngay || !o.ngay || c.ngay === o.ngay || tuongDongTY(c, o) > 0.8;
 };
-// Văn bản quy phạm (luật, nghị định, thông tư, quyết định quy phạm của UBND) không đưa vào danh mục văn bản của dự án
-const laVBQP = function (so) { return /NĐ-?CP|\/TT-|\/QH\d*|\/\d{4}\/QĐ-(UBND|TTG)|LUẬT/i.test(String(so || '')) && /\/\d{4}\//.test(String(so || '')); };
+// Văn bản quy phạm (luật, nghị định, thông tư, QĐ quy phạm, QĐ quy định chức năng nhiệm vụ cơ quan nhà nước) không đưa vào danh mục văn bản của dự án
+const laVBQP = function (so, ty) {
+  const s = String(so || ''), t = boDau(ty || '');
+  if (/NĐ-?CP|\/TT-|\/QH\d*|\/\d{4}\/QĐ-(UBND|TTG)|LUẬT/i.test(s) && /\/\d{4}\//.test(s)) return true;
+  if (/\/Q[ĐD]-(BTC|TTG|BXD|BKHĐT|BNV|CP)\b/i.test(s) && /(chức năng|nhiệm vụ|quyền hạn|cơ cấu tổ chức|sửa đổi.*bổ sung.*quyết định số \d+\/q[đd]-btc)/i.test(t)) return true;
+  return false;
+};
 const loaiTheoTen = function (t) { t = boDau(t); if (/chủ trương|tiền khả thi/.test(t)) return 'chu_truong'; if (/kế hoạch lựa chọn/.test(t)) return 'ke_hoach_lcnt'; if (/kết quả lựa chọn|chỉ định thầu/.test(t)) return 'ket_qua_lcnt'; if (/điều chỉnh/.test(t) && /dự án|báo cáo/.test(t)) return 'dieu_chinh_du_an'; if (/phê duyệt (dự án|báo cáo kinh tế|báo cáo nghiên cứu)/.test(t)) return 'phe_duyet_du_an'; if (/dự toán|thiết kế/.test(t)) return 'du_toan'; return 'khac'; };
 const dmVB = {}, dmThuTu = [], dmCanh = [];
-// Hồ sơ năng lực, chứng chỉ, quyết định phân công/bổ nhiệm nhân sự của nhà thầu không thuộc danh mục văn bản pháp lý, hợp đồng (Phụ lục 01)
-const khongVaoDM = function (x) { return String(x.d.loai_ho_so || '') === 'nang_luc' || /chứng chỉ|năng lực|phân công (ban chỉ huy|nhân sự|cán bộ)|bổ nhiệm|huấn luyện an toàn/i.test(String(x.d.trich_yeu || '') + ' ' + String(x.src || '')); };
+// Hồ sơ năng lực, chứng chỉ, quyết định phân công/bổ nhiệm nhân sự, giấy ĐKKD, ủy quyền, thông báo đổi địa chỉ không thuộc danh mục văn bản pháp lý, hợp đồng (Phụ lục 01)
+const khongVaoDM = function (x) { return String(x.d.loai_ho_so || '') === 'nang_luc' || /chứng chỉ|năng lực|phân công (ban chỉ huy|nhân sự|cán bộ)|bổ nhiệm|huấn luyện an toàn|đăng ký kinh doanh|thay đổi địa chỉ trụ sở/i.test(String(x.d.trich_yeu || '') + ' ' + String(x.src || '')); };
+const khongVaoDMDanChieu = function (v) {
+  const l = String(v.loai || ''), s = String(v.so_ky_hieu || ''), t = String(v.trich_yeu || '');
+  return l === 'nang_luc' || /đăng ký kinh doanh|giấy ủy quyền|văn bản ủy quyền|thay đổi địa chỉ|chứng chỉ|năng lực|phân công (ban chỉ huy|nhân sự|cán bộ)|bổ nhiệm|huấn luyện an toàn/i.test(s + ' ' + t);
+};
 const themVB = function (o) {
   tachNgaySo(o);
-  let k = chuanSoVB(o.so); if (!k || k.length < 2 || laVBQP(o.so)) return;
+  o.loai = chuanLoaiVB(o.loai, o.so, o.trich_yeu);
+  if (o.loai === 'hop_dong' && !o.ban_goc && laSoNhapHD(o.so)) return;
+  let k = chuanSoVB(o.so); if (!k || k.length < 2 || laVBQP(o.so, o.trich_yeu)) return;
   // văn bản đã có cùng số (kể cả khác ở ký tự đọc lỗi; các dòng tách riêng có khóa k#…)
-  const ung = dmThuTu.filter(function (kk) { return khopSo(kk.split('#')[0], k); });
+  let ung = dmThuTu.filter(function (kk) { return khopSo(kk.split('#')[0], k); });
+  if (!ung.length) ung = dmThuTu.filter(function (kk) { return dmVB[kk] && khopBienTheVB(dmVB[kk], o); });
   if (ung.length) {
     const hop = ung.filter(function (kk) { return cungVB(dmVB[kk], o); });
     if (hop.length) { k = hop.filter(function (kk) { return dmVB[kk].ngay === o.ngay; })[0] || (hop.indexOf(k) >= 0 ? k : hop[0]); }
@@ -973,8 +1062,8 @@ const themVB = function (o) {
     if (k2) {
       const c2 = dmVB[k2];
       dmCanh.push('SO VAN BAN GHI KHAC NHAU: ' + c2.so + ' (' + c2.nguon + (c2.ngay ? ', ngay ' + c2.ngay : '') + ') va ' + o.so + ' (' + o.nguon + (o.ngay ? ', ngay ' + o.ngay : '') + ') co the la mot ' + (o.loai === 'hop_dong' ? 'hop dong' : 'phu luc') + '; da gop mot dong');
-      if (o.ban_goc && !c2.ban_goc) { o.ghi_chu_so = (/Mau 02/.test(c2.nguon) ? 'Mẫu số 02/QTDA' : 'Văn bản khác') + ' ghi ' + c2.so + (c2.ngay && c2.ngay !== o.ngay ? ' ngày ' + ngay(c2.ngay) : ''); ['ngay', 'co_quan', 'trich_yeu', 'goi'].forEach(function (f) { if (!o[f]) o[f] = c2[f]; }); o.nguon_khac = [c2.nguon, c2.nguon_khac].filter(Boolean).join('; '); dmVB[k2] = o; return; }
-      if (/Mau 02/.test(o.nguon) && !c2.ban_goc) { c2.ghi_chu_so = 'Số, ngày theo Mẫu số 02/QTDA; văn bản khác ghi ' + c2.so + (c2.ngay ? ' ngày ' + ngay(c2.ngay) : ''); c2.so = o.so; c2.ngay = o.ngay || c2.ngay; c2.co_quan = c2.co_quan || o.co_quan; c2.trich_yeu = o.trich_yeu || c2.trich_yeu; c2.goi = o.goi || c2.goi; c2.nguon_khac = c2.nguon; c2.nguon = o.nguon; }
+      if (o.ban_goc && !c2.ban_goc) { o.ghi_chu_so = (/Mau 02/.test(c2.nguon) ? 'Mẫu số 02/QTDA' : 'Văn bản khác') + ' ghi ' + c2.so + (c2.ngay && c2.ngay !== o.ngay ? ' ngày ' + ngay(c2.ngay) : ''); ['ngay', 'co_quan', 'trich_yeu', 'goi', 'hop_dong_so'].forEach(function (f) { if (!o[f]) o[f] = c2[f]; }); o.nguon_khac = [c2.nguon, c2.nguon_khac].filter(Boolean).join('; '); dmVB[k2] = o; return; }
+      if (/Mau 02/.test(o.nguon) && !c2.ban_goc) { c2.ghi_chu_so = 'Số, ngày theo Mẫu số 02/QTDA; văn bản khác ghi ' + c2.so + (c2.ngay ? ' ngày ' + ngay(c2.ngay) : ''); c2.so = o.so; c2.ngay = o.ngay || c2.ngay; c2.co_quan = c2.co_quan || o.co_quan; c2.trich_yeu = o.trich_yeu || c2.trich_yeu; c2.goi = o.goi || c2.goi; c2.hop_dong_so = c2.hop_dong_so || o.hop_dong_so; c2.nguon_khac = c2.nguon; c2.nguon = o.nguon; }
       else c2.ghi_chu_so = (c2.ghi_chu_so ? c2.ghi_chu_so + '; ' : '') + 'Văn bản khác ghi ' + o.so + (o.ngay ? ' ngày ' + ngay(o.ngay) : '');
       return;
     }
@@ -998,11 +1087,14 @@ const themVB = function (o) {
     if (phu.gia_tri_vnd && goc.gia_tri_vnd && Number(phu.gia_tri_vnd) !== Number(goc.gia_tri_vnd) && goc.loai !== 'khac') dmCanh.push('Van ban ' + goc.so + ': gia tri theo ban goc ' + goc.gia_tri_vnd + ' khac gia tri ghi o ' + phu.nguon + ' (' + phu.gia_tri_vnd + ')');
   }
   const kq = Object.assign({}, goc || c);
-  ['ngay', 'co_quan', 'trich_yeu', 'goi', 'loai'].forEach(function (f) { if (!kq[f] || kq[f] === 'khac') kq[f] = (goc === c ? o : c)[f] || kq[f]; });
-  // số đọc lỗi ký tự (5138ˆ) gộp với số đúng (5138A): giữ số đúng, ghi chú
   const khac = goc === c ? o : c;
+  ['ngay', 'co_quan', 'trich_yeu', 'goi', 'loai', 'hop_dong_so', 'gia_tri_vnd'].forEach(function (f) { if (!kq[f] || kq[f] === 'khac') kq[f] = khac[f] || kq[f]; });
+  // ưu tiên số hiệu đầy đủ hơn (có ký hiệu sau '/', có dấu 'Đ' đúng tiếng Việt, có năm) khi gộp biến thể cùng văn bản
   if (coKyLa(kq.so) && !coKyLa(khac.so)) { kq.ghi_chu_so = (kq.ghi_chu_so ? kq.ghi_chu_so + '; ' : '') + 'Số đọc từ bản scan: ' + kq.so; kq.so = khac.so; }
   else if (coKyLa(khac.so) && khac.so !== kq.so) kq.ghi_chu_so = (kq.ghi_chu_so ? kq.ghi_chu_so + '; ' : '') + khac.nguon + ' ghi ' + khac.so + ' (lỗi đọc ký tự)';
+  else if (String(kq.so || '').indexOf('/') < 0 && String(khac.so || '').indexOf('/') >= 0) kq.so = khac.so;
+  else if (!/\/\d{4}\//.test(String(kq.so || '')) && /\/\d{4}\//.test(String(khac.so || '')) && khongNamVB(kq.so).replace(/\//g, '') === khongNamVB(khac.so).replace(/\//g, '')) kq.so = khac.so;
+  else if (!/[Đđ]/.test(String(kq.so || '')) && /[Đđ]/.test(String(khac.so || '')) && chuanSoVB(kq.so) === chuanSoVB(khac.so)) kq.so = khac.so;
   // giữ đủ các nguồn đã gộp (Mẫu 02 nạp trước nên phải giữ qua nhiều lần gộp)
   kq.nguon_khac = [c.nguon, o.nguon].concat(String(c.nguon_khac || '').split('; '), String(o.nguon_khac || '').split('; ')).filter(function (v) { return v && v !== kq.nguon; }).filter(function (v, i, a) { return a.indexOf(v) === i; }).join('; ');
   dmVB[k] = kq;
@@ -1012,18 +1104,42 @@ if (m02) {
   (m02.phap_ly || []).forEach(function (v) { if (v.so) themVB({ loai: loaiTheoTen(v.ten), so: v.so, ngay: v.ngay || '', co_quan: v.co_quan || '', trich_yeu: v.ten || '', gia_tri_vnd: null, nguoi_ky: '', chuc_vu: '', goi: '', ban_goc: '', ref: '', nguon: 'Mau 02/QTDA' }); });
   (m02.hop_dong || []).forEach(function (v) { if (v.so && v.so.length > 2) themVB({ loai: v.loai, so: v.so, ngay: v.ngay || '', co_quan: v.cac_ben || '', trich_yeu: (v.loai === 'hop_dong' ? 'Hợp đồng' : 'Phụ lục hợp đồng') + ' gói thầu ' + v.goi, gia_tri_vnd: null, nguoi_ky: '', chuc_vu: '', goi: v.goi || '', ban_goc: '', ref: '', nguon: 'Mau 02/QTDA' }); });
 }
+const trichHDSo = function (ty) {
+  const m = String(ty || '').match(/hợp\s+đồng(?:\s+(?:kinh\s+tế|tư\s+vấn|xây\s+dựng|thi\s+công))?\s+số\s*:?\s*([0-9A-Za-zĐđ\/.\-_]+(?:\/[0-9A-Za-zĐđ\/.\-_]+)*)/i);
+  return m ? m[1].replace(/[.,;)]+$/, '') : '';
+};
 docs.forEach(function (x) {
   const h = x.d.hop_dong || {};
   const so = x.d.so_van_ban || h.so_hop_dong;
-  const lh = String(x.d.loai_ho_so || '');
+  const lh = chuanLoaiVB(h.la_phu_luc ? 'phu_luc_hop_dong' : String(x.d.loai_ho_so || ''), so, x.d.trich_yeu);
   if (khongVaoDM(x) || x.d.doc_group === 'CHI_PHI') return;
-  const hdSo = String((x.d.nghiem_thu || {}).hop_dong_so || (x.d.thanh_ly || {}).hop_dong_so || (x.d.bien_ban || {}).hop_dong_so || '').trim();
+  let hdSo = String((h.la_phu_luc ? (h.hop_dong_goc_so || h.so_hop_dong_goc || '') : '') || (x.d.nghiem_thu || {}).hop_dong_so || (x.d.thanh_ly || {}).hop_dong_so || (x.d.bien_ban || {}).hop_dong_so || '').trim();
+  if (!hdSo && lh === 'phu_luc_hop_dong') {
+    hdSo = trichHDSo(x.d.trich_yeu);
+    if (!hdSo && Array.isArray(x.d.van_ban_dan_chieu)) {
+      const hdDC = x.d.van_ban_dan_chieu.filter(function (v) { return v && v.loai === 'hop_dong' && has(v.so_ky_hieu) && !laSoNhapHD(v.so_ky_hieu); });
+      if (hdDC.length === 1) hdSo = String(hdDC[0].so_ky_hieu).trim();
+    }
+  }
   const loaiCon = lh === 'nghiem_thu' ? String((x.d.nghiem_thu || {}).loai_nghiem_thu || '') : '';
   if (!so) {
-    // Biên bản (nghiệm thu, thanh lý, thương thảo, thỏa thuận liên danh) thường không có số riêng: vẫn đưa vào danh mục, gắn theo số hợp đồng
+    // Biên bản (nghiệm thu, thanh lý, thương thảo, thỏa thuận liên danh) thường không có số riêng: vẫn đưa vào danh mục, gắn theo số hợp đồng; gộp trùng khi cùng loại, cùng ngày, cùng nội dung
     if (!/^(nghiem_thu|thanh_ly|bien_ban_thuong_thao|thoa_thuan_lien_danh)$/.test(lh)) return;
+    const ngBB = ngayDu(x.d.ngay_van_ban || (x.d.nghiem_thu || {}).ngay_nghiem_thu || (x.d.thanh_ly || {}).ngay_thanh_ly || (x.d.bien_ban || {}).ngay);
+    const tyBB = x.d.trich_yeu || '';
+    const goiBB = (x.d.bien_ban || {}).goi_thau || (x.d.nghiem_thu || {}).goi_thau || (x.d.thanh_ly || {}).goi_thau || '';
+    const giaBB = Number(x.d.gia_tri_vnd) || null;
+    const trungBB = dmThuTu.filter(function (kk) {
+      const v = dmVB[kk];
+      if (!v || v.so || v.loai !== lh || !ngBB || v.ngay !== ngBB) return false;
+      if (hdSo && v.hop_dong_so && chuanSoVB(hdSo) !== chuanSoVB(v.hop_dong_so)) return false;
+      if (goiBB && v.goi && boDau(goiBB) !== boDau(v.goi)) return false;
+      if (giaBB && v.gia_tri_vnd && v.gia_tri_vnd !== giaBB) return false;
+      return boDau(v.trich_yeu) === boDau(tyBB);
+    })[0];
+    if (trungBB) { const v = dmVB[trungBB]; if (!v.hop_dong_so && hdSo) v.hop_dong_so = hdSo; if (!v.gia_tri_vnd && giaBB) v.gia_tri_vnd = giaBB; return; }
     const kb = 'BB#' + x.ref; if (dmVB[kb]) return;
-    dmVB[kb] = { loai: lh, loai_con: loaiCon, so: '', hop_dong_so: hdSo, ngay: ngayDu(x.d.ngay_van_ban || (x.d.nghiem_thu || {}).ngay_nghiem_thu || (x.d.thanh_ly || {}).ngay_thanh_ly || (x.d.bien_ban || {}).ngay), co_quan: x.d.co_quan_ban_hanh || '', trich_yeu: x.d.trich_yeu || '', gia_tri_vnd: Number(x.d.gia_tri_vnd) || null, nguoi_ky: '', chuc_vu: '', goi: (x.d.bien_ban || {}).goi_thau || (x.d.nghiem_thu || {}).goi_thau || (x.d.thanh_ly || {}).goi_thau || '', ban_goc: x.src, ref: x.ref, nguon: 'file ' + x.src, ghi_chu_so: 'Biên bản không ghi số' };
+    dmVB[kb] = { loai: lh, loai_con: loaiCon, so: '', hop_dong_so: hdSo, ngay: ngBB, co_quan: x.d.co_quan_ban_hanh || '', trich_yeu: tyBB, gia_tri_vnd: giaBB, nguoi_ky: '', chuc_vu: '', goi: goiBB, ban_goc: x.src, ref: x.ref, nguon: 'file ' + x.src, ghi_chu_so: 'Biên bản không ghi số' };
     dmThuTu.push(kb); return;
   }
   themVB({ loai_con: loaiCon, hop_dong_so: hdSo, loai: h.la_phu_luc ? 'phu_luc_hop_dong' : (lh || loaiVB(x) || 'khac'), so: String(so).trim(), ngay: ngayDu(x.d.ngay_van_ban || h.ngay_hop_dong), co_quan: x.d.co_quan_ban_hanh || '', trich_yeu: x.d.trich_yeu || '', gia_tri_vnd: Number(h.gia_tri_hop_dong_vnd || x.d.gia_tri_vnd) || null, nguoi_ky: x.d.nguoi_ky || '', chuc_vu: x.d.chuc_vu_nguoi_ky || '', goi: [h.so_goi_thau && !new RegExp(String(h.so_goi_thau).replace(/[^0-9A-Za-z]/g, ''), 'i').test(String(h.ten_goi_thau || '').replace(/[^0-9A-Za-z]/g, '')) ? 'Gói thầu ' + h.so_goi_thau + ':' : '', h.ten_goi_thau || (x.d.bien_ban || {}).goi_thau || (x.d.nghiem_thu || {}).goi_thau || (x.d.thanh_ly || {}).goi_thau || ''].filter(Boolean).join(' '), ban_goc: x.src, ref: x.ref, nguon: 'file ' + x.src });
@@ -1031,8 +1147,8 @@ docs.forEach(function (x) {
 docs.forEach(function (x) {
   if (khongVaoDM(x)) return;
   (Array.isArray(x.d.van_ban_dan_chieu) ? x.d.van_ban_dan_chieu : []).forEach(function (v) {
-    if (!v || !v.so_ky_hieu) return;
-    themVB({ loai: v.loai || 'khac', so: String(v.so_ky_hieu).trim(), ngay: ngayDu(v.ngay), co_quan: v.co_quan_ban_hanh || '', trich_yeu: v.trich_yeu || '', gia_tri_vnd: Number(v.gia_tri_vnd) || null, nguoi_ky: '', chuc_vu: '', goi: v.goi_thau || '', ban_goc: '', ref: '', nguon: 'dan chieu trong ' + (x.d.so_van_ban || x.src) });
+    if (!v || !v.so_ky_hieu || khongVaoDMDanChieu(v)) return;
+    themVB({ loai: v.loai || 'khac', so: String(v.so_ky_hieu).trim(), ngay: ngayDu(v.ngay), co_quan: v.co_quan_ban_hanh || '', trich_yeu: v.trich_yeu || '', gia_tri_vnd: Number(v.gia_tri_vnd) || null, nguoi_ky: '', chuc_vu: '', goi: v.goi_thau || '', hop_dong_so: v.loai === 'phu_luc_hop_dong' ? trichHDSo(v.trich_yeu) : '', ban_goc: '', ref: '', nguon: 'dan chieu trong ' + (x.d.so_van_ban || x.src) });
   });
 });
 docs.forEach(function (x) {
@@ -1126,8 +1242,9 @@ docs.filter(function (x) { return x.d.loai_ho_so !== 'ke_hoach_lcnt' && x.d.lcnt
 const LOAI_CON = /^(hop_dong|phu_luc_hop_dong|bien_ban_thuong_thao|thoa_thuan_lien_danh|nghiem_thu|thanh_ly)$/;
 const laCon = function (v) { return LOAI_CON.test(v.loai) && !(v.loai === 'nghiem_thu' && /^hoan_thanh_(dua_vao_su_dung|ky_thuat)$/.test(v.loai_con || '')); };
 const m02Goi = {}; ((m02 && m02.hop_dong) || []).forEach(function (v) { if (has(v.so) && goiM02[v.goi]) m02Goi[chuanSoVB(v.so)] = goiM02[v.goi]; });
-const so0 = function (so) { const m = String(so || '').match(/^\s*([\d.]+)[A-Za-z]{0,2}\s*\/\s*(\d{4})?/); return m ? m[1] + '/' + (m[2] || '') : ''; };
-const duoi = function (so) { const p = String(so || '').split('/'), t = p[p.length - 1] || ''; return t.indexOf('-') >= 0 ? t.slice(t.lastIndexOf('-') + 1).toUpperCase() : ''; };
+const so0 = function (so) { const m = String(so || '').match(/^\s*0*([\d.]+)[A-Za-z]{0,2}\s*\/\s*(\d{4})?/); return m ? m[1] + '/' + (m[2] || '') : ''; };
+const soDau0 = function (so) { const m = String(so || '').match(/^\s*0*([\d.]+)[A-Za-z]{0,2}\s*\//); return m ? m[1] : ''; };
+const duoi = function (so) { const s = chuanSoVB(so).replace(/^\d+[A-Z]?\/?/, '').replace(/(?:^|\/)(?:19|20)\d{2}(?=\/|$)/g, ''); const p = s.split('/').filter(Boolean), t = p[p.length - 1] || ''; return t.replace(/^PL/, '').replace(/^HD/, ''); };
 const gan = function (v, g) { v.goi_key = g.key; };
 const hds = dsVB.filter(function (v) { return v.loai === 'hop_dong'; });
 const theoTen = function (v) { const ma = maTrong(v.goi + ' ' + v.trich_yeu); const c = ma.length === 1 ? goiDM.filter(function (g) { return g.ma === ma[0] && !g.huy; }) : []; if (c.length === 1) return [c[0], 'ky hieu goi']; const g = timGoiDM(null, v.goi) || timGoiDM(null, String(v.trich_yeu || '').replace(/^\s*(hợp đồng|phụ lục hợp đồng|biên bản[^:]*?)(\s+gói thầu)?\s*/i, '')); return g ? [g, 'ten goi'] : null; };
@@ -1142,8 +1259,25 @@ hds.forEach(function (v) {
 dsVB.filter(function (v) { return laCon(v) && v.loai !== 'hop_dong'; }).forEach(function (v) {
   let g = m02Goi[chuanSoVB(v.so)]; if (g) { gan(v, g, 'Mau 02'); return; }
   const hs = chuanSoVB(v.hop_dong_so);
-  if (hs) { const h = hds.filter(function (c) { const cs = chuanSoVB(c.so); return cs && (cs === hs || hs.indexOf(cs) >= 0 || cs.indexOf(hs) >= 0); })[0]; if (h && h.goi_key) { v.goi_key = h.goi_key; return; } }
-  if (v.loai === 'phu_luc_hop_dong' && so0(v.so)) { let c = hds.filter(function (h) { return so0(h.so) === so0(v.so); }); if (c.length > 1) c = c.filter(function (h) { return duoi(h.so) === duoi(v.so); }); if (c.length === 1 && c[0].goi_key) { v.goi_key = c[0].goi_key; return; } }
+  if (hs) {
+    const h = hds.filter(function (c) { const cs = chuanSoVB(c.so); return cs && (cs === hs || khongGachVB(cs) === khongGachVB(hs) || hs.indexOf(cs) >= 0 || cs.indexOf(hs) >= 0); })[0];
+    if (h && h.goi_key) { v.goi_key = h.goi_key; return; }
+  }
+  if (v.loai === 'phu_luc_hop_dong' && soDau0(v.so)) {
+    let c = hds.filter(function (h) { return so0(v.so) && so0(h.so) === so0(v.so); });
+    if (!c.length) c = hds.filter(function (h) { return soDau0(h.so) === soDau0(v.so) && (!v.ngay || !h.ngay || v.ngay >= h.ngay); });
+    if (c.length > 1) {
+      const dv = duoi(v.so);
+      const c2 = dv ? c.filter(function (h) { return duoi(h.so) === dv || (duoi(h.so) && (duoi(h.so).indexOf(dv) >= 0 || dv.indexOf(duoi(h.so)) >= 0)); }) : [];
+      if (c2.length) c = c2;
+    }
+    if (c.length > 1) {
+      let best = null, bd = 0.45, tied = false;
+      c.forEach(function (h) { const d = soGiong(v.goi || v.trich_yeu, h.goi || h.trich_yeu); if (d > bd) { bd = d; best = h; tied = false; } else if (d === bd && best) tied = true; });
+      if (best && !tied) c = [best];
+    }
+    if (c.length === 1 && c[0].goi_key) { v.goi_key = c[0].goi_key; return; }
+  }
   const r = theoTen(v); if (r) gan(v, r[0], r[1]);
 });
 // KHLCNT được nhắc tới (Mẫu 02, dẫn chiếu) mà hồ sơ không có file gốc: so với MỌI file gốc KHLCNT (cùng số, kể cả khác ký tự đọc lỗi, hoặc cùng phần số trước dấu /);

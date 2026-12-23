@@ -72,5 +72,71 @@ const suaSo = new Function(ch.slice(ch.indexOf('const suaSo = []'), ch.indexOf('
 kiem(suaSo('5588ˆ/QĐ-ABC', '5588A.QĐ-ABC_PHE DUYET_02.08.2024.pdf') === '5588A/QĐ-ABC' && suaSo('12^/2024/HĐ-KS', 'HD 12B.2024.HĐ-KS.pdf') === '12B/2024/HĐ-KS', 'Chuan_Hoa: số "5588ˆ" sửa theo tên file 5588A');
 kiem(suaSo('5588ˆ/QĐ-ABC', 'QD 5589A.pdf') === '5588ˆ/QĐ-ABC' && suaSo('308/QĐ-UBND', '309.QĐ-UBND.pdf') === '308/QĐ-UBND', 'Chuan_Hoa: tên file khác số hoặc số không có ký tự lạ thì giữ nguyên');
 
+// 4. Quy tắc PL01 (23/12/2026): chuẩn Đ→D, biến thể số hiệu cùng ngày, Word+scan trùng, phụ lục về đúng gói, sắp xếp gói theo ngày ký HĐ đầu, lọc gọn Mục I
+const docs4 = [
+  qd('139/NQ-HĐND', '2021-12-10', 'chu_truong', 'Phê duyệt chủ trương đầu tư dự án', {
+    van_ban_dan_chieu: [
+      { loai: 'chu_truong', so_ky_hieu: '139/NQ-ĐHND', ngay: '2021-12-10', trich_yeu: 'Chủ trương đầu tư dự án' },
+      { loai: 'khac', so_ky_hieu: '444/QD-UBND', ngay: '2024-02-07', trich_yeu: 'Giao kế hoạch vốn đầu tư công năm 2024' },
+      { loai: 'khac', so_ky_hieu: '444/QĐ-UBND', ngay: '2024-02-07', trich_yeu: 'Giao kế hoạch vốn đầu tư công năm 2024' },
+      { loai: 'khac', so_ky_hieu: '385/QĐ-BTC', ngay: '2025-02-26', trich_yeu: 'Quy định chức năng, nhiệm vụ, quyền hạn và cơ cấu tổ chức của Kho bạc' },
+      { loai: 'khac', so_ky_hieu: '1657/TB-BQL', ngay: '2025-07-02', trich_yeu: 'Thay đổi địa chỉ trụ sở làm việc' },
+      { loai: 'nang_luc', so_ky_hieu: '121/2025/UQ', ngay: '2025-07-01', trich_yeu: 'Văn bản ủy quyền' },
+      { loai: 'ke_hoach_lcnt', so_ky_hieu: '28/QĐ-ĐD&CN', ngay: '2022-03-15', trich_yeu: 'Phê duyệt kế hoạch lựa chọn nhà thầu' },
+      { loai: 'ket_qua_lcnt', so_ky_hieu: '82/QĐ-BQL', ngay: '2024-03-14', trich_yeu: 'Phê duyệt kết quả chỉ định thầu gói thầu số 02' }
+    ]
+  }),
+  qd('28/QĐ-DD&CN', '2022-03-15', 'ke_hoach_lcnt', 'Phê duyệt kế hoạch lựa chọn nhà thầu giai đoạn chuẩn bị'),
+  qd('124/2025/BCTĐ-E-HSMT', '2025-04-29', 'tham_dinh', 'Báo cáo thẩm định hồ sơ mời thầu gói thầu số 05'),
+  qd('82', '2024-03-14', 'ket_qua_lua_chon_nha_thau', 'Phê duyệt kết quả chỉ định thầu Gói thầu số 02: Tư vấn lập HSMT'),
+  // Hợp đồng 1 (2022-03-25) và 2 (2022-03-28) cùng số đầu 01 nhưng khác gói + 1 hợp đồng sau (2024-06-26)
+  { doc_group: 'HOP_DONG', loai_ho_so: 'hop_dong', so_van_ban: '07/2024/HĐ-TVTTr', ngay_van_ban: '2024-06-26', trich_yeu: 'Hợp đồng thực hiện Gói thầu số 04: Thẩm tra thiết kế BVTC', hop_dong: { so_hop_dong: '07/2024/HĐ-TVTTr', ngay_hop_dong: '2024-06-26', ten_goi_thau: 'Gói thầu số 04: Thẩm tra thiết kế BVTC', gia_tri_hop_dong_vnd: 300000000 }, van_ban_dan_chieu: [{ loai: 'hop_dong', so_ky_hieu: '07/2024/HD-TVTTr', ngay: '2024-06-26', trich_yeu: 'Hợp đồng gói thầu số 04' }] },
+  { doc_group: 'HOP_DONG', loai_ho_so: 'hop_dong', so_van_ban: '01/2022/HĐKT', ngay_van_ban: '2022-03-28', trich_yeu: 'Hợp đồng lập Báo cáo nghiên cứu khả thi', hop_dong: { so_hop_dong: '01/2022/HĐKT', ngay_hop_dong: '2022-03-28', ten_goi_thau: 'Gói thầu số 03: Lập Báo cáo nghiên cứu khả thi', gia_tri_hop_dong_vnd: 500000000 } },
+  { doc_group: 'HOP_DONG', loai_ho_so: 'hop_dong', so_van_ban: '01/2022/HĐKS', ngay_van_ban: '2022-03-25', trich_yeu: 'Hợp đồng Khảo sát địa chất và địa hình', hop_dong: { so_hop_dong: '01/2022/HĐKS', ngay_hop_dong: '2022-03-25', ten_goi_thau: 'Gói thầu số 01: Khảo sát địa chất và địa hình', gia_tri_hop_dong_vnd: 200000000 }, van_ban_dan_chieu: [{ loai: 'hop_dong', so_ky_hieu: '01/2022/HDKS', ngay: '2022-03-25', trich_yeu: 'Hợp đồng khảo sát' }] },
+  // Phụ lục trùng Đ/D + Word/PDF scan trùng + phụ lục chỉ dẫn chiếu thiếu trích yếu + phụ lục khớp hop_dong_goc_so
+  { doc_group: 'HOP_DONG', loai_ho_so: 'phu_luc_hop_dong', so_van_ban: '01A/PLHĐ', ngay_van_ban: '2022-06-22', trich_yeu: 'Phụ lục hợp đồng về việc lập Báo cáo nghiên cứu khả thi', hop_dong: { la_phu_luc: true, so_hop_dong: '01A/PLHĐ', ngay_hop_dong: '2022-06-22', hop_dong_goc_so: '01/2022/HĐKT' }, van_ban_dan_chieu: [{ loai: 'phu_luc_hop_dong', so_ky_hieu: '01A/PLHD', ngay: '2022-06-22', trich_yeu: 'Phụ lục 01A' }, { loai: 'phu_luc_hop_dong', so_ky_hieu: '01C/PLHĐ', ngay: '2023-05-29', trich_yeu: 'Phụ lục hợp đồng' }] },
+  { doc_group: 'HOP_DONG', loai_ho_so: 'phu_luc_hop_dong', so_van_ban: '01A/PLHĐ', ngay_van_ban: '2022-06-22', _file: '01A_PLHD_word.docx', trich_yeu: 'Điều chỉnh tiến độ thực hiện hợp đồng tư vấn lập dự án', hop_dong: { la_phu_luc: true, so_hop_dong: '01A/PLHĐ', ngay_hop_dong: '2022-06-22' } },
+  { doc_group: 'HOP_DONG', loai_ho_so: 'phu_luc_hop_dong', so_van_ban: '01A/2022/PLHĐKS', ngay_van_ban: '2022-04-13', trich_yeu: 'Phụ lục khảo sát địa chất và địa hình', hop_dong: { la_phu_luc: true, so_hop_dong: '01A/2022/PLHĐKS', ngay_hop_dong: '2022-04-13' } },
+  { doc_group: 'HOP_DONG', loai_ho_so: 'phu_luc_hop_dong', so_van_ban: '07A/2024/PLHĐ-TVTTr', ngay_van_ban: '2024-07-12', trich_yeu: 'Phụ lục điều chỉnh thời gian thẩm tra thiết kế BVTC', hop_dong: { la_phu_luc: true, so_hop_dong: '07A/2024/PLHĐ-TVTTr', ngay_hop_dong: '2024-07-12' } },
+  // 2 biên bản thương thảo không số giống hệt nhau (trùng) và 2 biên bản thanh lý không số khác hợp đồng cùng ngày (giữ đủ 2)
+  { doc_group: 'HOP_DONG', loai_ho_so: 'bien_ban_thuong_thao', ngay_van_ban: '2022-03-21', trich_yeu: 'Biên bản thương thảo hợp đồng gói thầu số 01 Khảo sát địa chất', bien_ban: { goi_thau: 'Gói thầu số 01: Khảo sát địa chất và địa hình', ngay: '2022-03-21' } },
+  { doc_group: 'HOP_DONG', loai_ho_so: 'bien_ban_thuong_thao', ngay_van_ban: '2022-03-21', _file: 'BBTT_ban2.pdf', trich_yeu: 'Biên bản thương thảo hợp đồng gói thầu số 01 Khảo sát địa chất', bien_ban: { goi_thau: 'Gói thầu số 01: Khảo sát địa chất và địa hình', ngay: '2022-03-21' } },
+  { doc_group: 'HOP_DONG', loai_ho_so: 'thanh_ly', ngay_van_ban: '2025-07-28', trich_yeu: 'Biên bản thanh lý hợp đồng gói thầu số 01', thanh_ly: { hop_dong_so: '01/2022/HĐKS', goi_thau: 'Gói thầu số 01: Khảo sát địa chất và địa hình', ngay_thanh_ly: '2025-07-28' } },
+  { doc_group: 'HOP_DONG', loai_ho_so: 'thanh_ly', ngay_van_ban: '2025-07-28', trich_yeu: 'Biên bản thanh lý hợp đồng gói thầu số 03', thanh_ly: { hop_dong_so: '01/2022/HĐKT', goi_thau: 'Gói thầu số 03: Lập Báo cáo nghiên cứu khả thi', ngay_thanh_ly: '2025-07-28' } }
+];
+const r4 = lam(docs4);
+kiem(tim(r4.dm, /^139\/NQ-/).length === 1, 'WF-0 PL01: gộp biến thể đảo chữ 139/NQ-HĐND và 139/NQ-ĐHND cùng ngày');
+kiem(tim(r4.dm, /^28\/QĐ-/).length === 1 && tim(r4.dm, /^07\/2024\//).length === 1 && tim(r4.dm, /^01\/2022\/H[ĐD]KS/).length === 1, 'WF-0 PL01: chuẩn Đ→D gộp QĐ-DD&CN/ĐD&CN, HĐ/HD thành một dòng');
+kiem(tim(r4.dm, /^01A\/PLH[ĐD]$/).length === 1 && tim(r4.dm, /^01A\/PLH[ĐD]$/)[0].hop_dong_so === '01/2022/HĐKT', 'WF-0 PL01: gộp Word+scan 01A/PLHĐ trùng số+ngày và lấy hop_dong_goc_so');
+kiem(tim(r4.dm, /^82\//).length === 1 && tim(r4.dm, /^82\//)[0].loai === 'ket_qua_lcnt', 'WF-0 PL01: chuẩn loại ket_qua_lua_chon_nha_thau → ket_qua_lcnt và gộp "82" với "82/QĐ-BQL"');
+kiem(!tim(r4.dm, /^385\/QĐ-BTC/).length && !tim(r4.dm, /^1657\/TB-BQL/).length && !tim(r4.dm, /^121\/2025\/UQ/).length, 'WF-0 PL01: loại QĐ chức năng BTC, thông báo đổi địa chỉ, giấy ủy quyền khỏi danh mục');
+kiem(r4.dm.ds.filter(function (v) { return v.loai === 'bien_ban_thuong_thao'; }).length === 1 && r4.dm.ds.filter(function (v) { return v.loai === 'thanh_ly'; }).length === 2, 'WF-0 PL01: gộp biên bản thương thảo không số trùng, giữ riêng 2 thanh lý khác hợp đồng cùng ngày');
+
+// Kiểm tra WF-C Dung_Phu_Luc pl01 trên đầu ra r4
+const dpl = doc('nodes/WF-C/Dung_Phu_Luc.js');
+const pl01Fn = new Function(dpl.slice(0, dpl.indexOf('// Dựng lại bảng Phụ lục 02')) + '; return pl01;')();
+const sh4 = pl01Fn({ ten: 'Dự án thử', dm: r4.dm.ds, goi: r4.dm.goi, pb: { goi: [] }, thieu: [], phVB: [] });
+const secI = [], secII = [], chua4 = [];
+let mode4 = '', gCur = null;
+sh4.rows.forEach(function (row) {
+  if (!row || !row[1]) return;
+  const stt = row[1].v, nd = (row[2] || {}).v || '', so = (row[3] || {}).v || '', ng = (row[4] || {}).v;
+  if (stt === 'I') { mode4 = 'I'; return; }
+  if (stt === 'II') { mode4 = 'II'; return; }
+  if (mode4 === 'I') secI.push({ nd: nd, so: so, ng: ng });
+  else if (mode4 === 'II') {
+    if (stt !== '' && stt !== undefined) {
+      if (/chưa xác định/.test(nd)) { mode4 = 'CHUA'; return; }
+      gCur = { ten: nd, hds: [], pls: [] }; secII.push(gCur);
+    } else if (gCur) {
+      if (nd === 'Hợp đồng') gCur.hds.push(so);
+      if (/Phụ lục/.test(nd)) gCur.pls.push(so);
+    }
+  } else if (mode4 === 'CHUA') chua4.push({ nd: nd, so: so });
+});
+kiem(!secI.some(function (x) { return /444\/Q|124\/2025/.test(x.so); }) && secI.some(function (x) { return x.so === '139/NQ-HĐND'; }) && secI.some(function (x) { return /28\/QĐ-/.test(x.so); }), 'WF-C PL01 Mục I: bỏ QĐ kế hoạch vốn (444) và báo cáo thẩm định E-HSMT (124), giữ kết quả phê duyệt cốt lõi (139, 28)');
+kiem(secII.length === 3 && secII[0].hds[0] === '01/2022/HĐKS' && secII[1].hds[0] === '01/2022/HĐKT' && secII[2].hds[0] === '07/2024/HĐ-TVTTr', 'WF-C PL01 Mục II: 3 gói thầu xếp đúng thứ tự ngày ký hợp đồng đầu tiên (25/03/2022 → 28/03/2022 → 26/06/2024)');
+kiem(secII[0].pls.indexOf('01A/2022/PLHĐKS') >= 0 && secII[1].pls.indexOf('01A/PLHĐ') >= 0 && secII[1].pls.indexOf('01C/PLHĐ') >= 0 && secII[2].pls.indexOf('07A/2024/PLHĐ-TVTTr') >= 0 && chua4.length === 0, 'WF-C PL01 Mục II: mọi phụ lục (kể cả 01C/PLHĐ chỉ dẫn chiếu) gom đúng gói, 0 dòng chưa xác định');
+
 console.log(loi ? 'Thử danh mục văn bản WF-0: ' + loi + ' lỗi' : 'Thử danh mục văn bản WF-0: không lỗi');
 process.exit(loi ? 1 : 0);

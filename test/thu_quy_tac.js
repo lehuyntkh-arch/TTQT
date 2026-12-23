@@ -191,5 +191,26 @@ kiem(r09m(chayTT({ mau_qtda_co: '01, 02, 03, 04, 05, 06, 07' }), /mau-06-chua-do
   kiem(k5.length === 1 && k5.some(function (f) { return /\|kiem-toan\|III-/.test(f.finding_id) && f.amount_vnd === 10000000; }), 'R16: báo cáo kiểm toán chỉ ghi theo khoản mục thì so ở dòng nhóm (cộng thẩm tra dòng con)');
 })();
 
+// R_CHK từng nhóm khoản mục (người dùng chốt 23/12/2026): bắt lỗi dòng nhóm lệch tổng dòng con kể cả khi 2 nhóm lệch ngược dấu làm dòng Tổng vẫn khớp
+(function () {
+  const raw = [
+    dong('', 'Tổng số', 1000000000, 1000000000, true),
+    dong('I', 'Chi phí xây dựng', 600000000, 610000000, true),
+    Object.assign(dong('I.1', 'Hạng mục A', 400000000, 400000000, false), { parent_code: 'I' }),
+    Object.assign(dong('I.2', 'Hạng mục B', 200000000, 200000000, false), { parent_code: 'I' }),
+    dong('II', 'Chi phí tư vấn', 400000000, 390000000, true),
+    Object.assign(dong('II.1', 'Tư vấn A', 250000000, 250000000, false), { parent_code: 'II' }),
+    Object.assign(dong('II.2', 'Tư vấn B', 150000000, 150000000, false), { parent_code: 'II' })
+  ];
+  raw.forEach(function (r, i) { r.row_number = i + 2; });
+  const kq = chay(raw, null);
+  const chk = kq.filter(function (f) { return f._dich === 'finding' && f.rule_id === 'R_CHK'; });
+  kiem(chk.some(function (f) { return /\|nhom-I-cdt_settlement_vnd$/.test(f.finding_id) && f.severity === 'Cao'; }) && chk.some(function (f) { return /\|nhom-II-cdt_settlement_vnd$/.test(f.finding_id); }), 'R_CHK nhóm: 2 nhóm lệch ngược dấu (+10tr và -10tr) dù dòng Tổng khớp vẫn bắt cả 2 nhóm');
+  // Nhóm khớp hoàn toàn không báo lỗi
+  raw[1].cdt_settlement_vnd = 600000000; raw[4].cdt_settlement_vnd = 400000000;
+  const chkOk = chay(raw, null).filter(function (f) { return f._dich === 'finding' && f.rule_id === 'R_CHK'; });
+  kiem(chkOk.length === 0, 'R_CHK nhóm: mọi dòng nhóm khớp tổng dòng con thì không cảnh báo');
+})();
+
 console.log(loi ? 'Thử quy tắc WF-B: ' + loi + ' lỗi' : 'Thử quy tắc WF-B: không lỗi');
 process.exit(loi ? 1 : 0);

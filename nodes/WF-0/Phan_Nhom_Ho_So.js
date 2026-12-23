@@ -8,8 +8,8 @@ const did = String($('Gop_Config').first().json.dossier_id || '');
 const has = function (v) { return v !== null && v !== undefined && String(v).trim() !== ''; };
 const boDau = function (s) { return String(s || '').toLowerCase().replace(/\s+/g, ' ').trim(); };
 const ngay = function (s) { const m = String(s || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? (+m[3]) + '/' + (+m[2]) + '/' + m[1] : (has(s) ? String(s) : ''); };
-// giống hệt chuanSoVB của Tong_Hop_Thong_Tin (bỏ dấu thanh, ký tự lạ thành '?')
-const chuanSoVB = function (v) { return String(v || '').normalize('NFC').toUpperCase().replace(/^\s*SỐ\s*:?/, '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').normalize('NFC').replace(/[\s\-–_.()]/g, '').replace(/(^|\/)0+(\d)/g, '$1$2').replace(/[^0-9A-ZĐ\/&,:+?]/g, '?'); };
+// giống hệt chuanSoVB của Tong_Hop_Thong_Tin (bỏ dấu thanh, chuẩn Đ→D, ký tự lạ thành '?')
+const chuanSoVB = function (v) { return String(v || '').normalize('NFC').toUpperCase().replace(/^\s*SỐ\s*:?/, '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/Đ/g, 'D').normalize('NFC').replace(/[\s\-–_.()]/g, '').replace(/(^|\/)0+(\d)/g, '$1$2').replace(/[^0-9A-Z\/&,:+?]/g, '?'); };
 const cu = {}; try { $('Doc_TTDA_Cu').all().forEach(function (i) { const r = i.json || {}; if (String(r.dossier_id) === did && r.key) cu[String(r.key)] = String(r.value === null || r.value === undefined ? '' : r.value); }); } catch (e) { }
 const ghep = function (k) { let s = cu[k] || ''; for (let m = 2; m <= 8; m++) s += cu[k + '__' + m] || ''; return s; };
 const itemKey = function (k) { return items.filter(function (i) { return i.json._dich === 'ttda' && i.json.key === k; })[0]; };

@@ -2,7 +2,7 @@
 
 Node code > 40 KB. Tìm hàm ở đây rồi đọc đúng khoảng dòng (Read offset/limit), không đọc cả file. Số dòng là của `nodes/<WF>/<Node>.js`; hàm con chỉ liệt kê cho hàm dài > 80 dòng. Chú thích lấy từ dòng `//` ngay trên hàm: viết chú thích một câu khi thêm hàm.
 
-## WF-0/Tong_Hop_Thong_Tin.js (1336 dòng)
+## WF-0/Tong_Hop_Thong_Tin.js (1470 dòng)
 
 - 5 `docRows`
 - 6 `has`
@@ -68,45 +68,56 @@ Node code > 40 KB. Tìm hàm ở đây rồi đọc đúng khoảng dòng (Read 
 - 908 `chuanSoVB`: Nguồn theo thứ tự ưu tiên: file gốc trong hồ sơ > văn bản được dẫn chiếu trong văn bản khác > Mẫu 02/QTDA do CĐT kê khai. Người ký, chức vụ…
 - 910–915 `khopSo`: Hai số là một khi giống hệt, hoặc cùng độ dài và chỉ khác ở chỗ một bên có ký tự lạ ('?') đứng thay một chữ cái (5138ˆ/QĐ-CAT-PH10 = 5138A/…
 - 916 `coKyLa`
-- 918–925 `tachNgaySo`: Ô số hiệu ghi kèm ngày ("5138A/QĐ-CAT-PH10 ngày 18/7/2024"): tách ngày ra để so cả số lẫn ngày (ngày ghi trong ô số hiệu là ngày người lập …
-- 930–938 `tuongDongTY`
-- 940–943 `cungVB`: Hai FILE GỐC khác nhau cùng số: cùng loại mà trích yếu không tương đồng trên 80% (so theo chữ) là hai văn bản (vd hai QĐ chỉ định thầu hai …
-- 945 `laVBQP`: Văn bản quy phạm (luật, nghị định, thông tư, quyết định quy phạm của UBND) không đưa vào danh mục văn bản của dự án
-- 946 `loaiTheoTen`
-- 949 `khongVaoDM`: Hồ sơ năng lực, chứng chỉ, quyết định phân công/bổ nhiệm nhân sự của nhà thầu không thuộc danh mục văn bản pháp lý, hợp đồng (Phụ lục 01)
-- 950–1009 `themVB`
+- 918 `khongGachVB`: Biến thể số hiệu (lệch dấu '/' ↔ '.' ↔ khoảng trắng, thiếu năm, chỉ có số đầu, gõ lệch 1–2 chữ ký hiệu) khi cùng ngày và cùng nhóm loại (23…
+- 919 `khongNamVB`
+- 920 `soDauVB`
+- 921 `duoiChuVB`
+- 922–933 `levVB`
+- 934–952 `khopBienTheVB`
+- 954–980 `chuanLoaiVB`: Chuẩn hóa tên loại văn bản về mã chuẩn khi AI sinh lệch hoặc xếp nhầm nhóm (23/12/2026)
+- 982–988 `laSoNhapHD`: Số hợp đồng nháp chưa điền số (……/2023/HĐ-…, /2022/HĐTr-…) hoặc dẫn chiếu ghi nhầm tên gói ("Gói thầu số 05")
+- 990–997 `tachNgaySo`: Ô số hiệu ghi kèm ngày ("5138A/QĐ-CAT-PH10 ngày 18/7/2024"): tách ngày ra để so cả số lẫn ngày (ngày ghi trong ô số hiệu là ngày người lập …
+- 1002–1010 `tuongDongTY`
+- 1013–1020 `cungVB`: Hai FILE GỐC khác nhau cùng số: cùng loại mà trích yếu không tương đồng trên 80% (so theo chữ) là hai văn bản (vd hai QĐ chỉ định thầu hai …
+- 1022–1027 `laVBQP`: Văn bản quy phạm (luật, nghị định, thông tư, QĐ quy phạm, QĐ quy định chức năng nhiệm vụ cơ quan nhà nước) không đưa vào danh mục văn bản c…
+- 1028 `loaiTheoTen`
+- 1031 `khongVaoDM`: Hồ sơ năng lực, chứng chỉ, quyết định phân công/bổ nhiệm nhân sự, giấy ĐKKD, ủy quyền, thông báo đổi địa chỉ không thuộc danh mục văn bản p…
+- 1032–1035 `khongVaoDMDanChieu`
+- 1036–1101 `themVB`
+- 1107–1110 `trichHDSo`
 
-**1054 Hồ sơ cha (gói thầu) cho mục II Phụ lục 01 (người dùng chốt 01/12/2026)**
+**1170 Hồ sơ cha (gói thầu) cho mục II Phụ lục 01 (người dùng chốt 01/12/2026)**
 
-- 1061–1070 `maTrong`
-- 1071–1077 `maGoiDM`
-- 1079 `tenSachG`: bỏ tiền tố "Gói thầu XX:", dấu ngoặc kép và phần nhắc gói khác ("Giám sát gói thầu XL01 'Thi công ...'" -> "Giám sát")
-- 1080 `soGiong`
-- 1081–1091 `timGoiDM`
-- 1092–1101 `themGoi`
-- 1102 `ngayVB`
-- 1108 `tenKH`
-- 1127 `laCon`
-- 1129 `so0`
-- 1130 `duoi`
-- 1131 `gan`
-- 1133 `theoTen`
+- 1177–1186 `maTrong`
+- 1187–1193 `maGoiDM`
+- 1195 `tenSachG`: bỏ tiền tố "Gói thầu XX:", dấu ngoặc kép và phần nhắc gói khác ("Giám sát gói thầu XL01 'Thi công ...'" -> "Giám sát")
+- 1196 `soGiong`
+- 1197–1207 `timGoiDM`
+- 1208–1217 `themGoi`
+- 1218 `ngayVB`
+- 1224 `tenKH`
+- 1243 `laCon`
+- 1245 `so0`
+- 1246 `soDau0`
+- 1247 `duoi`
+- 1248 `gan`
+- 1250 `theoTen`
 
-**1176 Cột Số tiền của Phụ lục 01 (người dùng chốt 01/12/2026)**
+**1310 Cột Số tiền của Phụ lục 01 (người dùng chốt 01/12/2026)**
 
-- 1181–1265 khối `(function ()`: QĐ/NQ phê duyệt chủ trương (báo cáo đề xuất chủ trương, báo cáo NCTKT), QĐ phê duyệt/điều chỉnh dự án (BCKTKT, BCNCKT): tổng mức đầu tư đượ…
-  - 1183 `so`
-  - 1184 `ghi`
-  - 1185 `laQDNQ`
-  - 1186 `loaiGia`
-  - 1198 `tmdtCua`
-  - 1202 `giaHD`
-  - 1243 `hdCua`: Phụ lục hợp đồng: theo thứ tự thời gian trong từng hợp đồng, phụ lục không ghi giá sau điều chỉnh thì giữ giá liền trước
-- 1283 `fmtVB`: Chủ trương, QĐ phê duyệt dự án khi hồ sơ không có file gốc: lấy theo dẫn chiếu (ghi rõ nguồn)
-- 1284 `vbLoai`
-- 1294 `nguonBo`: Khóa cũ ghi từ văn bản khác dự án, hoặc ngày hoàn thành từ biên bản nay bị loại: ghi đè/xóa
+- 1315–1399 khối `(function ()`: QĐ/NQ phê duyệt chủ trương (báo cáo đề xuất chủ trương, báo cáo NCTKT), QĐ phê duyệt/điều chỉnh dự án (BCKTKT, BCNCKT): tổng mức đầu tư đượ…
+  - 1317 `so`
+  - 1318 `ghi`
+  - 1319 `laQDNQ`
+  - 1320 `loaiGia`
+  - 1332 `tmdtCua`
+  - 1336 `giaHD`
+  - 1377 `hdCua`: Phụ lục hợp đồng: theo thứ tự thời gian trong từng hợp đồng, phụ lục không ghi giá sau điều chỉnh thì giữ giá liền trước
+- 1417 `fmtVB`: Chủ trương, QĐ phê duyệt dự án khi hồ sơ không có file gốc: lấy theo dẫn chiếu (ghi rõ nguồn)
+- 1418 `vbLoai`
+- 1428 `nguonBo`: Khóa cũ ghi từ văn bản khác dự án, hoặc ngày hoàn thành từ biên bản nay bị loại: ghi đè/xóa
 
-## WF-B/Chay_Quy_Tac.js (516 dòng)
+## WF-B/Chay_Quy_Tac.js (531 dòng)
 
 - 2–5 `rows`
 - 6 `num`
@@ -128,32 +139,32 @@ Node code > 40 KB. Tìm hàm ở đây rồi đọc đúng khoảng dòng (Read 
 - 159 `sumK`
 - 162 `vf`: Dòng chuyên viên chưa nhập số thẩm tra = chấp nhận số chủ đầu tư đề nghị (giống WF-C)
 - 167–172 `sumHieuLuc`
-- 201 `kDong`
-- 344–348 `thang`
-- 418–427 `laKyThuat`: Ghi chú kỹ thuật (không cần chuyên viên quyết): lệch ngày/giá trị giữa bản gốc và dẫn chiếu, ghi chú ghép giá gói thầu, thanh toán, tổng nh…
-- 434–459 `hoi`
-- 465 `datStatus`
-- 495 `lk`
+- 216 `kDong`
+- 359–363 `thang`
+- 433–442 `laKyThuat`: Ghi chú kỹ thuật (không cần chuyên viên quyết): lệch ngày/giá trị giữa bản gốc và dẫn chiếu, ghi chú ghép giá gói thầu, thanh toán, tổng nh…
+- 449–474 `hoi`
+- 480 `datStatus`
+- 510 `lk`
 
 **Mã quy tắc → dòng gọi add()**
 
 | Mã | Dòng |
 | --- | --- |
-| R01 | 184 |
-| R02 | 185, 329 |
-| R03 | 199 |
-| R04 | 208, 209, 210, 212 |
-| R05 | 187, 192, 332, 337, 338 |
-| R06 | 228, 237 |
-| R09 | 155, 156, 158, 163, 222, 253, 290, 292, 294, 300, 305, 309, 316, 318, 331, 333, 342 |
-| R11 | 353, 359 |
-| R12 | 244 |
-| R14 | 288 |
-| R15 | 415 |
-| R16 | 376, 380, 381, 391, 399, 407, 410 |
-| R_CHK | 178, 180 |
+| R01 | 199 |
+| R02 | 200, 344 |
+| R03 | 214 |
+| R04 | 223, 224, 225, 227 |
+| R05 | 202, 207, 347, 352, 353 |
+| R06 | 243, 252 |
+| R09 | 155, 156, 158, 163, 237, 268, 305, 307, 309, 315, 320, 324, 331, 333, 346, 348, 357 |
+| R11 | 368, 374 |
+| R12 | 259 |
+| R14 | 303 |
+| R15 | 430 |
+| R16 | 391, 395, 396, 406, 414, 422, 425 |
+| R_CHK | 178, 180, 188, 193 |
 
-## WF-C/Dung_Phu_Luc.js (1254 dòng)
+## WF-C/Dung_Phu_Luc.js (1580 dòng)
 
 - 16 `crc32`
 - 17–37 `zipStore`
@@ -190,71 +201,95 @@ Node code > 40 KB. Tìm hàm ở đây rồi đọc đúng khoảng dòng (Read 
 - 184–206 `chuThuong`
 - 208–213 `dauMoi`: Bỏ dấu kiểu cũ ở vần cuối từ (Hoà → Hòa, Thuỷ → Thủy) để tên cơ quan ghi một kiểu, gộp được trùng
 - 216 `tachSo`
-- 228–400 `pl01`: ================= Phụ lục 01: Văn bản pháp lý ================= Người dùng chốt 10/12/2026 (thay quy tắc ngày 28/11/2026 và 01/12/2026 về p…
-  - 230 `ngayHL`
-  - 231 `ngayChu`
-  - 232 `laM02`
-  - 243 `soDau`: Hợp đồng ghi số hơi khác nhau giữa Mẫu số 02/QTDA và bản gốc ("09/2024/HĐ-TTrBCNCKT" / "09/2024/HĐTV-TTrBCNCKT"): cùng …
-  - 244 `namSo`
-  - 245 `benNhan`
-  - 246 `coBan`
-  - 283 `tenVB`
-  - 284 `ghiChu`
-  - 285 `dong`
-  - 290 `theoNgay`
-  - 295 `la03`: Mẫu 12/2026 (người dùng chốt 12/12/2026 theo bộ Diên Sơn): phần I một danh sách đánh số 1, 2, 3… xếp theo ngày ban hành…
-  - 296 `laCon`
-  - 306 `tenVBI`: tên văn bản phần I: loại văn bản theo số hiệu + trích yếu ("Nghị quyết phê duyệt chủ trương…", "Quyết định phê duyệt…")
-  - 315 `goiPB`
-  - 316 `tGoi`
-  - 317 `so0`
-  - 318 `kyHieu`
-  - 319 `dsKhoa`
-  - 322 `diem`
-  - 356 `loaiCon`
-  - 357 `nhanCon`
-  - 364 `tenGoi`
-- 404–464 `dungBang02`: Dựng lại bảng Phụ lục 02: cột 3 (Tổng dự toán được duyệt) giữ số Mẫu 04/QTDA của chủ đầu tư do Soan_File ghi (người dùng chốt 08/12/2026, t…
-- 467–512 `pl02`: ================= Phụ lục 02: Thẩm tra chi tiết (đọc lại từ Soan_File, chỉnh cột 4, 8, 9) =================
-- 515–521 `timPBNhom`: Dòng nhóm không có dòng con (vd "Chi phí xây dựng"): tìm dòng phân bổ cấp 1 (khóa bắt đầu "\|") cùng khoản mục: trùng tên trước, rồi chứa t…
-- 527–569 `pl02Mau`: ================= Phụ lục 02 theo mẫu 12/2026 (9 cột, người dùng chốt 12/12/2026 theo bộ Diên Sơn) ================= Cột: STT \| Nội dung c…
-- 572–592 `ntTaiSan`: Khối lượng nghiệm thu từng dòng (tab Nghiem_Thu do WF-0 dựng): mỗi hợp đồng, biên bản cuối có cột lũy kế thì lấy lũy kế, không thì cộng kỳ …
-- 595–747 `pl03`: ================= Phụ lục 03, 01b, 01c: phân bổ giá trị tài sản =================
-  - 620 `chia`
-  - 644 `giongTS`
-  - 731 `o`
-  - 741 `tien`
-- 753–819 `congNo`: ================= Phụ lục Công nợ (cột 10 Phụ lục 02 từng dòng: phải trả (+), phải thu (-)) ================= Đơn vị (người dùng chốt 10/12…
-- 824 `xmlTxt`: ================= Điền vào file mẫu phụ lục Excel của Phòng (người dùng chốt 09/12/2026) ================= Giữ nguyên tiêu đề, cột, định dạ…
-- 825 `tachKhoi`
-- 826 `thuocTinh`
-- 827–831 `datTT`
-- 832 `colN`
+- 223–726 `pl01`: ================= Phụ lục 01: Văn bản pháp lý ================= Quy tắc hiện hành (người dùng chốt 10/12/2026, 12/12/2026, cập nhật 23/12/2…
+  - 225 `ngayHL`
+  - 226 `ngayChu`
+  - 227 `ngayMs`
+  - 228 `lechNgay`
+  - 229 `laM02`
+  - 232 `chuanLoai`
+  - 258 `laSoNhapHD`
+  - 265 `laVBQPHoacRac`
+  - 273 `khongGach`
+  - 274 `khongNam`
+  - 275 `soDau`
+  - 276 `namSo`
+  - 277 `duoiChu`
+  - 278 `lev`
+  - 331 `tinhSoBo`: Tính ngày đại diện và loại đại diện sơ bộ cho từng nhóm để gộp biến thể số hiệu
+  - 339 `benNhan`
+  - 340 `coBan`
+  - 341 `tuKyHieu`
+  - 343 `gopVao`: Gộp biến thể số hiệu (cùng loại + cùng ngày: lệch dấu '/' ↔ '.', chỉ có số đầu, thiếu năm, gõ lệch 1-2 chữ ký hiệu; hợp…
+  - 349 `uuHon`
+  - 445 `tenVB`
+  - 446 `ghiChu`
+  - 447 `dong`
+  - 452 `theoNgay`
+  - 453 `la03`
+  - 454 `laCon`
+  - 456 `laVBMucI`: Mục I (người dùng chốt 23/12/2026): chỉ giữ kết quả phê duyệt/kết luận cuối cùng cấp dự án (chủ trương, dự án/BCKTKT, t…
+  - 482 `tenVBI`: tên văn bản phần I: loại văn bản theo số hiệu + trích yếu ("Nghị quyết phê duyệt chủ trương…", "Quyết định phê duyệt…")
+  - 491 `goiPB`
+  - 495 `tGoi`
+  - 496 `so0`
+  - 497 `kyHieu`
+  - 505 `trichHDSo`
+  - 509 `dice`
+  - 515 `soGoiTuChuoi`
+  - 525 `soGoiChinh`
+  - 529 `laTuVan`
+  - 530 `laThiCong`
+  - 531 `hopTinhChat`
+  - 536 `vanBanText`
+  - 541 `dsKhoa`
+  - 545 `tatCaSoHD`
+  - 551 `diem`
+  - 613 `khuonPL`: Vòng 2 cho phụ lục chỉ có dẫn chiếu thiếu trích yếu (vd 01C/PLHĐ): kế thừa hợp đồng từ chuỗi phụ lục anh em cùng khuôn …
+  - 645 `loaiCon`
+  - 646 `nhanCon`
+  - 653 `tenGoi`
+- 730–790 `dungBang02`: Dựng lại bảng Phụ lục 02: cột 3 (Tổng dự toán được duyệt) giữ số Mẫu 04/QTDA của chủ đầu tư do Soan_File ghi (người dùng chốt 08/12/2026, t…
+- 793–838 `pl02`: ================= Phụ lục 02: Thẩm tra chi tiết (đọc lại từ Soan_File, chỉnh cột 4, 8, 9) =================
+- 841–847 `timPBNhom`: Dòng nhóm không có dòng con (vd "Chi phí xây dựng"): tìm dòng phân bổ cấp 1 (khóa bắt đầu "\|") cùng khoản mục: trùng tên trước, rồi chứa t…
+- 853–895 `pl02Mau`: ================= Phụ lục 02 theo mẫu 12/2026 (9 cột, người dùng chốt 12/12/2026 theo bộ Diên Sơn) ================= Cột: STT \| Nội dung c…
+- 898–918 `ntTaiSan`: Khối lượng nghiệm thu từng dòng (tab Nghiem_Thu do WF-0 dựng): mỗi hợp đồng, biên bản cuối có cột lũy kế thì lấy lũy kế, không thì cộng kỳ …
+- 921–1073 `pl03`: ================= Phụ lục 03, 01b, 01c: phân bổ giá trị tài sản =================
+  - 946 `chia`
+  - 970 `giongTS`
+  - 1057 `o`
+  - 1067 `tien`
+- 1079–1145 `congNo`: ================= Phụ lục Công nợ (cột 10 Phụ lục 02 từng dòng: phải trả (+), phải thu (-)) ================= Đơn vị (người dùng chốt 10/12…
+- 1150 `xmlTxt`: ================= Điền vào file mẫu phụ lục Excel của Phòng (người dùng chốt 09/12/2026) ================= Giữ nguyên tiêu đề, cột, định dạ…
+- 1151 `tachKhoi`
+- 1152 `thuocTinh`
+- 1153–1157 `datTT`
+- 1158 `colN`
 
-**833 styles.xml: nhân bản kiểu ô theo kiểu của ô mẫu, đổi đậm/nghiêng/định dạng số/canh lề/màu nền**
+**1159 styles.xml: nhân bản kiểu ô theo kiểu của ô mẫu, đổi đậm/nghiêng/định dạng số/canh lề/màu nền**
 
-- 834–840 `Kieu`
-- 893–902 `kieuNghia`: kiểu nghĩa của bảng dựng sẵn (0..12) → thay đổi trên kiểu ô mẫu
+- 1160–1166 `Kieu`
+- 1219–1228 `kieuNghia`: kiểu nghĩa của bảng dựng sẵn (0..12) → thay đổi trên kiểu ô mẫu
 
-**903 đọc sheet mẫu**
+**1229 đọc sheet mẫu**
 
-- 904–920 `docMau`
-- 921–931 `loaiSheet`
-- 932 `laSTT`
-- 933 `laDongSo`
+- 1230–1246 `docMau`
+- 1247–1257 `loaiSheet`
+- 1258 `laSTT`
+- 1259 `laDongSo`
 
-**934 tính công thức (SUM, ROUND, ABS, MAX, MIN, + - * /) để có giá trị khi dán sang Word**
+**1260 tính công thức (SUM, ROUND, ABS, MAX, MIN, + - * /) để có giá trị khi dán sang Word**
 
-- 935–976 `tinhCT`
-- 978–980 `doiCT`: dời tham chiếu ô trong công thức: hàng theo dh (chỉ hàng >= tu), cột theo dc
-- 981–986 `oXml`
-- 990–996 `suaDau`: Ghi số liệu của một bảng đã dựng (sh: {rows, merge, ghiChu}) vào một sheet mẫu Chữ ở phần đầu sheet mẫu: tên dự án; ngày chờ điền "…/…/20…"…
-- 997–1088 `dienSheet`
-  - 1014 `gocCot`
-- 1093–1124 `ganDauHoSo`: sheet không có trong mẫu (Phát hiện nội bộ; 01b, 01c của bộ mẫu không có): ghi theo kiểu nghĩa trên kiểu mặc định của mẫu Dấu hồ sơ ẩn tron…
-- 1125–1139 `sheetMoi`
-- 1141–1198 `vaoMau`: files: các phần của file mẫu (unzipStore); bang: { VB, TT, PB, CN, NH, CP } đã dựng; them: sheet thêm cuối
-- 1205 `rowsOf`
+- 1261–1302 `tinhCT`
+- 1304–1306 `doiCT`: dời tham chiếu ô trong công thức: hàng theo dh (chỉ hàng >= tu), cột theo dc
+- 1307–1312 `oXml`
+- 1316–1322 `suaDau`: Ghi số liệu của một bảng đã dựng (sh: {rows, merge, ghiChu}) vào một sheet mẫu Chữ ở phần đầu sheet mẫu: tên dự án; ngày chờ điền "…/…/20…"…
+- 1323–1414 `dienSheet`
+  - 1340 `gocCot`
+- 1419–1450 `ganDauHoSo`: sheet không có trong mẫu (Phát hiện nội bộ; 01b, 01c của bộ mẫu không có): ghi theo kiểu nghĩa trên kiểu mặc định của mẫu Dấu hồ sơ ẩn tron…
+- 1451–1465 `sheetMoi`
+- 1467–1524 `vaoMau`: files: các phần của file mẫu (unzipStore); bang: { VB, TT, PB, CN, NH, CP } đã dựng; them: sheet thêm cuối
+- 1531 `rowsOf`
 
 ## WF-C/Soan_File.js (2265 dòng)
 

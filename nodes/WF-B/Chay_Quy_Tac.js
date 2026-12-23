@@ -178,6 +178,21 @@ if (tongRow) {
     if (s !== t) { add('R_CHK', 'Cao', p[0], (p[0] === 'approved_budget_vnd' ? 'Tổng dự toán các khoản mục (theo dòng nhóm) = ' : 'Tổng các dòng chi tiết cột ' + p[1] + ' = ') + fmt(s) + ', dòng tổng của bảng = ' + fmt(t) + ', lệch ' + fmt(s - t) + '.' + (p[0] === 'approved_budget_vnd' ? ' Kiểm tra dự toán phát sinh/sử dụng dự phòng làm thay đổi cơ cấu tổng mức đầu tư đã được người quyết định đầu tư điều chỉnh chưa.' : ''), s - t, tongRow.ref_id); }
   });
 } else if (cp.length > 0) { add('R_CHK', 'Trung bình', 'khong-co-dong-tong', 'Bảng chi phí không có dòng tổng để đối chiếu.', null, ''); }
+// Kiểm tra chéo từng dòng nhóm khoản mục với tổng các dòng con (bắt lỗi đọc nhầm/lệch ngược dấu giữa các nhóm; người dùng chốt 23/12/2026)
+nhomRows.forEach(function (g) {
+  const con = detail.filter(function (r) { return String(r.parent_code) === String(g.code); });
+  if (!con.length) return;
+  const gtCdt = num(g.cdt_settlement_vnd);
+  if (gtCdt !== null) {
+    const sCdt = sumK(con, 'cdt_settlement_vnd');
+    if (sCdt !== gtCdt) add('R_CHK', 'Cao', 'nhom-' + String(g.code || '') + '-cdt_settlement_vnd', 'Nhóm "' + g.name + '": tổng các dòng con cột chủ đầu tư đề nghị = ' + fmt(sCdt) + ', dòng nhóm = ' + fmt(gtCdt) + ', lệch ' + fmt(sCdt - gtCdt) + '.', sCdt - gtCdt, g.ref_id);
+  }
+  const gtDt = num(g.approved_budget_vnd);
+  if (gtDt !== null && con.every(function (r) { return num(r.approved_budget_vnd) !== null; })) {
+    const sDt = sumK(con, 'approved_budget_vnd');
+    if (Math.abs(sDt - gtDt) > 1000) add('R_CHK', 'Cao', 'nhom-' + String(g.code || '') + '-approved_budget_vnd', 'Nhóm "' + g.name + '": tổng các dòng con cột được duyệt = ' + fmt(sDt) + ', dòng nhóm = ' + fmt(gtDt) + ', lệch ' + fmt(sDt - gtDt) + '.', sDt - gtDt, g.ref_id);
+  }
+});
 detail.forEach(function (r) {
   const k = String(r.code || '') + '-' + String(r.name || '').slice(0, 30);
   const cdt = z(r.cdt_settlement_vnd), ver = vf(r), dt = num(r.approved_budget_vnd);
