@@ -42,6 +42,10 @@ const cong = function (v) { return /^\d{2,5}$/.test(v) && +v < 65536 ? '' : 'C�
     e.COMPOSE_PROFILES = hs.join(',');
     if (loai === 2) e.TTQT_N8N = 'http://n8n:5678'; else if (e.TTQT_N8N === 'http://n8n:5678') e.TTQT_N8N = '';
   }
+  ['TTQT_TEN_SO', 'TTQT_TEN_PHONG', 'TTQT_MAU'].forEach(function (k) {
+    if (process.env[k] !== undefined && process.env[k] !== '') e[k] = String(process.env[k]).trim();
+    else if (e[k] === undefined) e[k] = '';
+  });
   if (!e.TTQT_MA_CAI_DAT) e.TTQT_MA_CAI_DAT = crypto.randomBytes(8).toString('hex').replace(/(.{4})(?=.)/g, '$1-');
   if (!e.TTQT_N8N_KHOA) e.TTQT_N8N_KHOA = crypto.randomBytes(32).toString('base64url');
   const tam = ENV + '.tam'; fs.writeFileSync(tam, '# Bộ cài TTQT ghi file này. Có khóa: không gửi cho ai, không đưa lên GitHub.\n' + Object.keys(e).map(function (k) { return k + '=' + e[k]; }).join('\n') + '\n', { mode: 0o600 }); fs.renameSync(tam, ENV);

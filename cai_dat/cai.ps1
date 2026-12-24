@@ -46,7 +46,7 @@ if ($Lenh -eq 'quen-mat-khau') {
 }
 
 # 3. Hỏi và ghi .env
-$tt = if ($TuDong) { '-i' } else { '-it' }; $ts = @('run', '--rm', $tt, '-e', 'TTQT_TU_DONG', '-e', 'TTQT_TRON_BO', '-e', 'TTQT_CONG', '-e', 'TTQT_CONG_N8N', '-v', "${TM}:/ttqt", '-w', '/ttqt', 'node:22-alpine', 'node', 'cai_dat/cai.js')
+$tt = if ($TuDong) { '-i' } else { '-it' }; $ts = @('run', '--rm', $tt, '-e', 'TTQT_TU_DONG', '-e', 'TTQT_TRON_BO', '-e', 'TTQT_CONG', '-e', 'TTQT_CONG_N8N', '-e', 'TTQT_TEN_SO', '-e', 'TTQT_TEN_PHONG', '-e', 'TTQT_MAU', '-v', "${TM}:/ttqt", '-w', '/ttqt', 'node:22-alpine', 'node', 'cai_dat/cai.js')
 if ($Lenh) { $ts += $Lenh }; if ($IsLinux -or $IsMacOS) { $ts = @('run', '--user', "$(id -u):$(id -g)") + $ts[1..($ts.Count - 1)] }; Chay @ts
 $HS = Bien 'COMPOSE_PROFILES'
 

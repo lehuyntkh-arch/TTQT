@@ -11,6 +11,7 @@ const goi = async function (p, than, ck) { const r = await fetch(G + p, { method
     dung('n8n trả lời', false, 'quá lâu'); }
   let r = await goi('/'); dung('Trang mở được', r.ma === 200 && /TTQT|quyết toán/.test(r.j), r);
   for (const f of ['sinh/node.js', 'sinh/vendor.js', 'sinh/chu.css', 'may.js']) dung('Có ' + f, (await goi('/' + f)).ma === 200);
+  r = await goi('/api/thuong-hieu'); dung('Có /api/thuong-hieu', r.ma === 200 && /^#[0-9a-fA-F]{6}$/.test(r.j.mau || ''), r);
   r = await goi('/api/cai-dat', { ma: env.TTQT_MA_CAI_DAT, ten: 'quantri', ho_ten: 'Quản Trị', mat_khau: 'mot cau thu dai' }); dung('Tạo quản trị bằng mã cài đặt', r.ma === 200, r); const ck = r.ck;
   if (!tronBo) { r = await goi('/api/ho-so', null, ck); dung('Có hồ sơ mẫu', r.j.ho_so && r.j.ho_so.length === 1, r); return; }
   for (let i = 0; i < 60; i++) { r = await goi('/api/quan-tri/thu', {}, ck); if (r.ma === 200) break; await new Promise(function (x) { setTimeout(x, 3000); }); }

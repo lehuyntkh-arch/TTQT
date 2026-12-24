@@ -89,7 +89,26 @@ async function mayChu() {
   r = await goi('/api/quan-tri/sua', { ten: 'cv', khoa: true }, qt); xem('Khóa tài khoản thì phiên đang mở cũng đóng', (await goi('/api/ho-so', undefined, cv)).ma === 401);
   xem('Không tự bỏ quyền quản trị cuối cùng', (await goi('/api/quan-tri/sua', { ten: 'qt', vai: 'chi_xem' }, qt)).ma === 400);
   gio += 9 * 3600000; xem('Không dùng quá 8 giờ thì hết phiên', (await goi('/api/ho-so', undefined, qt)).ma === 401);
-  m.may.closeAllConnections(); m.may.close(); n8n.closeAllConnections(); n8n.close(); fs.rmSync(goc, { recursive: true, force: true });
+  // kiểm GET /api/thuong-hieu mặc định (chưa đăng nhập không lộ n8n_url)
+  r = await goi('/api/thuong-hieu');
+  xem('Thương hiệu mặc định: màu #0b4a58, ẩn n8n_url khi chưa đăng nhập', r.ma === 200 && r.j.mau === '#0b4a58' && r.j.n8n_url === '' && r.j.ban === require('../giao_dien/package.json').version, r.j);
+  m.may.closeAllConnections(); m.may.close();
+  // kiểm GET /api/thuong-hieu với biến môi trường tùy chỉnh & fallback màu sai
+  const m2 = tao({ TTQT_DU_LIEU: goc, TTQT_MA_CAI_DAT: 'aaaa-bbbb', TTQT_KIEM_BAN_MOI: '0', TTQT_TEN_SO: 'Sở Tài chính', TTQT_TEN_PHONG: 'Phòng Đầu tư', TTQT_MAU: '#1e3a5f', N8N_DIA_CHI: 'https://n8n.example.vn/' }, { gio: function () { return gio; } });
+  await new Promise(function (rs) { m2.may.listen(0, '127.0.0.1', rs); });
+  const G2 = 'http://127.0.0.1:' + m2.may.address().port;
+  const goi2 = async function (p, than, ck) { const res = await fetch(G2 + p, { method: than === undefined ? 'GET' : 'POST', headers: { 'content-type': 'application/json', 'x-ttqt': '1', cookie: ck || '' }, body: than === undefined ? undefined : JSON.stringify(than) }); return { ma: res.status, j: await res.json(), ck: (res.headers.get('set-cookie') || '').split(';')[0] }; };
+  const th1 = await goi2('/api/thuong-hieu');
+  const dn2 = await goi2('/api/dang-nhap', { ten: 'qt', mat_khau: 'mot hai ba bon' });
+  const th2 = await goi2('/api/thuong-hieu', undefined, dn2.ck);
+  xem('Thương hiệu tùy chỉnh: đọc TTQT_TEN_SO, TTQT_TEN_PHONG, TTQT_MAU, hiện n8n_url khi đã đăng nhập', th1.j.ten_so === 'Sở Tài chính' && th1.j.ten_phong === 'Phòng Đầu tư' && th1.j.mau === '#1e3a5f' && th1.j.n8n_url === '' && th2.j.n8n_url === 'https://n8n.example.vn', [th1.j, th2.j]);
+  m2.may.closeAllConnections(); m2.may.close();
+  const m3 = tao({ TTQT_DU_LIEU: goc, TTQT_MA_CAI_DAT: 'aaaa-bbbb', TTQT_KIEM_BAN_MOI: '0', TTQT_MAU: 'mau-khong-hop-le' }, { gio: function () { return gio; } });
+  await new Promise(function (rs) { m3.may.listen(0, '127.0.0.1', rs); });
+  const th3 = await (await fetch('http://127.0.0.1:' + m3.may.address().port + '/api/thuong-hieu')).json();
+  xem('Thương hiệu màu không hợp lệ thì quay về #0b4a58', th3.mau === '#0b4a58', th3);
+  m3.may.closeAllConnections(); m3.may.close();
+  n8n.closeAllConnections(); n8n.close(); fs.rmSync(goc, { recursive: true, force: true });
 }
 
 function wfW() {

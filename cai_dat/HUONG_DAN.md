@@ -4,7 +4,7 @@ Một lệnh cài hết: tải mã, dựng, bật, tự chạy lại khi khởi 
 
 ## 1. Cài
 
-Máy cần Docker, từ 2 GB RAM trống nếu chỉ cài giao diện, 4 GB nếu cài trọn bộ có n8n. Chip Intel, AMD hay ARM đều được.
+Máy cần Docker, từ 2 GB RAM trống nếu chỉ cài giao diện, 4 GB nếu cài trọn bộ có n8n. Chip Intel, AMD hay ARM đều được. Lần đầu dựng giao diện 2.0.0 (multi-stage build `giao_dien/Dockerfile`) thường mất khoảng 1–3 phút.
 
 | Máy | Làm |
 | --- | --- |
@@ -87,3 +87,17 @@ docker compose up -d
 - Khóa kết nối, mã cài đặt, token Cloudflare: `cai_dat/.env`, chỉ chủ máy đọc được.
 - Hồ sơ, Findings, file xuất: vẫn ở Google Drive và TTQT_BoNho như trước.
 - GitHub chỉ giữ mã. Bộ cài không gửi gì lên đó.
+
+## 7. Cập nhật lên giao diện mới (2.0.0) & gắn nhận diện cơ quan
+
+- **Máy đã cài bản cũ:** chạy lại đúng lệnh cài ở mục 1 (hoặc bấm đúp lại `Cai_TTQT.bat` trên Windows). Bộ cài tự sao lưu dữ liệu, giữ nguyên tài khoản, quyết định đang soạn và file `.env`; nếu bản mới lỗi sẽ tự quay về bản cũ. Không cần nhập lại `WF-W_Giao_Dien` vào n8n.
+- **Tùy chỉnh tên cơ quan và màu chủ đạo (tùy chọn):** mở file `cai_dat/.env`, điền 3 dòng dưới đây (mặc định để trống, màu `#0b4a58`), rồi áp dụng bằng `cd cai_dat && docker compose up -d web`:
+
+```
+TTQT_TEN_SO=Sở Tài chính
+TTQT_TEN_PHONG=Phòng Đầu tư
+TTQT_MAU=#1e3a5f
+```
+
+- Khi cài mới bằng lệnh 1 dòng, cũng có thể truyền trực tiếp trước lệnh `bash`: `TTQT_TEN_SO="Sở Tài chính" TTQT_TEN_PHONG="Phòng Đầu tư" TTQT_MAU="#1e3a5f" bash cai_dat/cai.sh`.
+

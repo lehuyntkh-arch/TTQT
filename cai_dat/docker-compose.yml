@@ -15,6 +15,10 @@ services:
       TTQT_N8N: ${TTQT_N8N:-}
       TTQT_N8N_KHOA: ${TTQT_N8N_KHOA:-}
       TTQT_TIN_PROXY: ${TTQT_TIN_PROXY:-}
+      TTQT_TEN_SO: ${TTQT_TEN_SO:-}
+      TTQT_TEN_PHONG: ${TTQT_TEN_PHONG:-}
+      TTQT_MAU: ${TTQT_MAU:-}
+      N8N_DIA_CHI: ${N8N_DIA_CHI:-}
       TZ: Asia/Ho_Chi_Minh
     volumes:
       - du_lieu:/du_lieu

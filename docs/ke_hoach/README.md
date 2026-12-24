@@ -21,6 +21,7 @@ Vai trò, để không chép trùng:
 
 | Mã việc | Tên | Trạng thái | Ngày đóng | File |
 | --- | --- | --- | --- | --- |
+| giao_dien_thuong_mai | Nâng cấp giao diện thương mại TTQT (React 19 + TS strict + Tailwind + shadcn/ui + Recharts + TanStack) và Dockerfile multi-stage | đã đóng | 24/12/2026 | [giao_dien_thuong_mai.md](giao_dien_thuong_mai.md) |
 | tinh_chinh_pl01_checksum | Tinh chỉnh Phụ lục 01 (khử trùng, gom phụ lục/gói, sắp xếp ngày HĐ đầu, lọc gọn Mục I) và kiểm tra chéo số liệu (Schema + Checksum) | đã đóng | 23/12/2026 | [tinh_chinh_pl01_checksum.md](tinh_chinh_pl01_checksum.md) |
 | harness_antigravity | Tối ưu khung Harness cho Antigravity Web / Remote Agents (phân tầng model, 3 skill dùng chung, kiểm ngân sách ngữ cảnh) | đã đóng | 21/12/2026 | [harness_antigravity.md](harness_antigravity.md) |
 | ux_ui | Tinh chỉnh UX/UI theo docs/prompt_ux.md (tài liệu kho, form n8n, tab chuyên viên đọc; chỉ đổi phần hiển thị) | đã đóng | 21/12/2026 | [ux_ui.md](ux_ui.md) |

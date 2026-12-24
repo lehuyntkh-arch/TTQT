@@ -2,6 +2,15 @@
 
 Số phiên bản nằm ở `giao_dien/package.json`. Trang Hệ thống báo khi có bản mới. Cập nhật bằng cách chạy lại lệnh cài.
 
+## 2.0.0 (24/12/2026)
+
+- Nâng cấp toàn diện giao diện web lên `giao_dien/nguon/` (Vite + React 19 + TypeScript strict + Tailwind CSS + shadcn/ui + Lucide + TanStack Query + TanStack Table + Zod + Recharts), biên dịch ra `giao_dien/web/` và giữ nguyên font cục bộ `Be Vietnam Pro` + `Tinos` (không CDN ngoài) cùng CSP chặn `unsafe-eval`.
+- Bổ sung `GET /api/thuong-hieu` đọc `TTQT_TEN_SO`, `TTQT_TEN_PHONG`, `TTQT_MAU` và trả `n8n_url` khi đã đăng nhập (ẩn khi chưa đăng nhập) để gắn nút mở nhanh các biểu mẫu `formTrigger` của n8n.
+- Dashboard điều hành mới (4 thẻ KPI, biểu đồ cột/tròn Recharts, bảng hồ sơ TanStack Table tìm không dấu/lọc/sắp xếp, phân công, xuất CSV BOM UTF-8).
+- Bàn làm việc 3 cột hoàn chỉnh kèm Modal Giải quyết Xung đột khi `POST /api/ho-so/ghi` trả về `xung_dot`, giữ nguyên bản nháp phụ lục chạy qua Web Worker `may.js`/`tho.js`, phiếu in A4 `#phieu` và toàn bộ selector tương thích ngược.
+- Phân hệ Quản trị (người dùng, mã mời, tình trạng hệ thống, danh sách lỗi `Loi_Van_Hanh`, tải `WF-W`, kết nối n8n, nhật ký) và `giao_dien/Dockerfile` multi-stage gọn nhẹ.
+- Không đổi `WF-W_Giao_Dien`, `nodes/`, `workflows/`, `lenh/` (không cần nhập lại workflow trên n8n).
+
 ## 1.1.2 (23/12/2026)
 
 - Phụ lục 01 (Văn bản pháp lý) trên bản nháp web và `WF-C`: khử trùng văn bản trùng số hiệu + ngày (chuẩn `Đ → D`, biến thể thiếu năm/dấu/lệch ký hiệu, bản Word + PDF scan, biên bản không số trùng, bỏ hợp đồng nháp); gom đầy đủ phụ lục hợp đồng và hồ sơ con về đúng gói thầu; gom và sắp xếp các gói thầu tăng dần theo ngày ký hợp đồng đầu tiên; lọc gọn Mục I chỉ giữ kết quả phê duyệt/kết luận cuối cùng cấp dự án (bỏ QĐ kế hoạch vốn và tài liệu trung gian/hồ sơ đấu thầu nội bộ/hành chính).

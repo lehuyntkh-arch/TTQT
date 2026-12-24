@@ -52,7 +52,7 @@ esac
 
 # 3. Hỏi và ghi .env
 TT="-i"; [ "${TTQT_TU_DONG:-}" = 1 ] || TT="-it"
-$D run --rm $TT --user "$(id -u):$(id -g)" -e TTQT_TU_DONG -e TTQT_TRON_BO -e TTQT_CONG -e TTQT_CONG_N8N -v "$TM:/ttqt" -w /ttqt node:22-alpine node cai_dat/cai.js $LENH <&3
+$D run --rm $TT --user "$(id -u):$(id -g)" -e TTQT_TU_DONG -e TTQT_TRON_BO -e TTQT_CONG -e TTQT_CONG_N8N -e TTQT_TEN_SO -e TTQT_TEN_PHONG -e TTQT_MAU -v "$TM:/ttqt" -w /ttqt node:22-alpine node cai_dat/cai.js $LENH <&3
 HS="$(bien COMPOSE_PROFILES)"
 
 # 4. Dựng và bật

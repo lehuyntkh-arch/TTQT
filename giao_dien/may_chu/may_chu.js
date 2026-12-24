@@ -39,6 +39,17 @@ function tao(mt, tc) {
   // [quyền tối thiểu, hàm]: 0 không cần đăng nhập, 1 xem, 2 quyết, 3 quản trị
   const API = {
     'GET /api/toi': [0, function (c) { return c.u ? { nguoi: toi(c.u) } : { nguoi: null, chua_cai: tk.chuaCo() }; }],
+    'GET /api/thuong-hieu': [0, function (c) {
+      const mau = /^#[0-9a-fA-F]{6}$/.test(String(mt.TTQT_MAU || '').trim()) ? String(mt.TTQT_MAU).trim() : '#0b4a58';
+      const n8n = c.u ? String(mt.N8N_DIA_CHI || hs.cauHinh().n8n || '').replace(/\/+$/, '') : '';
+      return {
+        ten_so: String(mt.TTQT_TEN_SO || '').trim().slice(0, 120),
+        ten_phong: String(mt.TTQT_TEN_PHONG || '').trim().slice(0, 120),
+        mau: mau,
+        ban: BAN,
+        n8n_url: /^https?:\/\//.test(n8n) ? n8n : ''
+      };
+    }],
     'POST /api/cai-dat': [0, async function (c) { const r = await tk.khoiTao(c.than, mt.TTQT_MA_CAI_DAT, c.ip); kho.nhatKy({ viec: 'cai_dat', ai: r.u.ho_ten, ten: r.u.ten }); c.dau = datCK(c.rq, r.ma); return { nguoi: toi(r.u) }; }],
     'POST /api/dang-nhap': [0, async function (c) { const r = await tk.dangNhap(c.than.ten, c.than.mat_khau, c.ip); kho.nhatKy({ viec: 'dang_nhap', ai: r.u.ho_ten, ten: r.u.ten }); c.dau = datCK(c.rq, r.ma); return { nguoi: toi(r.u) }; }],
     'POST /api/kich-hoat': [0, async function (c) { const r = await tk.kichHoat(c.than.ten, c.than.ma_moi, c.than.mat_khau, c.ip); kho.nhatKy({ viec: 'kich_hoat', ai: r.u.ho_ten, ten: r.u.ten }); c.dau = datCK(c.rq, r.ma); return { nguoi: toi(r.u) }; }],
