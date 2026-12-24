@@ -1,4 +1,4 @@
-// Baseline audit B3: chạy riêng, chưa ghép npm run kiem. Exit 1 nếu còn lỗi cần sửa.
+// Ca hồi quy B3 chạy trong npm run kiem.
 // Chỉ dữ liệu TEST tự dựng; không kết nối n8n, Sheets, Drive.
 const fs = require('node:fs'), path = require('node:path');
 const read = p => fs.readFileSync(path.join(__dirname, '..', p), 'utf8');
@@ -18,6 +18,12 @@ const candidates = run(gate, {Lay_Gio_File:[{modifiedTime:new Date(now-360000).t
 check(candidates.some(x=>x.dossier_id==='TEST-B'), 'Hàng đợi không loại hồ sơ thứ hai trước khi xét lịch sử xuất');
 const first = candidates.find(x=>x.dossier_id==='TEST-A');
 if (first) {
+  const fresh = run(queue,{Kiem_Xuat:candidates});
+  check(fresh.length===1 && fresh[0].dossier_id==="TEST-A", "Mỗi lượt chỉ chọn một hồ sơ theo thứ tự");
+  for (const trang_thai of ["loi","dang_xuat"]) {
+    const next = run(queue,{Kiem_Xuat:candidates},[{...first,trang_thai,luc_goi:new Date(now).toISOString(),so_lan:1}]);
+    check(next.length===1 && next[0].dossier_id==="TEST-B", "Bỏ qua hồ sơ " + trang_thai);
+  }
   const picked = run(queue,{Kiem_Xuat:candidates},[{...first,trang_thai:'xong',so_lan:1}]);
   check(picked.some(x=>x.dossier_id==='TEST-B'), 'Hồ sơ đầu đã xuất không chặn hồ sơ đủ điều kiện phía sau');
 }

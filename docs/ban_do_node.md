@@ -314,7 +314,7 @@ TTQT: chạy quy tắc đối chiếu bằng code; ghi Findings chỉ dòng cầ
 | Doc_Von_Theo_Nam | googleSheets | read Von_Theo_Nam; GSheets_TTQT; onError continueRegularOutput; thử lại 3 | Doc_Findings_Cu |
 | Doc_Findings_Cu | googleSheets | read Findings; GSheets_TTQT; onError continueRegularOutput; thử lại 3 | Doc_Khoi_Luong |
 | Doc_Khoi_Luong | googleSheets | read Khoi_Luong; GSheets_TTQT; onError continueRegularOutput; thử lại 3 | Doc_Nghiem_Thu |
-| Chay_Quy_Tac | code | `nodes/WF-B/Chay_Quy_Tac.js` (531 dòng); đọc `Form_Ma_Ho_So` | Phan_Loai_Ghi |
+| Chay_Quy_Tac | code | `nodes/WF-B/Chay_Quy_Tac.js` (546 dòng); đọc `Form_Ma_Ho_So` | Phan_Loai_Ghi |
 | Doc_Nghiem_Thu | googleSheets | read Nghiem_Thu; GSheets_TTQT; onError continueRegularOutput; thử lại 3 | Doi_Chieu_KL |
 | Doi_Chieu_KL | code | `nodes/WF-B/Doi_Chieu_KL.js` (193 dòng); đọc `Form_Ma_Ho_So`, `Doc_Findings_Cu`; onError continueRegularOutput | Chay_Quy_Tac, Loc_Lech_KL, Loc_Lech_NT, Tu_Form_KQ |
 | Phan_Loai_Ghi | switch |  | 0: Xoa_FD_Tinh · 1: Them_Khoa_LN · 2: Loc_Raw · 3: Ghi_Run_Log |
@@ -594,7 +594,7 @@ TTQT: rà soát nhanh bằng AI các dòng Findings có ý kiến chuyên viên 
 | Ghi_Danh_Dau | googleSheets | appendOrUpdate Findings; GSheets_TTQT; thử lại 3 | Form_Nhap_Ma |
 | Doc_Xuat_Tu_Dong | googleSheets | read Xuat_Tu_Dong; GSheets_TTQT; thử lại 3 | Quyet_Xuat |
 | Co_Viec | if |  | 0: Loop_Y_Kien · 1: Log_Rong |
-| Quyet_Xuat | code | `nodes/WF-R/Quyet_Xuat.js` (11 dòng); đọc `Kiem_Xuat` | Ghi_Xuat_Tu_Dong |
+| Quyet_Xuat | code | `nodes/WF-R/Quyet_Xuat.js` (20 dòng); đọc `Kiem_Xuat` | Ghi_Xuat_Tu_Dong |
 | Loop_Y_Kien | splitInBatches |  | 0: Tong_Ket · 1: Lay_Viec |
 | Log_Rong | code | `nodes/WF-R/Log_Rong.js` (5 dòng); đọc `Form_Nhap_Ma` | Ghi_Run_Log |
 | Ghi_Xuat_Tu_Dong | googleSheets | appendOrUpdate Xuat_Tu_Dong; GSheets_TTQT; thử lại 3 | Goi_WF_C1 |

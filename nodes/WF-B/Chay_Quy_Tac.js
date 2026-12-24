@@ -91,19 +91,34 @@ const chiaTL = function (rs, tong) { let w = rs.map(function (r) { return z(r.cd
   nhomR12.push({ g: g, rows: rx.concat(rt), T: T });
 });
 const daApR12 = {};
-Object.keys(cuFl).forEach(function (id) {
-  const o = cuFl[id]; let v = null;
-  const p = id.split('|'), rule = p[1], kk = p.slice(2).join('|');
-  // R12 Chấp nhận mà không điền số: dùng số đề xuất
-  if (v === null && rule === 'R12' && o.status === 'Chấp nhận' && deXuatR12[kk] !== undefined) { v = deXuatR12[kk]; }
-  if (v === null) { return; }
-  daApR12[kk] = true;
-  const truong = 'verified_settlement_vnd';
-  if (!truong) { return; }
-  const r = detail.filter(function (x) { return khoaKM(x) === kk; })[0];
-  if (!r) { return; }
-  if (num(r[truong]) !== v || truong === 'paid_amount_vnd') { const u = { row_number: r.row_number }; u[truong] = v; if (r.row_number) { capNhatRaw.push(u); } }
-  r[truong] = v;
+// Kiểm cả gói trước khi tạo lệnh ghi Raw, kể cả khi đã có số thẩm tra cũ.
+nhomR12.forEach(function (n) {
+  const doi = n.rows.filter(function (r) {
+    const f = cuFl[did + '|R12|' + khoaKM(r)];
+    return f && f.status === 'Chấp nhận';
+  });
+  if (!doi.length) return;
+  let tong = 0;
+  n.rows.forEach(function (r) {
+    const dx = deXuatR12[khoaKM(r)], cu = num(r.verified_settlement_vnd);
+    const hienTai = cu === null ? z(r.cdt_settlement_vnd) : cu;
+    const ap = doi.includes(r);
+    if (!ap && Math.abs(dx - hienTai) > 1000) {
+      throw new Error('R12: Cần chấp nhận đủ các dòng thay đổi của gói ' + n.g.goi);
+    }
+    tong += ap ? dx : hienTai;
+  });
+  if (tong !== n.T || n.rows.some(function (r) { return !r.row_number; })) {
+    throw new Error('R12: Tổng gói không khớp hoặc thiếu dòng Raw của gói ' + n.g.goi);
+  }
+  doi.forEach(function (r) {
+    const kk = khoaKM(r), v = deXuatR12[kk];
+    daApR12[kk] = true;
+    if (num(r.verified_settlement_vnd) !== v) {
+      capNhatRaw.push({ row_number: r.row_number, verified_settlement_vnd: v });
+      r.verified_settlement_vnd = v;
+    }
+  });
 });
 // Gói R12 đã được chấp nhận phân bổ lại: số đã thanh toán (Mẫu 07 ghi một dòng cho cả hợp đồng) chia theo giá trị thẩm tra của các dòng
 nhomR12.forEach(function (n) {

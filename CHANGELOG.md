@@ -2,6 +2,10 @@
 
 Số phiên bản nằm ở `giao_dien/package.json`. Trang Hệ thống báo khi có bản mới. Cập nhật bằng cách chạy lại lệnh cài.
 
+## 2.0.1 (24/12/2026)
+
+WF-B chặn chấp nhận lẻ R12. WF-R bỏ qua hồ sơ đã xuất để xét hồ sơ tiếp theo. Cần cập nhật cả hai workflow khi triển khai.
+
 ## 2.0.0 (24/12/2026)
 
 - Nâng cấp toàn diện giao diện web lên `giao_dien/nguon/` (Vite + React 19 + TypeScript strict + Tailwind CSS + shadcn/ui + Lucide + TanStack Query + TanStack Table + Zod + Recharts), biên dịch ra `giao_dien/web/` và giữ nguyên font cục bộ `Be Vietnam Pro` + `Tinos` (không CDN ngoài) cùng CSP chặn `unsafe-eval`.

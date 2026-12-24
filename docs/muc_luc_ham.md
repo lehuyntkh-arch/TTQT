@@ -117,7 +117,7 @@ Node code > 40 KB. Tìm hàm ở đây rồi đọc đúng khoảng dòng (Read 
 - 1418 `vbLoai`
 - 1428 `nguonBo`: Khóa cũ ghi từ văn bản khác dự án, hoặc ngày hoàn thành từ biên bản nay bị loại: ghi đè/xóa
 
-## WF-B/Chay_Quy_Tac.js (531 dòng)
+## WF-B/Chay_Quy_Tac.js (546 dòng)
 
 - 2–5 `rows`
 - 6 `num`
@@ -131,38 +131,38 @@ Node code > 40 KB. Tìm hàm ở đây rồi đọc đúng khoảng dòng (Read 
 - 71 `goiCua`
 - 76 `khoaKM`
 - 83 `chiaTL`
-- 119–125 `tyLePhi`
-- 126 `laDongPhi`
-- 133 `loaiTen`: Loại chi phí theo tên: nhóm "xây dựng và thiết bị", "xây lắp" là xây dựng, chỉ dòng có tên thiết bị mới tính là thiết bị (điểm d)
-- 134 `loaiCP`
-- 148–152 `add`
-- 159 `sumK`
-- 162 `vf`: Dòng chuyên viên chưa nhập số thẩm tra = chấp nhận số chủ đầu tư đề nghị (giống WF-C)
-- 167–172 `sumHieuLuc`
-- 216 `kDong`
-- 359–363 `thang`
-- 433–442 `laKyThuat`: Ghi chú kỹ thuật (không cần chuyên viên quyết): lệch ngày/giá trị giữa bản gốc và dẫn chiếu, ghi chú ghép giá gói thầu, thanh toán, tổng nh…
-- 449–474 `hoi`
-- 480 `datStatus`
-- 510 `lk`
+- 134–140 `tyLePhi`
+- 141 `laDongPhi`
+- 148 `loaiTen`: Loại chi phí theo tên: nhóm "xây dựng và thiết bị", "xây lắp" là xây dựng, chỉ dòng có tên thiết bị mới tính là thiết bị (điểm d)
+- 149 `loaiCP`
+- 163–167 `add`
+- 174 `sumK`
+- 177 `vf`: Dòng chuyên viên chưa nhập số thẩm tra = chấp nhận số chủ đầu tư đề nghị (giống WF-C)
+- 182–187 `sumHieuLuc`
+- 231 `kDong`
+- 374–378 `thang`
+- 448–457 `laKyThuat`: Ghi chú kỹ thuật (không cần chuyên viên quyết): lệch ngày/giá trị giữa bản gốc và dẫn chiếu, ghi chú ghép giá gói thầu, thanh toán, tổng nh…
+- 464–489 `hoi`
+- 495 `datStatus`
+- 525 `lk`
 
 **Mã quy tắc → dòng gọi add()**
 
 | Mã | Dòng |
 | --- | --- |
-| R01 | 199 |
-| R02 | 200, 344 |
-| R03 | 214 |
-| R04 | 223, 224, 225, 227 |
-| R05 | 202, 207, 347, 352, 353 |
-| R06 | 243, 252 |
-| R09 | 155, 156, 158, 163, 237, 268, 305, 307, 309, 315, 320, 324, 331, 333, 346, 348, 357 |
-| R11 | 368, 374 |
-| R12 | 259 |
-| R14 | 303 |
-| R15 | 430 |
-| R16 | 391, 395, 396, 406, 414, 422, 425 |
-| R_CHK | 178, 180, 188, 193 |
+| R01 | 214 |
+| R02 | 215, 359 |
+| R03 | 229 |
+| R04 | 238, 239, 240, 242 |
+| R05 | 217, 222, 362, 367, 368 |
+| R06 | 258, 267 |
+| R09 | 170, 171, 173, 178, 252, 283, 320, 322, 324, 330, 335, 339, 346, 348, 361, 363, 372 |
+| R11 | 383, 389 |
+| R12 | 274 |
+| R14 | 318 |
+| R15 | 445 |
+| R16 | 406, 410, 411, 421, 429, 437, 440 |
+| R_CHK | 193, 195, 203, 208 |
 
 ## WF-C/Dung_Phu_Luc.js (1580 dòng)
 
