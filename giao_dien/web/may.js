@@ -52,7 +52,7 @@
     if (dsBang.length > 1 && !dsBang.some(function (o) { return o.status === 'Chấp nhận'; }) && dsBang.some(function (o) { return moi[o.finding_id]; })) {
       const lk = b.lock.find(function (l) { return l.key === 'cdt_total'; });
       const refLk = lk ? (String(lk.source_refs || '').match(/^Raw_Chi_Phi_CDT ([^ ]+)$/) || [])[1] : null;
-      const tam = (refLk && dsBang.find(function (o) { return o.finding_id === H.did + '|R09|bang-chi-phi|' + refLk; })) || dsBang.find(function (o) { return /ĐANG DÙNG/.test(o.message || ''); }) || dsBang[0];
+      const tam = (refLk && dsBang.find(function (o) { return o.evidence_refs === refLk; })) || dsBang.find(function (o) { return /ĐANG DÙNG/.test(o.message || ''); }) || dsBang[0];
       if (tam) tam.status = 'Chấp nhận';
     }
     const KQ = { Form_Ma_Ho_So: wrap([{ dossier_id: H.did, che_do: 'phu_luc' }]), Doc_TTDA_Tho: wrap(cp(H.ttda)), Doc_Raw_CP_Tho: wrap(cp(b.raw)), Doc_Nguon_Von: wrap(cp(H.nv)), Doc_Von_Theo_Nam: wrap(cp(H.vtn)), Doc_Raw_Phap_Ly: wrap(cp(H.phap_ly || [])), Doc_Raw_Hop_Dong: wrap(cp(H.hop_dong || [])), Doc_Locked_Numbers: wrap(b.lock), Doc_Nghiem_Thu: wrap(cp(H.nghiem_thu || [])), Doc_Findings_Tho: wrap(tho), Chon_Mau: wrap(cp(H.chon_mau)) };

@@ -12,7 +12,7 @@ rows('Doc_Thong_Tin_Du_An').forEach(function (r) { if (r.key) { da[String(r.key)
 const nv = rows('Doc_Nguon_Von');
 const vn = rows('Doc_Von_Theo_Nam');
 // Raw_Chi_Phi_CDT có thể có nhiều bảng chi phí (Mẫu 04 Excel lập chung, Mẫu 04 trong PDF tờ trình, bảng chi phí gói/giai đoạn đọc nhầm):
-// chỉ dùng MỘT ref_id (người dùng chốt 06/12/2026). Chuyên viên chọn ở Findings (mỗi bảng một dòng R09 bang-chi-phi|<ref_id>: Chấp nhận = dùng bảng này);
+// chỉ dùng MỘT ref_id (người dùng chốt 06/12/2026). Chuyên viên chọn ở Findings (mỗi bảng một dòng R09 bang-chi-phi|<phiên>|<ref_id>: Chấp nhận = dùng bảng này);
 // chưa chọn thì tự chọn: tổng lớn nhất; tổng xấp xỉ nhau (±1%) thì bảng nhiều dòng hơn, rồi tiền tố CP-
 // <chon-bang> khối này giống hệt ở WF-C Doc_Raw_Chi_Phi_CDT (test/kiem_cau_truc.js so hai bản)
 const chonBangCP = function (cpTat, chon) {
@@ -59,7 +59,31 @@ const chonBangCP = function (cpTat, chon) {
   }
   const canhBao = lech.length ? 'Mâu thuẫn số đề nghị quyết toán ở ' + lech.length + ' khoản mục. ' +
     lech.slice(0, 6).join('; ').slice(0, 1800) + (lech.length > 6 ? '…' : '.') + ' Chỉ Chấp nhận một nguồn trước khi xuất. ' : '';
-  const daChon = Object.keys(chon || {}).filter(function (k) { return theoRef[k]; });
+  // Dấu phiên bản dùng chung với Web Worker. Không phụ thuộc thứ tự dòng hay cách ghi dấu phẩy.
+  let phien = '';
+  let trungKhop = false;
+  if (bang.length > 1) {
+    const cotTien = ['cdt_settlement_vnd', 'approved_budget_vnd', 'tmdt_vnd', 'winning_bid_or_contract_vnd', 'verified_settlement_vnd', 'paid_amount_vnd'];
+    // Chỉ tự gộp khi toàn bộ nội dung nghiệp vụ khớp, kể cả dòng lặp và thông tin ghép gói.
+    const noiDung = r => JSON.stringify(Object.keys(r).sort()
+      .filter(k => !['dossier_id', 'row_number', 'ref_id', 'file_id', '_dich'].includes(k))
+      .map(k => [k, String(r[k] ?? '').trim()]));
+    trungKhop = bang.every(x => x.ref) && new Set(bang.map(x => JSON.stringify(x.rs.map(noiDung).sort()))).size === 1;
+    if (trungKhop) { bang.sort((x, y) => x.ref < y.ref ? -1 : 1); }
+    const duLieu = cpTat.map(r => JSON.stringify([r.ref_id, r.parent_code, r.code, r.name]
+      .map(v => String(v ?? '').trim()).concat(cotTien.map(k => {
+        const v = String(r[k] ?? '').trim().replace(/,/g, '');
+        return v && Number.isFinite(Number(v)) ? Math.round(Number(v)) : v;
+      })))).sort().join('\n');
+    let a = 2166136261, b = 5381;
+    for (let i = 0; i < duLieu.length; i++) {
+      const c = duLieu.charCodeAt(i);
+      a = Math.imul(a ^ c, 16777619);
+      b = Math.imul(b, 33) ^ c;
+    }
+    phien = 'v1-' + (a >>> 0).toString(36) + '-' + (b >>> 0).toString(36) + '|';
+  }
+  const daChon = trungKhop ? [] : bang.filter(x => chon[phien + x.ref] === true).map(x => x.ref);
   let loi = null;
   if (daChon.length === 1) { const t = bang.filter(function (x) { return x.ref === daChon[0]; }); bang.splice(bang.indexOf(t[0]), 1); bang.unshift(t[0]); }
   else if (daChon.length > 1) { loi = 'Chuyen vien chon ' + daChon.length + ' bang chi phi (' + daChon.join(', ') + '): chi duoc Chap nhan mot dong bang-chi-phi'; }
@@ -68,13 +92,18 @@ const chonBangCP = function (cpTat, chon) {
   const laCha = {};
   cp.forEach(function (r) { const p = String(r.parent_code || '').trim(); if (p) { laCha[p] = true; } });
   cp.forEach(function (r) { if (!String(r.parent_code || '').trim() && laCha[String(r.code || '').trim()] && String(r.is_summary_group).toLowerCase() !== 'true') { r.is_summary_group = true; } });
-  return { canhBao: canhBao, bang: bang, cp: cp, chon: daChon.length === 1 ? daChon[0] : null, loi: loi };
+  return { trungKhop: trungKhop, phien: phien, canhBao: canhBao, bang: bang, cp: cp, chon: daChon.length === 1 ? daChon[0] : null, loi: loi };
 };
 // </chon-bang>
-const chonCP = {};
+const chonCP = Object.create(null);
 rows('Doc_Findings_Cu').forEach(function (r) { const id = String(r.finding_id || ''); if (id.indexOf(did + '|R09|bang-chi-phi|') === 0 && r.status === 'Chấp nhận') { chonCP[id.slice((did + '|R09|bang-chi-phi|').length)] = true; } });
 const kqCP = chonBangCP(rows('Doc_Raw_Chi_Phi_CDT'), chonCP);
 const bangCP = kqCP.bang;
+const prefixCP = did + '|R09|bang-chi-phi|';
+const idCP = new Set(bangCP.map(x => prefixCP + kqCP.phien + x.ref));
+const lichSuCP = rows('Doc_Findings_Cu').filter(r => String(r.finding_id).startsWith(prefixCP) &&
+  !idCP.has(r.finding_id) && ['Chấp nhận', 'Bỏ qua', 'Ý kiến riêng'].includes(r.status));
+const doiCP = lichSuCP.length ? 'Số liệu đã đổi hoặc quyết định cũ chưa có dấu phiên bản. Hãy xác nhận lại nguồn. ' : '';
 const cp = kqCP.cp;
 const isTong = function (r) { const t = String(r.name || '').toLowerCase(); return r.code === 'TONG' || t.indexOf('tổng') === 0 || t.indexOf('tong') === 0; };
 const isSum = function (r) { return String(r.is_summary_group).toLowerCase() === 'true'; };
@@ -199,8 +228,8 @@ const add = function (rule, sev, key, msg, amt, refs) {
   fl.push({ finding_id: did + '|' + rule + '|' + key, dossier_id: did, package_id: rule === 'R12' ? goiR12.get(key) : 'CHUNG', rule_id: rule, severity: sev, message: msg, evidence_refs: refs || '', amount_vnd: amt === null || amt === undefined ? '' : amt, status: 'Mới' });
 };
 // Nhiều bảng chi phí: mỗi bảng một dòng Findings để chuyên viên chọn (▼ Chấp nhận đúng một dòng = dùng bảng đó, Bỏ qua = không dùng)
-if (bangCP.length > 1) {
-  bangCP.forEach(function (x, i) { add('R09', kqCP.canhBao ? 'Cao' : 'Trung bình', 'bang-chi-phi|' + x.ref, kqCP.canhBao + 'Raw_Chi_Phi_CDT có ' + bangCP.length + ' bảng chi phí. Bảng ' + x.ref + ': ' + x.so + ' dòng, tổng ' + fmt(x.tong) + (x.mo_ta ? ', các dòng đầu: ' + x.mo_ta : '') + '. ' + (i === 0 ? (kqCP.chon ? 'ĐANG DÙNG (chuyên viên chọn).' : 'Tạm tính cho bản nháp, chưa xác nhận nguồn.') : 'Không dùng.'), null, x.ref); });
+if (bangCP.length > 1 && !kqCP.trungKhop) {
+  bangCP.forEach(function (x, i) { add('R09', kqCP.canhBao ? 'Cao' : 'Trung bình', 'bang-chi-phi|' + kqCP.phien + x.ref, doiCP + kqCP.canhBao + 'Raw_Chi_Phi_CDT có ' + bangCP.length + ' bảng chi phí. Bảng ' + x.ref + ': ' + x.so + ' dòng, tổng ' + fmt(x.tong) + (x.mo_ta ? ', các dòng đầu: ' + x.mo_ta : '') + '. ' + (i === 0 ? (kqCP.chon ? 'ĐANG DÙNG (chuyên viên chọn).' : 'Tạm tính cho bản nháp, chưa xác nhận nguồn.') : 'Không dùng.'), null, x.ref); });
   if (kqCP.loi) { add('R09', 'Cao', 'chon-nhieu-bang-chi-phi', 'Chuyên viên chọn Chấp nhận ở nhiều hơn một dòng bảng chi phí; hệ thống tạm dùng bảng ' + bangCP[0].ref + '. Chỉ Chấp nhận một bảng, các bảng khác chọn Bỏ qua, rồi chạy lại WF-B.', null, ''); }
 }
 if (cp.length === 0) { add('R09', 'Cao', 'khong-co-chi-phi', 'Chưa có dữ liệu bảng chi phí trong Raw_Chi_Phi_CDT cho hồ sơ này.', null, ''); }
@@ -537,6 +566,7 @@ canQuyet.forEach(function (f) {
 });
 Object.keys(cuFl).forEach(function (id) {
   if (moi[id]) { return; }
+  if (id.startsWith(prefixCP)) { return; } // Đã chuyển quyết định hết hiệu lực vào Run_Log.
   const o = cuFl[id];
   // Phát hiện không còn: chỉ giữ dòng có ý kiến chuyên viên (WF-C đưa đoạn AI soạn vào báo cáo) hoặc R12 đã áp dụng
   const apR12 = daApR12[id.split('|').slice(2).join('|')] && o.rule_id === 'R12';
@@ -551,6 +581,17 @@ canQuyet.forEach(function (f) { out.push({ json: Object.assign({ _dich: 'finding
 capNhatRaw.forEach(function (u) { out.push({ json: Object.assign({ _dich: 'raw' }, u) }); });
 // Ghi chú kỹ thuật vào Run_Log (một dòng, ô tối đa 45.000 ký tự)
 (function () {
+  // Ghi trước khi thay Findings. Giữ mã phiên bản, nguồn, quyết định và ý kiến.
+  if (lichSuCP.length) {
+    const cu = lichSuCP.map(r => [r.finding_id, r.evidence_refs, r.status, r.y_kien_cv || '', r.message || '']);
+    const noiDung = JSON.stringify(cu);
+    // Phan_Loai_Ghi kiểm tra item đầu tiên để chỉ cho thay Findings sau khi ghi lịch sử thành công.
+    for (let i = Math.floor((noiDung.length - 1) / 44000) * 44000; i >= 0; i -= 44000) {
+      out.unshift({ json: { _dich: 'lich_su', thoi_diem: new Date().toISOString(), workflow: 'WF-B_Quy_Tac_Doi_Chieu',
+        node: 'Chay_Quy_Tac', dossier_id: did, trang_thai: 'lịch sử R09',
+        token_vao: 0, token_ra: 0, ghi_chu: 'R09 ' + (1 + i / 44000) + '/' + Math.ceil(noiDung.length / 44000) + ' ' + noiDung.slice(i, i + 44000) } });
+    }
+  }
   let g = 'Findings can quyet: ' + canQuyet.length + ' dong; ghi chu ky thuat: ' + kyThuat.length + (capNhatRaw.length ? '; da ghi ' + capNhatRaw.length + ' so thay the vao Raw_Chi_Phi_CDT' : '') + '. ' + kyThuat.map(function (f) { return '[' + f.rule_id + '] ' + String(f.message || ''); }).concat(ghiChuGT).join(' | ');
   if (g.length > 45000) { g = g.slice(0, 45000) + '...[cat bot ' + (g.length - 45000) + ' ky tu]'; }
   out.push({ json: { _dich: 'log', thoi_diem: new Date().toISOString(), workflow: 'WF-B_Quy_Tac_Doi_Chieu', node: 'Chay_Quy_Tac', dossier_id: did, trang_thai: 'xong', token_vao: 0, token_ra: 0, ghi_chu: g } });

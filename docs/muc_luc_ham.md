@@ -117,52 +117,52 @@ Node code > 40 KB. Tìm hàm ở đây rồi đọc đúng khoảng dòng (Read 
 - 1418 `vbLoai`
 - 1428 `nguonBo`: Khóa cũ ghi từ văn bản khác dự án, hoặc ngày hoàn thành từ biên bản nay bị loại: ghi đè/xóa
 
-## WF-B/Chay_Quy_Tac.js (579 dòng)
+## WF-B/Chay_Quy_Tac.js (620 dòng)
 
 - 2–5 `rows`
 - 6 `num`
 - 7 `z`
 - 8 `sumK0`
 - 9 `fmt`
-- 18–72 `chonBangCP`: Raw_Chi_Phi_CDT có thể có nhiều bảng chi phí (Mẫu 04 Excel lập chung, Mẫu 04 trong PDF tờ trình, bảng chi phí gói/giai đoạn đọc nhầm): chỉ …
-- 79 `isTong`
-- 80 `isSum`
-- 85 `khoaDong`
-- 97 `goiCua`
-- 102 `khoaKM`
-- 109 `chiaTL`
-- 167–173 `tyLePhi`
-- 174 `laDongPhi`
-- 181 `loaiTen`: Loại chi phí theo tên: nhóm "xây dựng và thiết bị", "xây lắp" là xây dựng, chỉ dòng có tên thiết bị mới tính là thiết bị (điểm d)
-- 182 `loaiCP`
-- 196–200 `add`
-- 207 `sumK`
-- 210 `vf`: Dòng chuyên viên chưa nhập số thẩm tra = chấp nhận số chủ đầu tư đề nghị (giống WF-C)
-- 215–220 `sumHieuLuc`
-- 264 `kDong`
-- 407–411 `thang`
-- 481–490 `laKyThuat`: Ghi chú kỹ thuật (không cần chuyên viên quyết): lệch ngày/giá trị giữa bản gốc và dẫn chiếu, ghi chú ghép giá gói thầu, thanh toán, tổng nh…
-- 497–522 `hoi`
-- 528 `datStatus`
-- 558 `lk`
+- 18–96 `chonBangCP`: Raw_Chi_Phi_CDT có thể có nhiều bảng chi phí (Mẫu 04 Excel lập chung, Mẫu 04 trong PDF tờ trình, bảng chi phí gói/giai đoạn đọc nhầm): chỉ …
+- 108 `isTong`
+- 109 `isSum`
+- 114 `khoaDong`
+- 126 `goiCua`
+- 131 `khoaKM`
+- 138 `chiaTL`
+- 196–202 `tyLePhi`
+- 203 `laDongPhi`
+- 210 `loaiTen`: Loại chi phí theo tên: nhóm "xây dựng và thiết bị", "xây lắp" là xây dựng, chỉ dòng có tên thiết bị mới tính là thiết bị (điểm d)
+- 211 `loaiCP`
+- 225–229 `add`
+- 236 `sumK`
+- 239 `vf`: Dòng chuyên viên chưa nhập số thẩm tra = chấp nhận số chủ đầu tư đề nghị (giống WF-C)
+- 244–249 `sumHieuLuc`
+- 293 `kDong`
+- 436–440 `thang`
+- 510–519 `laKyThuat`: Ghi chú kỹ thuật (không cần chuyên viên quyết): lệch ngày/giá trị giữa bản gốc và dẫn chiếu, ghi chú ghép giá gói thầu, thanh toán, tổng nh…
+- 526–551 `hoi`
+- 557 `datStatus`
+- 599 `lk`
 
 **Mã quy tắc → dòng gọi add()**
 
 | Mã | Dòng |
 | --- | --- |
-| R01 | 247 |
-| R02 | 248, 392 |
-| R03 | 262 |
-| R04 | 271, 272, 273, 275 |
-| R05 | 250, 255, 395, 400, 401 |
-| R06 | 291, 300 |
-| R09 | 203, 204, 206, 211, 285, 316, 353, 355, 357, 363, 368, 372, 379, 381, 394, 396, 405 |
-| R11 | 416, 422 |
-| R12 | 307 |
-| R14 | 351 |
-| R15 | 478 |
-| R16 | 439, 443, 444, 454, 462, 470, 473 |
-| R_CHK | 226, 228, 236, 241 |
+| R01 | 276 |
+| R02 | 277, 421 |
+| R03 | 291 |
+| R04 | 300, 301, 302, 304 |
+| R05 | 279, 284, 424, 429, 430 |
+| R06 | 320, 329 |
+| R09 | 232, 233, 235, 240, 314, 345, 382, 384, 386, 392, 397, 401, 408, 410, 423, 425, 434 |
+| R11 | 445, 451 |
+| R12 | 336 |
+| R14 | 380 |
+| R15 | 507 |
+| R16 | 468, 472, 473, 483, 491, 499, 502 |
+| R_CHK | 255, 257, 265, 270 |
 
 ## WF-C/Dung_Phu_Luc.js (1580 dòng)
 

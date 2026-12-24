@@ -2,6 +2,11 @@
 
 Số phiên bản nằm ở `giao_dien/package.json`. Trang Hệ thống báo khi có bản mới. Cập nhật bằng cách chạy lại lệnh cài.
 
+## 2.1.4 (bản thử)
+
+- R09 yêu cầu xác nhận lại khi số tiền ở một trong các bảng thay đổi. Quyết định cũ chưa có dấu phiên bản cũng cần xác nhận lại nếu các bảng còn khác nhau. Các bản trùng toàn bộ nội dung nghiệp vụ chỉ tính một lần.
+- Cập nhật cả WF-B, WF-C và máy tính bản nháp cùng đợt. WF-B ghi lịch sử trước khi thay các dòng quyết định.
+
 ## 2.1.3 (bản thử)
 
 - R09 hiển thị số đề nghị quyết toán theo từng nguồn khi các khoản lệch nhau dù tổng bằng nhau. Khi có mâu thuẫn, hãy chọn đúng một bảng và chạy lại WF-B để khóa nguồn trước khi xuất.

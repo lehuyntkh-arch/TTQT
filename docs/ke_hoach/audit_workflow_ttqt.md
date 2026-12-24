@@ -21,6 +21,7 @@
 | 24/12/2026 | Q6 | Danh mục Sheets riêng, tự đóng lần sau dọn toàn bộ hoặc lưu xong, chỉ bù phần thiếu sau 429 tối đa 3 lần, chờ ít nhất 60 giây. | “Duyệt cả ba đề xuất” |
 | 24/12/2026 | Q7 | 1A chỉ sao lưu, báo số dòng và chờ duyệt trước khi xóa. 2A giữ hồ sơ mang dấu cũ chờ xác nhận riêng. | “ok” theo hai đề xuất |
 | 24/12/2026 | Q8 | Tổng bằng nhau nhưng lệch khoản mục là mâu thuẫn. Chuyên viên xác nhận một nguồn trước khi xuất. | A |
+| 24/12/2026 | Q9 | Số tiền thay đổi cùng mã bảng và các nguồn còn mâu thuẫn thì yêu cầu xác nhận lại, giữ lịch sử cũ. | Người dùng chọn xác nhận lại |
 
 Giữ Q1–Q9 trong [kế hoạch trải nghiệm](audit_trai_nghiem_ttqt.md). Tự chọn nguồn chính có đối chiếu, chỉ hỏi khi xung đột thực sự, giữ lịch sử. Bảo toàn tổng R12 ở máy chủ. Giữ xuất tự động và điều kiện nghiệp vụ, cho thử lại. Tệp đã tạo được mở có cảnh báo nếu AI chưa đạt. PL01 chỉ có liên kết ở bản nháp khi xác định được tệp nguồn. Ý kiến tùy nhóm, tab và thanh cuộn phải dễ tiếp cận. Tiền do mã tính. Không đổi thứ tự Gemini miễn phí trước, trả phí sau. Không thay căn cứ pháp lý hay công thức trong đợt này.
 
@@ -118,6 +119,7 @@ Mỗi đợt ghi nhận mã phiên bản, đầu vào TEST, đầu ra kỳ vọn
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 24/12/2026 | Codex | B6 | Dấu v2 và báo cáo sao lưu, chưa xóa | Kiểm thử giả lập nguồn và lịch sử | Chưa chạy n8n | Chưa triển khai | Xử lý R09 ở B5 |
 | 24/12/2026 | Codex | B5 | R09 đối chiếu từng khoản, kiểm tra nguồn khi xuất | TEST-R09 | Chưa chạy n8n | Chưa triển khai | Xử lý khi số thay đổi cùng mã nguồn |
+| 24/12/2026 | Codex | B5 | R09 gắn phiên bản vào lựa chọn, lưu lịch sử trước khi thay Findings | TEST-R09, bản nháp | Chưa chạy n8n | Chưa triển khai | PL01 cùng số ngày nhưng khác hợp đồng gốc |
 | 24/12/2026 | Codex | B4 | Q6, ghi bù, danh mục, đóng hạn mức, nhật ký | 26 bộ cục bộ đạt | Chưa thử VM | Chưa triển khai | Kiểm tra hai nhánh mở |
 | 24/12/2026 | Codex | B2–B4 | Ghi quyết định và xây bản thử cục bộ | 25 bộ đạt, Chromium kiểm trần 2 lượt, Compose kiểm 2 cấu hình | Chờ thử tích hợp | Chưa triển khai | Chốt nhánh còn mở |
 | 24/12/2026 | Codex | B1 | Đối chiếu 18 workflow, lịch sử và mô phỏng xung đột | Node.js 22.24.0 đạt 22/22 bộ, TEST-DS06 khớp 26 dòng | P0 và P1 | Chưa sửa theo yêu cầu | B2 |
@@ -125,6 +127,6 @@ Mỗi đợt ghi nhận mã phiên bản, đầu vào TEST, đầu ra kỳ vọn
 ### Chưa triển khai và cần theo dõi
 
 - Bản thử 2.1.1 đã nối danh mục, đóng hạn mức và ghi bù. WF-LT sao lưu nhật ký cũ theo năm. WF-E giới hạn thời gian quét Run_Log. Chưa chạy trên dữ liệu thật.
-- Q7 đã áp dụng trong kho. Chưa duyệt xóa Run_Log. Q8 đã áp dụng cho R09. Cần chốt hiệu lực lựa chọn khi số thay đổi cùng mã bảng.
+- Q7 đã áp dụng trong kho. Chưa duyệt xóa Run_Log. Q8 đã áp dụng cho R09. Q9 đã áp dụng. Cần chốt ngoại lệ PL01 cùng số ngày nhưng khác hợp đồng gốc.
 - Không dùng bản thử để ghi hồ sơ thật. Cần kiểm soát lâu dài việc chạy trùng khi chờ quota, phân phối theo RPM/TPM/RPD, kiểm tra sau ghi Sheets và đồng bộ các máy. Chưa đo hiệu năng hoặc tối ưu chi phí thực tế.
 - Không tự ghép mọi khác biệt hạ tầng, không chạy bù 14 lượt cũ. B5–B9 và thử tích hợp n8n vẫn còn mở.
