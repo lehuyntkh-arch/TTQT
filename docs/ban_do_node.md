@@ -357,7 +357,7 @@ TTQT: chạy quy tắc đối chiếu bằng code; ghi Findings chỉ dòng cầ
 | Doc_Von_Theo_Nam | googleSheets | read Von_Theo_Nam; GSheets_TTQT; onError continueRegularOutput; thử lại 3 | Doc_Findings_Cu |
 | Doc_Findings_Cu | googleSheets | read Findings; GSheets_TTQT; onError continueRegularOutput; thử lại 3 | Doc_Khoi_Luong |
 | Doc_Khoi_Luong | googleSheets | read Khoi_Luong; GSheets_TTQT; onError continueRegularOutput; thử lại 3 | Doc_Nghiem_Thu |
-| Chay_Quy_Tac | code | `nodes/WF-B/Chay_Quy_Tac.js` (553 dòng); đọc `Form_Ma_Ho_So` | Phan_Loai_Ghi |
+| Chay_Quy_Tac | code | `nodes/WF-B/Chay_Quy_Tac.js` (579 dòng); đọc `Form_Ma_Ho_So` | Phan_Loai_Ghi |
 | Doc_Nghiem_Thu | googleSheets | read Nghiem_Thu; GSheets_TTQT; onError continueRegularOutput; thử lại 3 | Doi_Chieu_KL |
 | Doi_Chieu_KL | code | `nodes/WF-B/Doi_Chieu_KL.js` (193 dòng); đọc `Form_Ma_Ho_So`, `Doc_Findings_Cu`; onError continueRegularOutput | Chay_Quy_Tac, Loc_Lech_KL, Loc_Lech_NT, Tu_Form_KQ |
 | Phan_Loai_Ghi | switch |  | 0: Xoa_FD_Tinh · 1: Them_Khoa_LN · 2: Loc_Raw · 3: Ghi_Run_Log |
@@ -471,7 +471,7 @@ TTQT: chọn mẫu theo thẩm quyền (QĐ 2475), điền báo cáo thẩm tra 
 | Chon_Mau | code | `nodes/WF-C/Chon_Mau.js` (98 dòng); đọc `Form_Ma_Ho_So`, `Doc_Config`, `Doc_Thong_Tin_Du_An`, `Liet_Ke_Mau` | Tai_Mau |
 | Doc_Findings | code | `nodes/WF-C/Doc_Findings.js` (27 dòng); đọc `Form_Ma_Ho_So` | Doc_Raw_Chi_Phi_CDT |
 | Tai_Mau | googleDrive | file.download; GDrive_TTQT | Giai_Nen_Mau |
-| Doc_Raw_Chi_Phi_CDT | code | `nodes/WF-C/Doc_Raw_Chi_Phi_CDT.js` (62 dòng); đọc `Form_Ma_Ho_So`, `Doc_Raw_CP_Tho`, `Doc_Findings_Tho`, `Doc_Locked_Numbers`, `Doc_Thong_Tin_Du_An` | Liet_Ke_Mau |
+| Doc_Raw_Chi_Phi_CDT | code | `nodes/WF-C/Doc_Raw_Chi_Phi_CDT.js` (89 dòng); đọc `Form_Ma_Ho_So`, `Doc_Raw_CP_Tho`, `Doc_Findings_Tho`, `Doc_Locked_Numbers`, `Doc_Thong_Tin_Du_An` | Liet_Ke_Mau |
 | Giai_Nen_Mau | code | `nodes/WF-C/Giai_Nen_Mau.js` (15 dòng) | Soan_File |
 | Soan_File | code | `nodes/WF-C/Soan_File.js` (2265 dòng); đọc `Form_Ma_Ho_So`, `Chon_Mau` | Dung_Phu_Luc |
 | Liet_Ke_Mau | googleDrive | fileFolder.download; đọc `Doc_Config`; GDrive_TTQT; onError continueRegularOutput | Chon_Mau |

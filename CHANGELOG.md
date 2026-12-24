@@ -2,6 +2,10 @@
 
 Số phiên bản nằm ở `giao_dien/package.json`. Trang Hệ thống báo khi có bản mới. Cập nhật bằng cách chạy lại lệnh cài.
 
+## 2.1.3 (bản thử)
+
+- R09 hiển thị số đề nghị quyết toán theo từng nguồn khi các khoản lệch nhau dù tổng bằng nhau. Khi có mâu thuẫn, hãy chọn đúng một bảng và chạy lại WF-B để khóa nguồn trước khi xuất.
+
 ## 2.1.2 (bản thử)
 
 WF-LT báo số dòng sao lưu, giữ nguyên nhật ký. WF-R xét dữ liệu nguồn từng hồ sơ. Hồ sơ đã xuất theo dấu cũ cần xác nhận riêng.

@@ -5,7 +5,7 @@ const did = String($('Form_Ma_Ho_So').first().json.dossier_id || '').trim();
 const chonBangCP = function (cpTat, chon) {
   const nSo = function (v) { if (v === null || v === undefined || v === '') { return 0; } const n = Number(String(v).split(',').join('')); return isNaN(n) ? 0 : Math.round(n); };
   const laTong = function (r) { const t = String(r.name || '').toLowerCase(); return r.code === 'TONG' || t.indexOf('tổng') === 0 || t.indexOf('tong') === 0; };
-  const theoRef = {};
+  const theoRef = Object.create(null);
   cpTat.forEach(function (r) { const k = String(r.ref_id || ''); (theoRef[k] = theoRef[k] || []).push(r); });
   const bang = Object.keys(theoRef).map(function (k) {
     const rs = theoRef[k];
@@ -20,6 +20,32 @@ const chonBangCP = function (cpTat, chon) {
     if (b.so !== a.so) { return b.so - a.so; }
     return (a.ref.indexOf('CP-') === 0 ? -1 : 0) - (b.ref.indexOf('CP-') === 0 ? -1 : 0);
   });
+  // Đối chiếu cả dòng con và các mã lặp, không bù trừ giữa các khoản.
+  const lech = [];
+  if (bang.length > 1) {
+    const ten = new Map();
+    const cot = bang.map(function (b) {
+      const m = new Map();
+      b.rs.forEach(function (r) {
+        if (laTong(r)) { return; }
+        const ma = String(r.code || '').trim();
+        const k = JSON.stringify([String(r.parent_code || '').trim(), ma || String(r.name || '').trim().toLowerCase()]);
+        ten.set(k, String(r.name || ma).slice(0, 80));
+        if (!m.has(k)) { m.set(k, []); }
+        const v = String(r.cdt_settlement_vnd ?? '').trim().replace(/,/g, '');
+        m.get(k).push(v && Number.isFinite(Number(v)) ? Math.round(Number(v)).toLocaleString('vi-VN') : 'chưa rõ');
+      });
+      return m;
+    });
+    ten.forEach(function (t, k) {
+      const so = cot.map(m => m.has(k) ? m.get(k).sort().join(' + ') : 'thiếu dòng');
+      if (new Set(so).size > 1) {
+        lech.push(t + ' (' + so.map((v, i) => bang[i].ref + ' = ' + v).join(', ') + ')');
+      }
+    });
+  }
+  const canhBao = lech.length ? 'Mâu thuẫn số đề nghị quyết toán ở ' + lech.length + ' khoản mục. ' +
+    lech.slice(0, 6).join('; ').slice(0, 1800) + (lech.length > 6 ? '…' : '.') + ' Chỉ Chấp nhận một nguồn trước khi xuất. ' : '';
   const daChon = Object.keys(chon || {}).filter(function (k) { return theoRef[k]; });
   let loi = null;
   if (daChon.length === 1) { const t = bang.filter(function (x) { return x.ref === daChon[0]; }); bang.splice(bang.indexOf(t[0]), 1); bang.unshift(t[0]); }
@@ -29,7 +55,7 @@ const chonBangCP = function (cpTat, chon) {
   const laCha = {};
   cp.forEach(function (r) { const p = String(r.parent_code || '').trim(); if (p) { laCha[p] = true; } });
   cp.forEach(function (r) { if (!String(r.parent_code || '').trim() && laCha[String(r.code || '').trim()] && String(r.is_summary_group).toLowerCase() !== 'true') { r.is_summary_group = true; } });
-  return { bang: bang, cp: cp, chon: daChon.length === 1 ? daChon[0] : null, loi: loi };
+  return { canhBao: canhBao, bang: bang, cp: cp, chon: daChon.length === 1 ? daChon[0] : null, loi: loi };
 };
 // </chon-bang>
 const cpTat = $('Doc_Raw_CP_Tho').all().map(function (i) { return Object.assign({}, i.json || {}); }).filter(function (r) { return String(r.dossier_id === undefined ? '' : r.dossier_id).trim() === did; });
@@ -37,10 +63,11 @@ const chon = {};
 $('Doc_Findings_Tho').all().forEach(function (i) { const r = i.json || {}; const id = String(r.finding_id || ''); if (id.indexOf(did + '|R09|bang-chi-phi|') === 0 && r.status === 'Chấp nhận') { chon[id.slice((did + '|R09|bang-chi-phi|').length)] = true; } });
 const kq = chonBangCP(cpTat, chon);
 if (kq.loi) { throw new Error('WF-C dừng: chỉ Chấp nhận MỘT dòng R09 bang-chi-phi trong Findings (các bảng khác chọn Bỏ qua), rồi chạy lại WF-B và WF-C. ' + kq.loi); }
-if (kq.bang.length > 1 && !kq.chon) { throw new Error('WF-C dừng: Raw_Chi_Phi_CDT có ' + kq.bang.length + ' bảng chi phí (' + kq.bang.map(function (x) { return x.ref; }).join(', ') + '); Chấp nhận một dòng R09 bang-chi-phi trong Findings để chọn bảng dùng cho báo cáo.'); }
+if (kq.bang.length > 1 && !kq.chon) { throw new Error('WF-C dừng: ' + kq.canhBao + 'Raw_Chi_Phi_CDT có ' + kq.bang.length + ' bảng chi phí (' + kq.bang.map(function (x) { return x.ref; }).join(', ') + '); Chấp nhận một dòng R09 bang-chi-phi trong Findings để chọn bảng dùng cho báo cáo.'); }
 // Locked_Numbers do WF-B tính với bảng nào (cdt_total.source_refs ghi ref_id): khác bảng đang chọn thì phải chạy lại WF-B
 const lk = $('Doc_Locked_Numbers').all().map(function (i) { return i.json || {}; }).filter(function (r) { return String(r.dossier_id || '').trim() === did && r.key === 'cdt_total'; })[0];
 const refLk = lk ? (String(lk.source_refs || '').match(/^Raw_Chi_Phi_CDT ([^ ]+)$/) || [])[1] : null;
+if (kq.canhBao && !refLk) { throw new Error('WF-C dừng: thiếu nguồn cdt_total trong Locked_Numbers. Chạy lại WF-B.'); }
 if (kq.bang.length > 1 && refLk && refLk !== kq.bang[0].ref) { throw new Error('WF-C dừng: Locked_Numbers tính theo bảng chi phí ' + refLk + ' nhưng Findings đang chọn bảng ' + kq.bang[0].ref + '. Chạy lại WF-B rồi chạy WF-C.'); }
 // R12: chặn xuất cả khi dữ liệu đã lệch từ trước và không còn quyết định trong Findings.
 const tt = $('Doc_Thong_Tin_Du_An').all().map(i=>i.json).find(r=>r.dossier_id===did && r.key==='phan_bo_json');
