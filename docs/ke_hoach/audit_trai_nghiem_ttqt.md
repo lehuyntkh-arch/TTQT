@@ -1,0 +1,72 @@
+# Kế hoạch: Audit trải nghiệm chuyên viên và tính nhất quán dữ liệu TTQT
+
+## Thông tin chung
+
+- Mã việc: audit_trai_nghiem_ttqt
+- Mục tiêu: Tối ưu quy trình chuyên viên từ hồ sơ nguồn, quyết Findings, xem bản nháp đến xuất phụ lục; sửa tận gốc lỗi trùng văn bản/gói/phụ lục hợp đồng; phân biệt lưu nháp, ghi hệ thống, xuất file và kiểm tra chất lượng.
+- Phạm vi: giao_dien/nguon/, giao_dien/web/may.js, giao_dien/may_chu/, nodes/WF-W, WF-B, WF-R, WF-C1, WF-C, WF-0, SW-File khi có bằng chứng cần sửa; test/ và tài liệu. Liên quan giao_dien_findings, giao_dien_thuong_mai, tinh_chinh_pl01_checksum, xuat_3_buoc. Không dựng lại hệ thống, không sửa mẫu chính thức ngoài phạm vi, không thay quyền Drive, không thêm credential, không publish hoặc chạy hồ sơ thật khi chưa được duyệt. Không ghi dữ liệu hồ sơ thật vào kho công khai.
+- Người yêu cầu: người dùng
+- Ngày mở: 24/12/2026
+- Trạng thái chung: đang mở
+
+## Quyết định đã chốt
+
+| Ngày | Mã | Nội dung | Lời người dùng |
+| --- | --- | --- | --- |
+| 24/12/2026 | Q1 | Lập kế hoạch audit trước khi chia việc hoặc sửa code; hỏi khi mâu thuẫn quy tắc cũ | "Lập kế hoạch trước rồi mới chia việc sau" |
+| 24/12/2026 | Q2 | Biểu mẫu ý kiến thích ứng theo tác vụ/nhóm vấn đề; không ép chọn khoản mục với vấn đề chung | "cái này phải tối ưu theo từng tác vụ/nhóm vấn đề" |
+| 24/12/2026 | Q3 | Audit PL01: văn bản trùng, gói trùng, phụ lục hợp đồng chưa gom | yêu cầu rà soát ba lỗi còn xuất hiện trong Excel nháp |
+| 24/12/2026 | Q4 | Link nguồn thực tế ở từng dòng PL01 xem trước, không link nếu chỉ dẫn chiếu; không có hyperlink trong phụ lục chính thức | "việc gắn link chỉ xuất hiện ở bảng excel nháp, khi xuất phụ lục chính thức thì sẽ không gắn link" |
+| 24/12/2026 | Q5 | Thiết kế hướng người dùng; tab và thanh cuộn ngang dễ tiếp cận mọi lúc | yêu cầu tối ưu frontend tuyệt đối thân thiện |
+
+## Khảo sát ban đầu và thiết kế đề xuất (chưa chốt thay quy tắc)
+
+- Ảnh giao diện cho thấy đã quyết hết nhưng còn 5 thay đổi chờ ghi. Đây là trạng thái nháp, không đồng nghĩa đã chốt trên Sheets. Khảo sát Sheets và n8n xác nhận có file xuất trước đó, SW-KT chưa đạt; chưa kiểm chứng phiên bản frontend đang phục vụ. Phân biệt file xuất và chất lượng; không quy lỗi xuất chỉ từ SW-KT.
+- Quy tắc 06/12/2026 (thiết kế mục 1 và WF-B/WF-C mục 4): mỗi bảng Raw_Chi_Phi_CDT một Finding R09, phải Chấp nhận đúng một bảng; WF-C chặn chưa chọn hoặc chọn nhiều. Đề xuất thay bằng một nguồn chính tự xác định từ loại biểu mẫu, nguồn, phiên bản hiệu lực, độ đầy đủ và nhất quán; nguồn còn lại chỉ kiểm chứng, không cộng. Chỉ sinh một Finding chọn nguồn loại trừ khi thực sự không đủ căn cứ, giữ các Finding chênh lệch nghiệp vụ. Không mặc định tổng lớn nhất là đúng. Cần duyệt thay quy tắc và cách xử lý quyết định cũ.
+- Biểu mẫu Finding theo ngữ nghĩa: cấp dự án, khoản mục, gói, văn bản, nhận xét, phân bổ cặp. Không cho nhập số vào khoản mục không liên quan; giữ nguyên nghĩa status và quyền chuyên viên; không phát sinh số từ ý kiến chữ.
+- UX: giữ React 19, TS strict, CSP, font nội bộ; tab/toolbar cố định trong vùng xem, thanh ngang đồng bộ trên/dưới, sticky header, vùng cuộn độc lập, ghi nhớ vị trí theo tab, thay đổi độ rộng, chế độ toàn màn hình, lọc nhóm, điều hướng bàn phím, chỉ rõ ô thay đổi. Phân biệt đã quyết/đã ghi/chờ tính lại/chờ AI/đang xuất/đã xuất/kiểm tra chưa đạt. Giữ ghi hệ thống có xác nhận và xung đột, không tự ghi.
+- PL01: giữ quy tắc 23/12 (chuẩn hóa số hiệu, ngày, loại, trích yếu; ưu tiên bản gốc, giữ hai văn bản thực sự khác; ghép gói thực sự, ngày HĐ đầu; phụ lục theo HĐ gốc và chuỗi anh em). Audit từng tầng, phân biệt dữ liệu cũ, phiên bản triển khai và lỗi logic. Không ghép mơ hồ theo số/tên đơn độc, không hard-code hồ sơ. Không thay lọc Mục I.
+- Link PL01: metadata nguồn riêng cho bản nháp, file_id có thật thuộc hồ sơ, giữ nguồn khi khử trùng; mở bằng quyền Drive hiện hữu; không link bản dẫn chiếu thiếu nguồn; không thêm hyperlink vào output chính thức. Kiểm tra không lọt URL/relationship trong xlsx chính thức.
+- Xuất: dùng dấu phiên bản Findings hiện có (dau_findings) và kiểm tra các đầu vào liên quan, chống race, xuất trùng, trạng thái cũ; hiển thị file đúng phiên bản, cho mở bản cũ có nhãn; không đánh đồng trạng thái xong với đạt chất lượng. Kiểm tra WF-R lịch chạy, WF-W trả trạng thái, WF-C1 retry. Đề xuất nút thử lại/xuất khi đủ điều kiện, không bỏ qua gate nghiệp vụ, cần chốt nếu thay tự động.
+- R12 quyết theo cặp trong WF-B là B7 đang chờ duyệt của giao_dien_findings; không tự sửa. Nếu chọn làm, cùng một giao dịch logic, chặn nửa cặp.
+
+## Các bước
+
+| Mã | Việc | Phụ thuộc | Trạng thái | Agent | Ngày | Commit | Cách kiểm | Ghi chú |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| B1 | Khảo sát chỉ đọc, lập kế hoạch, xác định xung đột quy tắc | — | xong | ChatGPT | 24/12/2026 | cùng commit | đối chiếu AGENTS, 3 kế hoạch, ảnh, Sheets/n8n từ phiên khảo sát | Không sửa code |
+| B2 | Chốt quy tắc nguồn chính/đối chiếu, xử lý quyết định cũ, chính sách xuất/kiểm tra, R12 nếu đưa vào phạm vi | B1 | chờ người dùng | — | — | — | bảng quyết định được duyệt | Không triển khai trước duyệt |
+| B3 | Đối chiếu git HEAD, frontend build/version, worker bundle, n8n updatedAt, dấu dữ liệu trung gian; tái hiện lỗi và lập baseline | B2 | chưa làm | — | — | — | ma trận phiên bản, test tái hiện, dữ liệu mẫu ẩn danh | Không chạy hồ sơ thật |
+| B4 | Thiết kế hợp đồng dữ liệu và taxonomy Finding, UX prototype, trạng thái xuất, metadata provenance | B3 | chưa làm | — | — | — | review prototype và API contract | Chốt trước chia agent sửa |
+| B5 | Sửa nguồn bảng chi phí và quy tắc liên quan WF-B/WF-C/may.js | B4 | chưa làm | — | — | — | test/thu_quy_tac.js, kiem_cau_truc, test/thu_giao_dien.js | Hai bản chonBangCP đồng nhất |
+| B6 | Sửa khử trùng/ghép gói/ghép phụ lục và bảo toàn provenance PL01 tại tầng gây lỗi | B4 | chưa làm | — | — | — | test/thu_danh_muc.js, thu_ghep_goi.js, ca âm tính cùng số khác văn bản | Không sửa tràn lan |
+| B7 | Sửa API và luồng xuất (WF-W, WF-R, WF-C1 nếu cần), chống xuất cũ/trùng, xung đột | B4 | chưa làm | — | — | — | test state machine, retry/idempotency, hai người dùng | So updatedAt trước sửa |
+| B8 | UX frontend thích ứng, sticky tab/scroll, mở nguồn PL01, trạng thái nháp và xuất | B5,B6,B7 | chưa làm | — | — | — | Playwright, TS strict, vite build, keyboard, viewport 1440/1280/1000/390 | Giữ bảo mật |
+| B9 | Tích hợp, hồi quy TEST-DS06 và hồ sơ TEST khác, đối chiếu giá trị nháp/chính thức, kiểm xlsx không link | B8 | chưa làm | — | — | — | npm run kiem, thu_checksum, thu_giao_dien, docker build nếu cần | Không chạy production |
+| B10 | Cập nhật thiết kế, nhật ký, version/lockfile, CHANGELOG, CLAUDE nếu cần; lập hướng triển khai/rollback | B9 | chưa làm | — | — | — | test/kiem_so.js, git diff, CI | Chờ duyệt publish/deploy |
+| B11 | Triển khai có duyệt, kiểm TEST end-to-end, nghiệm thu | B10 | chờ người dùng | — | — | — | đọc lại workflow/version, TEST, UI, Drive | Hồ sơ thật cần duyệt riêng |
+
+## Phân vai dự kiến (chưa giao việc)
+
+Điều phối viên giữ API contract và quyết định nghiệp vụ; nhóm A audit build/deploy và luồng xuất; nhóm B nguồn chi phí/quy tắc; nhóm C PL01 và provenance; nhóm D frontend UX; nhóm E QA độc lập. Sau B2–B4 mới giao phạm vi ghi tách biệt; node/file chung do một agent sở hữu, agent khác chỉ đọc; review tích hợp trước merge. Nếu có Antigravity Remote Agents: theo model routing và sáu mục prompt trong AGENTS.md; không giả định ChatGPT có invoke_subagent.
+
+## Tiêu chí nghiệm thu
+
+- Mọi Finding có form đúng ngữ nghĩa; nhận xét chung không ép chọn khoản mục; không phát sinh số sai.
+- Hai bảng giống/đối chiếu không tạo việc thừa; mâu thuẫn thực sự mới cần quyết; một nguồn tính, không cộng đúp; nháp và chính thức cùng logic.
+- Tab và cuộn ngang dùng được không cần kéo tới đầu/cuối; không mất lựa chọn hoặc vị trí; bàn phím và màn hình nhỏ dùng được.
+- 5 thay đổi chưa ghi (ví dụ) hiển thị đúng, không báo đã xuất phiên bản mới; xuất thành công có link đúng file; SW-KT chưa đạt hiển thị riêng; xung đột/timeout/retry không làm mất quyết định hay xuất trùng.
+- Mỗi văn bản/gói/phụ lục thực sự duy nhất một lần, giữ ca trùng số nhưng khác văn bản, không làm mất nguồn. Link nháp đúng file; dẫn chiếu không nguồn không link; xlsx chính thức không link.
+- Hồi quy hiện hành đạt, số liệu không đổi ngoài thay đổi có căn cứ được duyệt; không publish/chạy hồ sơ thật trái phép.
+
+## Phiên làm việc
+
+| Ngày giờ | Agent | Bước | Đã làm | Kết quả kiểm | Lỗi gặp | Đã khắc phục | Giao lại |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 24/12/2026 | ChatGPT | B1 | Đọc sổ, quy tắc, ảnh; lập kế hoạch audit tổng hợp | Đối chiếu thiết kế ngày 06/12 và 23/12; chưa chạy test | Quy tắc chọn bảng cũ mâu thuẫn đề xuất mới; chưa biết phiên bản web live | chưa khắc phục, mới lập kế hoạch | B2 chốt quyết định trước sửa |
+
+## Đang dở, không được làm tiếp khi chưa hỏi
+
+- B2: chốt phương án bảng chi phí và xử lý các dòng R09 cũ; chính sách xuất khi SW-KT chưa đạt; giữ xuất tự động hay thêm nút thử lại; có chặn R12 theo cặp ở WF-B không.
+- B6 của giao_dien_findings: chưa ghi nhận nghiệm thu homeserver và TEST đầy đủ trong sổ dù WF-W đã thấy hoạt động; đối chiếu thực tế trước khi sửa.
+- B11: phải duyệt riêng publish/deploy và chạy hồ sơ thật.

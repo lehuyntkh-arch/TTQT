@@ -16,6 +16,7 @@ Vai trò, để không chép trùng:
 | audit_prompt | Audit lời nhắc Gemini (WF-R, SW-KT, SW-File), sổ lỗi hay gặp docs/audit_prompt.md | đang mở | B6 | Hồ sơ TEST để chạy thử (B6) | [audit_prompt.md](audit_prompt.md) |
 | san_pham_hoa | Tinh chỉnh kho theo chuẩn sản phẩm (tổng quan hồ sơ, phân công, trao đổi, phiếu in, vận hành an toàn, bảo mật) | đang mở | B6 | Chọn hướng N1 đến N10 ở docs/lo_trinh.md | [san_pham_hoa.md](san_pham_hoa.md) |
 | giao_dien_findings | Giao diện xử lý phát hiện kèm bản nháp phụ lục, đăng nhập riêng từng người, bộ cài một lệnh lên máy chủ riêng | đang mở | B6 | Cài thử lên homeserver, nhập WF-W vào n8n (B6); R12 quyết theo cặp (B7) | [giao_dien_findings.md](giao_dien_findings.md) |
+| audit_trai_nghiem_ttqt | Audit trải nghiệm chuyên viên, Findings, nguồn chi phí, PL01 và luồng xuất phụ lục | đang mở | B2 | Chốt thay quy tắc nguồn chi phí, chính sách xuất và R12 | [audit_trai_nghiem_ttqt.md](audit_trai_nghiem_ttqt.md) |
 
 ## Đã đóng
 
