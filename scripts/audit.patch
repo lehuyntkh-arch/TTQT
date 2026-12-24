@@ -139,11 +139,14 @@ diff --git a/nodes/WF-B/Chay_Quy_Tac.js b/nodes/WF-B/Chay_Quy_Tac.js
  const cp = kqCP.cp;
  const isTong = function (r) { const t = String(r.name || '').toLowerCase(); return r.code === 'TONG' || t.indexOf('tổng') === 0 || t.indexOf('tong') === 0; };
  const isSum = function (r) { return String(r.is_summary_group).toLowerCase() === 'true'; };
-@@ -90,29 +130,45 @@
+@@ -90,29 +130,48 @@
    rx.forEach(function (r, i) { deXuatR12[khoaKM(r)] = vx[i]; }); rt.forEach(function (r, i) { deXuatR12[khoaKM(r)] = vt[i]; });
    nhomR12.push({ g: g, rows: rx.concat(rt), T: T });
  });
 +// R12 là một quyết định phân bổ. Lập và kiểm toàn bộ kế hoạch trước khi đổi Raw.
++const maGoiR12 = function (n) {
++  return JSON.stringify([n.g.goi, n.g.hop_dong, n.rows.map(khoaDong).sort()]);
++};
  const daApR12 = {};
 -Object.keys(cuFl).forEach(function (id) {
 -  const o = cuFl[id]; let v = null;
@@ -193,19 +196,19 @@ diff --git a/nodes/WF-B/Chay_Quy_Tac.js b/nodes/WF-B/Chay_Quy_Tac.js
 +        keHoachR12.some(function (x) { return String(x.r.row_number) === String(r.row_number); }))
 +      throw new Error('R12: không xác định duy nhất dòng phân bổ ' + k);
 +    if (gia[i] !== cu[i] && !chapNhanR12(r)) throw new Error('R12: cần chấp nhận đủ các dòng cùng gói trước khi ghi ' + k);
-+    keHoachR12.push({ r: r, gia: gia[i], tra: tra[i] });
++    keHoachR12.push({ r: r, ma: maGoiR12(n), gia: gia[i], tra: tra[i] });
 +  });
 +});
 +keHoachR12.forEach(function (x) {
 +  const r = x.r, u = { row_number: r.row_number };
-+  if (chapNhanR12(r)) daApR12[khoaKM(r)] = true;
++  if (chapNhanR12(r)) daApR12[khoaKM(r)] = x.ma;
 +  if (num(r.verified_settlement_vnd) !== x.gia) u.verified_settlement_vnd = r.verified_settlement_vnd = x.gia;
 +  if (num(r.paid_amount_vnd) !== x.tra) u.paid_amount_vnd = r.paid_amount_vnd = x.tra;
 +  if (Object.keys(u).length > 1) capNhatRaw.push(u);
  });
  // R04: chi phí thẩm tra, phê duyệt quyết toán tối đa theo Điều 20 NĐ 193/2026 (bảng tỷ lệ, nội suy, tối thiểu 500.000 đồng)
  const BANG_PHI = [[5, 0.57], [10, 0.39], [50, 0.285], [100, 0.225], [500, 0.135], [1000, 0.09], [10000, 0.048]];
-@@ -145,16 +201,11 @@
+@@ -145,16 +204,11 @@
  const tongRow = cp.filter(isTong)[0] || null;
  const out = [];
  const fl = [];
@@ -225,16 +228,16 @@ diff --git a/nodes/WF-B/Chay_Quy_Tac.js b/nodes/WF-B/Chay_Quy_Tac.js
  if (cp.length === 0) { add('R09', 'Cao', 'khong-co-chi-phi', 'Chưa có dữ liệu bảng chi phí trong Raw_Chi_Phi_CDT cho hồ sơ này.', null, ''); }
  const sumK = function (rs, k) { return rs.reduce(function (a, r) { return a + z(r[k]); }, 0); };
  const coVerified = detail.some(function (r) { return num(r.verified_settlement_vnd) !== null; });
-@@ -256,7 +307,7 @@
+@@ -256,7 +310,7 @@
    n.rows.forEach(function (r) {
      // Chênh từ 1.000 đồng trở xuống là do chủ đầu tư làm tròn nghìn đồng, không đề xuất (người dùng chốt 15/12/2026)
      const dx = deXuatR12[kDong(r)], ver = vf(r); if (dx === undefined || dx === ver || (ver !== null && Math.abs(dx - ver) <= 1000)) { return; }
 -    add('R12', 'Trung bình', kDong(r), 'Gói ' + (g.goi || '') + ' "' + g.ten + '" (hợp đồng ' + (g.hop_dong || '') + ') gộp xây dựng và thiết bị, hai khoản mục riêng trong tổng mức đầu tư. ' + (g.nguon ? 'Hợp đồng không ghi tách cơ cấu giá; phần thiết bị lấy theo ' + g.nguon + (g.luu_y ? ' (' + g.luu_y + ')' : '') + ': phần xây dựng ' : 'Hợp đồng ghi phần xây dựng ') + fmt(Number(g.xd)) + ' đồng, phần thiết bị ' + fmt(Number(g.tb)) + ' đồng. Thẩm tra tách phần thiết bị của giá hợp đồng sang khoản mục thiết bị, phần còn lại của ' + fmt(n.T) + ' đồng chủ đầu tư đề nghị cho gói là chi phí xây dựng: khoản mục "' + r.name + '" là ' + fmt(dx) + ' đồng; đang ghi ' + fmt(ver) + ' đồng (lệch ' + fmt(dx - ver) + ', tổng gói không đổi; số đã thanh toán của gói chuyển theo).', dx - ver, r.ref_id);
-+    add('R12', 'Trung bình', kDong(r), 'Gói ' + (g.goi || '') + ' "' + g.ten + '" (hợp đồng ' + (g.hop_dong || '') + ') gộp xây dựng và thiết bị, hai khoản mục riêng trong tổng mức đầu tư. ' + (g.nguon ? 'Hợp đồng không ghi tách cơ cấu giá; phần thiết bị lấy theo ' + g.nguon + (g.luu_y ? ' (' + g.luu_y + ')' : '') + ': phần xây dựng ' : 'Hợp đồng ghi phần xây dựng ') + fmt(Number(g.xd)) + ' đồng, phần thiết bị ' + fmt(Number(g.tb)) + ' đồng. Thẩm tra tách phần thiết bị của giá hợp đồng sang khoản mục thiết bị, phần còn lại của ' + fmt(n.T) + ' đồng chủ đầu tư đề nghị cho gói là chi phí xây dựng: khoản mục "' + r.name + '" là ' + fmt(dx) + ' đồng; đang ghi ' + fmt(ver) + ' đồng (lệch ' + fmt(dx - ver) + ', tổng gói không đổi; số đã thanh toán của gói chuyển theo).', dx - ver, r.ref_id, JSON.stringify([g.goi, g.hop_dong, n.rows.map(khoaDong).sort()]));
++    add('R12', 'Trung bình', kDong(r), 'Gói ' + (g.goi || '') + ' "' + g.ten + '" (hợp đồng ' + (g.hop_dong || '') + ') gộp xây dựng và thiết bị, hai khoản mục riêng trong tổng mức đầu tư. ' + (g.nguon ? 'Hợp đồng không ghi tách cơ cấu giá; phần thiết bị lấy theo ' + g.nguon + (g.luu_y ? ' (' + g.luu_y + ')' : '') + ': phần xây dựng ' : 'Hợp đồng ghi phần xây dựng ') + fmt(Number(g.xd)) + ' đồng, phần thiết bị ' + fmt(Number(g.tb)) + ' đồng. Thẩm tra tách phần thiết bị của giá hợp đồng sang khoản mục thiết bị, phần còn lại của ' + fmt(n.T) + ' đồng chủ đầu tư đề nghị cho gói là chi phí xây dựng: khoản mục "' + r.name + '" là ' + fmt(dx) + ' đồng; đang ghi ' + fmt(ver) + ' đồng (lệch ' + fmt(dx - ver) + ', tổng gói không đổi; số đã thanh toán của gói chuyển theo).', dx - ver, r.ref_id, maGoiR12(n));
    });
  });
  // R14 (người dùng chốt 08/12/2026, thay quy tắc "cột dự toán theo Mẫu 04" cùng ngày): cột Tổng dự toán được duyệt (approved_budget_vnd) lấy theo hồ sơ,
-@@ -490,6 +541,10 @@
+@@ -490,11 +544,15 @@
  Object.keys(cuFl).forEach(function (id) {
    if (moi[id]) { return; }
    const o = cuFl[id];
@@ -245,6 +248,12 @@ diff --git a/nodes/WF-B/Chay_Quy_Tac.js b/nodes/WF-B/Chay_Quy_Tac.js
    // Phát hiện không còn: chỉ giữ dòng có ý kiến chuyên viên (WF-C đưa đoạn AI soạn vào báo cáo) hoặc R12 đã áp dụng
    const apR12 = daApR12[id.split('|').slice(2).join('|')] && o.rule_id === 'R12';
    if (!String(o.y_kien_cv || '').trim() && !apR12) { return; }
+   const cotAI = {}; COT_AI.forEach(function (k) { cotAI[k] = o[k] === undefined || o[k] === null ? '' : o[k]; });
+-  canQuyet.push(Object.assign(cotAI, { finding_id: id, dossier_id: did, package_id: o.package_id || 'CHUNG', rule_id: o.rule_id || '', severity: o.severity || '', message: o.message || '', evidence_refs: o.evidence_refs || '', amount_vnd: o.amount_vnd === undefined ? '' : o.amount_vnd, status: apR12 ? o.status : 'Ý kiến riêng', can_quyet: apR12 ? 'Đã áp dụng: giá trị thẩm tra khoản mục thiết bị theo phần thiết bị của giá hợp đồng, xây dựng là phần còn lại; số đã thanh toán chuyển theo (ghi vào Raw_Chi_Phi_CDT).' : 'Phát hiện không còn sau khi áp ý kiến chuyên viên (số liệu đã đổi); giữ lại để đưa nội dung ai_noi_dung_bc vào báo cáo.' }));
++  canQuyet.push(Object.assign(cotAI, { finding_id: id, dossier_id: did, package_id: (apR12 && daApR12[id.split('|').slice(2).join('|')]) || o.package_id || 'CHUNG', rule_id: o.rule_id || '', severity: o.severity || '', message: o.message || '', evidence_refs: o.evidence_refs || '', amount_vnd: o.amount_vnd === undefined ? '' : o.amount_vnd, status: apR12 ? o.status : 'Ý kiến riêng', can_quyet: apR12 ? 'Đã áp dụng: giá trị thẩm tra khoản mục thiết bị theo phần thiết bị của giá hợp đồng, xây dựng là phần còn lại; số đã thanh toán chuyển theo (ghi vào Raw_Chi_Phi_CDT).' : 'Phát hiện không còn sau khi áp ý kiến chuyên viên (số liệu đã đổi); giữ lại để đưa nội dung ai_noi_dung_bc vào báo cáo.' }));
+ });
+ // Thứ tự hiển thị: mức Cao trước
+ const BAC = { 'Cao': 0, 'Trung bình': 1, 'Thấp': 2 };
 diff --git a/nodes/WF-C/Doc_Raw_Chi_Phi_CDT.js b/nodes/WF-C/Doc_Raw_Chi_Phi_CDT.js
 --- a/nodes/WF-C/Doc_Raw_Chi_Phi_CDT.js
 +++ b/nodes/WF-C/Doc_Raw_Chi_Phi_CDT.js
@@ -622,7 +631,16 @@ diff --git a/test/thu_danh_muc.js b/test/thu_danh_muc.js
 diff --git a/test/thu_giao_dien.js b/test/thu_giao_dien.js
 --- a/test/thu_giao_dien.js
 +++ b/test/thu_giao_dien.js
-@@ -27,7 +27,7 @@
+@@ -18,6 +18,8 @@
+   xem('Dòng tổng trên sheet khớp Locked_Numbers (đề nghị, thẩm tra, thanh toán)', o(a, 'Tổng cộng (làm tròn)', 5) === a.lock.cdt_total && o(a, 'Tổng cộng (làm tròn)', 6) === a.lock.verified_total && o(a, 'Tổng cộng (làm tròn)', 9) === a.lock.paid_total, a.lock);
+   const r12 = a.findings.filter(function (f) { return f.rule_id === 'R12'; }).map(function (f) { return f.finding_id; });
+   const b = await M.tinh([{ ids: r12, status: 'Chấp nhận', y: '' }]);
++  const maGoi = a.findings.find(f => f.rule_id === 'R12').package_id;
++  xem('R12 giữ khóa nhóm sau hai lượt tính', !!maGoi && maGoi !== 'CHUNG' && r12.every(id => b.findings.some(f => f.finding_id === id && f.package_id === maGoi)));
+   xem('Chấp nhận cả cặp R12: xây dựng, thiết bị đổi, tổng thẩm tra giữ nguyên', r12.length === 2 && b.lock.verified_total === a.lock.verified_total && o(b, 'Chi phí thiết bị', 6) === 138056000, b.lock);
+   const r = H.raw.find(function (x) { return /Giám sát/.test(x.name); }), f5 = a.findings.find(function (f) { return /\|R05\|5-/.test(f.finding_id); });
+   const d = await M.tinh([{ ids: [f5.finding_id], status: 'Ý kiến riêng', y: 'Đã thanh toán đúng 157.412.000 đồng', so: { row_number: r.row_number, truong: 'paid_amount_vnd', gia_tri: 157412000 } }]);
+@@ -27,7 +29,7 @@
    const raw2 = H.raw.concat(H.raw.map(function (x, i) { return Object.assign({}, x, { ref_id: 'PL-BANG2', row_number: 500 + i, cdt_settlement_vnd: x.cdt_settlement_vnd ? Math.round(Number(x.cdt_settlement_vnd) * 0.5) : x.cdt_settlement_vnd, verified_settlement_vnd: x.verified_settlement_vnd ? Math.round(Number(x.verified_settlement_vnd) * 0.5) : x.verified_settlement_vnd }); }));
    M.dat(Object.assign({}, H, { raw: raw2, findings: [] }));
    const g1 = await M.tinh([]), bp = g1.findings.filter(function (f) { return /\|R09\|bang-chi-phi\|/.test(f.finding_id); });
