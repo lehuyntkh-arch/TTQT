@@ -115,6 +115,27 @@ kiem(r4.dm.ds.filter(function (v) { return v.loai === 'bien_ban_thuong_thao'; })
 // Kiểm tra WF-C Dung_Phu_Luc pl01 trên đầu ra r4
 const dpl = doc('nodes/WF-C/Dung_Phu_Luc.js');
 const pl01Fn = new Function(dpl.slice(0, dpl.indexOf('// Dựng lại bảng Phụ lục 02')) + '; return pl01;')();
+// Hai hợp đồng khác gói có phụ lục cùng số, ngày. Word và scan của cùng hợp đồng vẫn gộp.
+const hdTest = docs4.filter(x=>['01/2022/HĐKT','01/2022/HĐKS'].includes(x.so_van_ban));
+const plTest = docs4.filter(x=>x.so_van_ban==='01A/PLHĐ');
+const khac = structuredClone(plTest[0]);
+khac.hop_dong.hop_dong_goc_so='01/2022/HĐKS';
+khac._file='TEST-khac.pdf';
+const dauVao = [...hdTest,...plTest,khac];
+for (const input of [dauVao,dauVao.slice().reverse()]) {
+  const dm = lam(input).dm;
+  const pls = tim(dm,/^01A/);
+  kiem(pls.length===2 && hdTest.every(h=>pls.some(p=>p.hop_dong_so===h.so_van_ban && p.goi_key && p.goi_key===dm.ds.find(x=>x.so===h.so_van_ban).goi_key)), 'WF-0 tách đúng hai gói theo hợp đồng gốc');
+  kiem(!pls.some(p=>/Trùng số/.test(p.ghi_chu_so)) && !JSON.stringify(dm.canh_bao).includes('TRUNG SO KHAC VAN BAN'), 'Không cảnh báo trùng số phụ lục khác hợp đồng');
+  const sh=pl01Fn({ten:DID,dm:dm.ds,goi:dm.goi,pb:{goi:[]},thieu:[],phVB:[]});
+  let cha='';
+  const nhom=[];
+  for(const r of sh.rows) {
+    if(r?.[2]?.v==='Hợp đồng') cha=r[3]?.v;
+    if(r?.[3]?.v==='01A/PLHĐ') nhom.push(cha);
+  }
+  kiem(nhom.length===2 && hdTest.every(h=>nhom.includes(h.so_van_ban)), 'WF-C mỗi hợp đồng có đúng một phụ lục cùng số');
+}
 const sh4 = pl01Fn({ ten: 'Dự án thử', dm: r4.dm.ds, goi: r4.dm.goi, pb: { goi: [] }, thieu: [], phVB: [] });
 const secI = [], secII = [], chua4 = [];
 let mode4 = '', gCur = null;

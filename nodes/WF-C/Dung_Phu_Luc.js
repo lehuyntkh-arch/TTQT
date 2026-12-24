@@ -296,6 +296,8 @@ function pl01(ctx) {
     dmSach.push(o);
   });
   // Gộp văn bản trùng số hiệu chuẩn hóa (Đ→D) và biên bản không số trùng (cùng loại, cùng ngày, cùng nội dung)
+  var gocPL = function (v) { return v.loai === 'phu_luc_hop_dong' && has(v.hop_dong_so) ? khongGach(tachSo(v.hop_dong_so).so) : ''; };
+  var khacGoc = function (a, b) { return a.some(x => gocPL(x) && b.some(y => gocPL(y) && gocPL(x) !== gocPL(y))); };
   var theoSo = {}, ds = [];
   dmSach.forEach(function (v) {
     var k = chuanSo(tachSo(v.so).so);
@@ -303,6 +305,7 @@ function pl01(ctx) {
     if (k.length >= 2 && theoSo[k]) {
       var nhomT = theoSo[k];
       var hop = nhomT.filter(function (m) {
+        if (khacGoc(m.ds, [v])) return false;
         var m0 = m.ds[0], lA = NHOM_L[m0.loai] || m0.loai, lB = NHOM_L[v.loai] || v.loai;
         if (lA !== lB && !(m0.loai === 'khac' || v.loai === 'khac')) return false;
         var mNg = m.ds.map(function (x) { return ngayHL(x.ngay) || ngayChu(tachSo(x.so).ngay); }).filter(Boolean)[0] || '';
@@ -358,7 +361,7 @@ function pl01(ctx) {
     for (var jj = ii + 1; jj < ds.length; jj++) {
       var b = ds[jj]; if (b.gop || !b._so) continue;
       var lA = NHOM_L[a._lo] || a._lo, lB = NHOM_L[b._lo] || b._lo;
-      if (lA !== lB) continue;
+      if (lA !== lB || khacGoc(a.ds, b.ds)) continue;
       var cungNg = !!(a._ng && b._ng && a._ng === b._ng);
       var laGop = false;
       // 1. Khác mỗi dấu '/' ↔ '.' ↔ khoảng trắng (vd 02/2023/KAVC-QH và 02.2023/KAVC-QH)
@@ -602,6 +605,11 @@ function pl01(ctx) {
   con.forEach(function (c) {
     // Bỏ mã đăng tải cổng đấu thầu điện tử (KQ25...) nếu đã có QĐ KQLCNT thật cùng ngày/cùng gói
     if (c.loai === 'ket_qua_lcnt' && /^KQ\d{10,}_\d+/i.test(String(c.so || '')) && con.some(function (o) { return o !== c && o.loai === 'ket_qua_lcnt' && !/^KQ\d{10,}_\d+/i.test(String(o.so || '')) && ((c.ngay && o.ngay && lechNgay(c.ngay, o.ngay) <= 2) || (soGoiChinh(c) && soGoiChinh(c) === soGoiChinh(o))); })) return;
+    var goc = c.ds.map(gocPL).find(Boolean);
+    if (goc) {
+      var cha = hd.filter(h => tatCaSoHD(h)[goc]);
+      if (cha.length === 1) { cha[0].con.push(c); return; }
+    }
     var best = 0, ai = [];
     hd.forEach(function (h) { var d = diem(c, h); if (d > best) { best = d; ai = [h]; } else if (d && d === best) ai.push(h); });
     if (best && ai.length === 1) ai[0].con.push(c);

@@ -2,6 +2,10 @@
 
 Số phiên bản nằm ở `giao_dien/package.json`. Trang Hệ thống báo khi có bản mới. Cập nhật bằng cách chạy lại lệnh cài.
 
+## 2.1.5 (bản thử)
+
+- PL01 giữ riêng phụ lục cùng số, cùng ngày nhưng khác hợp đồng gốc và xếp theo đúng hợp đồng, không báo trùng. Cập nhật WF-0 và WF-C cùng đợt.
+
 ## 2.1.4 (bản thử)
 
 - R09 yêu cầu xác nhận lại khi số tiền ở một trong các bảng thay đổi. Quyết định cũ chưa có dấu phiên bản cũng cần xác nhận lại nếu các bảng còn khác nhau. Các bản trùng toàn bộ nội dung nghiệp vụ chỉ tính một lần.
