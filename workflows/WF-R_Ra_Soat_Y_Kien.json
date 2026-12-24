@@ -1355,7 +1355,7 @@
         960
       ],
       "parameters": {
-        "jsCode": "// So với lần xuất trước (tab Xuat_Tu_Dong, mỗi hồ sơ một dòng): gọi WF-C1 khi dấu Findings khác lần trước và không có lần xuất đang chạy.\n// Dòng \"dang_xuat\" quá 60 phút coi như lần chạy đó bị ngắt: cho chạy lại, tối đa 2 lần cùng một dấu. Lần xuất lỗi (WF-C1 ghi \"loi\")\n// không tự chạy lại cùng dấu: chuyên viên xem ghi_chu, sửa rồi Findings đổi thì tự xuất lại (hoặc chạy WF-C1 bằng form).\nconst now = Date.now();\nconst T = function (v) { return String(v === null || v === undefined ? '' : v).trim(); };\nconst lichSu = new Map();\nfor (const { json: row } of $input.all()) {\n  const id = T(row.dossier_id);\n  if (!lichSu.has(id)) lichSu.set(id, row);\n}\n// Chỉ gọi WF-C1 một lần mỗi lượt, sau khi xét lịch sử từng hồ sơ.\nfor (const { json: k } of $('Kiem_Xuat').all()) {\n  const r = lichSu.get(k.dossier_id) || {};\n  const luc = Date.parse(T(r.luc_goi)) || 0, cungDau = T(r.dau_findings) === k.dau_findings, lan = cungDau ? (+r.so_lan || 0) : 0;\n  if (T(r.trang_thai) === 'dang_xuat' && now - luc < 60 * 60000) { continue; }\n  if (cungDau && (T(r.trang_thai) === 'xong' || T(r.trang_thai) === 'loi' || lan >= 2)) { continue; }\n  return [{ json: { dossier_id: k.dossier_id, dau_findings: k.dau_findings, trang_thai: 'dang_xuat', luc_goi: new Date(now).toISOString(), so_lan: lan + 1, luc_xong: '', file_phu_luc: '', ghi_chu: 'WF-R gọi WF-C1 (Findings đã xử lý xong, yên 5 phút)' } }];\n}\nreturn [];\n",
+        "jsCode": "// So với lần xuất trước (tab Xuat_Tu_Dong, mỗi hồ sơ một dòng): gọi WF-C1 khi dấu Findings khác lần trước và không có lần xuất đang chạy.\n// Dòng \"dang_xuat\" quá 60 phút coi như lần chạy đó bị ngắt: cho chạy lại, tối đa 2 lần cùng một dấu. Lần xuất lỗi (WF-C1 ghi \"loi\")\n// không tự chạy lại cùng dấu: chuyên viên xem ghi_chu, sửa rồi Findings đổi thì tự xuất lại (hoặc chạy WF-C1 bằng form).\nconst now = Date.now();\nconst T = function (v) { return String(v === null || v === undefined ? '' : v).trim(); };\nconst lichSu = new Map(), trung = new Set();\nfor (const { json: row } of $input.all()) {\n  const id = T(row.dossier_id);\n  if (lichSu.has(id)) trung.add(id);\n  else lichSu.set(id, row);\n}\n// Chỉ gọi WF-C1 một lần mỗi lượt, sau khi xét lịch sử từng hồ sơ.\nfor (const { json: k } of $('Dau_Nguon_Xuat').all()) {\n  const r = lichSu.get(k.dossier_id) || {};\n  if (trung.has(k.dossier_id)) continue;\n  // Dấu cũ, kể cả dòng xuất tay thiếu dấu, cần xác nhận riêng một lần.\n  if (lichSu.has(k.dossier_id) && !/^v2:[^:]+:\\d+-\\d+-\\d+$/.test(T(r.dau_findings))\n      && T(r.ghi_chu) !== 'XAC_NHAN_XUAT_LAI ' + k.dossier_id) continue;\n  const luc = Date.parse(T(r.luc_goi)) || 0, cungDau = T(r.dau_findings) === k.dau_findings, lan = cungDau ? (+r.so_lan || 0) : 0;\n  if (T(r.trang_thai) === 'dang_xuat' && now - luc < 60 * 60000) { continue; }\n  if (cungDau && (T(r.trang_thai) === 'xong' || T(r.trang_thai) === 'loi' || lan >= 2)) { continue; }\n  return [{ json: { dossier_id: k.dossier_id, dau_findings: k.dau_findings, trang_thai: 'dang_xuat', luc_goi: new Date(now).toISOString(), so_lan: lan + 1, luc_xong: '', file_phu_luc: '', ghi_chu: 'WF-R gọi WF-C1 (Findings đã xử lý xong, yên 5 phút)' } }];\n}\nreturn [];\n",
         "language": "javaScript",
         "mode": "runOnceForAllItems"
       }
@@ -1874,6 +1874,46 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "jsCode": "// Không dùng lại vị trí dòng hoặc ý kiến đã thay đổi trong khi chờ quota.\nconst job = $('Chon_File').last().json;\nconst same = row=>String(row.dossier_id || '').trim()===job.dossier_id;\nconst findings = $('Doc_Findings_Sau_Cho_Text').all().map(i=>i.json).filter(r=>same(r) && r.finding_id===job.finding_id);\nconst f = findings[0];\nconst goc = $('Doc_Findings').all().map(i=>i.json).find(r=>same(r) && r.finding_id===job.finding_id);\nconst snap = r=>r && JSON.stringify([r.status,r.y_kien_cv,r.ai_da_ra,r.ai_luc,r.message,r.amount_vnd]);\nconst raw = items=>JSON.stringify(items.map(i=>i.json).filter(same));\nif (!goc || findings.length!==1 || snap(f)!==snap(goc) || raw($input.all())!==raw($('Doc_Raw').all())) {\n  throw new Error('WF-R: dữ liệu thay đổi trong lúc chờ Gemini. Dừng trước khi ghi, cần rà lại ý kiến.');\n}\nreturn [$('Cho_Free_Text').last()];\n"
+      }
+    },
+    {
+      "id": "6fe0f429-4fbf-4342-9e7f-ef094ee63fd7",
+      "name": "Nguon_Xuat",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1100,
+        1220
+      ],
+      "parameters": {
+        "url": "={{ 'https://sheets.googleapis.com/v4/spreadsheets/' + encodeURIComponent($('Doc_Findings_Nhanh').params.documentId.value || $('Doc_Findings_Nhanh').params.documentId) + '/values:batchGet?valueRenderOption=UNFORMATTED_VALUE&ranges=Thong_Tin_Du_An&ranges=Raw_Chi_Phi_CDT&ranges=Nguon_Von&ranges=Von_Theo_Nam&ranges=Raw_Phap_Ly&ranges=Raw_Hop_Dong&ranges=Locked_Numbers&ranges=Nghiem_Thu' }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleSheetsOAuth2Api",
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "sr7OwZdBJDmop91t",
+          "name": "GSheets_TTQT"
+        }
+      },
+      "executeOnce": true,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "id": "c94602e8-61ce-479c-8bde-09e3c645e939",
+      "name": "Dau_Nguon_Xuat",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1320,
+        1220
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Một lần đọc Sheets cho các tab dùng chung với WF-C. Chỉ tính dấu của hồ sơ đủ điều kiện.\nconst tabs = [\"Thong_Tin_Du_An\", \"Raw_Chi_Phi_CDT\", \"Nguon_Von\", \"Von_Theo_Nam\", \"Raw_Phap_Ly\", \"Raw_Hop_Dong\", \"Locked_Numbers\", \"Nghiem_Thu\"];\nconst ranges = $input.first().json.valueRanges;\nif (!Array.isArray(ranges) || ranges.length!==tabs.length) throw Error('Chưa đọc đủ nguồn xuất');\nconst ready = $('Kiem_Xuat').all().map(i=>i.json);\nconst states = new Map(ready.map(k=>[k.dossier_id,[5381,52711,0]]));\nfunction feed(s,v) {\n  const text = JSON.stringify(v);\n  for (let i=0;i<text.length;i++) {\n    const ch=text.charCodeAt(i);\n    s[0]=(Math.imul(s[0],33)+ch)>>>0;\n    s[1]=(Math.imul(s[1],65599)+ch)>>>0;\n  }\n  s[2]++;\n}\nfor(const [i,range] of ranges.entries()) {\n  const [header,...rows]=range.values || [];\n  const col=header?.indexOf('dossier_id') ?? -1;\n  if(col<0 || range.range.split('!')[0].replace(/'/g,'')!==tabs[i]) throw Error('Thiếu cột dossier_id hoặc sai tab '+tabs[i]);\n  for(const s of states.values()) feed(s,[tabs[i],header]);\n  for(const row of rows) {\n    const s=states.get(String(row[col] ?? '').trim());\n    if (s) feed(s,row);\n  }\n}\nreturn ready.map(k=>({json:{...k,dau_findings:'v2:'+k.dau_findings+':'+states.get(k.dossier_id).join('-')}}));\n"
       }
     }
   ],
@@ -2399,7 +2439,7 @@
       "main": [
         [
           {
-            "node": "Doc_Xuat_Tu_Dong",
+            "node": "Nguon_Xuat",
             "type": "main",
             "index": 0
           }
@@ -2637,6 +2677,28 @@
         [
           {
             "node": "Gemini_Text_Free",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Nguon_Xuat": {
+      "main": [
+        [
+          {
+            "node": "Dau_Nguon_Xuat",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Dau_Nguon_Xuat": {
+      "main": [
+        [
+          {
+            "node": "Doc_Xuat_Tu_Dong",
             "type": "main",
             "index": 0
           }

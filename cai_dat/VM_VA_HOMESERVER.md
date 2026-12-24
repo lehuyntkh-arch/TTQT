@@ -43,3 +43,11 @@ WF-LT kiểm bốn tệp, ghi danh mục theo mã hồ sơ và lần xử lý, �
 Giữ cơ sở dữ liệu n8n khi chuyển máy. Mã execution dùng để chặn tác vụ cũ xin lượt của lần mới nên cần bảo toàn thứ tự mã. Chưa hỗ trợ chuyển sang n8n trắng có dãy mã bắt đầu lại. Đặt web và n8n trong mạng riêng, không cho dịch vụ khác truy cập cổng 8091. Không cho chạy dọn trên máy thiếu dịch vụ này.
 
 SW-File chỉ ghi bù Index_Manifest và Exact_Store sau khi nhận lỗi hạn mức. Mỗi lượt chờ 60, 120, 240 giây, đọc lại trước khi ghi. Khi trùng khóa, sai dữ liệu hoặc hết ba lượt thì dừng để kiểm tra. Các lỗi khác không được đưa vào nhánh bù.
+
+## Dấu xuất v2 và nhật ký
+
+Sau khi triển khai có duyệt, xem Run_Log, lọc workflow WF-LT_Luu_Tru và node Kiem_Log_Nam. Báo cáo ghi năm, số dòng đã đối chiếu và số dòng chép thêm. Nhánh lịch không xóa nhật ký. Khi nhiều năm cùng quá hạn, bản thử chỉ xử lý năm cũ nhất. Cần kiểm các năm còn lại trước khi cho phép dọn.
+
+Trong Xuat_Tu_Dong, hồ sơ có lịch sử nhưng dau_findings trống hoặc chưa mang dấu v2 sẽ chờ. Chuyên viên kiểm tra file cũ, lưu lại ghi chú nếu cần, rồi nhập chính xác XAC_NHAN_XUAT_LAI TEST-A vào cột ghi_chu trên dòng tương ứng, thay TEST-A bằng mã hồ sơ. WF-R vẫn kiểm tra các điều kiện xuất bình thường và ghi đè xác nhận khi nhận việc. Không xác nhận hàng loạt. Nếu trùng dòng cùng mã, đối soát trước vì WF-R bỏ qua mã đó.
+
+Dấu v2 bao gồm Findings, thông tin dự án, chi phí, nguồn vốn, vốn theo năm, pháp lý, hợp đồng, số khóa và nghiệm thu. Đổi mẫu trên Drive mà không đổi dữ liệu Sheets chưa tự tạo dấu mới.

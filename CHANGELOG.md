@@ -2,6 +2,10 @@
 
 Số phiên bản nằm ở `giao_dien/package.json`. Trang Hệ thống báo khi có bản mới. Cập nhật bằng cách chạy lại lệnh cài.
 
+## 2.1.2 (bản thử)
+
+WF-LT báo số dòng sao lưu, giữ nguyên nhật ký. WF-R xét dữ liệu nguồn từng hồ sơ. Hồ sơ đã xuất theo dấu cũ cần xác nhận riêng.
+
 ## 2.1.1 (bản thử, chưa triển khai)
 
 - Ghi bù hai tab sau lỗi 429, đối chiếu danh mục trước khi dọn và đóng hạn mức sau khi hoàn tất.

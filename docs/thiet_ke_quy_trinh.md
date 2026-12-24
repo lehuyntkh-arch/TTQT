@@ -296,6 +296,7 @@ Người ký và thể thức lấy từ file mẫu Word của Sở, không vi�
 
 | Ngày | Thay đổi |
 | --- | --- |
+| 24/12/2026 (2.1.2 thử) | Q7. Báo số dòng lưu, giữ nhật ký nguồn, dấu xuất v2 và xác nhận riêng hồ sơ cũ. |
 | 24/12/2026 (2.1.1 thử) | Q6. Ghi bù hai tab khi 429, danh mục lưu trữ, đóng hạn mức và sao lưu nhật ký năm. Chưa triển khai. |
 | 24/12/2026 (bản thử 2.1.0) | Q2–Q5 audit workflow. Kiểm tra R12, giữ model miễn phí khi chờ, kiểm soát trần trả phí cho từng hồ sơ và kiểm ID bản lưu. Chưa triển khai. |
 | 24/12/2026 (2.0.1) | Sửa trong kho WF-R xét lịch sử trước khi chọn hồ sơ và WF-B chặn quyết lẻ R12. Chưa triển khai. |
@@ -305,7 +306,6 @@ Người ký và thể thức lấy từ file mẫu Word của Sở, không vi�
 | 23/12/2026 (nâng image n8n 3.7.4) | Người dùng: "lên luôn 3.7.4" (sau khi kiểm tra Migration Report 29/29 workflow tương thích 3.0.0). Nâng `docker/Dockerfile`, `.github/workflows/dung\_image.yml`, `docker/docker-compose.yml`, `cai\_dat/docker-compose.yml`, `docker/HUONG\_DAN.md` từ `2.46.6` lên `3.7.4`; thêm `N8N\_RUNNERS\_TASK\_TIMEOUT=300` và giữ giới hạn giải nén node Compression `2 GiB / 5000 mục` như bản 2.x; bổ sung bước khôi phục volume khi lùi từ 3.x về 2.x. Máy ảo đã nâng lên `ghcr.io/lehuyntkh-arch/ttqt-n8n:3.7.4`; thử Code node (WF-Tam\_Kiem\_374, exec 16729, đã archive): `xlsx 0.18.5`, `docxtemplater`, `pizzip`, `exceljs`, `zlib` đều OK |
 | 22/12/2026 (chuẩn sản phẩm) | Người dùng: "Tự quyết định, tự làm hết. Cái nào rẽ nhánh mới cần tôi quyết". Giao diện 1.1.0: tổng quan hồ sơ, phân công, hạn, trao đổi, phiếu in, trang Hệ thống; bộ cài sao lưu và tự quay về bản cũ; ẩn danh TEST-DS06; thử trên Chrome, CodeQL; lộ trình [lo_trinh.md](lo_trinh.md). Chưa đổi gì trên n8n đang chạy |
 | 22/12/2026 (giao diện, bộ cài) | Người dùng: "Thiết kế luôn cho tôi bộ front-end đẹp mắt để sau này tôi deploy về homeserver. Tất cả tối ưu trên github và làm bộ cài one-click". Thêm `giao\_dien/` (trang web, máy chủ đăng nhập riêng từng người, bản nháp phụ lục chạy nguyên mã WF-B, WF-C), WF-W\_Giao\_Dien (chỉ ở kho), `cai\_dat/` (cai.sh, Cai\_TTQT.bat; GitHub Actions cài thật bằng Docker), `npm run kiem` chạy song song. Chưa đổi gì trên n8n đang chạy |
-| 22/12/2026 (audit lời nhắc) | Người dùng: "Tự đánh giá và tinh chỉnh lại theo đề xuất, lập thêm 1 file .md ghi các lỗi hay gặp… giữ nguyên các yêu cầu tiên quyết". WF-R Gom\_Ngu\_Canh (rút ngữ cảnh từng phần, từ cấm theo nghĩa, viết đúng khi chuyên viên nêu thiếu văn bản), Chon\_File (không có file gốc thì lời nhắc không báo có đính kèm); SW-KT Lap\_AI1 (chưa có khung thì không rà mẫu biểu); SW-File Gemini\_Boc\_Mau, Gop\_Bo\_Mau (Mẫu 03 nhiều nguồn vốn do code cộng), Gemini\_Boc\_KL và \_Free (bỏ phần biên bản nghiệm thu). Rút lại 2 đề xuất trái yêu cầu hoặc sai. Thêm [audit_prompt.md](audit_prompt.md), test/thu\_prompt.js. Người dùng "Đồng ý": đã publish WF-R, SW-KT, SW-File cùng ngày. Kế hoạch [ke_hoach/audit_prompt.md](ke_hoach/audit_prompt.md) |
 
 ## Bản thử 2.1.0 trong kho
 
@@ -314,3 +314,5 @@ Theo [Q2–Q5 của kế hoạch audit](ke_hoach/audit_workflow_ttqt.md), Gemini
 WF-R xác minh số nguyên đồng, dừng nhóm sai và đề xuất phần đối ứng R12 khi chỉ thiếu một dòng. Chuyên viên ghi đủ số bằng đồng trong ý kiến để xác nhận. WF-C chặn nếu nhóm có số thẩm tra lệch tổng. Bản nháp có cảnh báo. WF-W kiểm cả nhóm trước ghi. WF-H bỏ file cũ hơn khoảng giữ nhật ký. WF-LT kiểm ID của bốn tệp vừa lưu.
 
 Trong bản thử 2.1.1, WF-X dọn toàn bộ có thêm Xuat_Tu_Dong. Chỉ dọn theo ref thì giữ trạng thái. Xem [cấu hình lưu trữ và giới hạn bù Sheets](../cai_dat/VM_VA_HOMESERVER.md).
+
+WF-R tính dấu v2 từ Findings và dữ liệu của từng hồ sơ trên tám tab nguồn bằng một yêu cầu batchGet. Bản cũ cần xác nhận theo hướng dẫn cài đặt. WF-LT ghi số dòng đã kiểm và số dòng chép thêm vào Run_Log, chưa xóa nguồn.

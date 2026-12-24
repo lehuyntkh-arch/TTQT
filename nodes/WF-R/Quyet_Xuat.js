@@ -3,14 +3,19 @@
 // không tự chạy lại cùng dấu: chuyên viên xem ghi_chu, sửa rồi Findings đổi thì tự xuất lại (hoặc chạy WF-C1 bằng form).
 const now = Date.now();
 const T = function (v) { return String(v === null || v === undefined ? '' : v).trim(); };
-const lichSu = new Map();
+const lichSu = new Map(), trung = new Set();
 for (const { json: row } of $input.all()) {
   const id = T(row.dossier_id);
-  if (!lichSu.has(id)) lichSu.set(id, row);
+  if (lichSu.has(id)) trung.add(id);
+  else lichSu.set(id, row);
 }
 // Chỉ gọi WF-C1 một lần mỗi lượt, sau khi xét lịch sử từng hồ sơ.
-for (const { json: k } of $('Kiem_Xuat').all()) {
+for (const { json: k } of $('Dau_Nguon_Xuat').all()) {
   const r = lichSu.get(k.dossier_id) || {};
+  if (trung.has(k.dossier_id)) continue;
+  // Dấu cũ, kể cả dòng xuất tay thiếu dấu, cần xác nhận riêng một lần.
+  if (lichSu.has(k.dossier_id) && !/^v2:[^:]+:\d+-\d+-\d+$/.test(T(r.dau_findings))
+      && T(r.ghi_chu) !== 'XAC_NHAN_XUAT_LAI ' + k.dossier_id) continue;
   const luc = Date.parse(T(r.luc_goi)) || 0, cungDau = T(r.dau_findings) === k.dau_findings, lan = cungDau ? (+r.so_lan || 0) : 0;
   if (T(r.trang_thai) === 'dang_xuat' && now - luc < 60 * 60000) { continue; }
   if (cungDau && (T(r.trang_thai) === 'xong' || T(r.trang_thai) === 'loi' || lan >= 2)) { continue; }

@@ -540,7 +540,7 @@ TTQT (rà soát kho Đ15): mỗi 30 phút tìm file .xlsx/.docx mới trong các
 | Tao_Run_Log | code | `nodes/WF-H/Tao_Run_Log.js` (11 dòng) | Ghi_Run_Log |
 | Ghi_Run_Log | googleSheets | append Run_Log; GSheets_TTQT; onError continueRegularOutput; thử lại 3 |  |
 
-## WF-LT_Luu_Tru (`viVwayrH5AaEVMsJ`, 68 node)
+## WF-LT_Luu_Tru (`viVwayrH5AaEVMsJ`, 70 node)
 
 Lưu trữ kết quả một hồ sơ đã có QĐ phê duyệt (phụ lục, báo cáo, QĐ chốt + file đối chiếu) vào Luu_Tru/<tên dự án>, rồi xóa dữ liệu hồ sơ khỏi TTQT_BoNho và file đầu vào Ho_So (kế hoạch luu_tru_du_lieu B3)
 
@@ -569,10 +569,12 @@ Lưu trữ kết quả một hồ sơ đã có QĐ phê duyệt (phụ lục, b�
 | Doc_Lai_Log_Nam | googleSheets | read Run_Log; đọc `Chon_Nam_Log`; GSheets_TTQT; thử lại 3 | Kiem_Log_Nam |
 | Chon_Ban_Chot | code | `nodes/WF-LT/Chon_Ban_Chot.js` (68 dòng); đọc `Kiem_Xac_Nhan`, `Lap_Tim_Chot` | Du_File |
 | Kiem_Danh_Muc | code | `nodes/WF-LT/Kiem_Danh_Muc.js` (5 dòng); đọc `Xac_Nhan_Lan` | Lap_Tab_Xoa |
-| Kiem_Log_Nam | code | `nodes/WF-LT/Kiem_Log_Nam.js` (14 dòng); đọc `Chon_Nam_Log` |  |
+| Kiem_Log_Nam | code | `nodes/WF-LT/Kiem_Log_Nam.js` (14 dòng); đọc `Chon_Nam_Log` | Bao_Cao_Luu_Log |
 | Du_File | if |  | 0: Doi_Chieu · 1: Bao_Dung |
 | Dong_Lan_Xu_Ly | httpRequest | POST http://web:8091/dong; đọc `Kiem_Xac_Nhan`, `Lay_Lan_Xu_Ly` |  |
+| Bao_Cao_Luu_Log | code | `nodes/WF-LT/Bao_Cao_Luu_Log.js` (5 dòng); đọc `Loc_Log_Thieu` | Ghi_Bao_Cao_Log |
 | Doi_Chieu | code | `nodes/WF-LT/Doi_Chieu.js` (199 dòng) | Doc_TTDA_Tho |
+| Ghi_Bao_Cao_Log | googleSheets | append Run_Log; GSheets_TTQT; thử lại 3 |  |
 | Doc_TTDA_Tho | googleSheets | read Thong_Tin_Du_An; GSheets_TTQT; thử lại 3 | Doc_Findings |
 | Doc_Findings | googleSheets | read Findings; GSheets_TTQT; thử lại 3 | Doc_Review_Flags |
 | Doc_Review_Flags | googleSheets | read Review_Flags; GSheets_TTQT; thử lại 3 | Doc_Loi_Van_Hanh |
@@ -629,7 +631,7 @@ TTQT: nạp văn bản trong thư mục Phap_Luat (docx/txt), tách theo Điều
 | Tach_Theo_Dieu | code | `nodes/WF-L/Tach_Theo_Dieu.js` (38 dòng); đọc `Tai_File` | Ghi_Legal_Store |
 | Ghi_Legal_Store | googleSheets | append Legal_Store; GSheets_TTQT |  |
 
-## WF-R_Ra_Soat_Y_Kien (`jTKQftoUX2oBAd50`, 65 node)
+## WF-R_Ra_Soat_Y_Kien (`jTKQftoUX2oBAd50`, 67 node)
 
 TTQT: rà soát nhanh bằng AI các dòng Findings có ý kiến chuyên viên mới (cột y_kien_cv): chỉ gom dữ liệu đã bóc liên quan và mở 1 file gốc liên quan; ghi kết quả vào ai_ra_soat, ai_da_ra, ai_luc; ghi Run_Log.
 
@@ -649,12 +651,14 @@ TTQT: rà soát nhanh bằng AI các dòng Findings có ý kiến chuyên viên 
 | Co_Doi_Status | if |  | 0: Ghi_Status · 1: Kiem_Moi, Kiem_Xuat |
 | Doc_Exact | googleSheets | read Exact_Store; GSheets_TTQT; onError continueRegularOutput; thử lại 3 | Gom_Ngu_Canh |
 | Ghi_Status | googleSheets | appendOrUpdate Findings; GSheets_TTQT; thử lại 3 |  |
-| Kiem_Xuat | code | `nodes/WF-R/Kiem_Xuat.js` (32 dòng); đọc `Lay_Gio_File`, `Doc_Findings_Nhanh` | Doc_Xuat_Tu_Dong |
+| Kiem_Xuat | code | `nodes/WF-R/Kiem_Xuat.js` (32 dòng); đọc `Lay_Gio_File`, `Doc_Findings_Nhanh` | Nguon_Xuat |
+| Nguon_Xuat | httpRequest | GET ={{ 'https://sheets.googleapis.com/v4/spreadsheets/' + enco…; đọc `Doc_Findings_Nhanh`; GSheets_TTQT; thử lại 3 | Dau_Nguon_Xuat |
 | Gom_Ngu_Canh | code | `nodes/WF-R/Gom_Ngu_Canh.js` (114 dòng); đọc `Form_Nhap_Ma`, `Doc_Config` | Co_Viec |
 | Ghi_Danh_Dau | googleSheets | appendOrUpdate Findings; GSheets_TTQT; thử lại 3 | Form_Nhap_Ma |
 | Doc_Xuat_Tu_Dong | googleSheets | read Xuat_Tu_Dong; GSheets_TTQT; thử lại 3 | Quyet_Xuat |
+| Dau_Nguon_Xuat | code | `nodes/WF-R/Dau_Nguon_Xuat.js` (27 dòng); đọc `Kiem_Xuat` | Doc_Xuat_Tu_Dong |
 | Co_Viec | if |  | 0: Loop_Y_Kien · 1: Log_Rong |
-| Quyet_Xuat | code | `nodes/WF-R/Quyet_Xuat.js` (20 dòng); đọc `Kiem_Xuat` | Ghi_Xuat_Tu_Dong |
+| Quyet_Xuat | code | `nodes/WF-R/Quyet_Xuat.js` (25 dòng); đọc `Dau_Nguon_Xuat` | Ghi_Xuat_Tu_Dong |
 | Loop_Y_Kien | splitInBatches |  | 0: Tong_Ket · 1: Lay_Viec |
 | Log_Rong | code | `nodes/WF-R/Log_Rong.js` (5 dòng); đọc `Form_Nhap_Ma` | Ghi_Run_Log |
 | Ghi_Xuat_Tu_Dong | googleSheets | appendOrUpdate Xuat_Tu_Dong; GSheets_TTQT; thử lại 3 | Goi_WF_C1 |

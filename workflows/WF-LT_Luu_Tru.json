@@ -1848,6 +1848,64 @@
         "mode": "runOnceForAllItems",
         "jsCode": "const rows=$('Chon_Nam_Log').first().json.rows;\nfunction key(r) {\n  return JSON.stringify(Object.keys(r).filter(k=>k!=='row_number' && r[k]!=null && r[k]!=='').sort().map(k=>[k,String(r[k])]));\n}\nconst counts=new Map();\nfor (const {json:r} of $input.all()) counts.set(key(r),(counts.get(key(r))||0)+1);\nconst missing=rows.filter(r=>{\n  const k=key(r),n=counts.get(k)||0;\n  if (!n) return true;\n  counts.set(k,n-1);return false;\n});\nif(missing.length) throw Error('Thiếu '+missing.length+' dòng nhật ký, không dọn nguồn');\nreturn [{json:{nam:$('Chon_Nam_Log').first().json.year,da_kiem:rows.length}}];\n"
       }
+    },
+    {
+      "id": "fb061a64-00e2-41d5-a537-cbd8f25b1f75",
+      "name": "Bao_Cao_Luu_Log",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2200,
+        2000
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const row=$input.first().json;\nconst soMoi=$('Loc_Log_Thieu').all().filter(i=>!i.json._da_du).length;\nreturn [{json:{thoi_diem:new Date().toISOString(),workflow:'WF-LT_Luu_Tru',node:'Kiem_Log_Nam',trang_thai:'xong',\n  ghi_chu:'Run_Log '+row.nam+' đã đối chiếu '+row.da_kiem+' dòng, chép thêm '+soMoi+' dòng. Giữ nguyên nguồn, chờ duyệt dọn.'}}];\n"
+      }
+    },
+    {
+      "id": "47015191-2d45-4770-a784-3f09c644fa94",
+      "name": "Ghi_Bao_Cao_Log",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2420,
+        2000
+      ],
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1Htk_KZfZyaXvKmpX4T9lSmkW3WW-eih47nNRcv_KA6Q"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Run_Log"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {
+          "cellFormat": "RAW",
+          "handlingExtraData": "ignoreIt"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "sr7OwZdBJDmop91t",
+          "name": "GSheets_TTQT"
+        }
+      },
+      "executeOnce": true,
+      "alwaysOutputData": true
     }
   ],
   "connections": {
@@ -2623,6 +2681,28 @@
         [
           {
             "node": "Kiem_Log_Nam",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Kiem_Log_Nam": {
+      "main": [
+        [
+          {
+            "node": "Bao_Cao_Luu_Log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Bao_Cao_Luu_Log": {
+      "main": [
+        [
+          {
+            "node": "Ghi_Bao_Cao_Log",
             "type": "main",
             "index": 0
           }
