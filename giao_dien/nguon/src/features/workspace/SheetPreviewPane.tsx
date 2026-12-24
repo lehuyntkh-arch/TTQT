@@ -279,6 +279,7 @@ export function SheetPreviewPane({
         </select>
       </div>
 
+      {cur.canhBao && <div role="alert" className="hongpl">{cur.canhBao}</div>}
       {cur.loi ? (
         <div className="hongpl">
           <b>Chưa dựng được bản nháp</b>

@@ -1,6 +1,4 @@
-// Đánh giá kết quả gọi Gemini: có nội dung → ok; lỗi hạn mức theo ngày → bỏ bậc này cho các việc sau rồi chọn bậc kế; hạn mức theo phút hoặc quá tải → đợi rồi gọi lại
-// (đợi quá 3 lần ở khóa miễn phí thì coi như hết hạn mức ngày); lỗi khác (mô hình không có ở gói miễn phí, yêu cầu hỏng) → bậc kế cho riêng việc này.
-const truoc = $('Chon_Bac').first();
+const truoc = typeof $prevNode !== "undefined" && $prevNode.name === "Gemini_Tra_Phi" ? $("Lay_Lai_Tra_Phi").last() : $("Chon_Bac").first();
 const S = JSON.parse(JSON.stringify(truoc.json));
 const job = S._job, bac = S._bac;
 const j = $input.first().json || {};
@@ -14,14 +12,27 @@ if (bac === 'tp') { S.tok.tp_vao += vao; S.tok.tp_ra += ra; } else { S.tok.free_
 S.goi++;
 if (!j.error && text) { S._kq = { trang_thai: 'ok', text: text, fr: c.finishReason || null, bac: bac }; return [{ json: S }]; }
 const loi = j.error ? JSON.stringify(j.error).slice(0, 1500) : 'khong tra ve noi dung' + (c.finishReason ? ' (' + c.finishReason + ')' : '');
-const ngay = /per\s*day|perday|daily|requests_?per_?day|RPD/i.test(loi);
-const phut = /429|resource.?exhausted|too many requests|quota|rate.?limit|per\s*minute|perminute/i.test(loi);
-const tam = /50[023]|overloaded|unavailable|internal error|timed? ?out|ECONNRESET|socket hang up|deadline/i.test(loi);
-job.bac.lan++;
-const ghi = function (s) { job.bac.ly_do = (bac + ': ' + s + ' | ' + loi.slice(0, 200)).slice(0, 400); };
-if (ngay && bac !== 'tp') { S.het[bac] = true; ghi('het han muc ngay'); S.log.push('Khoa/mo hinh ' + bac + ' het han muc ngay, chuyen bac sau'); S._kq = { trang_thai: 'doi' }; }
-else if ((phut || tam) && job.bac.cho < 3) { job.bac.cho++; ghi(phut ? 'han muc phut' : 'qua tai'); S._kq = { trang_thai: 'cho' }; S._cho_giay = S.cfg.CHO_GIAY || 60; }
-else if (phut && bac !== 'tp') { S.het[bac] = true; job.bac.cho = 0; ghi('han muc lap lai, coi nhu het ngay'); S.log.push('Khoa/mo hinh ' + bac + ' bao han muc lien tuc, chuyen bac sau'); S._kq = { trang_thai: 'doi' }; }
-else if (bac !== 'tp') { job.bac.bo[bac] = true; job.bac.cho = 0; ghi('loi khac'); S._kq = { trang_thai: 'doi' }; }
-else { ghi('khoa tra phi loi'); S._kq = { trang_thai: 'bo', loi: job.bac.ly_do }; }
-return [{ json: S, binary: truoc.binary }];
+// Hết quota thì giữ nguyên model và đầu vào. Không tự chuyển sang trả phí.
+const giayCho = function (loi, lan) {
+  if (/limit["']?\s*:\s*["']?0\b|invalid.api.key|api.key.not.valid|unauthenticated|permission.denied|not found|not supported|unsupported|\b(401|403|404)\b/i.test(loi))
+    throw new Error('Gemini: kiểm tra khóa, quyền, model hoặc hạn mức bằng 0. Không gọi trả phí.');
+  const ngay = /per\s*day|daily|requests_?per_?day|\bRPD\b/i.test(loi);
+  if (!ngay && !/\b(429|500|502|503|504)\b|resource.?exhausted|too many requests|quota|rate.?limit|overloaded|unavailable|timed? ?out|ECONNRESET|socket hang up|deadline/i.test(loi))
+    throw new Error('Gemini: kết quả trống hoặc lỗi không thể tự thử lại. Kiểm tra đầu vào. Không gọi trả phí.');
+  const delay = loi.match(/(?:retryDelay|retry in|retry-after)["':\s]+(\d+(?:\.\d+)?)\s*(ms|s)?/i);
+  const wait = delay ? Math.ceil(Number(delay[1]) / (delay[2]==='ms'?1000:1)) : 0;
+  // Quota ngày Gemini đặt lại lúc nửa đêm giờ Pacific, có chuyển giờ mùa hè.
+  if (ngay) {
+    const zone = new Intl.DateTimeFormat('en-US',{timeZone:'America/Los_Angeles',day:'2-digit'});
+    const now = Date.now(), day = zone.format(now);
+    let min = 1;
+    while (min < 1501 && zone.format(now+min*60000) === day) min++;
+    return Math.max(wait, min*60+60);
+  }
+  return Math.max(wait, 70 * 2 ** Math.min(5,lan));
+};
+if (bac === "tp") throw new Error("Gemini trả phí không thành công. Đã tính một lượt, không tự gọi lại.");
+S._cho_giay = giayCho(loi, job.bac.cho || 0);
+job.bac.cho = (job.bac.cho || 0) + 1;
+S._kq = {trang_thai:'cho'};
+return [{ json:S, binary:truoc.binary }];

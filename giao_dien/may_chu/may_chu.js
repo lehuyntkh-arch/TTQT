@@ -37,7 +37,14 @@ function tao(mt, tc) {
   const toi = function (u) { return { ten: u.ten, ho_ten: u.ho_ten, vai: u.vai, mau: hs.laMau() }; };
 
   // [quyền tối thiểu, hàm]: 0 không cần đăng nhập, 1 xem, 2 quyết, 3 quản trị
+  const muc = require('./han_muc')(path.join(mt.TTQT_DU_LIEU || path.join(APP,'du_lieu'),'han_muc.sqlite'));
   const API = {
+    'GET /api/quan-tri/han-muc': [3, c=>muc.xem(c.q.get('id'))],
+    'POST /api/quan-tri/han-muc': [3, c=>{
+      const r=muc.dat(c.than);
+      kho.nhatKy({viec:'han_muc_gemini',ten:c.u.ten,ai:c.u.ho_ten,...r});
+      return r;
+    }],
     'GET /api/toi': [0, function (c) { return c.u ? { nguoi: toi(c.u) } : { nguoi: null, chua_cai: tk.chuaCo() }; }],
     'GET /api/thuong-hieu': [0, function (c) {
       const mau = /^#[0-9a-fA-F]{6}$/.test(String(mt.TTQT_MAU || '').trim()) ? String(mt.TTQT_MAU).trim() : '#0b4a58';
@@ -109,6 +116,21 @@ function tao(mt, tc) {
       if (!rs.headersSent) tra(rq, rs, ma, { loi: ma === 500 ? 'Máy chủ gặp lỗi. Xem nhật ký container ttqt-web.' : e.message });
     }
   });
+  // Chỉ bật trong mạng Compose riêng. Không xuất cổng nội bộ qua proxy.
+  if (mt.TTQT_NOI_BO === '1') {
+    const noiBo=http.createServer(async (rq,rs)=>{
+      if (rq.method!=='POST' || rq.headers.origin || !/^application\/json/.test(rq.headers['content-type']||'')) return tra(rq,rs,403,{});
+      try {
+        const b=await docThan(rq);
+        if (rq.url==='/cap') return tra(rq,rs,200,muc.cap(b));
+        if (rq.url==='/lan') return tra(rq,rs,200,{lan:muc.xem(b.did).lan});
+        return tra(rq,rs,404,{});
+      } catch(e) { return tra(rq,rs,e.ma||500,{paid:false}); }
+    });
+    may.once('listening',()=>noiBo.listen(8091));
+    may.on('close',()=>noiBo.close());
+  }
+  may.on('close',()=>muc.close());
   may.requestTimeout = 120000;
   const chup = function () { try { kho.chup(new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10)); } catch (e) { console.error('Không chụp được bản lưu hằng ngày:', e.message); } };
   chup(); const nhip = setInterval(chup, 3600000); nhip.unref(); may.on('close', function () { clearInterval(nhip); });

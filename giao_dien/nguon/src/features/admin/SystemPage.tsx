@@ -137,6 +137,7 @@ export function SystemPage() {
         </button>
       </div>
 
+      <HanMucGemini />
       {/* Tình trạng (#tt và .tinhtrang giữ nguyên cho kiểm thử trình duyệt) */}
       <Card>
         <CardHeader>
@@ -482,4 +483,39 @@ export function SystemPage() {
       </Card>
     </div>
   );
+}
+
+
+type Muc = {did:string; lan:number; tran:number; dung:number};
+function HanMucGemini() {
+  const [id,setId]=useState(''), [limit,setLimit]=useState('');
+  const [cur,setCur]=useState<Muc|null>(null);
+  const [busy,setBusy]=useState(false), [msg,setMsg]=useState('');
+  async function run(save:boolean) {
+    setBusy(true); setMsg('');
+    try {
+      const r=save && cur
+        ? await apiPost<Muc>('quan-tri/han-muc',{did:cur.did,lan:cur.lan,tran:Number(limit)})
+        : await apiGet<Muc>('quan-tri/han-muc?id='+encodeURIComponent(id.trim()));
+      setCur(r); setLimit(String(r.tran));
+      if(save) setMsg('Đã lưu trần cho '+r.did+'.');
+    } catch(e) { setMsg(String(e)); } finally {setBusy(false);}
+  }
+  return <Card>
+    <CardHeader><CardTitle>Hạn mức Gemini trả phí</CardTitle>
+      <CardDescription>Mặc định dùng miễn phí. Trần tính cho cả lần xử lý hồ sơ, bao gồm lượt đã cấp. Nhập 0 để dừng cấp thêm. Lượt gọi lỗi vẫn tính vào trần.</CardDescription>
+    </CardHeader>
+    <CardContent>
+      <div className="flex flex-wrap items-center gap-3">
+        <input className="rounded border p-2" aria-label="Mã hồ sơ" placeholder="Mã hồ sơ" value={id} disabled={busy} onChange={e=>{setId(e.target.value);setCur(null);setMsg('');}}/>
+        <button className="nut" disabled={busy||!id.trim()} onClick={()=>void run(false)}>Xem hạn mức</button>
+        {cur && <>
+          <span>Lần {cur.lan} · Đã cấp {cur.dung} lượt · Trần {cur.tran}</span>
+          <label>Trần mới <input className="w-24 rounded border p-2" type="number" min="0" step="1" disabled={busy} value={limit} onChange={e=>setLimit(e.target.value)}/></label>
+          <button className="nut" disabled={busy||!/^\d+$/.test(limit)||Number(limit)===cur.tran} onClick={()=>{if(window.confirm('Đặt trần '+limit+' lượt trả phí cho '+cur.did+'?')) void run(true);}}>Lưu trần</button>
+        </>}
+      </div>
+      <p role="status">{msg}</p>
+    </CardContent>
+  </Card>;
 }

@@ -52,8 +52,17 @@ const HD = 'Bạn hỗ trợ chuyên viên thẩm tra quyết toán vốn đầu
 const KHOA_TT = ['ten_du_an', 'chu_dau_tu', 'nhom_du_an', 'cap_quan_ly', 'dia_diem', 'hinh_thuc_dau_tu', 'noi_dung_quy_mo', 'thoi_gian_thuc_hien', 'khoi_cong', 'hoan_thanh', 'ngay_hoan_thanh', 'qd_chu_truong', 'qd_phe_duyet_du_an', 'qd_dieu_chinh_du_an', 'to_trinh', 'ngay_nop_ho_so', 'ket_luan_thanh_tra', 'co_kiem_toan', 'don_vi_tiep_nhan', 'da_giai_ngan_vnd', 'tam_ung_vnd', 'ckt_bat_kha_khang_vnd', 'ckt_khong_tao_ts_vnd', 'vat_tu_ton_dong_vnd'];
 // Khoản mục chi phí (dòng chi tiết) để AI chỉ ra khoản mục cần cập nhật số; id = mã-tên như khóa phát hiện
 const laTongR = function (r) { return /^t(ổ|o)ng/i.test(String(r.name || '').trim()); };
-const km = {}, dsKM = [];
-cp.filter(function (r) { return String(r.is_summary_group).toLowerCase() !== 'true' && !laTongR(r); }).forEach(function (r) { const k = khoaKM(r); km[k] = { rn: r.row_number, ten: String(r.name || '') }; dsKM.push({ id: k, nhom: r.parent_code, ten: r.name, du_toan_vnd: r.approved_budget_vnd, cdt_de_nghi_vnd: r.cdt_settlement_vnd, tham_tra_vnd: r.verified_settlement_vnd, da_thanh_toan_vnd: r.paid_amount_vnd, gia_trung_thau_vnd: r.winning_bid_or_contract_vnd }); });
+const km = {}, dsKM = [], trung = new Set();
+const cacGoi = (pb.cc || []).map(g => [...(g.dong_xd || []), ...(g.dong_tb || [])]);
+const tienGoc = v => typeof v === 'number' ? v : /^\d+$/.test(String(v)) ? Number(v) : null;
+cp.filter(function (r) { return String(r.is_summary_group).toLowerCase() !== 'true' && !laTongR(r); }).forEach(function (r) { const k = khoaKM(r); if (km[k]) trung.add(k);
+  km[k] = { rn:r.row_number, ten:String(r.name || ''), dong:khoaDong(r),
+    gt:tienGoc(r.cdt_settlement_vnd), tt:tienGoc(r.paid_amount_vnd || 0) }; dsKM.push({ id: k, nhom: r.parent_code, ten: r.name, du_toan_vnd: r.approved_budget_vnd, cdt_de_nghi_vnd: r.cdt_settlement_vnd, tham_tra_vnd: r.verified_settlement_vnd, da_thanh_toan_vnd: r.paid_amount_vnd, gia_trung_thau_vnd: r.winning_bid_or_contract_vnd }); });
+for (const k of trung) delete km[k];
+const r12 = cacGoi.map(keys => keys.map(key => {
+  const ds = Object.keys(km).filter(k => km[k].dong === key);
+  return ds.length === 1 ? ds[0] : null;
+}));
 // Tự động (lịch mỗi phút): bỏ qua dòng AI đã lỗi với đúng ý kiến này (ai_da_ra = LOI|ý kiến), chạy bằng form thì thử lại
 const tuDong = !!$('Form_Nhap_Ma').first().json.tu_dong;
 // dòng R15 (chọn nghị định thanh toán, ghi 254/193): WF-C đọc thẳng, không gửi AI (chốt 12/12/2026)
@@ -98,7 +107,7 @@ const out = viec.slice(0, 10).map(function (f) {
   // ngữ cảnh tối đa 20.000 ký tự (người dùng chốt 13/12/2026, thay mức 40.000); vượt thì rút gọn từng phần (22/12/2026), không cắt đuôi làm mất văn bản căn cứ
   const s = rutGon(ctx, 20000);
   const prompt = HD + '\n\nDỮ LIỆU:\n' + s + (fr ? '\n\nTài liệu đính kèm là bản gốc file "' + docs[fr].src + '" (ref ' + fr + '); chỉ đọc phần liên quan đến phát hiện và ý kiến.' : '\n\nKhông có tài liệu gốc đính kèm; chỉ dựa trên dữ liệu đã bóc.');
-  return { json: { dossier_id: did, finding_id: id, y_kien_cv: String(f.y_kien_cv), km: km, khoa_tt: KHOA_TT, prompt: prompt, model: fr ? modelManh : modelRe, model_re: modelRe, ten_file: fr ? docs[fr].src : '', ref_file: fr, duoi_id: fr ? fr.slice(fr.indexOf('-') + 1) : '' } };
+  return { json: { dossier_id: did, finding_id: id, y_kien_cv: String(f.y_kien_cv), km: km, r12: r12, khoa_tt: KHOA_TT, prompt: prompt, model: fr ? modelManh : modelRe, model_re: modelRe, ten_file: fr ? docs[fr].src : '', ref_file: fr, duoi_id: fr ? fr.slice(fr.indexOf('-') + 1) : '' } };
 });
 if (!out.length) { return [{ json: { dossier_id: did, finding_id: '', ghi_chu: 'Khong co dong Findings nao co y kien moi (cot y_kien_cv khac ai_da_ra)' } }]; }
 if (viec.length > 10) { out[0].json.con_lai = viec.length - 10; }

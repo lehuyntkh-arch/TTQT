@@ -286,7 +286,7 @@
         200
       ],
       "parameters": {
-        "jsCode": "// Chọn khóa và mô hình Gemini cho việc hiện tại (người dùng chốt 07/12/2026): khóa miễn phí mô hình rẻ (MODEL_RE) trước, hết hạn mức ngày thì khóa miễn phí mô hình mạnh (MODEL_MANH),\n// hết nốt thì khóa trả phí. Hạn mức theo phút: đợi rồi gọi lại cùng bậc (Danh_Gia quyết định). Dựng lời nhắc theo loại việc.\nconst it = $input.first();\nconst S = JSON.parse(JSON.stringify(it.json || {}));\nconst job = S._job, cfg = S.cfg || {};\nconst BAC = [{ id: 'free_re', khoa: 'free', model: cfg.MODEL_RE }, { id: 'free_manh', khoa: 'free', model: cfg.MODEL_MANH }, { id: 'tp', khoa: 'paid', model: job.loai === 'tim' ? cfg.MODEL_RE : cfg.MODEL_MANH }];\nconst bac = BAC.filter(function (b) { return !S.het[b.id] && !job.bac.bo[b.id]; })[0];\nif (!bac) { S._khoa = 'bo'; S._kq = { trang_thai: 'bo', loi: 'het moi bac khoa/mo hinh: ' + (job.bac.ly_do || '') }; return [{ json: S }]; }\nS._bac = bac.id; S._khoa = bac.khoa; S._model = bac.model;\nconst n = S._so_trang_pdf || (job.trang ? job.trang.length : 0);\nconst ROWS = 'Mỗi phần tử rows là MỘT MẢNG 14 phần tử: [stt, ma_hieu, ten, don_vi, kl, don_gia, thanh_tien, kl_truoc, kl_ky_nay, kl_luy_ke, tt_luy_ke, thay_doi, loai, nhom]. '\n  + 'stt như bảng ghi (chuỗi); ma_hieu: mã hiệu đơn giá hoặc mã/model thiết bị; ten: nội dung công việc/tên thiết bị chép NGUYÊN VĂN đủ quy cách; don_vi như bảng ghi; '\n  + 'loai: \"nhom\" (dòng tiêu đề nhóm, hạng mục, phần), \"xl\" (công tác xây dựng, lắp đặt, vận chuyển, thí nghiệm, chạy thử), \"tb\" (mua sắm, cung cấp thiết bị), \"khac\" (khoản theo tỷ lệ hoặc khoản chung: hạng mục chung, chi phí chung, lán trại, thuế GTGT, dự phòng, giảm giá), \"tong\" (dòng cộng, tổng cộng, làm tròn); '\n  + 'nhom: tên dòng tiêu đề nhóm/hạng mục gần nhất phía trên (dòng nhóm thì nhóm cha hoặc null). '\n  + 'QUY ƯỚC SỐ: tiền là số nguyên đồng không dấu phân cách (bảng ghi nghìn/triệu đồng thì quy đổi ra đồng); khối lượng là số JSON dấu chấm thập phân (\"1.234,56\" → 1234.56; \"12,5\" → 12.5); ô trống, gạch ngang → null; số âm ghi dấu trừ. '\n  + 'Chép TOÀN BỘ các dòng của bảng trên các trang này, đúng thứ tự, kể cả dòng nhóm và dòng cộng; không tóm tắt, không gộp, không tự cộng, không bịa dòng. Trang ngang bị xoay thì xoay để đọc.';\nconst tiep = function (rows) {\n  const r = (rows || []).filter(function (x) { return x && x[2]; });\n  if (!r.length) return '';\n  const cuoi = r[r.length - 1];\n  const nh = r.slice().reverse().filter(function (x) { return x[12] === 'nhom'; })[0];\n  return ' Phần trước đã chép đến dòng: stt \"' + (cuoi[0] || '') + '\", \"' + String(cuoi[2]).slice(0, 120) + '\"' + (cuoi[13] || nh ? ', thuộc nhóm \"' + String(cuoi[13] || nh[2]).slice(0, 120) + '\"' : '') + '. Chép TIẾP từ dòng sau dòng đó (không chép lại); dòng đầu trang chưa có tiêu đề nhóm thì nhom là nhóm đang dở nói trên.';\n};\nconst pham = job.nguyen ? 'CHỈ đọc các trang ' + job.p_tu + ' đến ' + job.p_den + ' của tệp PDF (đánh số trang từ 1 theo thứ tự trong tệp), bỏ qua các trang khác. Trả thêm \"so_trang\": tổng số trang của tệp. ' : 'Tệp PDF gồm ' + n + ' trang ảnh scan (theo thứ tự). ';\nif (job.loai === 'tim') {\n  S._prompt = (job.nguyen ? 'Tệp PDF trích từ hồ sơ quyết toán dự án đầu tư xây dựng. Phân loại TỪNG trang của tệp (đánh số từ 1). ' : 'Tệp PDF gồm ' + n + ' trang ảnh scan, đánh số 1..' + n + ' theo thứ tự, trích từ hồ sơ quyết toán dự án đầu tư xây dựng. Phân loại TỪNG trang. ')\n    + 'Xoay trang ngang nếu cần. Chỉ nhìn tiêu đề và bố cục trang, không chép nội dung. Trả về DUY NHẤT JSON {\"trang\":[{\"p\":số trang,\"l\":mã loại, ...}]} đủ mọi trang. Mã loại l: '\n    + '\"d\" = trang có TIÊU ĐỀ văn bản là \"BIÊN BẢN NGHIỆM THU KHỐI LƯỢNG HOÀN THÀNH\" (kể cả có thêm chữ đợt, lần, giai đoạn, hạng mục, cuối cùng, quyết toán); '\n    + '\"p\" = trang có tiêu đề bảng/phụ lục khối lượng ghi rõ là kèm theo biên bản nghiệm thu khối lượng hoàn thành; '\n    + '\"t\" = trang tiếp theo của văn bản hoặc bảng ở trang trước, KHÔNG có tiêu đề văn bản mới (bảng khối lượng chạy tiếp, phần kết luận, chữ ký); '\n    + '\"k\" = trang có tiêu đề văn bản khác, kể cả: biên bản nghiệm thu công việc xây dựng, nghiệm thu vật liệu/thiết bị đầu vào, nghiệm thu giai đoạn, nghiệm thu hoàn thành hạng mục/công trình đưa vào sử dụng, bảng xác định giá trị khối lượng công việc hoàn thành (Mẫu 03.a), bảng tổng hợp/quyết toán giá trị hợp đồng A-B (Mẫu 03.c), bảng diễn giải khối lượng, khối lượng phát sinh, đề nghị thanh toán, hóa đơn, tờ trình, tờ bìa, mục lục, bản vẽ, ảnh; trang trắng cũng là \"k\". '\n    + 'Chỉ với trang \"d\" ghi thêm: \"so\" số biên bản, \"ngay\" ngày ký biên bản YYYY-MM-DD (không rõ thì null), \"dot\" đợt/lần như ghi, \"hd\" số hợp đồng được nêu, \"goi\" ký hiệu và tên gói thầu, \"lk\": true nếu bảng khối lượng của biên bản có cột lũy kế, \"tv\" tên nhà thầu/thành viên liên danh nếu dưới tiêu đề ghi \"Phần công việc do ... thực hiện\" (không có thì null), \"qt\": true nếu biên bản ghi là quyết toán, cuối cùng hoặc nghiệm thu toàn bộ khối lượng hoàn thành của hợp đồng.';\n} else if (job.loai === 'boc') {\n  const b = (S.bb || []).filter(function (x) { return x.key === job.key; })[0] || {};\n  S._prompt = pham + 'Đây là phần ' + job.cua + '/' + (job.tong_cua || '?') + ' của BIÊN BẢN NGHIỆM THU KHỐI LƯỢNG HOÀN THÀNH' + (b.so ? ' số ' + b.so : '') + (b.ngay ? ' ngày ' + b.ngay : '') + (b.hd ? ', hợp đồng ' + b.hd : '') + (b.goi ? ', gói thầu ' + b.goi : '') + '. '\n    + 'NHIỆM VỤ: chép bảng khối lượng nghiệm thu chi tiết của biên bản có trên các trang này. Không chép bảng của văn bản khác (Mẫu 03.a, 03.c, bảng diễn giải) nếu lẫn vào. ' + tiep((S.kq[job.key] || {}).rows)\n    + ' TRẢ VỀ DUY NHẤT JSON {\"so_hop_dong\": số hợp đồng nếu thấy trên các trang này, \"goi_thau\": nếu thấy, \"ngay\": ngày biên bản YYYY-MM-DD nếu thấy, \"dot\": nếu thấy, \"co_bang\": true/false, \"het_bang\": true nếu bảng kết thúc trên các trang này, \"tong_luy_ke_vnd\": số tổng cộng giá trị lũy kế cuối bảng nếu thấy, \"tong_hd_vnd\": tổng giá trị theo hợp đồng cuối bảng nếu thấy, \"rows\": [...], \"uncertain\": [\"chỗ đọc không chắc\"]}. '\n    + ROWS + ' Cột số của biên bản: kl = khối lượng THEO HỢP ĐỒNG/PHỤ LỤC HỢP ĐỒNG (cột hợp đồng, thiết kế, dự toán được duyệt; không có thì null); don_gia = đơn giá; thanh_tien = thành tiền theo hợp đồng nếu bảng có cột đó, không có thì thành tiền kỳ này; kl_truoc = lũy kế đến hết kỳ trước; kl_ky_nay = thực hiện kỳ này; kl_luy_ke = khối lượng LŨY KẾ ĐẾN HẾT KỲ NÀY (bảng chỉ có một cột khối lượng thực hiện/nghiệm thu thì chép vào kl_luy_ke); tt_luy_ke = thành tiền lũy kế đến hết kỳ này (bảng chỉ có một cột thành tiền thực hiện thì chép vào tt_luy_ke); thay_doi = null.';\n} else {\n  const h = S.hd[job.ref] || { kl: {} };\n  const laPL = h.kl.loai === 'phu_luc_hop_dong';\n  S._prompt = pham + 'Đây là phần ' + job.cua + (job.tong_cua ? '/' + job.tong_cua : '') + ' của ' + (laPL ? 'PHỤ LỤC HỢP ĐỒNG' + (h.kl.so_phu_luc ? ' số ' + h.kl.so_phu_luc : '') : 'HỢP ĐỒNG') + (h.kl.so_hop_dong ? ' (hợp đồng ' + h.kl.so_hop_dong + ')' : '') + ' của gói thầu thi công xây dựng/thiết bị. '\n    + 'NHIỆM VỤ: chép BẢNG KHỐI LƯỢNG CHI TIẾT (bảng giá hợp đồng, bảng khối lượng và đơn giá, danh mục thiết bị) có trên các trang này; trang không có bảng khối lượng thì rows = []. Không chép điều khoản hợp đồng. ' + tiep(h.rows)\n    + ' TRẢ VỀ DUY NHẤT JSON {\"co_bang\": true/false, \"het_bang\": true nếu bảng kết thúc trên các trang này, \"tong_bang_vnd\": số tổng cộng cuối bảng nếu thấy, \"rows\": [...], \"uncertain\": [...]}. '\n    + ROWS + (laPL ? ' Cột số: kl = khối lượng SAU điều chỉnh; don_gia, thanh_tien sau điều chỉnh; thay_doi: \"giu\", \"tang\", \"giam\", \"moi\" (phát sinh mới), \"bo\" (không thực hiện) theo cột trước/sau điều chỉnh hoặc ghi chú, không rõ thì null; kl_truoc, kl_ky_nay, kl_luy_ke, tt_luy_ke = null.' : ' Cột số: kl = khối lượng hợp đồng; don_gia; thanh_tien; các cột kl_truoc, kl_ky_nay, kl_luy_ke, tt_luy_ke, thay_doi = null.');\n}\nreturn [{ json: S, binary: it.binary }];\n"
+        "jsCode": "// D5: giữ model miễn phí đã chọn khi hết quota. Chỉ đi nhánh trả phí qua bộ đếm của hồ sơ.\nconst it = $input.first();\nconst S = JSON.parse(JSON.stringify(it.json || {}));\nconst job = S._job, cfg = S.cfg || {};\nconst BAC = [{ id: 'free_re', khoa: 'free', model: cfg.MODEL_RE }, { id: 'free_manh', khoa: 'free', model: cfg.MODEL_MANH }, { id: 'tp', khoa: 'paid', model: job.loai === 'tim' ? cfg.MODEL_RE : cfg.MODEL_MANH }];\nconst bac = BAC.filter(function (b) { return !S.het[b.id] && !job.bac.bo[b.id]; })[0];\nif (bac && bac.khoa === 'paid') throw new Error('Gemini: chưa có phê duyệt trả phí.');\nif (!bac) { S._khoa = 'bo'; S._kq = { trang_thai: 'bo', loi: 'het moi bac khoa/mo hinh: ' + (job.bac.ly_do || '') }; return [{ json: S }]; }\nS._bac = bac.id; S._khoa = bac.khoa; S._model = bac.model;\nconst n = S._so_trang_pdf || (job.trang ? job.trang.length : 0);\nconst ROWS = 'Mỗi phần tử rows là MỘT MẢNG 14 phần tử: [stt, ma_hieu, ten, don_vi, kl, don_gia, thanh_tien, kl_truoc, kl_ky_nay, kl_luy_ke, tt_luy_ke, thay_doi, loai, nhom]. '\n  + 'stt như bảng ghi (chuỗi); ma_hieu: mã hiệu đơn giá hoặc mã/model thiết bị; ten: nội dung công việc/tên thiết bị chép NGUYÊN VĂN đủ quy cách; don_vi như bảng ghi; '\n  + 'loai: \"nhom\" (dòng tiêu đề nhóm, hạng mục, phần), \"xl\" (công tác xây dựng, lắp đặt, vận chuyển, thí nghiệm, chạy thử), \"tb\" (mua sắm, cung cấp thiết bị), \"khac\" (khoản theo tỷ lệ hoặc khoản chung: hạng mục chung, chi phí chung, lán trại, thuế GTGT, dự phòng, giảm giá), \"tong\" (dòng cộng, tổng cộng, làm tròn); '\n  + 'nhom: tên dòng tiêu đề nhóm/hạng mục gần nhất phía trên (dòng nhóm thì nhóm cha hoặc null). '\n  + 'QUY ƯỚC SỐ: tiền là số nguyên đồng không dấu phân cách (bảng ghi nghìn/triệu đồng thì quy đổi ra đồng); khối lượng là số JSON dấu chấm thập phân (\"1.234,56\" → 1234.56; \"12,5\" → 12.5); ô trống, gạch ngang → null; số âm ghi dấu trừ. '\n  + 'Chép TOÀN BỘ các dòng của bảng trên các trang này, đúng thứ tự, kể cả dòng nhóm và dòng cộng; không tóm tắt, không gộp, không tự cộng, không bịa dòng. Trang ngang bị xoay thì xoay để đọc.';\nconst tiep = function (rows) {\n  const r = (rows || []).filter(function (x) { return x && x[2]; });\n  if (!r.length) return '';\n  const cuoi = r[r.length - 1];\n  const nh = r.slice().reverse().filter(function (x) { return x[12] === 'nhom'; })[0];\n  return ' Phần trước đã chép đến dòng: stt \"' + (cuoi[0] || '') + '\", \"' + String(cuoi[2]).slice(0, 120) + '\"' + (cuoi[13] || nh ? ', thuộc nhóm \"' + String(cuoi[13] || nh[2]).slice(0, 120) + '\"' : '') + '. Chép TIẾP từ dòng sau dòng đó (không chép lại); dòng đầu trang chưa có tiêu đề nhóm thì nhom là nhóm đang dở nói trên.';\n};\nconst pham = job.nguyen ? 'CHỈ đọc các trang ' + job.p_tu + ' đến ' + job.p_den + ' của tệp PDF (đánh số trang từ 1 theo thứ tự trong tệp), bỏ qua các trang khác. Trả thêm \"so_trang\": tổng số trang của tệp. ' : 'Tệp PDF gồm ' + n + ' trang ảnh scan (theo thứ tự). ';\nif (job.loai === 'tim') {\n  S._prompt = (job.nguyen ? 'Tệp PDF trích từ hồ sơ quyết toán dự án đầu tư xây dựng. Phân loại TỪNG trang của tệp (đánh số từ 1). ' : 'Tệp PDF gồm ' + n + ' trang ảnh scan, đánh số 1..' + n + ' theo thứ tự, trích từ hồ sơ quyết toán dự án đầu tư xây dựng. Phân loại TỪNG trang. ')\n    + 'Xoay trang ngang nếu cần. Chỉ nhìn tiêu đề và bố cục trang, không chép nội dung. Trả về DUY NHẤT JSON {\"trang\":[{\"p\":số trang,\"l\":mã loại, ...}]} đủ mọi trang. Mã loại l: '\n    + '\"d\" = trang có TIÊU ĐỀ văn bản là \"BIÊN BẢN NGHIỆM THU KHỐI LƯỢNG HOÀN THÀNH\" (kể cả có thêm chữ đợt, lần, giai đoạn, hạng mục, cuối cùng, quyết toán); '\n    + '\"p\" = trang có tiêu đề bảng/phụ lục khối lượng ghi rõ là kèm theo biên bản nghiệm thu khối lượng hoàn thành; '\n    + '\"t\" = trang tiếp theo của văn bản hoặc bảng ở trang trước, KHÔNG có tiêu đề văn bản mới (bảng khối lượng chạy tiếp, phần kết luận, chữ ký); '\n    + '\"k\" = trang có tiêu đề văn bản khác, kể cả: biên bản nghiệm thu công việc xây dựng, nghiệm thu vật liệu/thiết bị đầu vào, nghiệm thu giai đoạn, nghiệm thu hoàn thành hạng mục/công trình đưa vào sử dụng, bảng xác định giá trị khối lượng công việc hoàn thành (Mẫu 03.a), bảng tổng hợp/quyết toán giá trị hợp đồng A-B (Mẫu 03.c), bảng diễn giải khối lượng, khối lượng phát sinh, đề nghị thanh toán, hóa đơn, tờ trình, tờ bìa, mục lục, bản vẽ, ảnh; trang trắng cũng là \"k\". '\n    + 'Chỉ với trang \"d\" ghi thêm: \"so\" số biên bản, \"ngay\" ngày ký biên bản YYYY-MM-DD (không rõ thì null), \"dot\" đợt/lần như ghi, \"hd\" số hợp đồng được nêu, \"goi\" ký hiệu và tên gói thầu, \"lk\": true nếu bảng khối lượng của biên bản có cột lũy kế, \"tv\" tên nhà thầu/thành viên liên danh nếu dưới tiêu đề ghi \"Phần công việc do ... thực hiện\" (không có thì null), \"qt\": true nếu biên bản ghi là quyết toán, cuối cùng hoặc nghiệm thu toàn bộ khối lượng hoàn thành của hợp đồng.';\n} else if (job.loai === 'boc') {\n  const b = (S.bb || []).filter(function (x) { return x.key === job.key; })[0] || {};\n  S._prompt = pham + 'Đây là phần ' + job.cua + '/' + (job.tong_cua || '?') + ' của BIÊN BẢN NGHIỆM THU KHỐI LƯỢNG HOÀN THÀNH' + (b.so ? ' số ' + b.so : '') + (b.ngay ? ' ngày ' + b.ngay : '') + (b.hd ? ', hợp đồng ' + b.hd : '') + (b.goi ? ', gói thầu ' + b.goi : '') + '. '\n    + 'NHIỆM VỤ: chép bảng khối lượng nghiệm thu chi tiết của biên bản có trên các trang này. Không chép bảng của văn bản khác (Mẫu 03.a, 03.c, bảng diễn giải) nếu lẫn vào. ' + tiep((S.kq[job.key] || {}).rows)\n    + ' TRẢ VỀ DUY NHẤT JSON {\"so_hop_dong\": số hợp đồng nếu thấy trên các trang này, \"goi_thau\": nếu thấy, \"ngay\": ngày biên bản YYYY-MM-DD nếu thấy, \"dot\": nếu thấy, \"co_bang\": true/false, \"het_bang\": true nếu bảng kết thúc trên các trang này, \"tong_luy_ke_vnd\": số tổng cộng giá trị lũy kế cuối bảng nếu thấy, \"tong_hd_vnd\": tổng giá trị theo hợp đồng cuối bảng nếu thấy, \"rows\": [...], \"uncertain\": [\"chỗ đọc không chắc\"]}. '\n    + ROWS + ' Cột số của biên bản: kl = khối lượng THEO HỢP ĐỒNG/PHỤ LỤC HỢP ĐỒNG (cột hợp đồng, thiết kế, dự toán được duyệt; không có thì null); don_gia = đơn giá; thanh_tien = thành tiền theo hợp đồng nếu bảng có cột đó, không có thì thành tiền kỳ này; kl_truoc = lũy kế đến hết kỳ trước; kl_ky_nay = thực hiện kỳ này; kl_luy_ke = khối lượng LŨY KẾ ĐẾN HẾT KỲ NÀY (bảng chỉ có một cột khối lượng thực hiện/nghiệm thu thì chép vào kl_luy_ke); tt_luy_ke = thành tiền lũy kế đến hết kỳ này (bảng chỉ có một cột thành tiền thực hiện thì chép vào tt_luy_ke); thay_doi = null.';\n} else {\n  const h = S.hd[job.ref] || { kl: {} };\n  const laPL = h.kl.loai === 'phu_luc_hop_dong';\n  S._prompt = pham + 'Đây là phần ' + job.cua + (job.tong_cua ? '/' + job.tong_cua : '') + ' của ' + (laPL ? 'PHỤ LỤC HỢP ĐỒNG' + (h.kl.so_phu_luc ? ' số ' + h.kl.so_phu_luc : '') : 'HỢP ĐỒNG') + (h.kl.so_hop_dong ? ' (hợp đồng ' + h.kl.so_hop_dong + ')' : '') + ' của gói thầu thi công xây dựng/thiết bị. '\n    + 'NHIỆM VỤ: chép BẢNG KHỐI LƯỢNG CHI TIẾT (bảng giá hợp đồng, bảng khối lượng và đơn giá, danh mục thiết bị) có trên các trang này; trang không có bảng khối lượng thì rows = []. Không chép điều khoản hợp đồng. ' + tiep(h.rows)\n    + ' TRẢ VỀ DUY NHẤT JSON {\"co_bang\": true/false, \"het_bang\": true nếu bảng kết thúc trên các trang này, \"tong_bang_vnd\": số tổng cộng cuối bảng nếu thấy, \"rows\": [...], \"uncertain\": [...]}. '\n    + ROWS + (laPL ? ' Cột số: kl = khối lượng SAU điều chỉnh; don_gia, thanh_tien sau điều chỉnh; thay_doi: \"giu\", \"tang\", \"giam\", \"moi\" (phát sinh mới), \"bo\" (không thực hiện) theo cột trước/sau điều chỉnh hoặc ghi chú, không rõ thì null; kl_truoc, kl_ky_nay, kl_luy_ke, tt_luy_ke = null.' : ' Cột số: kl = khối lượng hợp đồng; don_gia; thanh_tien; các cột kl_truoc, kl_ky_nay, kl_luy_ke, tt_luy_ke, thay_doi = null.');\n}\nreturn [{ json: S, binary: it.binary }];\n"
       }
     },
     {
@@ -417,7 +417,8 @@
           "id": "Bc8dqTf6LD73S423",
           "name": "Gemini_TTQT"
         }
-      }
+      },
+      "retryOnFail": false
     },
     {
       "id": "eb48a590-f71e-4872-8de7-2680f031c593",
@@ -429,7 +430,7 @@
         200
       ],
       "parameters": {
-        "jsCode": "// Đánh giá kết quả gọi Gemini: có nội dung → ok; lỗi hạn mức theo ngày → bỏ bậc này cho các việc sau rồi chọn bậc kế; hạn mức theo phút hoặc quá tải → đợi rồi gọi lại\n// (đợi quá 3 lần ở khóa miễn phí thì coi như hết hạn mức ngày); lỗi khác (mô hình không có ở gói miễn phí, yêu cầu hỏng) → bậc kế cho riêng việc này.\nconst truoc = $('Chon_Bac').first();\nconst S = JSON.parse(JSON.stringify(truoc.json));\nconst job = S._job, bac = S._bac;\nconst j = $input.first().json || {};\nconst c = (j.candidates && j.candidates[0]) ? j.candidates[0] : {};\nlet text = '';\nif (typeof j.text === 'string') text = j.text;\nelse if (c.content && Array.isArray(c.content.parts)) text = c.content.parts.map(function (p) { return p.text || ''; }).join('');\nconst u = j.usageMetadata || {};\nconst vao = u.promptTokenCount || 0, ra = (u.candidatesTokenCount || 0) + (u.thoughtsTokenCount || 0);\nif (bac === 'tp') { S.tok.tp_vao += vao; S.tok.tp_ra += ra; } else { S.tok.free_vao += vao; S.tok.free_ra += ra; }\nS.goi++;\nif (!j.error && text) { S._kq = { trang_thai: 'ok', text: text, fr: c.finishReason || null, bac: bac }; return [{ json: S }]; }\nconst loi = j.error ? JSON.stringify(j.error).slice(0, 1500) : 'khong tra ve noi dung' + (c.finishReason ? ' (' + c.finishReason + ')' : '');\nconst ngay = /per\\s*day|perday|daily|requests_?per_?day|RPD/i.test(loi);\nconst phut = /429|resource.?exhausted|too many requests|quota|rate.?limit|per\\s*minute|perminute/i.test(loi);\nconst tam = /50[023]|overloaded|unavailable|internal error|timed? ?out|ECONNRESET|socket hang up|deadline/i.test(loi);\njob.bac.lan++;\nconst ghi = function (s) { job.bac.ly_do = (bac + ': ' + s + ' | ' + loi.slice(0, 200)).slice(0, 400); };\nif (ngay && bac !== 'tp') { S.het[bac] = true; ghi('het han muc ngay'); S.log.push('Khoa/mo hinh ' + bac + ' het han muc ngay, chuyen bac sau'); S._kq = { trang_thai: 'doi' }; }\nelse if ((phut || tam) && job.bac.cho < 3) { job.bac.cho++; ghi(phut ? 'han muc phut' : 'qua tai'); S._kq = { trang_thai: 'cho' }; S._cho_giay = S.cfg.CHO_GIAY || 60; }\nelse if (phut && bac !== 'tp') { S.het[bac] = true; job.bac.cho = 0; ghi('han muc lap lai, coi nhu het ngay'); S.log.push('Khoa/mo hinh ' + bac + ' bao han muc lien tuc, chuyen bac sau'); S._kq = { trang_thai: 'doi' }; }\nelse if (bac !== 'tp') { job.bac.bo[bac] = true; job.bac.cho = 0; ghi('loi khac'); S._kq = { trang_thai: 'doi' }; }\nelse { ghi('khoa tra phi loi'); S._kq = { trang_thai: 'bo', loi: job.bac.ly_do }; }\nreturn [{ json: S, binary: truoc.binary }];\n"
+        "jsCode": "const truoc = typeof $prevNode !== \"undefined\" && $prevNode.name === \"Gemini_Tra_Phi\" ? $(\"Lay_Lai_Tra_Phi\").last() : $(\"Chon_Bac\").first();\nconst S = JSON.parse(JSON.stringify(truoc.json));\nconst job = S._job, bac = S._bac;\nconst j = $input.first().json || {};\nconst c = (j.candidates && j.candidates[0]) ? j.candidates[0] : {};\nlet text = '';\nif (typeof j.text === 'string') text = j.text;\nelse if (c.content && Array.isArray(c.content.parts)) text = c.content.parts.map(function (p) { return p.text || ''; }).join('');\nconst u = j.usageMetadata || {};\nconst vao = u.promptTokenCount || 0, ra = (u.candidatesTokenCount || 0) + (u.thoughtsTokenCount || 0);\nif (bac === 'tp') { S.tok.tp_vao += vao; S.tok.tp_ra += ra; } else { S.tok.free_vao += vao; S.tok.free_ra += ra; }\nS.goi++;\nif (!j.error && text) { S._kq = { trang_thai: 'ok', text: text, fr: c.finishReason || null, bac: bac }; return [{ json: S }]; }\nconst loi = j.error ? JSON.stringify(j.error).slice(0, 1500) : 'khong tra ve noi dung' + (c.finishReason ? ' (' + c.finishReason + ')' : '');\n// Hết quota thì giữ nguyên model và đầu vào. Không tự chuyển sang trả phí.\nconst giayCho = function (loi, lan) {\n  if (/limit[\"']?\\s*:\\s*[\"']?0\\b|invalid.api.key|api.key.not.valid|unauthenticated|permission.denied|not found|not supported|unsupported|\\b(401|403|404)\\b/i.test(loi))\n    throw new Error('Gemini: kiểm tra khóa, quyền, model hoặc hạn mức bằng 0. Không gọi trả phí.');\n  const ngay = /per\\s*day|daily|requests_?per_?day|\\bRPD\\b/i.test(loi);\n  if (!ngay && !/\\b(429|500|502|503|504)\\b|resource.?exhausted|too many requests|quota|rate.?limit|overloaded|unavailable|timed? ?out|ECONNRESET|socket hang up|deadline/i.test(loi))\n    throw new Error('Gemini: kết quả trống hoặc lỗi không thể tự thử lại. Kiểm tra đầu vào. Không gọi trả phí.');\n  const delay = loi.match(/(?:retryDelay|retry in|retry-after)[\"':\\s]+(\\d+(?:\\.\\d+)?)\\s*(ms|s)?/i);\n  const wait = delay ? Math.ceil(Number(delay[1]) / (delay[2]==='ms'?1000:1)) : 0;\n  // Quota ngày Gemini đặt lại lúc nửa đêm giờ Pacific, có chuyển giờ mùa hè.\n  if (ngay) {\n    const zone = new Intl.DateTimeFormat('en-US',{timeZone:'America/Los_Angeles',day:'2-digit'});\n    const now = Date.now(), day = zone.format(now);\n    let min = 1;\n    while (min < 1501 && zone.format(now+min*60000) === day) min++;\n    return Math.max(wait, min*60+60);\n  }\n  return Math.max(wait, 70 * 2 ** Math.min(5,lan));\n};\nif (bac === \"tp\") throw new Error(\"Gemini trả phí không thành công. Đã tính một lượt, không tự gọi lại.\");\nS._cho_giay = giayCho(loi, job.bac.cho || 0);\njob.bac.cho = (job.bac.cho || 0) + 1;\nS._kq = {trang_thai:'cho'};\nreturn [{ json:S, binary:truoc.binary }];\n"
       }
     },
     {
@@ -762,6 +763,81 @@
       "parameters": {
         "jsCode": "// Trả một dòng tóm tắt cho WF-0 (Goi_SW_NT)\nconst kt = $('Ket_Thuc').all().map(function (i) { return i.json; });\nconst log = kt.filter(function (j) { return j._dich === 'log'; })[0] || {};\nreturn [{ json: { dossier_id: log.dossier_id, trang_thai: log.trang_thai, exact: kt.filter(function (j) { return j._dich === 'exact'; }).length, flag: kt.filter(function (j) { return j._dich === 'flag'; }).length, ghi_chu: String(log.ghi_chu || '').slice(0, 2000) } }];\n"
       }
+    },
+    {
+      "id": "ebb354da-d101-4451-906c-cddd439acf22",
+      "name": "Xin_Luot_Tra_Phi",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3080,
+        620
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://web:8091/cap",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ {did:$('Nhan_Yeu_Cau').first().json.dossier_id, tac_vu:$execution.id + ':Tra_Phi:' + $runIndex + ':' + $itemIndex} }}",
+        "options": {
+          "timeout": 5000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          }
+        }
+      },
+      "onError": "continueRegularOutput",
+      "retryOnFail": false
+    },
+    {
+      "id": "5cc25978-9c56-4f18-9559-29c3957e5b60",
+      "name": "Lay_Lai_Tra_Phi",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3300,
+        620
+      ],
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Chỉ chấp nhận phản hồi khớp tác vụ. Mất kết nối thì vẫn dùng miễn phí.\nconst src = $('Sau_Goi').item;\nconst granted = $input.item.json;\nconst ok = granted.paid === true && granted.tac_vu === ($execution.id + ':Tra_Phi:' + $runIndex + ':' + $itemIndex);\nconst json = Object.assign({},src.json,{_da_duyet:ok});\nif (ok) { json._bac='tp'; json._khoa='paid'; }\nreturn {json,binary:src.binary};\n"
+      }
+    },
+    {
+      "id": "a3b584ed-7618-41a7-b5b3-325fcf5b8ee9",
+      "name": "Free_Loi_Duyet_Tra_Phi",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        3520,
+        620
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "38dd5022-9af0-474e-81a3-144d4e3f71f9",
+              "leftValue": "={{ $json._da_duyet === true }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
     }
   ],
   "connections": {
@@ -900,7 +976,7 @@
         ],
         [
           {
-            "node": "Gemini_Tra_Phi",
+            "node": "Xin_Luot_Tra_Phi",
             "type": "main",
             "index": 0
           }
@@ -951,7 +1027,7 @@
       "main": [
         [
           {
-            "node": "Cho_Han_Muc",
+            "node": "Xin_Luot_Tra_Phi",
             "type": "main",
             "index": 0
           }
@@ -1035,6 +1111,46 @@
         [
           {
             "node": "Tra_Ket_Qua",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Xin_Luot_Tra_Phi": {
+      "main": [
+        [
+          {
+            "node": "Lay_Lai_Tra_Phi",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lay_Lai_Tra_Phi": {
+      "main": [
+        [
+          {
+            "node": "Free_Loi_Duyet_Tra_Phi",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Free_Loi_Duyet_Tra_Phi": {
+      "main": [
+        [
+          {
+            "node": "Gemini_Tra_Phi",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Cho_Han_Muc",
             "type": "main",
             "index": 0
           }

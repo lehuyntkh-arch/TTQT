@@ -14,6 +14,10 @@
 | Ngày | Mã | Nội dung | Lời người dùng |
 | --- | --- | --- | --- |
 | 24/12/2026 | Q1 | Trình kế hoạch trước khi chỉnh sửa. Mọi điều chưa rõ, sai quy tắc cũ hoặc rẽ nhánh phải dừng phần liên quan và xin quyết định. | “phải có tôi quyết trước khi làm” |
+| 24/12/2026 | Q2 | D1A, D2A, D3A, D4B, D5B. Chỉ ghi nhóm hợp lệ, giữ nháp và chặn xuất khi lệch R12. | “Cơ bản thống nhất trừ D6” |
+| 24/12/2026 | Q3 | D5.1B và D5.2B. Mặc định miễn phí, chỉ trả phí khi được phép theo hồ sơ hoặc tác vụ, chỉ thay model đã duyệt, chấp nhận chờ. Q5 quy định cụ thể phạm vi cấp phép. D6.1C và D6.2B. Tách lần xử lý khi làm lại, giữ nguyên lần khi bổ sung, danh mục riêng, Run_Log 90 ngày và lưu kết quả theo Q1–Q5 kế hoạch lưu trữ. | “Đồng ý, làm đi” |
+| 24/12/2026 | Q4 | VM Google Cloud hiện tại và homeserver sau này. Giữ cùng model khi chờ, báo lỗi cấu hình. R12 tính phần còn lại để chuyên viên duyệt trước khi ghi. | “Đề xuất số còn lại để chuyên viên duyệt trước khi ghi” |
+| 24/12/2026 | Q5 | WF-L dùng khóa miễn phí, vẫn tắt trên n8n. Trần trả phí do quản trị nhập riêng từng hồ sơ. | “Duyệt theo hồ sơ có giới hạn số lượt do tôi nhập” |
 
 Giữ Q1–Q9 trong [kế hoạch trải nghiệm](audit_trai_nghiem_ttqt.md). Tự chọn nguồn chính có đối chiếu, chỉ hỏi khi xung đột thực sự, giữ lịch sử. Bảo toàn tổng R12 ở máy chủ. Giữ xuất tự động và điều kiện nghiệp vụ, cho thử lại. Tệp đã tạo được mở có cảnh báo nếu AI chưa đạt. PL01 chỉ có liên kết ở bản nháp khi xác định được tệp nguồn. Ý kiến tùy nhóm, tab và thanh cuộn phải dễ tiếp cận. Tiền do mã tính. Không đổi thứ tự Gemini miễn phí trước, trả phí sau. Không thay căn cứ pháp lý hay công thức trong đợt này.
 
@@ -69,7 +73,7 @@ Giữ Q1–Q9 trong [kế hoạch trải nghiệm](audit_trai_nghiem_ttqt.md). T
 
 ## Đang dở, không được làm tiếp khi chưa hỏi
 
-Các phương án dưới đây chưa được chọn. Xin quyết định từng dòng trước B3. Nếu phát sinh nhánh mới, trình lại quy tắc cũ, bằng chứng, tác động và các lựa chọn trước khi làm.
+Bảng dưới ghi các phương án ban đầu. Áp dụng Q2–Q3, D6C thay cả hai lựa chọn D6 bên dưới. Nếu phát sinh nhánh mới, trình lại quy tắc cũ, bằng chứng, tác động và các lựa chọn trước khi làm.
 
 | Mã | Quyết định cần có | A | B |
 | --- | --- | --- | --- |
@@ -87,9 +91,9 @@ Dù chọn phương án nào cũng không tự thay số, không bỏ kiểm tra
 | Mã | Việc | Phụ thuộc | Trạng thái | Agent | Ngày | Commit | Cách kiểm | Ghi chú |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | B1 | Đối chiếu kho, n8n, lịch sử và ca giả lập | — | xong | Codex | 24/12/2026 | cùng commit | Ma trận 18 luồng | Chỉ đọc hệ thống |
-| B2 | Người dùng duyệt phạm vi, thứ tự và D1–D6 | B1 | chờ người dùng | — | — | — | Ghi từng quyết định | Không mặc định |
-| B3 | Chốt bản nền và bộ TEST ẩn danh, mô tả dữ liệu từng bước, bổ sung ca lỗi trước sửa | B2 | chưa làm | — | — | — | Tái hiện từng P0, ghi số kỳ vọng trước | Trình khác biệt và nhánh mới |
-| B4 | Bảo vệ đường ghi tiền, nhóm R12, xung đột và tính đủ dữ liệu khi gặp 429 | B3 | chưa làm | — | — | — | Toàn bộ P0 và đọc lại sau ghi | Tách commit từng nguyên nhân |
+| B2 | Người dùng duyệt phạm vi, thứ tự và D1–D6 | B1 | xong | Codex | 24/12/2026 | cùng commit | Q2–Q3 | Không tự triển khai |
+| B3 | Chốt bản nền và bộ TEST ẩn danh, mô tả dữ liệu từng bước, bổ sung ca lỗi trước sửa | B2 | đang làm | Codex | 24/12/2026 | — | Tái hiện từng P0, ghi số kỳ vọng trước | Trình khác biệt và nhánh mới |
+| B4 | Bảo vệ đường ghi tiền, nhóm R12, xung đột và tính đủ dữ liệu khi gặp 429 | B3 | đang làm | Codex | 24/12/2026 | — | Toàn bộ P0 và đọc lại sau ghi | Tách commit từng nguyên nhân |
 | B5 | Đối chiếu nguồn, cập nhật, ghép gói và PL01 từ tệp tới nháp và bản chính | B4 | chưa làm | — | — | — | TEST-DS06, nhiều nguồn, phụ lục thay thế | Theo B5–B6 kế hoạch trải nghiệm |
 | B6 | Sửa luồng xuất, theo dõi hoàn chỉnh, lịch sử, lưu trữ và cảnh báo | B5 | chưa làm | — | — | — | Ma trận C1–C3, H, L, LT, X, E | Chỉ mô phỏng dọn trên bản sao |
 | B7 | Nghiệm thu tích hợp giao diện và 18 luồng trước tối ưu | B6 | chưa làm | — | — | — | npm run kiem, kiểm trình duyệt, mở lại Excel và Word, dữ liệu TEST | Không còn P0, xác nhận P1 |
@@ -98,8 +102,23 @@ Dù chọn phương án nào cũng không tự thay số, không bỏ kiểm tra
 
 Mỗi đợt ghi nhận mã phiên bản, đầu vào TEST, đầu ra kỳ vọng và thực tế, số dòng, file_id và cách phục hồi. Nếu lệch tiền, mất quyết định, sai hồ sơ hoặc trùng tệp thì dừng đợt, giữ bằng chứng, không ghi bù. Khi được duyệt quay lại, khôi phục đúng phiên bản workflow và giao diện đã lưu, đối soát các dòng phát sinh riêng trước khi mở lại. Quay lại mã không tự phục hồi dữ liệu.
 
+## Phần thử cục bộ sau phê duyệt
+
+- D1 giữ cấu hình máy. WF-W khác ID, node So_Truoc_Ghi khớp trước sửa. WF-LT chênh updatedAt 64 ms, đối chiếu trước đó khớp nội dung. Không nhập đè bản đang chạy.
+- D2–D3 thử số tiền nguyên an toàn và nhóm R12, xác minh nguồn trước khi xuất. D4 giữ nguyên quy tắc khi báo cáo chỉ thiếu số.
+- D5 và D6 xem [hướng dẫn hai môi trường](../../cai_dat/VM_VA_HOMESERVER.md). Dùng Wait của n8n để giữ tác vụ, SQLite lưu trần trên ổ dữ liệu của web. Chưa nghiệm thu khả năng khởi động lại giữa lượt trên máy thật. Chưa thay đổi workflow đang chạy.
+- Cần nghiệm thu ghi Sheets khi có nhiều người, lịch sử và dữ liệu cũ, tải PDF sau chờ, kiểm tra quota bằng tài khoản TEST và vận hành chuyển máy. Chưa đủ điều kiện mở lịch hoặc triển khai.
+
 ## Phiên làm việc
 
 | Ngày giờ | Agent | Bước | Đã làm | Kết quả kiểm | Lỗi gặp | Đã khắc phục | Giao lại |
 | --- | --- | --- | --- | --- | --- | --- | --- |
+| 24/12/2026 | Codex | B2–B4 | Ghi quyết định và xây bản thử cục bộ | 25 bộ đạt, Chromium kiểm trần 2 lượt, Compose kiểm 2 cấu hình | Chờ thử tích hợp | Chưa triển khai | Chốt nhánh còn mở |
 | 24/12/2026 | Codex | B1 | Đối chiếu 18 workflow, lịch sử và mô phỏng xung đột | Node.js 22.24.0 đạt 22/22 bộ, TEST-DS06 khớp 26 dòng | P0 và P1 | Chưa sửa theo yêu cầu | B2 |
+
+### Chưa triển khai và cần theo dõi
+
+- Cần chốt nơi đặt danh mục lưu trữ, lúc đóng lần xử lý và giới hạn ghi bù Sheets. Chưa gắn thao tác đóng hạn mức vào WF-X và WF-LT. Trần đang tính theo mã hồ sơ cho tới khi đóng lần. Không dùng lại mã khi còn hạn mức hoặc tác vụ chờ.
+- Chưa có lịch chuyển Run_Log theo năm. Mốc 90 ngày ở WF-H chỉ bảo vệ việc chọn file khi dọn nhật ký sau này.
+- Không dùng bản thử để ghi hồ sơ thật. Cần kiểm soát lâu dài việc chạy trùng khi chờ quota, phân phối theo RPM/TPM/RPD, kiểm tra sau ghi Sheets và đồng bộ các máy. Chưa đo hiệu năng hoặc tối ưu chi phí thực tế.
+- Không tự ghép mọi khác biệt hạ tầng, không chạy bù 14 lượt cũ. B5–B9 và thử tích hợp n8n vẫn còn mở.

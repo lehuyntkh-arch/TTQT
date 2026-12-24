@@ -963,7 +963,7 @@
       "name": "Gemini_Trang_Dau",
       "type": "@n8n/n8n-nodes-langchain.googleGemini",
       "typeVersion": 1.2,
-      "retryOnFail": true,
+      "retryOnFail": false,
       "maxTries": 5,
       "waitBetweenTries": 5000,
       "onError": "continueRegularOutput",
@@ -3232,7 +3232,7 @@
       "name": "Gemini_Trang_Dau_Free",
       "type": "@n8n/n8n-nodes-langchain.googleGemini",
       "typeVersion": 1.2,
-      "retryOnFail": true,
+      "retryOnFail": false,
       "maxTries": 2,
       "waitBetweenTries": 5000,
       "onError": "continueRegularOutput",
@@ -3274,7 +3274,7 @@
       ],
       "parameters": {
         "mode": "runOnceForEachItem",
-        "jsCode": "// Khóa miễn phí trước (người dùng chốt 16/12/2026): Gemini_Trang_Dau_Free có nội dung thì dùng luôn; lỗi (hết hạn mức, quá tải, mô hình không có ở gói miễn phí...)\n// thì Gemini_Trang_Dau (khóa trả phí) đọc lại với cùng đầu vào. Khóa miễn phí đã tự thử lại 1 lần sau 5 giây.\nconst j = $input.item.json || {};\nconst c = (j.candidates && j.candidates[0]) ? j.candidates[0] : {};\nconst coNoiDung = !j.error && ((typeof j.text === 'string' && j.text.length > 0) || (c.content && Array.isArray(c.content.parts) && c.content.parts.length > 0));\nif (coNoiDung) { return { json: Object.assign({}, j, { _nhanh: 'mien_phi', _free_kq: 'ok' }) }; }\nconst loi = j.error ? (typeof j.error === 'string' ? j.error : JSON.stringify(j.error)) : 'khong tra ve noi dung' + (c.finishReason ? ' (' + c.finishReason + ')' : '');\nlet goc = null;\ntry { goc = $('Tai_Anh_Drive').item; } catch (e) { goc = null; }\nif (!goc || !goc.binary) { try { goc = $('Can_Anh_Drive').item; } catch (e) { } }\nconst ra = { json: Object.assign({}, (goc && goc.json) || {}, { _free_kq: 'tra_phi', _free_loi: loi.replace(/\\s+/g, ' ').slice(0, 300) }) };\nif (goc && goc.binary) ra.binary = goc.binary;\nreturn ra;\n"
+        "jsCode": "const j = $input.item.json || {};\nconst c = (j.candidates && j.candidates[0]) ? j.candidates[0] : {};\nconst coNoiDung = !j.error && ((typeof j.text === 'string' && j.text.length > 0) || (c.content && Array.isArray(c.content.parts) && c.content.parts.length > 0));\nif (coNoiDung) { return { json: Object.assign({}, j, { _nhanh: 'mien_phi', _free_kq: 'ok' }) }; }\nconst loi = j.error ? (typeof j.error === 'string' ? j.error : JSON.stringify(j.error)) : 'khong tra ve noi dung' + (c.finishReason ? ' (' + c.finishReason + ')' : '');\n// Hết quota thì giữ nguyên model và đầu vào. Không tự chuyển sang trả phí.\nconst giayCho = function (loi, lan) {\n  if (/limit[\"']?\\s*:\\s*[\"']?0\\b|invalid.api.key|api.key.not.valid|unauthenticated|permission.denied|not found|not supported|unsupported|\\b(401|403|404)\\b/i.test(loi))\n    throw new Error('Gemini: kiểm tra khóa, quyền, model hoặc hạn mức bằng 0. Không gọi trả phí.');\n  const ngay = /per\\s*day|daily|requests_?per_?day|\\bRPD\\b/i.test(loi);\n  if (!ngay && !/\\b(429|500|502|503|504)\\b|resource.?exhausted|too many requests|quota|rate.?limit|overloaded|unavailable|timed? ?out|ECONNRESET|socket hang up|deadline/i.test(loi))\n    throw new Error('Gemini: kết quả trống hoặc lỗi không thể tự thử lại. Kiểm tra đầu vào. Không gọi trả phí.');\n  const delay = loi.match(/(?:retryDelay|retry in|retry-after)[\"':\\s]+(\\d+(?:\\.\\d+)?)\\s*(ms|s)?/i);\n  const wait = delay ? Math.ceil(Number(delay[1]) / (delay[2]==='ms'?1000:1)) : 0;\n  // Quota ngày Gemini đặt lại lúc nửa đêm giờ Pacific, có chuyển giờ mùa hè.\n  if (ngay) {\n    const zone = new Intl.DateTimeFormat('en-US',{timeZone:'America/Los_Angeles',day:'2-digit'});\n    const now = Date.now(), day = zone.format(now);\n    let min = 1;\n    while (min < 1501 && zone.format(now+min*60000) === day) min++;\n    return Math.max(wait, min*60+60);\n  }\n  return Math.max(wait, 70 * 2 ** Math.min(5,lan));\n};\nconst choGiay = giayCho(loi, typeof $runIndex === 'number' ? $runIndex : 0);\nlet goc = null;\ntry { goc = $('Tai_Anh_Drive').item; } catch (e) { goc = null; }\nif (!goc || !goc.binary) { try { goc = $('Can_Anh_Drive').item; } catch (e) { } }\nconst ra = { json: Object.assign({}, (goc && goc.json) || {}, { _free_kq: 'cho', _cho_giay: choGiay, _free_loi: loi.replace(/\\s+/g, ' ').slice(0, 300) }) };\nif (goc && goc.binary) ra.binary = goc.binary;\nreturn ra;\n"
       }
     },
     {
@@ -3292,7 +3292,7 @@
           "conditions": [
             {
               "id": "f1",
-              "leftValue": "={{ $json._free_kq !== 'ok' }}",
+              "leftValue": "={{ $json._free_kq === 'tra_phi' }}",
               "operator": {
                 "operation": "true",
                 "singleValue": true,
@@ -3321,6 +3321,131 @@
         -310
       ],
       "parameters": {}
+    },
+    {
+      "id": "f865319f-e570-4644-abf9-32e15caf3bf1",
+      "name": "Cho_Free_Trang_Dau",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "webhookId": "161c2bb8-8512-41c4-add2-4cd21fda5eb0",
+      "position": [
+        3740,
+        -100
+      ],
+      "parameters": {
+        "resume": "timeInterval",
+        "amount": "={{ $json._cho_giay }}",
+        "unit": "seconds"
+      }
+    },
+    {
+      "id": "d1aa6674-8677-49fc-878d-7c5f8126e858",
+      "name": "Can_Cho_Free_Trang_Dau",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        3960,
+        -100
+      ],
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "cf0e0ad5-5698-4818-99b9-c19c60c5146c",
+              "leftValue": "={{ $json._free_kq === 'cho' }}",
+              "operator": {
+                "operation": "true",
+                "singleValue": true,
+                "type": "boolean"
+              },
+              "rightValue": true
+            }
+          ],
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          }
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "28f66478-6425-4c9e-be66-27e1269141a8",
+      "name": "Xin_Luot_Trang_Dau",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3740,
+        520
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://web:8091/cap",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ {did:$('Gop_Config').first().json.dossier_id, tac_vu:$execution.id + ':Trang_Dau:' + $runIndex + ':' + $itemIndex} }}",
+        "options": {
+          "timeout": 5000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          }
+        }
+      },
+      "onError": "continueRegularOutput",
+      "retryOnFail": false
+    },
+    {
+      "id": "e0a8eb0d-df4f-4864-b540-d3ddfd8de3bf",
+      "name": "Lay_Lai_Trang_Dau",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3960,
+        520
+      ],
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Chỉ chấp nhận phản hồi khớp tác vụ. Mất kết nối thì vẫn dùng miễn phí.\nconst src = $('Can_Cho_Free_Trang_Dau').item;\nconst granted = $input.item.json;\nconst ok = granted.paid === true && granted.tac_vu === ($execution.id + ':Trang_Dau:' + $runIndex + ':' + $itemIndex);\nconst json = Object.assign({},src.json,{_da_duyet:ok});\nif (ok) json._free_kq='tra_phi';\nreturn {json,binary:src.binary};\n"
+      }
+    },
+    {
+      "id": "ff08a027-109a-4420-950a-d04005c0ef0a",
+      "name": "Free_Loi_Duyet_Trang_Dau",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        4180,
+        520
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "db916301-9555-4519-8a04-6968107b464d",
+              "leftValue": "={{ $json._da_duyet === true }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
     }
   ],
   "connections": {
@@ -4569,7 +4694,36 @@
       "main": [
         [
           {
-            "node": "Gemini_Trang_Dau",
+            "node": "Xin_Luot_Trang_Dau",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Can_Cho_Free_Trang_Dau",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gop_Trang_Dau": {
+      "main": [
+        [
+          {
+            "node": "Phan_Loai_File_Lon",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Can_Cho_Free_Trang_Dau": {
+      "main": [
+        [
+          {
+            "node": "Xin_Luot_Trang_Dau",
             "type": "main",
             "index": 0
           }
@@ -4583,11 +4737,51 @@
         ]
       ]
     },
-    "Gop_Trang_Dau": {
+    "Cho_Free_Trang_Dau": {
       "main": [
         [
           {
-            "node": "Phan_Loai_File_Lon",
+            "node": "Gemini_Trang_Dau_Free",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Xin_Luot_Trang_Dau": {
+      "main": [
+        [
+          {
+            "node": "Lay_Lai_Trang_Dau",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lay_Lai_Trang_Dau": {
+      "main": [
+        [
+          {
+            "node": "Free_Loi_Duyet_Trang_Dau",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Free_Loi_Duyet_Trang_Dau": {
+      "main": [
+        [
+          {
+            "node": "Gemini_Trang_Dau",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Cho_Free_Trang_Dau",
             "type": "main",
             "index": 0
           }

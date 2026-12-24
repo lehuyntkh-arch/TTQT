@@ -2,6 +2,13 @@
 
 Số phiên bản nằm ở `giao_dien/package.json`. Trang Hệ thống báo khi có bản mới. Cập nhật bằng cách chạy lại lệnh cài.
 
+## 2.1.0 (bản thử, chưa triển khai)
+
+- Cảnh báo bản nháp lệch R12. Kiểm tra cả nhóm trước khi ghi quyết định và chặn xuất khi tổng không khớp.
+- Mục Hệ thống cho phép quản trị đặt trần lượt Gemini theo hồ sơ. Khi hết quota, giữ nguyên model miễn phí nếu chưa được cấp lượt.
+- Có hai cấu hình Docker Compose cho VM và homeserver. Xem cai_dat/VM_VA_HOMESERVER.md.
+- Cần cập nhật đồng bộ giao diện và các workflow, gồm nhập lại WF-W với thông tin riêng của máy sau khi được duyệt. Không bật WF-L.
+
 ## 2.0.1 (24/12/2026)
 
 WF-B chặn chấp nhận lẻ R12. WF-R bỏ qua hồ sơ đã xuất để xét hồ sơ tiếp theo. Cần cập nhật cả hai workflow khi triển khai.

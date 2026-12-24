@@ -3,6 +3,8 @@
 // Cũ trước, tối đa 10 file mỗi lượt; còn lại lượt sau.
 const WF = 'WF-H_Theo_Doi_Hoan_Chinh';
 const cho = $('Lap_Tim_Thu_Muc').first().json.cho_phut;
+const ngayGiu = Number($('Lap_Tim_Thu_Muc').first().json.ngay_giu) || 90;
+const tuNgay = Date.now() - ngayGiu * 86400000;
 const da = {};
 $('Doc_Run_Log').all().forEach(function (i) {
   const r = i.json || {}; if (r.workflow !== WF) return;
@@ -12,7 +14,7 @@ const moc = new Date(Date.now() - cho * 60000).toISOString();
 const ds = $('Tim_File').all().map(function (i) { return i.json || {}; })
   .filter(function (x) { return x.id && x.trashed !== true && /\.(xlsx|docx)$/i.test(String(x.name || '')) && !/^~\$/.test(String(x.name || '')); })
   .map(function (x) { return { id: x.id, name: x.name, modifiedTime: x.modifiedTime || '', loai: /\.docx$/i.test(x.name) ? 'BC' : 'PL', khoa: x.id + '@' + (x.modifiedTime || '') }; })
-  .filter(function (x) { return !da[x.khoa] && x.modifiedTime && x.modifiedTime <= moc; })
+  .filter(function (x) { return !da[x.khoa] && Date.parse(x.modifiedTime) >= tuNgay && x.modifiedTime <= moc; })
   .sort(function (a, b) { return a.modifiedTime.localeCompare(b.modifiedTime); })
   .slice(0, 10);
 return ds.map(function (x) { return { json: x }; });

@@ -377,6 +377,7 @@ export interface WorkerKetQua {
   lock: Record<string, number | undefined>;
   sheets: SheetData[];
   loi: string;
+  canhBao?: string;
   findings: Finding[];
   file?: Uint8Array;
 }

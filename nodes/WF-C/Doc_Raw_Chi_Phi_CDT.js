@@ -42,4 +42,20 @@ if (kq.bang.length > 1 && !kq.chon) { throw new Error('WF-C dừng: Raw_Chi_Phi_
 const lk = $('Doc_Locked_Numbers').all().map(function (i) { return i.json || {}; }).filter(function (r) { return String(r.dossier_id || '').trim() === did && r.key === 'cdt_total'; })[0];
 const refLk = lk ? (String(lk.source_refs || '').match(/^Raw_Chi_Phi_CDT ([^ ]+)$/) || [])[1] : null;
 if (kq.bang.length > 1 && refLk && refLk !== kq.bang[0].ref) { throw new Error('WF-C dừng: Locked_Numbers tính theo bảng chi phí ' + refLk + ' nhưng Findings đang chọn bảng ' + kq.bang[0].ref + '. Chạy lại WF-B rồi chạy WF-C.'); }
+// R12: chặn xuất cả khi dữ liệu đã lệch từ trước và không còn quyết định trong Findings.
+const tt = $('Doc_Thong_Tin_Du_An').all().map(i=>i.json).find(r=>r.dossier_id===did && r.key==='phan_bo_json');
+const groups = tt && tt.value ? JSON.parse(tt.value).cc || [] : [];
+for (const g of groups) {
+  const keys = [...(g.dong_xd || []), ...(g.dong_tb || [])];
+  const match = keys.map(key=>kq.cp.filter(r=>[r.parent_code||'',r.code||'',String(r.name||'').slice(0,40)].join('|')===key));
+  const entered = v=>v!==undefined && v!==null && String(v).trim()!=='';
+  if (!match.flat().some(r=>entered(r.verified_settlement_vnd))) continue;
+  const value = v=>Number(String(v ?? '').replace(/,/g,''));
+  const delta = match.flat().reduce((t,r)=>t+(entered(r.verified_settlement_vnd) ? value(r.verified_settlement_vnd)-value(r.cdt_settlement_vnd) : 0),0);
+  if (delta!==0 || match.some(rs=>rs.length!==1)) {
+    const warning = 'R12: Cần đối soát gói ' + (g.goi||'') + ' trước khi xuất. Chênh lệch ' + delta + ' đồng.';
+    if (typeof $.canhBaoNhap === 'function') $.canhBaoNhap(warning);
+    else throw new Error(warning);
+  }
+}
 return kq.cp.map(function (r) { return { json: r }; });

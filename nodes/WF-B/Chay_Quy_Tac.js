@@ -90,7 +90,14 @@ const chiaTL = function (rs, tong) { let w = rs.map(function (r) { return z(r.cd
   rx.forEach(function (r, i) { deXuatR12[khoaKM(r)] = vx[i]; }); rt.forEach(function (r, i) { deXuatR12[khoaKM(r)] = vt[i]; });
   nhomR12.push({ g: g, rows: rx.concat(rt), T: T });
 });
-const daApR12 = {};
+const daApR12 = {}, goiR12 = new Map();
+for (const {g, rows} of nhomR12) {
+  const group = JSON.stringify([g.goi || '', g.hop_dong || '', rows.map(khoaDong).sort()]);
+  for (const row of rows) {
+    if (goiR12.has(khoaKM(row))) throw new Error('R12: Trùng khóa khoản mục, cần xác minh gói trước khi phân bổ.');
+    goiR12.set(khoaKM(row), group);
+  }
+}
 // Kiểm cả gói trước khi tạo lệnh ghi Raw, kể cả khi đã có số thẩm tra cũ.
 nhomR12.forEach(function (n) {
   const doi = n.rows.filter(function (r) {
@@ -163,7 +170,7 @@ const fl = [];
 const add = function (rule, sev, key, msg, amt, refs) {
   // Ô Google Sheets tối đa 50.000 ký tự: nội dung dài cắt bớt để ghi Findings không lỗi
   msg = String(msg === null || msg === undefined ? '' : msg); if (msg.length > 45000) { msg = msg.slice(0, 45000) + ' …(cắt bớt)'; }
-  fl.push({ finding_id: did + '|' + rule + '|' + key, dossier_id: did, package_id: 'CHUNG', rule_id: rule, severity: sev, message: msg, evidence_refs: refs || '', amount_vnd: amt === null || amt === undefined ? '' : amt, status: 'Mới' });
+  fl.push({ finding_id: did + '|' + rule + '|' + key, dossier_id: did, package_id: rule === 'R12' ? goiR12.get(key) : 'CHUNG', rule_id: rule, severity: sev, message: msg, evidence_refs: refs || '', amount_vnd: amt === null || amt === undefined ? '' : amt, status: 'Mới' });
 };
 // Nhiều bảng chi phí: mỗi bảng một dòng Findings để chuyên viên chọn (▼ Chấp nhận đúng một dòng = dùng bảng đó, Bỏ qua = không dùng)
 if (bangCP.length > 1) {
@@ -509,7 +516,7 @@ Object.keys(cuFl).forEach(function (id) {
   const apR12 = daApR12[id.split('|').slice(2).join('|')] && o.rule_id === 'R12';
   if (!String(o.y_kien_cv || '').trim() && !apR12) { return; }
   const cotAI = {}; COT_AI.forEach(function (k) { cotAI[k] = o[k] === undefined || o[k] === null ? '' : o[k]; });
-  canQuyet.push(Object.assign(cotAI, { finding_id: id, dossier_id: did, package_id: o.package_id || 'CHUNG', rule_id: o.rule_id || '', severity: o.severity || '', message: o.message || '', evidence_refs: o.evidence_refs || '', amount_vnd: o.amount_vnd === undefined ? '' : o.amount_vnd, status: apR12 ? o.status : 'Ý kiến riêng', can_quyet: apR12 ? 'Đã áp dụng: giá trị thẩm tra khoản mục thiết bị theo phần thiết bị của giá hợp đồng, xây dựng là phần còn lại; số đã thanh toán chuyển theo (ghi vào Raw_Chi_Phi_CDT).' : 'Phát hiện không còn sau khi áp ý kiến chuyên viên (số liệu đã đổi); giữ lại để đưa nội dung ai_noi_dung_bc vào báo cáo.' }));
+  canQuyet.push(Object.assign(cotAI, { finding_id: id, dossier_id: did, package_id: (apR12 && goiR12.get(id.split('|').slice(2).join('|'))) || o.package_id || 'CHUNG', rule_id: o.rule_id || '', severity: o.severity || '', message: o.message || '', evidence_refs: o.evidence_refs || '', amount_vnd: o.amount_vnd === undefined ? '' : o.amount_vnd, status: apR12 ? o.status : 'Ý kiến riêng', can_quyet: apR12 ? 'Đã áp dụng: giá trị thẩm tra khoản mục thiết bị theo phần thiết bị của giá hợp đồng, xây dựng là phần còn lại; số đã thanh toán chuyển theo (ghi vào Raw_Chi_Phi_CDT).' : 'Phát hiện không còn sau khi áp ý kiến chuyên viên (số liệu đã đổi); giữ lại để đưa nội dung ai_noi_dung_bc vào báo cáo.' }));
 });
 // Thứ tự hiển thị: mức Cao trước
 const BAC = { 'Cao': 0, 'Trung bình': 1, 'Thấp': 2 };
