@@ -86,7 +86,7 @@ B4 dùng ref_id trong phạm vi dossier, so từng khoản, giữ quyết địn
 
 | Ngày giờ | Agent | Bước | Đã làm | Kết quả kiểm | Lỗi gặp | Đã khắc phục | Giao lại |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 24/12/2026 | Codex | B3–B10 | Phân nhóm UI, xác nhận ghi, R12, nguồn, PL01, hàng đợi ở bản sao | TEST-DS06 khớp 26 dòng, 25 bộ trên bản sao, TS, Vite, Playwright 4 khổ | Checkout còn 4 lỗi baseline do chưa so được n8n | Chưa khắc phục trên checkout | Không merge trước đối chiếu và chạy lại |
+| 24/12/2026 | Codex | B3–B10 | Phân nhóm UI, xác nhận ghi, R12, nguồn, PL01, hàng đợi ở bản sao | TEST-DS06 khớp 26 dòng, 25 bộ trên bản sao, TS, Vite, Playwright 4 khổ và luồng 2 người dùng trên Chromium | Checkout còn 4 lỗi baseline do chưa so được n8n | Chưa khắc phục trên checkout | Không merge trước đối chiếu và chạy lại |
 | 24/12/2026 | ChatGPT | B3 | Tái hiện lỗi R12 quyết lẻ và hàng đợi xuất; lưu ca baseline, phác thảo hợp đồng B4 | 16/16 phép kiểm R12/R14 cũ đạt; ca mới xác nhận lỗi | Git DNS, chưa kiểm build live/PL01 | chưa khắc phục | B3 tiếp tục đối chiếu nguồn và bản build; B4 sau baseline |
 | 24/12/2026 | ChatGPT | B2–B3 | Ghi nhận duyệt Q6–Q9, bắt đầu khảo sát phiên bản | Chưa kiểm thử | — | — | B3 |
 | 24/12/2026 | ChatGPT | B1 | Đọc sổ, quy tắc, ảnh; lập kế hoạch audit tổng hợp | Đối chiếu thiết kế ngày 06/12 và 23/12; chưa chạy test | Quy tắc chọn bảng cũ mâu thuẫn đề xuất mới; chưa biết phiên bản web live | chưa khắc phục, mới lập kế hoạch | B2 chốt quyết định trước sửa |
