@@ -125,6 +125,7 @@ Mỗi đợt ghi nhận mã phiên bản, đầu vào TEST, đầu ra kỳ vọn
 | 24/12/2026 | Codex | B5 | PL01 tách theo hợp đồng gốc ở WF-0 và WF-C | thu_danh_muc.js hai thứ tự | Chưa chạy n8n | Chưa triển khai | Kiểm tra nguồn bản nháp |
 | 24/12/2026 | Codex | B5–B6 | Nguồn Drive cho nháp PL01, kiểm tra R09 trước xếp hàng | TEST nguồn, XLSX, Chromium Worker, hàng đợi | Chưa chạy n8n | Chưa triển khai | Chốt khi file Drive đổi trong lúc AI chờ |
 | 24/12/2026 | Codex | B6 | SW-KT kiểm tra ETag và version, ghi có điều kiện, bỏ qua xin lượt trả phí khi rà lại | TEST mô phỏng Drive và Gemini | Chưa chạy n8n | Chưa triển khai | Thử tích hợp Drive trên bản TEST |
+| 24/12/2026 | Codex | B7 | WF-TEST_Kiem_Phien_Drive, tệp TEST-TTQT-Kiem-Phien-Drive.txt | 18548 và 18550 ghi đúng 200, ghi cũ 412, đọc lại còn TEST-human, ghi mới 200 | 18547 PATCH lỗi 404, n8n trả data | Đã sửa PUT và data trong kho | 18550 kiểm mã Kiem_Ghi_Drive. Chưa chạy toàn bộ SW-KT. Version 15 lên 16 cùng ETag |
 | 24/12/2026 | Codex | B4 | Q6, ghi bù, danh mục, đóng hạn mức, nhật ký | 26 bộ cục bộ đạt | Chưa thử VM | Chưa triển khai | Kiểm tra hai nhánh mở |
 | 24/12/2026 | Codex | B2–B4 | Ghi quyết định và xây bản thử cục bộ | 25 bộ đạt, Chromium kiểm trần 2 lượt, Compose kiểm 2 cấu hình | Chờ thử tích hợp | Chưa triển khai | Chốt nhánh còn mở |
 | 24/12/2026 | Codex | B1 | Đối chiếu 18 workflow, lịch sử và mô phỏng xung đột | Node.js 22.24.0 đạt 22/22 bộ, TEST-DS06 khớp 26 dòng | P0 và P1 | Chưa sửa theo yêu cầu | B2 |

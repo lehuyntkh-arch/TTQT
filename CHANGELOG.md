@@ -2,6 +2,10 @@
 
 Số phiên bản nằm ở `giao_dien/package.json`. Trang Hệ thống báo khi có bản mới. Cập nhật bằng cách chạy lại lệnh cài.
 
+## 2.1.8 (bản thử)
+
+- Sửa cách ghi có điều kiện của SW-KT theo kết quả chạy thử Drive v2. Dùng PUT và kiểm tra ID tệp trong trường data của phản hồi n8n. Bản 2.1.7 dùng PATCH bị Drive từ chối.
+
 ## 2.1.7 (bản thử)
 
 - SW-KT kiểm tra phiên bản Drive sau khi chờ quota và trước khi ghi. Nếu tệp thay đổi, hệ thống bỏ đề xuất cũ, tải lại và chỉ dùng Gemini miễn phí để rà bản mới. Cần cập nhật SW-KT và kiểm thử quyền Drive trên tệp TEST trước khi dùng thực tế.

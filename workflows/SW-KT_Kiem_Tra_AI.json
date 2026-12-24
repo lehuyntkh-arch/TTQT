@@ -804,7 +804,7 @@
       "parameters": {
         "authentication": "predefinedCredentialType",
         "nodeCredentialType": "googleDriveOAuth2Api",
-        "method": "PATCH",
+        "method": "PUT",
         "url": "={{ 'https://www.googleapis.com/upload/drive/v2/files/' + encodeURIComponent($json.file_id) + '?uploadType=media&supportsAllDrives=true&fields=id,etag,version' }}",
         "sendHeaders": true,
         "headerParameters": {
@@ -1273,7 +1273,7 @@
         100
       ],
       "parameters": {
-        "jsCode": "const r = $input.first().json;\nif (r.statusCode === 412) return [{json:{ra_lai:true}}];\nif (r.statusCode !== 200 || JSON.parse(r.body || '{}').id !== $('Chuan_Bi').first().json.file_id) {\n  throw Error('SW-KT chưa xác nhận ghi Drive, HTTP ' + r.statusCode);\n}\nreturn [{json:{ra_lai:false}}];\n"
+        "jsCode": "const r = $input.first().json;\nif (r.statusCode === 412) return [{json:{ra_lai:true}}];\nif (r.statusCode !== 200 || JSON.parse(r.data || '{}').id !== $('Chuan_Bi').first().json.file_id) {\n  throw Error('SW-KT chưa xác nhận ghi Drive, HTTP ' + r.statusCode);\n}\nreturn [{json:{ra_lai:false}}];\n"
       }
     },
     {

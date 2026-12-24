@@ -17,7 +17,7 @@ Vai trò, để không chép trùng:
 | san_pham_hoa | Tinh chỉnh kho theo chuẩn sản phẩm (tổng quan hồ sơ, phân công, trao đổi, phiếu in, vận hành an toàn, bảo mật) | đang mở | B6 | Chọn hướng N1 đến N10 ở docs/lo_trinh.md | [san_pham_hoa.md](san_pham_hoa.md) |
 | giao_dien_findings | Giao diện xử lý phát hiện kèm bản nháp phụ lục, đăng nhập riêng từng người, bộ cài một lệnh lên máy chủ riêng | đang mở | B6 | B6 đối chiếu nghiệm thu; B7 đã duyệt, thực hiện trong audit_trai_nghiem_ttqt | [giao_dien_findings.md](giao_dien_findings.md) |
 | audit_trai_nghiem_ttqt | Audit trải nghiệm chuyên viên, Findings, nguồn chi phí, PL01 và luồng xuất phụ lục | đang mở | B3 | Đã sửa hai lỗi baseline trong kho, còn đối chiếu build và PL01. B11 duyệt triển khai riêng | [audit_trai_nghiem_ttqt.md](audit_trai_nghiem_ttqt.md) |
-| audit_workflow_ttqt | Rà soát 18 workflow TTQT và lập kế hoạch sửa | đang mở | B5 | Đã duyệt Q2–Q11. SW-KT rà lại miễn phí khi tệp Drive đổi phiên bản | [audit_workflow_ttqt.md](audit_workflow_ttqt.md) |
+| audit_workflow_ttqt | Rà soát 18 workflow TTQT và lập kế hoạch sửa | đang mở | B5 | Đã duyệt Q2–Q11. Đã kiểm tra Drive TEST trả 200, 412, 200. Chưa triển khai SW-KT | [audit_workflow_ttqt.md](audit_workflow_ttqt.md) |
 
 ## Đã đóng
 

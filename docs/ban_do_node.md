@@ -187,7 +187,7 @@ Luồng xuất 3 bước (bước 3c): AI1 rà file xuất, AI2 sửa chữ, t�
 | Ket_Thuc | code | `nodes/SW-KT/Ket_Thuc.js` (30 dòng); đọc `Chuan_Bi`, `Ket_Thuc` | So_Phien_Drive |
 | Co_Doi | if |  | 0: Cap_Nhat_File · 1: Tao_Run_Log |
 | So_Phien_Drive | httpRequest | GET ={{ 'https://www.googleapis.com/drive/v2/files/' + encodeUR…; đọc `Chuan_Bi`; GDrive_TTQT | Kiem_Phien_Drive |
-| Cap_Nhat_File | httpRequest | PATCH ={{ 'https://www.googleapis.com/upload/drive/v2/files/' + e…; GDrive_TTQT | Kiem_Ghi_Drive |
+| Cap_Nhat_File | httpRequest | PUT ={{ 'https://www.googleapis.com/upload/drive/v2/files/' + e…; GDrive_TTQT | Kiem_Ghi_Drive |
 | Kiem_Phien_Drive | code | `nodes/SW-KT/Kiem_Phien_Drive.js` (12 dòng); đọc `Chuan_Bi`, `Ban_Dau`, `Ket_Thuc` | Da_Doi_Phien |
 | Kiem_Ghi_Drive | code | `nodes/SW-KT/Kiem_Ghi_Drive.js` (7 dòng); đọc `Chuan_Bi` | Xung_Dot_Ghi |
 | Tao_Run_Log | code | `nodes/SW-KT/Tao_Run_Log.js` (16 dòng); đọc `Ket_Thuc` | Ghi_Run_Log |
