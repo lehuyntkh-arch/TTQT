@@ -41,7 +41,7 @@
 | B5 | Bộ cài một lệnh, tài liệu, GitHub Actions cài thật | B3, B4 | xong | Claude Code | 22/12/2026 | cùng commit | test/thu_cai_dat.js; Actions "Thu bo cai": giao diện, trọn bộ, PowerShell, cú pháp Windows | Chưa thử trên Windows có Docker Desktop, chưa thử Cloudflare thật |
 | B5b | Gộp nhánh claude/giao-dien-findings vào main | B5 | xong | Claude Code | 22/12/2026 | cùng commit | Actions trên main; tải thử lệnh cài từ main | Người dùng đồng ý 22/12/2026 |
 | B6 | Cài lên homeserver; nhập WF-W vào n8n đang chạy, publish; chạy trọn một hồ sơ TEST | B5b | chờ người dùng | — | — | — | so phụ lục WF-C1 với bản nháp cuối | Publish hỏi trước |
-| B7 | Quy tắc quyết R12 theo cặp trong WF-B | — | chờ người dùng | — | — | — | test/thu_quy_tac.js | Độc lập với giao diện |
+| B7 | Quy tắc quyết R12 theo cặp trong WF-B | — | chưa làm | — | — | — | test/thu_quy_tac.js | Duyệt 24/12/2026, thực hiện trong audit_trai_nghiem_ttqt |
 
 ## Phiên làm việc
 
