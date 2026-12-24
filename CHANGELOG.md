@@ -2,6 +2,11 @@
 
 Số phiên bản nằm ở `giao_dien/package.json`. Trang Hệ thống báo khi có bản mới. Cập nhật bằng cách chạy lại lệnh cài.
 
+## 2.1.0-rc.1 (bản thử cục bộ, chưa phát hành)
+
+- Chọn nguồn theo nhóm, kiểm quyết định R12 trước khi ghi, phân biệt nháp, file cũ và kết quả AI. Bổ sung phím chuyển tab, nhớ vị trí, cuộn ngang đồng bộ và mở nguồn PL01 khi có dữ liệu.
+- Bản vá node trong scripts/audit.patch chờ đối chiếu n8n. Chạy node scripts/thu_audit.js để kiểm trên bản sao. Chưa triển khai hoặc chuyển đổi dữ liệu.
+
 ## 2.0.0 (24/12/2026)
 
 - Nâng cấp toàn diện giao diện web lên `giao_dien/nguon/` (Vite + React 19 + TypeScript strict + Tailwind CSS + shadcn/ui + Lucide + TanStack Query + TanStack Table + Zod + Recharts), biên dịch ra `giao_dien/web/` và giữ nguyên font cục bộ `Be Vietnam Pro` + `Tinos` (không CDN ngoài) cùng CSP chặn `unsafe-eval`.

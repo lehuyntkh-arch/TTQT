@@ -9,8 +9,8 @@
   const wrap = function (a) { return a.map(function (j) { return j && j.json ? j : { json: j }; }); };
   const cp = function (a) { return a.map(function (r) { return Object.assign({}, r); }); };
   const mk = function (KQ) { return function (n) { const a = KQ[n]; if (!a) throw new Error('Node chưa chạy: ' + n); return { all: function () { return a; }, first: function () { return a[0] || { json: {} }; }, item: a[0] }; }; };
-  const chay = async function (KQ, ten, inp) {
-    const h = { getBinaryDataBuffer: async function (i, k) { return Buf.from(inp[i].binary[k || 'data']._buf); }, prepareBinaryData: async function (b, f, m) { return { _buf: Buf.from(b), fileName: f, mimeType: m }; } };
+  const chay = async function (KQ, ten, inp, nguonPL01) {
+    const h = { nguonPL01: nguonPL01, getBinaryDataBuffer: async function (i, k) { return Buf.from(inp[i].binary[k || 'data']._buf); }, prepareBinaryData: async function (b, f, m) { return { _buf: Buf.from(b), fileName: f, mimeType: m }; } };
     const r = await NODE[ten].call({ helpers: h }, mk(KQ), { all: function () { return inp; }, first: function () { return inp[0] || { json: {} }; } }, function () { return PizZip; }, Buf);
     return (KQ[ten] = wrap(r || []));
   };
@@ -35,13 +35,34 @@
         Object.assign(f, { dossier_id: H.did, status: q.status, y_kien_cv: q.y || '', ai_noi_dung_bc: q.noi_dung || q.y || '', ai_da_ra: q.y || '' });
       });
     });
-    let b = await wfB(raw, cu); b = await wfB(b.raw, b.findings);
+    let b;
+    try {
+      b = await wfB(raw, cu);
+      b = await wfB(b.raw, b.findings);
+    } catch (e) {
+      // Quyết định cũ thiếu nửa cặp vẫn cần hiển thị để chuyên viên rà soát.
+      if (!/^R12:/.test(e.message)) throw e;
+      return { lock: {}, sheets: [], buf: null, loi: e.message, findings: cu };
+    }
     const lock = {}; b.lock.forEach(function (l) { lock[l.key] = l.value_vnd; });
     const ra = { lock: lock, sheets: [], buf: null, loi: '', findings: b.findings.map(function (f) { const o = {}; ['finding_id', 'rule_id', 'severity', 'message', 'can_quyet', 'amount_vnd', 'status', 'y_kien_cv', 'evidence_refs', 'package_id'].forEach(function (k) { o[k] = f[k]; }); return o; }) };
-    try { ra.buf = await phuLuc(b); ra.sheets = docXlsx(ra.buf); if (!ra.sheets.length) throw new Error('File phụ lục dựng ra không có sheet nào. Kiểm tra mẫu phụ lục (.xlsx) trong 03_Mau_bieu.'); } catch (e) { ra.buf = null; ra.loi = String(e && e.message || e); }
+    // Theo đúng tọa độ sau khi điền mẫu. Không chèn hyperlink vào tệp tải xuống.
+    const nguon = new Map();
+    try {
+      ra.buf = await phuLuc(b, function (ten, dong, id) {
+        if (ten && Number.isSafeInteger(dong) && typeof id === 'string' && /^[\w-]{10,80}$/.test(id)) nguon.set(ten + ':' + dong, id);
+      });
+      ra.sheets = docXlsx(ra.buf);
+      ra.sheets.forEach(function (sh) {
+        sh.hang.forEach(function (row) {
+          const id = nguon.get(sh.ten + ':' + row.r);
+          if (id) row.file_id = id;
+        });
+      });
+      if (!ra.sheets.length) throw new Error('File phụ lục dựng ra không có sheet nào. Kiểm tra mẫu phụ lục (.xlsx) trong 03_Mau_bieu.'); } catch (e) { ra.buf = null; ra.loi = String(e && e.message || e); }
     return ra;
   }
-  async function phuLuc(b) {
+  async function phuLuc(b, nguonPL01) {
     if (H.loi_mau) throw new Error('Chưa lấy được file mẫu: ' + H.loi_mau);
     // dòng chưa quyết: WF-C thật dừng lại; bản nháp giữ status Mới để câu chữ mang [CẦN KIỂM TRA]
     const moi = {}, tho = b.findings.map(function (f) { const o = Object.assign({ dossier_id: H.did }, f); if (!S(o.y_kien_cv) && (!o.status || o.status === 'Mới')) { moi[o.finding_id] = 1; o.status = 'Chấp nhận'; } return o; });
@@ -62,7 +83,7 @@
     await chay(KQ, 'Doc_Raw_Chi_Phi_CDT', []);
     const tai = KQ.Chon_Mau.map(function (i) { if (!MAU[i.json.file_id]) throw new Error('Thiếu file mẫu ' + i.json.vai_tro); return { json: Object.assign({}, i.json), binary: { data: { _buf: MAU[i.json.file_id], fileName: i.json.file_id } } }; });
     KQ.Tai_Mau = tai;
-    const g = await chay(KQ, 'Giai_Nen_Mau', tai), s = await chay(KQ, 'Soan_File', g), d = await chay(KQ, 'Dung_Phu_Luc', s);
+    const g = await chay(KQ, 'Giai_Nen_Mau', tai), s = await chay(KQ, 'Soan_File', g), d = await chay(KQ, 'Dung_Phu_Luc', s, nguonPL01);
     const pl = d.find(function (i) { return i.json.vai_tro === 'PL' || /\.xlsx$/i.test(((i.binary || {}).data || {}).fileName || ''); });
     if (!pl) throw new Error('Không dựng được file phụ lục');
     return pl.binary.data._buf;

@@ -1,9 +1,11 @@
 {
   "name": "ttqt-giao-dien",
-  "version": "2.0.0",
+  "version": "2.1.0-rc.1",
   "private": true,
   "description": "Giao diện xử lý phát hiện TTQT. Các gói dưới đây chỉ dùng lúc dựng trang; máy chủ khi chạy không cần gói ngoài.",
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "dung": "node dung.js",
     "chay": "node dung.js && node may_chu/may_chu.js"

@@ -4,6 +4,7 @@ const { loi } = require('./tai_khoan');
 const PHUT = 60000;
 
 module.exports = function taoHoSo(kho, mt, thuMucApp) {
+  const dangGhi = new Set();
   const nho = new Map();
   const giu = async function (k, han, lam, moi) { const c = nho.get(k); if (!moi && c && c.het > Date.now()) return c.v; const v = lam(); nho.set(k, { v: v, het: Date.now() + han }); try { return await v; } catch (e) { nho.delete(k); throw e; } };
   const cauHinh = function () {
@@ -71,7 +72,7 @@ module.exports = function taoHoSo(kho, mt, thuMucApp) {
     },
     quyet: function (u, did, o) { // một quyết định (hoặc bỏ quyết định) của nhóm phát hiện o.g
       const d = dangSoan(did), g = String(o.g || ''), cu = d.quyet[g];
-      if (!g || g.length > 300) throw loi(400, 'Thiếu mã phát hiện.');
+      if (!g || g.length > (g.startsWith('R12|') ? 5000 : 300)) throw loi(400, 'Thiếu mã phát hiện.');
       if (o.luc_cu !== undefined && (cu ? cu.luc : 0) !== o.luc_cu) throw loi(409, (cu ? cu.ai : 'Người khác') + ' vừa sửa phát hiện này. Trang đã lấy bản mới, xem lại rồi chọn.');
       if (o.quyet === null) delete d.quyet[g];
       else {
@@ -108,18 +109,38 @@ module.exports = function taoHoSo(kho, mt, thuMucApp) {
     },
     tinhTrang: function () { return laMau() ? Promise.resolve(null) : goi('tinh_trang', {}, 30000); },
     ghi: async function (u, did) { // chép quyết định đang soạn vào Findings; so giá trị cũ để không đè người vừa sửa thẳng trên Sheets
-      const H = await layHoSo(did), chup = Object.assign({}, dangSoan(did).quyet), co = {}; H.findings.forEach(function (f) { co[f.finding_id] = f; });
-      const dong = [], choSau = [];
-      Object.values(chup).forEach(function (q) { q.ids.forEach(function (id) { const f = co[id]; if (!f && !laMau()) { choSau.push(id); return; } dong.push({ finding_id: id, status: q.status, y_kien_cv: q.y || '', cu_status: String((f || {}).status || ''), cu_y: String((f || {}).y_kien_cv || ''), _dong: f ? null : q.dong.find(function (x) { return x.finding_id === id; }) }); }); });
-      if (!dong.length) throw loi(400, choSau.length ? 'Các quyết định còn lại thuộc phát hiện hệ thống chưa tính lại xong. Chờ một phút rồi tải lại.' : 'Không có quyết định mới để ghi.');
-      let kq;
-      if (laMau()) { const s = kho.doc('mau_da_ghi', {}); dong.forEach(function (r) { s[r.finding_id] = Object.assign({ dossier_id: did }, r._dong || {}, s[r.finding_id] || {}, { status: r.status, y_kien_cv: r.y_kien_cv, ai_da_ra: r.y_kien_cv, ai_noi_dung_bc: r.y_kien_cv }); }); kho.ghi('mau_da_ghi', s); kq = { da_ghi: dong.map(function (r) { return r.finding_id; }), xung_dot: [] }; }
-      else kq = await goi('ghi', { dossier_id: did, nguoi: u.ho_ten, dong: dong.map(function (r) { const o = Object.assign({}, r); delete o._dong; return o; }) });
-      const xong = {}; (kq.da_ghi || []).forEach(function (i) { xong[i] = 1; });
-      const e = dangSoan(did); Object.keys(e.quyet).forEach(function (g) { if (e.quyet[g].ids.every(function (i) { return xong[i]; }) && chup[g] === e.quyet[g]) delete e.quyet[g]; });
-      e.so++; kho.ghi(kho.tenHS(did), e); nho.delete('hs|' + did); nho.delete('ds');
-      kho.nhatKy({ viec: 'ghi', did: did, ai: u.ho_ten, ten: u.ten, so: (kq.da_ghi || []).length, xung_dot: (kq.xung_dot || []).length });
-      return { da_ghi: (kq.da_ghi || []).length, xung_dot: kq.xung_dot || [], cho_sau: choSau.length };
+      if (dangGhi.has(did)) throw loi(409, 'Hồ sơ đang được ghi. Chờ hoàn tất rồi tải lại.');
+      dangGhi.add(did);
+      try {
+        const d = dangSoan(did), so = d.so;
+        const H = await layHoSo(did);
+        if (so !== dangSoan(did).so) throw loi(409, 'Bản nháp vừa đổi. Tải lại để xác nhận.');
+        const chup = Object.assign({}, d.quyet), co = {}; H.findings.forEach(function (f) { co[f.finding_id] = f; });
+        const dong = [], choSau = [];
+        Object.values(chup).forEach(function (q) { q.ids.forEach(function (id) { const f = co[id]; if (!f && !laMau()) { choSau.push(id); return; } dong.push({ finding_id: id, status: q.status, y_kien_cv: q.y || '', cu_status: String((f || {}).status || ''), cu_y: String((f || {}).y_kien_cv || ''), _dong: f ? null : q.dong.find(function (x) { return x.finding_id === id; }) }); }); });
+        if (!dong.length) throw loi(400, choSau.length ? 'Các quyết định còn lại thuộc phát hiện hệ thống chưa tính lại xong. Chờ một phút rồi tải lại.' : 'Không có quyết định mới để ghi.');
+        const loiNhom = require('./kiem_nhom')(H.findings, dong);
+        if (loiNhom) throw loi(409, loiNhom);
+        const nguon = dong.filter(r => r.finding_id.includes('|R09|bang-chi-phi|'));
+        if (nguon.length) {
+          const refs = new Set((H.raw || []).map(r => r.ref_id));
+          if (nguon.some(r => r.status === 'Chấp nhận' && !refs.has(r.finding_id.split('|').pop())))
+            throw loi(409, 'Nguồn đã chọn không còn trong hồ sơ. Tải lại trước khi ghi.');
+          kho.nhatKy({ viec: 'truoc_doi_nguon', did, ten: u.ten, ai: u.ho_ten,
+            cu: H.findings.filter(f => String(f.finding_id).includes('|R09|bang-chi-phi|'))
+              .map(f => ({ finding_id: f.finding_id, status: f.status, y_kien_cv: f.y_kien_cv, reviewer_note: f.reviewer_note })) });
+        }
+        let kq;
+        if (laMau()) { const s = kho.doc('mau_da_ghi', {}); dong.forEach(function (r) { s[r.finding_id] = Object.assign({ dossier_id: did }, r._dong || {}, s[r.finding_id] || {}, { status: r.status, y_kien_cv: r.y_kien_cv, ai_da_ra: r.y_kien_cv, ai_noi_dung_bc: r.y_kien_cv }); }); kho.ghi('mau_da_ghi', s); kq = { da_ghi: dong.map(function (r) { return r.finding_id; }), xung_dot: [] }; }
+        else kq = await goi('ghi', { dossier_id: did, nguoi: u.ho_ten, dong: dong.map(function (r) { const o = Object.assign({}, r); delete o._dong; return o; }) });
+        const xong = {}; (kq.da_ghi || []).forEach(function (i) { xong[i] = 1; });
+        const e = dangSoan(did); Object.keys(e.quyet).forEach(function (g) { if (e.quyet[g].ids.every(function (i) { return xong[i]; }) && chup[g] === e.quyet[g]) delete e.quyet[g]; });
+        e.so++; kho.ghi(kho.tenHS(did), e); nho.delete('hs|' + did); nho.delete('ds');
+        kho.nhatKy({ viec: 'ghi', did: did, ai: u.ho_ten, ten: u.ten, so: (kq.da_ghi || []).length, xung_dot: (kq.xung_dot || []).length });
+        return { da_ghi: (kq.da_ghi || []).length, xung_dot: kq.xung_dot || [], cho_sau: choSau.length };
+      } finally {
+        dangGhi.delete(did);
+      }
     },
     luuKetNoi: function (u, dc) {
       let g = ''; if (String(dc || '').trim()) { let x; try { x = new URL(String(dc).trim()); } catch (e) { throw loi(400, 'Địa chỉ n8n chưa đúng, ví dụ https://n8n.tenmien.vn'); } if (!/^https?:$/.test(x.protocol) || x.username) throw loi(400, 'Địa chỉ n8n phải bắt đầu bằng https:// hoặc http://'); g = x.origin + x.pathname.replace(/\/+$/, ''); }

@@ -1,6 +1,6 @@
 {
   "name": "ttqt-giao-dien-nguon",
-  "version": "2.0.0",
+  "version": "2.1.0-rc.1",
   "private": true,
   "type": "module",
   "description": "Mã nguồn giao diện thương mại TTQT (Vite + React 19 + TypeScript strict + Tailwind + shadcn/ui).",

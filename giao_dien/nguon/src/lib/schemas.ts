@@ -362,6 +362,7 @@ export interface SheetCell {
 }
 
 export interface SheetRow {
+  file_id?: string;
   r: number;
   o: SheetCell[];
 }

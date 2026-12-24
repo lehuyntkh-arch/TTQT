@@ -16,7 +16,7 @@ Vai trò, để không chép trùng:
 | audit_prompt | Audit lời nhắc Gemini (WF-R, SW-KT, SW-File), sổ lỗi hay gặp docs/audit_prompt.md | đang mở | B6 | Hồ sơ TEST để chạy thử (B6) | [audit_prompt.md](audit_prompt.md) |
 | san_pham_hoa | Tinh chỉnh kho theo chuẩn sản phẩm (tổng quan hồ sơ, phân công, trao đổi, phiếu in, vận hành an toàn, bảo mật) | đang mở | B6 | Chọn hướng N1 đến N10 ở docs/lo_trinh.md | [san_pham_hoa.md](san_pham_hoa.md) |
 | giao_dien_findings | Giao diện xử lý phát hiện kèm bản nháp phụ lục, đăng nhập riêng từng người, bộ cài một lệnh lên máy chủ riêng | đang mở | B6 | B6 đối chiếu nghiệm thu; B7 đã duyệt, thực hiện trong audit_trai_nghiem_ttqt | [giao_dien_findings.md](giao_dien_findings.md) |
-| audit_trai_nghiem_ttqt | Audit trải nghiệm chuyên viên, Findings, nguồn chi phí, PL01 và luồng xuất phụ lục | đang mở | B3 | Không (Q1–Q4 đã duyệt); B11 duyệt triển khai riêng | [audit_trai_nghiem_ttqt.md](audit_trai_nghiem_ttqt.md) |
+| audit_trai_nghiem_ttqt | Audit trải nghiệm chuyên viên, Findings, nguồn chi phí, PL01 và luồng xuất phụ lục | đang mở | B3 | Q1–Q4 đã duyệt. B3 cần đọc updatedAt để tích hợp bản vá B5–B9. B11 duyệt riêng | [audit_trai_nghiem_ttqt.md](audit_trai_nghiem_ttqt.md) |
 
 ## Đã đóng
 
