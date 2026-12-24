@@ -123,6 +123,10 @@ function tao(mt, tc) {
       try {
         const b=await docThan(rq);
         if (rq.url==='/cap') return tra(rq,rs,200,muc.cap(b));
+        if (rq.url==='/dong' && b.execution && typeof b.ref==='string') {
+          if (b.ref.trim()) return tra(rq,rs,200,{giu_lan:true});
+          return tra(rq,rs,200,{lan:muc.dong(b.did,b.lan,b.execution).lan});
+        }
         if (rq.url==='/lan') return tra(rq,rs,200,{lan:muc.xem(b.did).lan});
         return tra(rq,rs,404,{});
       } catch(e) { return tra(rq,rs,e.ma||500,{paid:false}); }

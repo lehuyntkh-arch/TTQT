@@ -9,7 +9,14 @@ const T = function (v) { return String(v === undefined || v === null ? '' : v).t
 const tat = function (n) { try { return $(n).all().map(function (i) { return i.json || {}; }); } catch (e) { return []; } };
 const out = [];
 const them = function (o) { o.che_do = 'dem_lai'; out.push({ json: o }); };
+const giu = tat('Cau_Hinh_Log').find(r=>r.key==='RUN_LOG_GIU_NGAY');
+const days = Number(giu?.value || 90);
+if (!Number.isSafeInteger(days) || days<1) throw new Error('Sai RUN_LOG_GIU_NGAY');
+const cutoff = Date.now()-days*86400000;
 tat('Doc_Run_Log').forEach(function (r) {
+  const stamp=T(r.thoi_diem);
+  const time=Date.parse(/^\d{4}-\d\d-\d\d[ T]\d\d:\d\d:\d\d$/.test(stamp)?stamp.replace(' ','T')+'+07:00':stamp);
+  if (Number.isFinite(time) && time<cutoff) return;
   const tt = T(r.trang_thai), gc = T(r.ghi_chu), nd = T(r.node).replace(/\s*\(.*\)\s*$/, '');
   if (/^(loi|co_loi|can_xem|loi_\w+)$/.test(tt)) them({ nguon: 'run_log', workflow: T(r.workflow), node: nd, dossier_id: T(r.dossier_id), loai: 'loi_mem', muc_do: 'Trung bình', thong_diep: gc, lan: T(r.thoi_diem) });
   else if (/khoa tra_phi|tra_phi vao|khoa mien phi:/i.test(gc)) them({ nguon: 'tu_xu_ly', workflow: T(r.workflow), node: nd, dossier_id: T(r.dossier_id), loai: 'chuyen_khoa_tra_phi', muc_do: 'Thấp', thong_diep: 'Khóa Gemini miễn phí lỗi, đã tự chuyển sang khóa trả phí', lan: T(r.thoi_diem) });

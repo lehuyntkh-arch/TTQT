@@ -27,3 +27,19 @@ Cổng web:8091 chỉ dùng nội bộ cho n8n. Không chuyển tiếp cổng n�
 3. Vào Hệ thống → Hạn mức Gemini trả phí, nhập đúng mã và xem trần. Mặc định 0. Trần là tổng số lượt cấp cho lần xử lý, không phải số lượt mua thêm. Đổi 5 thành 7 sau khi đã cấp 4 thì chỉ còn 3. Nhập 0 để khóa cấp thêm. Lượt đã cấp không được trả lại nếu phản hồi bị mất. Không phải hạn mức tiền hoặc token. Chỉ quản trị được đổi trần.
 4. Đối chiếu biên bản và số tiền trước khi cho xuất. Không chạy dọn hay chuyển máy nếu còn tác vụ đang ghi. Khi chuyển, dừng nhận việc, xác nhận không còn lượt chờ có thể chạy lặp, sao lưu nhất quán, kiểm phục hồi, tắt máy cũ rồi mới bật lịch ở máy đích sau khi được duyệt.
 5. Nếu phải quay lại, dừng máy mới và đối chiếu thay đổi Sheets, Drive, hạn mức đã dùng trước khi khởi động lại máy cũ. Không hoàn lại lượt đã tiêu thụ bằng cách phục hồi bộ đếm cũ.
+
+## Danh mục và nhật ký trong bản thử 2.1.1
+
+Chuẩn bị các bảng riêng khi triển khai có duyệt. Trên cả VM và homeserver, tài khoản GSheets_TTQT cần quyền đọc và ghi các bảng này. Không dùng ID của TTQT_BoNho làm đích lưu.
+
+| Khóa trong Config_He_Thong | Giá trị | Tên tab và dòng tiêu đề |
+| --- | --- | --- |
+| DANH_MUC_LUU_TRU_ID | ID bảng danh mục trên Drive | Danh_Muc với ma_luu, dossier_id, lan, ten_du_an, ngay_luu, thu_muc |
+| RUN_LOG_2026_ID | ID bảng lưu nhật ký 2026 trong Luu_Tru, thay 2026 theo năm | Run_Log với cùng tên các cột như nguồn, không thêm row_number |
+| RUN_LOG_GIU_NGAY | Số ngày giữ ở bảng làm việc, mặc định 90 | Dùng chung ở WF-H, WF-E và WF-LT |
+
+WF-LT kiểm bốn tệp, ghi danh mục theo mã hồ sơ và lần xử lý, đọc lại từng cột rồi mới chuyển tới bước dọn. Khi có lỗi phải kiểm tra danh mục và thư mục đích trước khi chạy tiếp. Không chạy đồng thời hai lệnh dọn trên cùng một hồ sơ. WF-X theo ref giữ lần hiện tại. Dọn toàn bộ và lưu trữ gọi dịch vụ đóng lần sau khi ghi nhật ký thành công. Nếu mất kết nối ở bước này, đối chiếu nhật ký và bộ đếm trước khi tái sử dụng mã, không lặp thao tác xóa.
+
+Giữ cơ sở dữ liệu n8n khi chuyển máy. Mã execution dùng để chặn tác vụ cũ xin lượt của lần mới nên cần bảo toàn thứ tự mã. Chưa hỗ trợ chuyển sang n8n trắng có dãy mã bắt đầu lại. Đặt web và n8n trong mạng riêng, không cho dịch vụ khác truy cập cổng 8091. Không cho chạy dọn trên máy thiếu dịch vụ này.
+
+SW-File chỉ ghi bù Index_Manifest và Exact_Store sau khi nhận lỗi hạn mức. Mỗi lượt chờ 60, 120, 240 giây, đọc lại trước khi ghi. Khi trùng khóa, sai dữ liệu hoặc hết ba lượt thì dừng để kiểm tra. Các lỗi khác không được đưa vào nhánh bù.

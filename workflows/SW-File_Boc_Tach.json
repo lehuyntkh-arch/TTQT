@@ -469,7 +469,8 @@
           "id": "sr7OwZdBJDmop91t",
           "name": "GSheets_TTQT"
         }
-      }
+      },
+      "onError": "continueErrorOutput"
     },
     {
       "id": "3cb05fb6-f590-48bf-b373-c5b2efff58e6",
@@ -512,7 +513,8 @@
           "id": "sr7OwZdBJDmop91t",
           "name": "GSheets_TTQT"
         }
-      }
+      },
+      "onError": "continueErrorOutput"
     },
     {
       "id": "bb7b23d7-9acf-48ce-9b55-2d9135724099",
@@ -2593,6 +2595,186 @@
         },
         "options": {}
       }
+    },
+    {
+      "id": "f4975fea-bebb-4ccb-9781-5b80a764f2ba",
+      "name": "Loi_manifest",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2880,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const errors=$input.all().map(i=>i.json.error);\nif (!errors.length || !errors.every(e=>e && /\\b429\\b|RESOURCE_EXHAUSTED|too many requests/i.test(JSON.stringify(e)))) {\n  throw new Error('Sheets: lỗi ngoài hạn mức, dừng ghi bù Index_Manifest');\n}\nif ($runIndex >= 3) throw new Error('Index_Manifest: đã hết 3 lần ghi bù, cần đối soát.');\nreturn [{json:{seconds:60 * 2 ** $runIndex}}];\n"
+      }
+    },
+    {
+      "id": "b81cbf47-07df-49dd-88b8-414c5036cdab",
+      "name": "Cho_manifest",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        3100,
+        0
+      ],
+      "parameters": {
+        "resume": "timeInterval",
+        "amount": "={{ $json.seconds }}",
+        "unit": "seconds"
+      },
+      "webhookId": "2f263f71-ff46-4ade-b9bb-b2666d3ccb2b"
+    },
+    {
+      "id": "7ad81e78-313d-476f-bcdc-f6d82b52c1a6",
+      "name": "Doc_Lai_manifest",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "position": [
+        3320,
+        0
+      ],
+      "parameters": {
+        "resource": "sheet",
+        "operation": "read",
+        "authentication": "oAuth2",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1Htk_KZfZyaXvKmpX4T9lSmkW3WW-eih47nNRcv_KA6Q"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Index_Manifest"
+        },
+        "options": {},
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "dossier_id",
+              "lookupValue": "={{ $('Gop_Config').first().json.dossier_id }}"
+            }
+          ]
+        }
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "sr7OwZdBJDmop91t",
+          "name": "GSheets_TTQT"
+        }
+      },
+      "onError": "continueErrorOutput",
+      "executeOnce": true,
+      "alwaysOutputData": true
+    },
+    {
+      "id": "d7b2b4ae-1205-4e17-97d3-6b3818b3e5dc",
+      "name": "Bu_manifest",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3540,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Đọc lại sau 429. Giữ nguyên gói đã bóc, không đi lại qua Gemini.\nconst source = $('Chuan_Hoa').all().map(i=>i.json).filter(r=>r._dich==='manifest');\nif (!source.length) throw new Error('Không tìm được dữ liệu gốc để đối soát');\nconst previous = $input.all().map(i=>i.json).filter(r=>r.dossier_id);\nconst norm = v=>String(v ?? '').trim();\nconst exact = source[0]._dich==='exact';\nconst cols = exact ? ['package_id','store_type','chunk_total','checksum','source_file'] :\n  ['package_id','tier','doc_group','doc_no','doc_date','title','headline_amount_vnd','risk_hint','source_file'];\nconst missing = [];\nfor (const row of source) {\n  if (!row.ref_id || !row.dossier_id) throw new Error('Thiếu mã hồ sơ hoặc mã tài liệu');\n  const found = previous.filter(r=>norm(r.dossier_id)===norm(row.dossier_id) && norm(r.ref_id)===norm(row.ref_id)\n      && (!exact || norm(r.chunk_no)===norm(row.chunk_no)));\n  if (!found.length) { missing.push({json:row}); continue; }\n  if (found.length!==1 || cols.some(k=>norm(found[0][k])!==norm(row[k]))\n      || (exact && found[0].payload_json!==row.payload_json)) {\n    throw new Error('Đối soát phát hiện trùng hoặc mâu thuẫn ở '+row.ref_id+'. Dừng ghi bù.');\n  }\n}\nreturn missing;\n"
+      }
+    },
+    {
+      "id": "1ae2225f-756b-4064-a57c-96e63a1922ba",
+      "name": "Loi_exact",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2880,
+        240
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const errors=$input.all().map(i=>i.json.error);\nif (!errors.length || !errors.every(e=>e && /\\b429\\b|RESOURCE_EXHAUSTED|too many requests/i.test(JSON.stringify(e)))) {\n  throw new Error('Sheets: lỗi ngoài hạn mức, dừng ghi bù Exact_Store');\n}\nif ($runIndex >= 3) throw new Error('Exact_Store: đã hết 3 lần ghi bù, cần đối soát.');\nreturn [{json:{seconds:60 * 2 ** $runIndex}}];\n"
+      }
+    },
+    {
+      "id": "dcde51f2-6b87-472b-ac4f-dceff15c4011",
+      "name": "Cho_exact",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        3100,
+        240
+      ],
+      "parameters": {
+        "resume": "timeInterval",
+        "amount": "={{ $json.seconds }}",
+        "unit": "seconds"
+      },
+      "webhookId": "fa487b75-dedf-495b-9bc3-b74dc85f0f08"
+    },
+    {
+      "id": "21b53d11-9001-46fb-87da-7c9fe9e78dba",
+      "name": "Doc_Lai_exact",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "position": [
+        3320,
+        240
+      ],
+      "parameters": {
+        "resource": "sheet",
+        "operation": "read",
+        "authentication": "oAuth2",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1Htk_KZfZyaXvKmpX4T9lSmkW3WW-eih47nNRcv_KA6Q"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Exact_Store"
+        },
+        "options": {},
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "dossier_id",
+              "lookupValue": "={{ $('Gop_Config').first().json.dossier_id }}"
+            }
+          ]
+        }
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "sr7OwZdBJDmop91t",
+          "name": "GSheets_TTQT"
+        }
+      },
+      "onError": "continueErrorOutput",
+      "executeOnce": true,
+      "alwaysOutputData": true
+    },
+    {
+      "id": "b6ea61cb-aa8e-4501-a85d-60b99dfe5df2",
+      "name": "Bu_exact",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3540,
+        240
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Đọc lại sau 429. Giữ nguyên gói đã bóc, không đi lại qua Gemini.\nconst source = $('Chuan_Hoa').all().map(i=>i.json).filter(r=>r._dich==='exact');\nif (!source.length) throw new Error('Không tìm được dữ liệu gốc để đối soát');\nconst previous = $input.all().map(i=>i.json).filter(r=>r.dossier_id);\nconst norm = v=>String(v ?? '').trim();\nconst exact = source[0]._dich==='exact';\nconst cols = exact ? ['package_id','store_type','chunk_total','checksum','source_file'] :\n  ['package_id','tier','doc_group','doc_no','doc_date','title','headline_amount_vnd','risk_hint','source_file'];\nconst missing = [];\nfor (const row of source) {\n  if (!row.ref_id || !row.dossier_id) throw new Error('Thiếu mã hồ sơ hoặc mã tài liệu');\n  const found = previous.filter(r=>norm(r.dossier_id)===norm(row.dossier_id) && norm(r.ref_id)===norm(row.ref_id)\n      && (!exact || norm(r.chunk_no)===norm(row.chunk_no)));\n  if (!found.length) { missing.push({json:row}); continue; }\n  if (found.length!==1 || cols.some(k=>norm(found[0][k])!==norm(row[k]))\n      || (exact && found[0].payload_json!==row.payload_json)) {\n    throw new Error('Đối soát phát hiện trùng hoặc mâu thuẫn ở '+row.ref_id+'. Dừng ghi bù.');\n  }\n}\nreturn missing;\n"
+      }
     }
   ],
   "connections": {
@@ -3629,6 +3811,118 @@
         [
           {
             "node": "Cho_Free_KT",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ghi_Index_Manifest": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Loi_manifest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loi_manifest": {
+      "main": [
+        [
+          {
+            "node": "Cho_manifest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cho_manifest": {
+      "main": [
+        [
+          {
+            "node": "Doc_Lai_manifest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Doc_Lai_manifest": {
+      "main": [
+        [
+          {
+            "node": "Bu_manifest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Bu_manifest": {
+      "main": [
+        [
+          {
+            "node": "Ghi_Index_Manifest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ghi_Exact_Store": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Loi_exact",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loi_exact": {
+      "main": [
+        [
+          {
+            "node": "Cho_exact",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cho_exact": {
+      "main": [
+        [
+          {
+            "node": "Doc_Lai_exact",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Doc_Lai_exact": {
+      "main": [
+        [
+          {
+            "node": "Bu_exact",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Bu_exact": {
+      "main": [
+        [
+          {
+            "node": "Ghi_Exact_Store",
             "type": "main",
             "index": 0
           }

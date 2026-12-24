@@ -234,7 +234,7 @@ fs.readdirSync(path.join(GOC, 'workflows')).filter(function (f) { return /\.json
       const op = (n.parameters || {}).operation, tab = String(((n.parameters || {}).sheetName || {}).value || '');
       // Đọc thử lại luôn an toàn (không ghi gì); tab lớn dần thì lỗi tạm thời của Google hay gặp hơn (rà soát kho 20/12/2026)
       if ((!op || op === 'read') && !n.retryOnFail) loi.push(wf + ' / ' + n.name + ': node đọc Sheets chưa bật thử lại (3 lần, 5 s)');
-      if (op === 'append' && TAB_DU_LIEU.indexOf(tab) >= 0) {
+      if (op === 'append' && (TAB_DU_LIEU.indexOf(tab) >= 0 || (wf === 'WF-LT' && n.name === 'Chep_Log_Nam'))) {
         if (n.retryOnFail && CU_THU_LAI.indexOf(wf + '/' + n.name) < 0) loi.push(wf + ' / ' + n.name + ': append vào tab dữ liệu ' + tab + ' không được bật thử lại (lần ghi đầu đã ghi mà báo lỗi thì thử lại sinh dòng trùng, số liệu cộng hai lần)');
       } else if (['append', 'appendOrUpdate', 'update', 'clear'].indexOf(op) >= 0 && !n.retryOnFail) loi.push(wf + ' / ' + n.name + ': node ghi Sheets chưa bật thử lại (3 lần, 5 s)');
     });

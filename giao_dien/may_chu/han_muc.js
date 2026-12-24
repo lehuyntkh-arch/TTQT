@@ -7,6 +7,7 @@ module.exports = function hanMuc(file) {
     CREATE TABLE IF NOT EXISTS muc(
       did TEXT PRIMARY KEY, lan INTEGER NOT NULL DEFAULT 1,
       tran INTEGER NOT NULL DEFAULT 0, dung INTEGER NOT NULL DEFAULT 0);
+    CREATE TABLE IF NOT EXISTS lan_dong(did TEXT PRIMARY KEY, execution INTEGER NOT NULL);
     CREATE TABLE IF NOT EXISTS cap(
       tac_vu TEXT PRIMARY KEY, did TEXT NOT NULL, lan INTEGER NOT NULL);`);
   function id(did) {
@@ -38,15 +39,28 @@ module.exports = function hanMuc(file) {
     if (typeof tac_vu!=='string' || !tac_vu || tac_vu.length>250) throw loi(400,'Thiếu mã tác vụ');
     return tx(()=>{
       const cur=xem(did);
+      const closed=db.prepare('SELECT execution FROM lan_dong WHERE did=?').get(did);
+      if (closed && lan===undefined) {
+        const run=Number(tac_vu.split(':')[0]);
+        if (!Number.isSafeInteger(run) || run<=closed.execution) return {paid:false};
+      }
       if ((lan!==undefined && lan!==cur.lan) || cur.dung>=cur.tran) return {paid:false};
       if (!db.prepare('INSERT OR IGNORE INTO cap VALUES(?,?,?)').run(tac_vu,did,cur.lan).changes) return {paid:false};
       db.prepare('UPDATE muc SET dung=dung+1 WHERE did=?').run(did);
       return {paid:true,tac_vu};
     });
   }
-  function dong(did,lan) {
+  function dong(did,lan,execution) {
     did=id(did);
     return tx(()=>{
+      if (execution!==undefined) {
+        const run=Number(execution);
+        if (!Number.isSafeInteger(run) || run<=0) throw loi(400,'Thiếu số lần chạy n8n');
+        const last=db.prepare('SELECT execution FROM lan_dong WHERE did=?').get(did);
+        if (last && last.execution===run) return xem(did);
+        if (last && last.execution>run) throw loi(409,'Lượt dọn cũ');
+        db.prepare('INSERT OR REPLACE INTO lan_dong VALUES(?,?)').run(did,run);
+      }
       if(xem(did).lan!==lan) throw loi(409,'Sai lần xử lý');
       db.prepare('INSERT INTO muc(did,lan) VALUES(?,2) ON CONFLICT(did) DO UPDATE SET lan=lan+1,tran=0,dung=0').run(did);
       db.prepare('DELETE FROM cap WHERE did=?').run(did);

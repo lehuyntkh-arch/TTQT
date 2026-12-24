@@ -2,6 +2,11 @@
 
 Số phiên bản nằm ở `giao_dien/package.json`. Trang Hệ thống báo khi có bản mới. Cập nhật bằng cách chạy lại lệnh cài.
 
+## 2.1.1 (bản thử, chưa triển khai)
+
+- Ghi bù hai tab sau lỗi 429, đối chiếu danh mục trước khi dọn và đóng hạn mức sau khi hoàn tất.
+- Bổ sung nhánh sao lưu Run_Log theo năm và giới hạn quét nhật ký ở WF-E. Xem cai_dat/VM_VA_HOMESERVER.md.
+
 ## 2.1.0 (bản thử, chưa triển khai)
 
 - Cảnh báo bản nháp lệch R12. Kiểm tra cả nhóm trước khi ghi quyết định và chặn xuất khi tổng không khớp.

@@ -287,7 +287,7 @@ Người ký và thể thức lấy từ file mẫu Word của Sở, không vi�
 - [ ] Bỏ qua file 16.11, 16.15 docx 0 byte của TEST-B01 (người dùng chốt).
 - [ ] TEST-DS07: Mẫu 03 = 630.630.000 lấy từ chứng từ đọc qua bộ mẫu, số đã thanh toán Mẫu 07 vài dòng gấp đôi (Quản lý dự án 3,1 tỷ so với 1,55 tỷ), 3 PDF Gemini Bad request: chỉ hết khi đọc lại các file đó.
 - [ ] WF-C Dung\_Phu\_Luc: chú thích trong code còn ghi cột 3 PL02 theo Mẫu 04; số liệu đã đúng (đọc approved\_budget\_vnd), sửa chú thích ở lần gửi node tiếp theo.
-- [ ] WF-X chưa xóa dòng của hồ sơ ở tab Xuat\_Tu\_Dong (thêm khi được đồng ý).
+- [x] WF-X trong bản thử 2.1.1 dọn Xuat_Tu_Dong khi dọn toàn bộ. Cần nghiệm thu với dữ liệu TEST.
 - [ ] Hồ sơ > \~300 file hoặc nhiều chục gói: cân nhắc chuyển Raw, Exact\_Store, Legal\_Store sang PostgreSQL.
 - [ ] Rà soát kho (đã đóng 20/12/2026): thử một hồ sơ TEST-… qua thư mục "Hoàn chỉnh" (WF-H, WF-C2, WF-C3 đã publish; chuyên viên tạo thư mục, bỏ file).
 - [ ] Các hướng phát triển chờ người dùng quyết (N1 đến N10): [lo_trinh.md](lo_trinh.md). Dữ liệu thử TEST-DS06 đã ẩn danh 22/12/2026 (Đ18), lịch sử Git còn tên cũ.
@@ -296,6 +296,7 @@ Người ký và thể thức lấy từ file mẫu Word của Sở, không vi�
 
 | Ngày | Thay đổi |
 | --- | --- |
+| 24/12/2026 (2.1.1 thử) | Q6. Ghi bù hai tab khi 429, danh mục lưu trữ, đóng hạn mức và sao lưu nhật ký năm. Chưa triển khai. |
 | 24/12/2026 (bản thử 2.1.0) | Q2–Q5 audit workflow. Kiểm tra R12, giữ model miễn phí khi chờ, kiểm soát trần trả phí cho từng hồ sơ và kiểm ID bản lưu. Chưa triển khai. |
 | 24/12/2026 (2.0.1) | Sửa trong kho WF-R xét lịch sử trước khi chọn hồ sơ và WF-B chặn quyết lẻ R12. Chưa triển khai. |
 | 24/12/2026 (giao diện thương mại 2.0.0) | Nâng cấp giao diện web lên `giao_dien/nguon/` (Vite + React 19 + TypeScript strict + Tailwind CSS + shadcn/ui + Lucide + TanStack Query/Table + Zod + Recharts) build ra `giao_dien/web/`, giữ nguyên font cục bộ `Be Vietnam Pro` + `Tinos`, CSP chặn `unsafe-eval`, `giao_dien/dung.js`, `web/may.js`, `web/tho.js`, `web/sinh/`. Thêm duy nhất `GET /api/thuong-hieu` vào `giao_dien/may_chu/may_chu.js` đọc `TTQT_TEN_SO`, `TTQT_TEN_PHONG`, `TTQT_MAU` và trả `n8n_url` khi đã đăng nhập. Dashboard (KPI, biểu đồ Recharts, bảng hồ sơ tìm không dấu/lọc/phân công/CSV BOM UTF-8), Bàn làm việc 3 cột kèm Modal Giải quyết Xung đột khi ghi trả `xung_dot`, phiếu in A4 `#phieu`, Quản trị (`Loi_Van_Hanh`, người dùng, mã mời, kết nối n8n, tải `WF-W`), liên kết mở nhanh form `formTrigger`, `giao_dien/Dockerfile` multi-stage, biến tùy chọn trong `cai_dat/docker-compose.yml`. Không chạm `nodes/`, `workflows/`, `lenh/`. Kế hoạch [ke_hoach/giao_dien_thuong_mai.md](ke_hoach/giao_dien_thuong_mai.md). |
@@ -305,10 +306,11 @@ Người ký và thể thức lấy từ file mẫu Word của Sở, không vi�
 | 22/12/2026 (chuẩn sản phẩm) | Người dùng: "Tự quyết định, tự làm hết. Cái nào rẽ nhánh mới cần tôi quyết". Giao diện 1.1.0: tổng quan hồ sơ, phân công, hạn, trao đổi, phiếu in, trang Hệ thống; bộ cài sao lưu và tự quay về bản cũ; ẩn danh TEST-DS06; thử trên Chrome, CodeQL; lộ trình [lo_trinh.md](lo_trinh.md). Chưa đổi gì trên n8n đang chạy |
 | 22/12/2026 (giao diện, bộ cài) | Người dùng: "Thiết kế luôn cho tôi bộ front-end đẹp mắt để sau này tôi deploy về homeserver. Tất cả tối ưu trên github và làm bộ cài one-click". Thêm `giao\_dien/` (trang web, máy chủ đăng nhập riêng từng người, bản nháp phụ lục chạy nguyên mã WF-B, WF-C), WF-W\_Giao\_Dien (chỉ ở kho), `cai\_dat/` (cai.sh, Cai\_TTQT.bat; GitHub Actions cài thật bằng Docker), `npm run kiem` chạy song song. Chưa đổi gì trên n8n đang chạy |
 | 22/12/2026 (audit lời nhắc) | Người dùng: "Tự đánh giá và tinh chỉnh lại theo đề xuất, lập thêm 1 file .md ghi các lỗi hay gặp… giữ nguyên các yêu cầu tiên quyết". WF-R Gom\_Ngu\_Canh (rút ngữ cảnh từng phần, từ cấm theo nghĩa, viết đúng khi chuyên viên nêu thiếu văn bản), Chon\_File (không có file gốc thì lời nhắc không báo có đính kèm); SW-KT Lap\_AI1 (chưa có khung thì không rà mẫu biểu); SW-File Gemini\_Boc\_Mau, Gop\_Bo\_Mau (Mẫu 03 nhiều nguồn vốn do code cộng), Gemini\_Boc\_KL và \_Free (bỏ phần biên bản nghiệm thu). Rút lại 2 đề xuất trái yêu cầu hoặc sai. Thêm [audit_prompt.md](audit_prompt.md), test/thu\_prompt.js. Người dùng "Đồng ý": đã publish WF-R, SW-KT, SW-File cùng ngày. Kế hoạch [ke_hoach/audit_prompt.md](ke_hoach/audit_prompt.md) |
-| 22/12/2026 (cập nhật phân vai model Harness) | Người dùng chốt cấu hình phân vai mới (thay cấu hình ngày 21/12/2026): `Claude Opus 5.5 (High)` hoặc `Gemini Carbon (High)` lập kế hoạch, `Gemini Neon (Extra / xhigh)` thực thi việc khó/phức tạp, `Gemini Helium (Medium)` cho việc đơn giản/hỏi đáp (giữ Tầng 0 script 0-token và subagent `flash_lite`/`flash`/`pro`). Cập nhật `AGENTS.md`, `.agents/skills/model-routing/SKILL.md`, `docs/antigravity_web.md` (hướng dẫn `Orchestrator Settings` trên App/CLI và đổi tay trên Web/Mobile). Không đụng n8n, giữ nguyên Claude Code. |
 
 ## Bản thử 2.1.0 trong kho
 
 Theo [Q2–Q5 của kế hoạch audit](ke_hoach/audit_workflow_ttqt.md), Gemini chờ quota với cùng model. Khi quản trị đặt trần dương, nhánh có hồ sơ chỉ dùng khóa trả phí nếu cấp được lượt đúng tác vụ. Tác vụ độc lập không có mã hồ sơ dùng miễn phí. WF-L giữ tắt. Mọi hướng dẫn chuyển tự động sang trả phí trước đây chỉ mô tả phiên bản cũ.
 
 WF-R xác minh số nguyên đồng, dừng nhóm sai và đề xuất phần đối ứng R12 khi chỉ thiếu một dòng. Chuyên viên ghi đủ số bằng đồng trong ý kiến để xác nhận. WF-C chặn nếu nhóm có số thẩm tra lệch tổng. Bản nháp có cảnh báo. WF-W kiểm cả nhóm trước ghi. WF-H bỏ file cũ hơn khoảng giữ nhật ký. WF-LT kiểm ID của bốn tệp vừa lưu.
+
+Trong bản thử 2.1.1, WF-X dọn toàn bộ có thêm Xuat_Tu_Dong. Chỉ dọn theo ref thì giữ trạng thái. Xem [cấu hình lưu trữ và giới hạn bù Sheets](../cai_dat/VM_VA_HOMESERVER.md).
