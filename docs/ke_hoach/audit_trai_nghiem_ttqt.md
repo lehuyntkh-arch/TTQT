@@ -34,6 +34,21 @@
 - Xuất: dùng dấu phiên bản Findings hiện có (dau_findings) và kiểm tra các đầu vào liên quan, chống race, xuất trùng, trạng thái cũ; hiển thị file đúng phiên bản, cho mở bản cũ có nhãn; không đánh đồng trạng thái xong với đạt chất lượng. Kiểm tra WF-R lịch chạy, WF-W trả trạng thái, WF-C1 retry. Đề xuất nút thử lại/xuất khi đủ điều kiện, không bỏ qua gate nghiệp vụ, đã duyệt giữ tự động và thêm nút thử lại/xuất lại.
 - R12 quyết theo cặp trong WF-B (B7 của giao_dien_findings) đã được duyệt; cùng một giao dịch logic, chặn nửa cặp.
 
+## Baseline B3 — 24/12/2026
+
+- GitHub main gói giao diện 2.0.0; chưa xác minh build/worker trên homeserver. n8n WF-B/WF-C/WF-0 live khớp mã phiên bản đợt PL01 ngày 23/12; WF-W live ID khác kho ban đầu. WF-R lịch 5 phút, saveDataSuccessExecution=none; không kết luận lịch hỏng chỉ từ thiếu execution.
+- Chạy mã node thực tế qua JavaScript với dữ liệu TEST tự dựng, 16/16 phép kiểm R12/R14 hiện hành đạt. Ca bổ sung R12 chỉ Chấp nhận xây dựng: Raw ghi một phía, tổng giả lập 1.050.000.000 thành 930.000.000; xác nhận lỗi.
+- Kiem_Xuat trả out.slice(0,1) trước khi Quyet_Xuat loại hồ sơ đã xuất: tái hiện TEST-A đã xong làm TEST-B không được xét. Điều kiện modifiedTime toàn file <5 phút cũng chặn mọi hồ sơ. Quyet_Xuat chặn thử lại cùng dấu khi loi.
+- Ca tái hiện lưu riêng test/thu_audit_baseline.js, chưa ghép npm run kiem vì chủ đích đang bắt lỗi chưa sửa. Cần chuyển thành hồi quy sau sửa; giao diện và PL01 chưa tái hiện đầy đủ.
+- Node 22.16.0/npm 10.9.2 có sẵn, Git DNS lỗi; connector đọc được mã và chạy kiểm logic JS, chưa chạy npm ci/Playwright/toàn bộ hồi quy. Không sửa workflow live.
+
+## Hợp đồng kỹ thuật dự thảo B4
+
+- Nguồn bảng: một định danh nguồn chính ổn định; metadata loại/nguồn/phiên bản/phạm vi/chất lượng từ dữ liệu thực tế; không suy đoán từ tổng lớn nhất. Nguồn không rõ hoặc mâu thuẫn thì giữ số liệu hiện hữu, chặn xuất mới nếu ảnh hưởng nghiệp vụ, một nhiệm vụ chọn nguồn; lưu quyết định cũ trước khi WF-B tái tạo Findings. Không tự chọn thay quyết định đã xác minh. Cần kiểm tra schema nguồn và lịch sử trước thiết kế migration.
+- R12: định danh nhóm theo gói/hợp đồng và các khóa dòng, quyết đồng bộ mọi dòng cần đổi; trước mọi ghi Raw kiểm tổng giá trị và tổng thanh toán, không ghi một phía. Cần kiểm cả nhánh Ý kiến riêng của WF-R, dữ liệu nửa cặp đã tồn tại không tự hoàn tác.
+- Xuất: xét tất cả ứng viên đủ điều kiện trước khi lấy một hồ sơ chưa xuất; chốt theo dấu đầu vào từng hồ sơ, giữ file lần thành công gần nhất, phân biệt tình trạng file và kiểm tra AI; yêu cầu thử lại có xác thực, chống gọi trùng và kiểm điều kiện lại phía máy chủ. Không lấy trạng thái trình duyệt làm căn cứ duy nhất.
+- Frontend: nhóm biểu mẫu theo scope và loại thao tác, không parse nhãn message làm hợp đồng chính; PL01 provenance sidecar theo định danh dòng đã ghép, không ghi vào Excel chính thức. Chi tiết cần đối chiếu schema và build live.
+
 ## Các bước
 
 | Mã | Việc | Phụ thuộc | Trạng thái | Agent | Ngày | Commit | Cách kiểm | Ghi chú |
@@ -67,6 +82,7 @@
 
 | Ngày giờ | Agent | Bước | Đã làm | Kết quả kiểm | Lỗi gặp | Đã khắc phục | Giao lại |
 | --- | --- | --- | --- | --- | --- | --- | --- |
+| 24/12/2026 | ChatGPT | B3 | Tái hiện lỗi R12 quyết lẻ và hàng đợi xuất; lưu ca baseline, phác thảo hợp đồng B4 | 16/16 phép kiểm R12/R14 cũ đạt; ca mới xác nhận lỗi | Git DNS, chưa kiểm build live/PL01 | chưa khắc phục | B3 tiếp tục đối chiếu nguồn và bản build; B4 sau baseline |
 | 24/12/2026 | ChatGPT | B2–B3 | Ghi nhận duyệt Q6–Q9, bắt đầu khảo sát phiên bản | Chưa kiểm thử | — | — | B3 |
 | 24/12/2026 | ChatGPT | B1 | Đọc sổ, quy tắc, ảnh; lập kế hoạch audit tổng hợp | Đối chiếu thiết kế ngày 06/12 và 23/12; chưa chạy test | Quy tắc chọn bảng cũ mâu thuẫn đề xuất mới; chưa biết phiên bản web live | chưa khắc phục, mới lập kế hoạch | B2 chốt quyết định trước sửa |
 
