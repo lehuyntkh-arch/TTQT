@@ -25,6 +25,13 @@ Object.keys(nhom).sort().forEach(function (did) {
     return !!y && T(f.ai_da_ra) !== y;
   });
   if (chuaXong) return;
+  // Chỉ xếp hàng khi đã chọn đúng một nguồn cùng phiên bản WF-B.
+  const bang = ds.filter(f => T(f.finding_id).startsWith(did + '|R09|bang-chi-phi|'));
+  if (bang.length) {
+    const phien = bang.map(f => T(f.finding_id).split('|')[3]);
+    if (!/^v1-[a-z0-9]+-[a-z0-9]+$/.test(phien[0]) || new Set(phien).size !== 1 ||
+        bang.filter(f => T(f.status) === 'Chấp nhận').length !== 1) return;
+  }
   const chuoi = ds.map(function (f) { return [f.finding_id, f.status, f.y_kien_cv, f.gia_tri_thay_the, f.reviewer_note, f.ai_noi_dung_bc, f.message, f.amount_vnd].map(T).join('\u0001'); }).sort().join('\u0002');
   out.push({ json: { dossier_id: did, dau_findings: bam(chuoi) + '-' + ds.length } });
 });

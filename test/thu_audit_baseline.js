@@ -12,8 +12,20 @@ function run(code, nodes, input = []) {
 }
 let fail = 0;
 function check(ok, msg) { console.log((ok ? 'OK ' : 'FAIL ') + msg); if (!ok) fail++; }
+const ghiKT = JSON.parse(read('workflows/WF-C1_Xuat_Phu_Luc.json')).nodes.find(n=>n.name==='Ghi_KT').parameters;
+const traKT = id => run(read('nodes/WF-C1/Ket_KT.js'), {Ket_Qua:[{dossier_id:'TEST-A',file_id:id,file_phu_luc:'PhuLuc_TEST.xlsx [TEST-cu]',ghi_chu:'TEST'}]},[{tom_tat:'OK'}]);
+check(ghiKT.operation==='update' && ghiKT.columns.matchingColumns.join()==='file_phu_luc' &&
+  traKT('TEST-cu')[0].file_phu_luc==='PhuLuc_TEST.xlsx [TEST-cu]' && !traKT('TEST-moi').length && !traKT('').length,
+  'WF-C1 kết quả AI chỉ cập nhật tệp đã rà, không thêm dòng sau dọn');
 const gate = read('nodes/WF-R/Kiem_Xuat.js'), queue = read('nodes/WF-R/Quyet_Xuat.js');
 const finding = d => ({finding_id:d+'|R09|x', dossier_id:d, status:'Chấp nhận', message:'TEST'});
+const choXuat = (status, versions=['v1-ab-c','v1-ab-c']) => run(gate, {
+  Lay_Gio_File:[{modifiedTime:new Date(now-360000).toISOString()}],
+  Doc_Findings_Nhanh:status.map((s,i)=>({...finding('TEST-A'),status:s,
+    finding_id:'TEST-A|R09|bang-chi-phi|'+versions[i]+'|'+i}))
+}).length;
+check(!choXuat(['Bỏ qua','Bỏ qua']) && !choXuat(['Chấp nhận','Chấp nhận']), 'R09 không xếp hàng khi chọn sai số nguồn');
+check(choXuat(['Chấp nhận','Bỏ qua'])===1 && !choXuat(['Chấp nhận','Bỏ qua'],['v1-ab-c','v1-de-f']), 'R09 chỉ xếp hàng cùng phiên bản');
 const passed = run(gate, {Lay_Gio_File:[{modifiedTime:new Date(now-360000).toISOString()}], Doc_Findings_Nhanh:[finding('TEST-A'),finding('TEST-B')]});
 const tabs=['Thong_Tin_Du_An','Raw_Chi_Phi_CDT','Nguon_Von','Von_Theo_Nam','Raw_Phap_Ly','Raw_Hop_Dong','Locked_Numbers','Nghiem_Thu'];
 function stamp(amount) {

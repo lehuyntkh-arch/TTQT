@@ -11,7 +11,7 @@
   const mk = function (KQ) { return function (n) { const a = KQ[n]; if (!a) throw new Error('Node chưa chạy: ' + n); return { all: function () { return a; }, first: function () { return a[0] || { json: {} }; }, item: a[0] }; }; };
   const chay = async function (KQ, ten, inp) {
     const h = { getBinaryDataBuffer: async function (i, k) { return Buf.from(inp[i].binary[k || 'data']._buf); }, prepareBinaryData: async function (b, f, m) { return { _buf: Buf.from(b), fileName: f, mimeType: m }; } };
-    const lookup = mk(KQ); lookup.canhBaoNhap = msg => KQ.canhBaoNhap(msg);
+    const lookup = mk(KQ); lookup.nguonPL = KQ.nguonPL; lookup.canhBaoNhap = msg => KQ.canhBaoNhap(msg);
     const r = await NODE[ten].call({ helpers: h }, lookup, { all: function () { return inp; }, first: function () { return inp[0] || { json: {} }; } }, function () { return PizZip; }, Buf);
     return (KQ[ten] = wrap(r || []));
   };
@@ -39,7 +39,16 @@
     let b = await wfB(raw, cu); b = await wfB(b.raw, b.findings);
     const lock = {}; b.lock.forEach(function (l) { lock[l.key] = l.value_vnd; });
     const ra = { lock: lock, sheets: [], buf: null, loi: '', findings: b.findings.map(function (f) { const o = {}; ['finding_id', 'rule_id', 'severity', 'message', 'can_quyet', 'amount_vnd', 'status', 'y_kien_cv', 'evidence_refs', 'package_id'].forEach(function (k) { o[k] = f[k]; }); return o; }) };
-    try { ra.buf = await phuLuc(b, msg => { ra.canhBao = [ra.canhBao, msg].filter(Boolean).join(" "); }); ra.sheets = docXlsx(ra.buf); if (!ra.sheets.length) throw new Error('File phụ lục dựng ra không có sheet nào. Kiểm tra mẫu phụ lục (.xlsx) trong 03_Mau_bieu.'); } catch (e) { ra.buf = null; ra.loi = String(e && e.message || e); }
+    try { ra.buf = await phuLuc(b, msg => { ra.canhBao = [ra.canhBao, msg].filter(Boolean).join(" "); }); ra.sheets = docXlsx(ra.buf);
+      const pl = b.nguonPL && ra.sheets.find(s => s.ten === b.nguonPL.ten);
+      if (pl) {
+        const rows = new Map(pl.hang.map(r => [r.r, r.o]));
+        for (const [r, c, ids] of b.nguonPL.ds) {
+          const cell = (rows.get(r) || []).find(o => o.c === c);
+          if (cell && ids?.length) cell.tep = ids.filter(id => typeof id === 'string' && /^[A-Za-z0-9_-]{10,100}$/.test(id));
+        }
+      }
+      if (!ra.sheets.length) throw new Error('File phụ lục dựng ra không có sheet nào. Kiểm tra mẫu phụ lục (.xlsx) trong 03_Mau_bieu.'); } catch (e) { ra.buf = null; ra.loi = String(e && e.message || e); }
     return ra;
   }
   async function phuLuc(b, canhBaoNhap) {
@@ -60,6 +69,7 @@
     KQ.Doc_Findings_Tho = wrap(tho.filter(function (o) { return o.status !== 'Mới'; }));
     await chay(KQ, 'Doc_Findings', KQ.Doc_Findings_Tho);
     KQ.Doc_Findings.forEach(function (i) { if (moi[i.json.finding_id]) i.json.status = 'Mới'; });
+    KQ.nguonPL = (ten, ds) => { b.nguonPL = { ten, ds }; };
     KQ.canhBaoNhap = canhBaoNhap;
     await chay(KQ, 'Doc_Raw_Chi_Phi_CDT', []);
     const tai = KQ.Chon_Mau.map(function (i) { if (!MAU[i.json.file_id]) throw new Error('Thiếu file mẫu ' + i.json.vai_tro); return { json: Object.assign({}, i.json), binary: { data: { _buf: MAU[i.json.file_id], fileName: i.json.file_id } } }; });

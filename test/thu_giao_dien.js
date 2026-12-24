@@ -13,6 +13,21 @@ async function banNhap() {
   vm.runInContext(require('../giao_dien/dung.js').maNode(), c); vm.runInContext(doc('giao_dien/web/may.js'), c);
   const M = c.TTQT_MAY; M.dat(H);
   const o = function (k, ten, cot) { const s = k.sheets.find(function (x) { return /Thẩm tra chi tiết/.test(x.ten); }); const h = s.hang.find(function (x) { return x.o.some(function (e) { return e.t === ten; }); }); return h && (h.o.find(function (e) { return e.c === cot; }) || {}).n; };
+  const demo = structuredClone(H);
+  const dmRow = demo.ttda.find(r=>r.key==='danh_muc_vb_json');
+  const dm = JSON.parse(dmRow.value);
+  const goc = dm.ds.find(v=>v.ban_goc && v.loai==='hop_dong');
+  goc.tep_pl = ['TEST_Drive_123456', 'https://example.org'];
+  dm.ds.filter(v=>!v.ban_goc).forEach(v=>v.tep_pl=['TEST_khong_co_goc']);
+  dmRow.value = JSON.stringify(dm);
+  M.dat(demo);
+  const preview = await M.tinh([]);
+  const linked = preview.sheets.flatMap(s=>s.hang).filter(r=>r.o.some(e=>e.tep?.length));
+  xem('PL01 chỉ gắn đúng nguồn vào dòng hợp đồng', linked.length===1 && linked[0].o.some(e=>e.t===goc.so) &&
+    linked[0].o.find(e=>e.tep?.length).tep.join(',')==='TEST_Drive_123456', [preview.loi, linked.length]);
+  const z = new PizZip(preview.buf);
+  xem('Không nhúng ID hoặc liên kết Drive vào XLSX', !Object.values(z.files).some(f=>!f.dir && /TEST_Drive_123456|drive.google.com/.test(f.asText())));
+  M.dat(H);
   const a = await M.tinh([]);
   xem('Bản nháp dựng được khi chưa quyết gì', !a.loi && a.sheets.length >= 6 && a.findings.length === H.findings.length, a.loi || a.findings.length);
   xem('Dòng tổng trên sheet khớp Locked_Numbers (đề nghị, thẩm tra, thanh toán)', o(a, 'Tổng cộng (làm tròn)', 5) === a.lock.cdt_total && o(a, 'Tổng cộng (làm tròn)', 6) === a.lock.verified_total && o(a, 'Tổng cộng (làm tròn)', 9) === a.lock.paid_total, a.lock);

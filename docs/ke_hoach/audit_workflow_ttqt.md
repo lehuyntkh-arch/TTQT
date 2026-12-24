@@ -100,7 +100,7 @@ Dù chọn phương án nào cũng không tự thay số, không bỏ kiểm tra
 | B3 | Chốt bản nền và bộ TEST ẩn danh, mô tả dữ liệu từng bước, bổ sung ca lỗi trước sửa | B2 | đang làm | Codex | 24/12/2026 | — | Tái hiện từng P0, ghi số kỳ vọng trước | Trình khác biệt và nhánh mới |
 | B4 | Bảo vệ đường ghi tiền, nhóm R12, xung đột và tính đủ dữ liệu khi gặp 429 | B3 | đang làm | Codex | 24/12/2026 | — | Toàn bộ P0 và đọc lại sau ghi | Tách commit từng nguyên nhân |
 | B5 | Đối chiếu nguồn, cập nhật, ghép gói và PL01 từ tệp tới nháp và bản chính | B4 | đang làm | WF-B, WF-C | thu_r09.js | — | TEST-DS06, nhiều nguồn, phụ lục thay thế | Theo B5–B6 kế hoạch trải nghiệm |
-| B6 | Sửa luồng xuất, theo dõi hoàn chỉnh, lịch sử, lưu trữ và cảnh báo | B5 | chưa làm | — | — | — | Ma trận C1–C3, H, L, LT, X, E | Chỉ mô phỏng dọn trên bản sao |
+| B6 | Sửa luồng xuất, theo dõi hoàn chỉnh, lịch sử, lưu trữ và cảnh báo | B5 | đang làm | Codex | 24/12/2026 | — | Ma trận C1–C3, H, L, LT, X, E | Chỉ mô phỏng dọn trên bản sao |
 | B7 | Nghiệm thu tích hợp giao diện và 18 luồng trước tối ưu | B6 | chưa làm | — | — | — | npm run kiem, kiểm trình duyệt, mở lại Excel và Word, dữ liệu TEST | Không còn P0, xác nhận P1 |
 | B8 | Trình phương án tối ưu sau khi có số đo | B7 | chưa làm | — | — | — | So thời gian trung vị và p95, yêu cầu Sheets, 429, token, chi phí và số tệp trên cùng bộ TEST | Chờ duyệt trước tinh chỉnh |
 | B9 | Trình triển khai và phương án quay lại | B8 | chưa làm | — | — | — | Xác minh bản sao, phục hồi thử, so phiên bản và số tiền | Duyệt riêng theo B11 cũ |
@@ -122,6 +122,7 @@ Mỗi đợt ghi nhận mã phiên bản, đầu vào TEST, đầu ra kỳ vọn
 | 24/12/2026 | Codex | B5 | R09 đối chiếu từng khoản, kiểm tra nguồn khi xuất | TEST-R09 | Chưa chạy n8n | Chưa triển khai | Xử lý khi số thay đổi cùng mã nguồn |
 | 24/12/2026 | Codex | B5 | R09 gắn phiên bản vào lựa chọn, lưu lịch sử trước khi thay Findings | TEST-R09, bản nháp | Chưa chạy n8n | Chưa triển khai | PL01 cùng số ngày nhưng khác hợp đồng gốc |
 | 24/12/2026 | Codex | B5 | PL01 tách theo hợp đồng gốc ở WF-0 và WF-C | thu_danh_muc.js hai thứ tự | Chưa chạy n8n | Chưa triển khai | Kiểm tra nguồn bản nháp |
+| 24/12/2026 | Codex | B5–B6 | Nguồn Drive cho nháp PL01, kiểm tra R09 trước xếp hàng | TEST nguồn, XLSX, Chromium Worker, hàng đợi | Chưa chạy n8n | Chưa triển khai | Chốt khi file Drive đổi trong lúc AI chờ |
 | 24/12/2026 | Codex | B4 | Q6, ghi bù, danh mục, đóng hạn mức, nhật ký | 26 bộ cục bộ đạt | Chưa thử VM | Chưa triển khai | Kiểm tra hai nhánh mở |
 | 24/12/2026 | Codex | B2–B4 | Ghi quyết định và xây bản thử cục bộ | 25 bộ đạt, Chromium kiểm trần 2 lượt, Compose kiểm 2 cấu hình | Chờ thử tích hợp | Chưa triển khai | Chốt nhánh còn mở |
 | 24/12/2026 | Codex | B1 | Đối chiếu 18 workflow, lịch sử và mô phỏng xung đột | Node.js 22.24.0 đạt 22/22 bộ, TEST-DS06 khớp 26 dòng | P0 và P1 | Chưa sửa theo yêu cầu | B2 |

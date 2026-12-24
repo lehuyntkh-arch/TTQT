@@ -447,7 +447,13 @@ function pl01(ctx) {
   });
   var tenVB = function (m) { return (m.so ? 'văn bản số ' + m.so : '"' + m.ty.slice(0, 80) + '"') + (m.ngay ? ' ngày ' + ngayVN(m.ngay) : ''); };
   var ghiChu = function (m) { if (m.gc.length) ghiPH.push(tenVB(m) + ': ' + m.gc.join('; ')); };
-  var dong = function (stt, nd, m, cq, gia) { ghiChu(m); return [null, T(stt, 9), T(nd), T(m.so || ''), D(m.ngay), T(cq === undefined ? m.cq : cq), gia === null ? T('') : N(gia === undefined ? m.gia : gia), T('')]; };
+  var dong = function (stt, nd, m, cq, gia) { ghiChu(m); var row = [null, T(stt, 9), T(nd), T(m.so || ''), D(m.ngay), T(cq === undefined ? m.cq : cq), gia === null ? T('') : N(gia === undefined ? m.gia : gia), T('')];
+    // Chỉ máy xem nháp nhận metadata. Không ghi URL hoặc relationship vào XLSX.
+    if (typeof $ !== 'undefined' && typeof $.nguonPL === 'function') {
+      row.tep = [...new Set(m.ds.flatMap(v => v.ban_goc && Array.isArray(v.tep_pl) ? v.tep_pl : []))];
+    }
+    return row;
+  };
   var r = [[null, { v: 'Phụ lục 01', s: 11 }], [null, { v: 'VĂN BẢN PHÁP LÝ', s: 10 }], [null, { v: 'Dự án: ' + ten, s: 11 }], [],
     [null, { v: 'STT', s: 1 }, { v: 'Tên văn bản', s: 1 }, { v: 'Số, ngày, tháng, năm ban hành', s: 1 }, { v: '', s: 1 }, { v: 'Cơ quan ban hành', s: 1 }, { v: 'Số tiền', s: 1 }, { v: 'Ghi chú', s: 1 }],
     [null, { v: '', s: 1 }, { v: '', s: 1 }, { v: 'Số', s: 1 }, { v: 'Ngày', s: 1 }, { v: '', s: 1 }, { v: '', s: 1 }, { v: '', s: 1 }]];
@@ -1418,7 +1424,7 @@ function dienSheet(m, sh, K, ten) {
   x = x.replace(/<mergeCells\b[^>]*>[\s\S]*?<\/mergeCells>/, '');
   if (mg.length) x = x.replace(/(<\/sheetData>)/, '$1<mergeCells count="' + mg.length + '">' + mg.map(function (g) { return '<mergeCell ref="' + g + '"/>'; }).join('') + '</mergeCells>');
   x = x.replace(/<conditionalFormatting\b[\s\S]*?<\/conditionalFormatting>/g, '').replace(/<autoFilter\b[^>]*?(?:\/>|>[\s\S]*?<\/autoFilter>)/g, '');
-  return { x: x, cuoi: hang, cotCuoi: maxC };
+  return { x: x, cuoi: hang, cotCuoi: maxC, tep: br.slice(bd, bk).map((r, i) => [hb + 1 + i, 3 + dc, r.tep]) };
 }
 // sheet không có trong mẫu (Phát hiện nội bộ; 01b, 01c của bộ mẫu không có): ghi theo kiểu nghĩa trên kiểu mặc định của mẫu
 // Dấu hồ sơ ẩn trong file (thuộc tính tùy chỉnh TTQT_ma_ho_so, docProps/custom.xml), người dùng chốt 17/12/2026: WF-C2/WF-C3 nhận
@@ -1490,6 +1496,7 @@ function vaoMau(files, bang, them, ten) {
     daDung[loai] = true;
     if (!sh || sh.trong) return; // 01b, 01c không có số liệu: giữ nguyên mẫu (đang ẩn)
     var kq = dienSheet(m, sh, K, ten); if (!kq) return;
+    if (loai === 'VB' && typeof $.nguonPL === 'function') $.nguonPL(s.ten, kq.tep);
     ghi(p, kq.x); vung[idx] = kq;
     if (/state="hidden"/.test(s.tag)) wb = wb.replace(s.tag, s.tag.replace(/\s*state="hidden"/, ''));
   });
@@ -1573,9 +1580,13 @@ for (let i = 0; i < items.length; i++) {
       const kq = vaoMau(mau, { VB: sh[0], TT: pl02Mau(p2, ctx), PB: p3[3], CN: cn.bc, CNQ: cn.qd, NH: p3[1], CP: p3[2] }, [ttc, sh[sh.length - 1]], ctx.ten);
       buf = zipStore(ganDauHoSo(kq.files, did));
       ['VB', 'TT', 'PB', 'CN'].forEach(function (k) { if (!kq.daDung[k]) canh.push('Mau phu luc khong co sheet ' + k + ': khong dien'); });
-    } else buf = zipStore(ganDauHoSo(unzipStore(xlsx(sh.concat([cn], ttc ? [ttc] : []))), did));
+    } else {
+      buf = zipStore(ganDauHoSo(unzipStore(xlsx(sh.concat([cn], ttc ? [ttc] : []))), did));
+      if (typeof $.nguonPL === 'function') $.nguonPL(sh[0].name, sh[0].rows.map((r, i) => [i + 1, 3, r.tep]));
+    }
     if (ctx.thieu.length) canh.push('Phu luc 01: thieu ' + ctx.thieu.length + ' thanh phan ho so hop dong (xem sheet Phat hien)');
   } catch (e) {
+    if (typeof $.nguonPL === 'function') $.nguonPL('', []);
     buf = zipStore(ganDauHoSo(suaCu(files), did));
     canh.push('Dung_Phu_Luc loi (' + String(e.message || e).slice(0, 150) + '): giu phu luc cua Soan_File');
   }

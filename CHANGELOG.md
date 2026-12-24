@@ -2,6 +2,11 @@
 
 Số phiên bản nằm ở `giao_dien/package.json`. Trang Hệ thống báo khi có bản mới. Cập nhật bằng cách chạy lại lệnh cài.
 
+## 2.1.6 (bản thử)
+
+- Mở nguồn Drive từ bản nháp PL01 khi WF-0 đã đối chiếu được tệp của hồ sơ. Các bản Word và scan đã gộp có liên kết riêng. Liên kết không ghi vào XLSX.
+- WF-R chỉ xếp hàng xuất khi các lựa chọn nguồn R09 cùng phiên bản và đã chấp nhận đúng một bảng. WF-C1 ghi kết quả rà theo tệp đã xuất để tránh ghi nhầm sang lượt sau. Cần cập nhật WF-0, WF-C, WF-C1, WF-R và giao diện cùng đợt.
+
 ## 2.1.5 (bản thử)
 
 - PL01 giữ riêng phụ lục cùng số, cùng ngày nhưng khác hợp đồng gốc và xếp theo đúng hợp đồng, không báo trùng. Cập nhật WF-0 và WF-C cùng đợt.

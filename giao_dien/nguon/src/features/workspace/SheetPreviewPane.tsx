@@ -208,6 +208,13 @@ export function SheetPreviewPane({
             ) : (
               valueText
             )}
+            {!rowDiff.bo && e.tep?.map((id, i) => (
+              <a key={id} href={`https://drive.google.com/open?id=${encodeURIComponent(id)}`}
+                target="_blank" rel="noopener noreferrer" className="ml-2 underline text-blue-700"
+                aria-label={`Mở nguồn ${i + 1} của ${valueText} trên Drive`}>
+                {e.tep?.length === 1 ? 'Nguồn' : `Nguồn ${i + 1}`}
+              </a>
+            ))}
           </td>
         );
         colCursor = e.c + cs;
