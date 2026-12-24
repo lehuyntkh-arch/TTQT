@@ -2,6 +2,10 @@
 
 Số phiên bản nằm ở `giao_dien/package.json`. Trang Hệ thống báo khi có bản mới. Cập nhật bằng cách chạy lại lệnh cài.
 
+## 2.1.7 (bản thử)
+
+- SW-KT kiểm tra phiên bản Drive sau khi chờ quota và trước khi ghi. Nếu tệp thay đổi, hệ thống bỏ đề xuất cũ, tải lại và chỉ dùng Gemini miễn phí để rà bản mới. Cần cập nhật SW-KT và kiểm thử quyền Drive trên tệp TEST trước khi dùng thực tế.
+
 ## 2.1.6 (bản thử)
 
 - Mở nguồn Drive từ bản nháp PL01 khi WF-0 đã đối chiếu được tệp của hồ sơ. Các bản Word và scan đã gộp có liên kết riêng. Liên kết không ghi vào XLSX.

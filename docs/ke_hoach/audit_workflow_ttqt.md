@@ -23,6 +23,7 @@
 | 24/12/2026 | Q8 | Tổng bằng nhau nhưng lệch khoản mục là mâu thuẫn. Chuyên viên xác nhận một nguồn trước khi xuất. | A |
 | 24/12/2026 | Q9 | Số tiền thay đổi cùng mã bảng và các nguồn còn mâu thuẫn thì yêu cầu xác nhận lại, giữ lịch sử cũ. | Người dùng chọn xác nhận lại |
 | 24/12/2026 | Q10 | Phụ lục cùng số cùng ngày khác hợp đồng gốc phải xếp riêng đúng gói, không cảnh báo trùng. | Thay quyết định gộp trước đó |
+| 24/12/2026 | Q11 | Drive đổi phiên bản trong lúc rà thì tự tải lại, chỉ dùng quota miễn phí cho bản mới. | Người dùng chọn tự rà lại |
 
 Giữ Q1–Q9 trong [kế hoạch trải nghiệm](audit_trai_nghiem_ttqt.md). Tự chọn nguồn chính có đối chiếu, chỉ hỏi khi xung đột thực sự, giữ lịch sử. Bảo toàn tổng R12 ở máy chủ. Giữ xuất tự động và điều kiện nghiệp vụ, cho thử lại. Tệp đã tạo được mở có cảnh báo nếu AI chưa đạt. PL01 chỉ có liên kết ở bản nháp khi xác định được tệp nguồn. Ý kiến tùy nhóm, tab và thanh cuộn phải dễ tiếp cận. Tiền do mã tính. Không đổi thứ tự Gemini miễn phí trước, trả phí sau. Không thay căn cứ pháp lý hay công thức trong đợt này.
 
@@ -123,6 +124,7 @@ Mỗi đợt ghi nhận mã phiên bản, đầu vào TEST, đầu ra kỳ vọn
 | 24/12/2026 | Codex | B5 | R09 gắn phiên bản vào lựa chọn, lưu lịch sử trước khi thay Findings | TEST-R09, bản nháp | Chưa chạy n8n | Chưa triển khai | PL01 cùng số ngày nhưng khác hợp đồng gốc |
 | 24/12/2026 | Codex | B5 | PL01 tách theo hợp đồng gốc ở WF-0 và WF-C | thu_danh_muc.js hai thứ tự | Chưa chạy n8n | Chưa triển khai | Kiểm tra nguồn bản nháp |
 | 24/12/2026 | Codex | B5–B6 | Nguồn Drive cho nháp PL01, kiểm tra R09 trước xếp hàng | TEST nguồn, XLSX, Chromium Worker, hàng đợi | Chưa chạy n8n | Chưa triển khai | Chốt khi file Drive đổi trong lúc AI chờ |
+| 24/12/2026 | Codex | B6 | SW-KT kiểm tra ETag và version, ghi có điều kiện, bỏ qua xin lượt trả phí khi rà lại | TEST mô phỏng Drive và Gemini | Chưa chạy n8n | Chưa triển khai | Thử tích hợp Drive trên bản TEST |
 | 24/12/2026 | Codex | B4 | Q6, ghi bù, danh mục, đóng hạn mức, nhật ký | 26 bộ cục bộ đạt | Chưa thử VM | Chưa triển khai | Kiểm tra hai nhánh mở |
 | 24/12/2026 | Codex | B2–B4 | Ghi quyết định và xây bản thử cục bộ | 25 bộ đạt, Chromium kiểm trần 2 lượt, Compose kiểm 2 cấu hình | Chờ thử tích hợp | Chưa triển khai | Chốt nhánh còn mở |
 | 24/12/2026 | Codex | B1 | Đối chiếu 18 workflow, lịch sử và mô phỏng xung đột | Node.js 22.24.0 đạt 22/22 bộ, TEST-DS06 khớp 26 dòng | P0 và P1 | Chưa sửa theo yêu cầu | B2 |

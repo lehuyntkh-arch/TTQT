@@ -135,7 +135,7 @@ Bước 3b luồng xuất 3 bước: đọc bộ hồ sơ mẫu Ho_So_Mau (Nhom_
 | Ghi_Run_Log | googleSheets | append Run_Log; GSheets_TTQT; onError continueRegularOutput; thử lại 3 | Ket_Qua |
 | Ket_Qua | code | `nodes/SW-KM/Ket_Qua.js` (16 dòng); đọc `Form_Ma`, `Chon_Thu_Muc`, `Kiem_Khung`, `Doc_Khung_AI` |  |
 
-## SW-KT_Kiem_Tra_AI (`8HdFigeBNN0FQNM6`, 41 node)
+## SW-KT_Kiem_Tra_AI (`8HdFigeBNN0FQNM6`, 54 node)
 
 Luồng xuất 3 bước (bước 3c): AI1 rà file xuất, AI2 sửa chữ, tối đa 2 vòng; ghi đè file, Run_Log.
 
@@ -147,41 +147,54 @@ Luồng xuất 3 bước (bước 3c): AI1 rà file xuất, AI2 sửa chữ, t�
 | Doc_Config | googleSheets | read Config_He_Thong; GSheets_TTQT; onError continueRegularOutput; thử lại 3 | Goi_SW_KM |
 | Goi_SW_KM | executeWorkflow | gọi SW-KM_Khung_Mau; đọc `Form_Ma`; onError continueRegularOutput | Doc_Findings |
 | Doc_Findings | googleSheets | read Findings; GSheets_TTQT; onError continueRegularOutput; thử lại 3 | Chuan_Bi |
-| Chuan_Bi | code | `nodes/SW-KT/Chuan_Bi.js` (10 dòng); đọc `Form_Ma`, `Doc_Config`, `Goi_SW_KM` | Tai_File |
+| Doc_Phien_Drive | httpRequest | GET ={{ 'https://www.googleapis.com/drive/v2/files/' + encodeUR…; đọc `Chuan_Bi`; GDrive_TTQT | Ban_Dau |
+| Chuan_Bi | code | `nodes/SW-KT/Chuan_Bi.js` (10 dòng); đọc `Form_Ma`, `Doc_Config`, `Goi_SW_KM` | Doc_Phien_Drive |
+| Ban_Dau | code | `nodes/SW-KT/Ban_Dau.js` (13 dòng); đọc `Chuan_Bi`, `Ban_Dau` | Tai_File |
 | Tai_File | googleDrive | file.download; GDrive_TTQT; thử lại 3 | Doc_File |
 | Doc_File | code | `nodes/SW-KT/Doc_File.js` (142 dòng) | Lap_AI1 |
 | Lap_AI1 | code | `nodes/SW-KT/Lap_AI1.js` (50 dòng); đọc `Chuan_Bi`, `Doc_Findings`, `Ap_Sua` | Gemini_AI1_Free |
+| Phien_Sau_Cho_AI1 | httpRequest | GET ={{ 'https://www.googleapis.com/drive/v2/files/' + encodeUR…; đọc `Chuan_Bi`; GDrive_TTQT | Doi_Sau_Cho_AI1 |
 | Gemini_AI1_Free | googleGemini | text.message; đọc `Lap_AI1`; Gemini_TTQT_Free; onError continueRegularOutput | Kiem_Free_AI1 |
+| Doi_Sau_Cho_AI1 | if | đọc `Chuan_Bi`, `Ban_Dau` | 0: Ket_Thuc · 1: Gemini_AI1_Free |
+| Chi_Free_AI1 | if | đọc `Ban_Dau` | 0: Cho_Free_AI1 · 1: Xin_Luot_AI1 |
 | Kiem_Free_AI1 | code | `nodes/SW-KT/Kiem_Free_AI1.js` (27 dòng); đọc `Lap_AI1` | Free_Loi_AI1 |
-| Free_Loi_AI1 | if |  | 0: Xin_Luot_AI1 · 1: Can_Cho_Free_AI1 |
-| Cho_Free_AI1 | wait | chờ ={{ $json._cho_giay }} | Gemini_AI1_Free |
+| Free_Loi_AI1 | if |  | 0: Chi_Free_AI1 · 1: Can_Cho_Free_AI1 |
+| Cho_Free_AI1 | wait | chờ ={{ $json._cho_giay }} | Phien_Sau_Cho_AI1 |
 | Xin_Luot_AI1 | httpRequest | POST http://web:8091/cap; đọc `Form_Ma`; onError continueRegularOutput | Lay_Lai_AI1 |
 | Gemini_AI1 | googleGemini | text.message; đọc `Lap_AI1`; Gemini_TTQT; onError continueRegularOutput | Doc_AI1 |
-| Can_Cho_Free_AI1 | if |  | 0: Xin_Luot_AI1 · 1: Doc_AI1 |
+| Can_Cho_Free_AI1 | if |  | 0: Chi_Free_AI1 · 1: Doc_AI1 |
 | Lay_Lai_AI1 | code | `nodes/SW-KT/Lay_Lai_AI1.js` (8 dòng); đọc `Can_Cho_Free_AI1` | Free_Loi_Duyet_AI1 |
 | Doc_AI1 | code | `nodes/SW-KT/Doc_AI1.js` (35 dòng); đọc `Lap_AI1`, `Doc_File`, `Kiem_Free_AI1`, `Doc_AI1` | Can_Sua |
 | Free_Loi_Duyet_AI1 | if |  | 0: Gemini_AI1 · 1: Cho_Free_AI1 |
 | Can_Sua | if |  | 0: Lap_AI2 · 1: Ap_Sua |
 | Lap_AI2 | code | `nodes/SW-KT/Lap_AI2.js` (18 dòng); đọc `Lap_AI1` | Gemini_AI2_Free |
 | Gemini_AI2_Free | googleGemini | text.message; đọc `Lap_AI2`; Gemini_TTQT_Free; onError continueRegularOutput | Kiem_Free_AI2 |
+| Phien_Sau_Cho_AI2 | httpRequest | GET ={{ 'https://www.googleapis.com/drive/v2/files/' + encodeUR…; đọc `Chuan_Bi`; GDrive_TTQT | Doi_Sau_Cho_AI2 |
+| Chi_Free_AI2 | if | đọc `Ban_Dau` | 0: Cho_Free_AI2 · 1: Xin_Luot_AI2 |
 | Kiem_Free_AI2 | code | `nodes/SW-KT/Kiem_Free_AI2.js` (27 dòng); đọc `Lap_AI2` | Free_Loi_AI2 |
-| Free_Loi_AI2 | if |  | 0: Xin_Luot_AI2 · 1: Can_Cho_Free_AI2 |
-| Cho_Free_AI2 | wait | chờ ={{ $json._cho_giay }} | Gemini_AI2_Free |
+| Doi_Sau_Cho_AI2 | if | đọc `Chuan_Bi`, `Ban_Dau` | 0: Ket_Thuc · 1: Gemini_AI2_Free |
+| Free_Loi_AI2 | if |  | 0: Chi_Free_AI2 · 1: Can_Cho_Free_AI2 |
+| Cho_Free_AI2 | wait | chờ ={{ $json._cho_giay }} | Phien_Sau_Cho_AI2 |
 | Xin_Luot_AI2 | httpRequest | POST http://web:8091/cap; đọc `Form_Ma`; onError continueRegularOutput | Lay_Lai_AI2 |
 | Gemini_AI2 | googleGemini | text.message; đọc `Lap_AI2`; Gemini_TTQT; onError continueRegularOutput | Doc_AI2 |
-| Can_Cho_Free_AI2 | if |  | 0: Xin_Luot_AI2 · 1: Doc_AI2 |
+| Can_Cho_Free_AI2 | if |  | 0: Chi_Free_AI2 · 1: Doc_AI2 |
 | Lay_Lai_AI2 | code | `nodes/SW-KT/Lay_Lai_AI2.js` (8 dòng); đọc `Can_Cho_Free_AI2` | Free_Loi_Duyet_AI2 |
 | Doc_AI2 | code | `nodes/SW-KT/Doc_AI2.js` (19 dòng); đọc `Doc_AI1`, `Kiem_Free_AI2` | Ap_Sua |
 | Free_Loi_Duyet_AI2 | if |  | 0: Gemini_AI2 · 1: Cho_Free_AI2 |
 | Ap_Sua | code | `nodes/SW-KT/Ap_Sua.js` (358 dòng) | Sau_Sua |
 | Sau_Sua | code | `nodes/SW-KT/Sau_Sua.js` (7 dòng) | Con_Vong |
 | Con_Vong | if |  | 0: Doc_File · 1: Ket_Thuc |
-| Ket_Thuc | code | `nodes/SW-KT/Ket_Thuc.js` (27 dòng); đọc `Chuan_Bi` | Co_Doi |
+| Ket_Thuc | code | `nodes/SW-KT/Ket_Thuc.js` (30 dòng); đọc `Chuan_Bi`, `Ket_Thuc` | So_Phien_Drive |
 | Co_Doi | if |  | 0: Cap_Nhat_File · 1: Tao_Run_Log |
-| Cap_Nhat_File | googleDrive | file.update; GDrive_TTQT; onError continueRegularOutput; thử lại 3 | Tao_Run_Log |
-| Tao_Run_Log | code | `nodes/SW-KT/Tao_Run_Log.js` (3 dòng); đọc `Ket_Thuc` | Ghi_Run_Log |
+| So_Phien_Drive | httpRequest | GET ={{ 'https://www.googleapis.com/drive/v2/files/' + encodeUR…; đọc `Chuan_Bi`; GDrive_TTQT | Kiem_Phien_Drive |
+| Cap_Nhat_File | httpRequest | PATCH ={{ 'https://www.googleapis.com/upload/drive/v2/files/' + e…; GDrive_TTQT | Kiem_Ghi_Drive |
+| Kiem_Phien_Drive | code | `nodes/SW-KT/Kiem_Phien_Drive.js` (12 dòng); đọc `Chuan_Bi`, `Ban_Dau`, `Ket_Thuc` | Da_Doi_Phien |
+| Kiem_Ghi_Drive | code | `nodes/SW-KT/Kiem_Ghi_Drive.js` (7 dòng); đọc `Chuan_Bi` | Xung_Dot_Ghi |
+| Tao_Run_Log | code | `nodes/SW-KT/Tao_Run_Log.js` (16 dòng); đọc `Ket_Thuc` | Ghi_Run_Log |
+| Da_Doi_Phien | if |  | 0: Doc_Phien_Drive · 1: Co_Doi |
+| Xung_Dot_Ghi | if |  | 0: Doc_Phien_Drive · 1: Tao_Run_Log |
 | Ghi_Run_Log | googleSheets | append Run_Log; GSheets_TTQT; onError continueRegularOutput; thử lại 3 | Ket_Qua |
-| Ket_Qua | code | `nodes/SW-KT/Ket_Qua.js` (8 dòng); đọc `Ket_Thuc`, `Cap_Nhat_File` |  |
+| Ket_Qua | code | `nodes/SW-KT/Ket_Qua.js` (7 dòng); đọc `Ket_Thuc` |  |
 
 ## SW-NT_Bien_Ban_KLHT (`v0aVNWHKMoSeA5jW`, 26 node)
 
