@@ -127,50 +127,148 @@ function docDocx(z) {
 // không đổi (hai bản giống nhau), thiếu file, lỗi đọc. Word: so đoạn theo thứ tự (dãy con chung dài nhất), đoạn chuyên viên chèn/xóa không làm lệch các đoạn sau.
 const PizZip = require('pizzip');
 const TOI_DA_DONG = 3000, TOI_DA_CHU = 2000;
-const cat = function (s) { s = String(s == null ? '' : s); return s.length > TOI_DA_CHU ? s.slice(0, TOI_DA_CHU) + '…' : s; };
+const cat = function (s) { s = String(s == null ? '' : s); return s.length > TOI_DA_CHU ? s.slice(0, TOI_DA_CHU - 1) + '…' : s; };
 const kieuSua = function (a, b) { return chuSo(a).join('|') !== chuSo(b).join('|') ? 'sửa số' : 'sửa chữ'; };
 const tu = function (s) { return gon(s).toLowerCase().split(' ').filter(Boolean); };
 // Độ giống theo từ (Dice): ghép đoạn bị xóa với đoạn được chèn cùng chỗ thành "sửa" khi đủ giống
 const giong = function (a, b) {
   const x = tu(a), y = tu(b); if (!x.length || !y.length) return 0;
-  const dem = {}; x.forEach(function (w) { dem[w] = (dem[w] || 0) + 1; });
+  const dem = Object.create(null); x.forEach(function (w) { dem[w] = (dem[w] || 0) + 1; });
   let c = 0; y.forEach(function (w) { if (dem[w]) { dem[w]--; c++; } });
   return 2 * c / (x.length + y.length);
 };
-const soXlsx = function (a, b) {
-  const ma = {}, ra = [];
-  a.forEach(function (e) { ma[e.ma] = e.chu; });
-  const mb = {}; b.forEach(function (e) { mb[e.ma] = e.chu; });
-  a.forEach(function (e) {
-    if (!(e.ma in mb)) ra.push({ vi_tri: e.ma, ban_he_thong: e.chu, ban_chuyen_vien: '', kieu: 'bỏ' });
-    else if (gon(e.chu) !== gon(mb[e.ma])) ra.push({ vi_tri: e.ma, ban_he_thong: e.chu, ban_chuyen_vien: mb[e.ma], kieu: kieuSua(e.chu, mb[e.ma]) });
-  });
-  b.forEach(function (e) { if (!(e.ma in ma)) ra.push({ vi_tri: e.ma, ban_he_thong: '', ban_chuyen_vien: e.chu, kieu: 'thêm' }); });
-  return ra;
-};
-const soDocx = function (a, b) {
-  const x = a.map(function (e) { return gon(e.chu); }), y = b.map(function (e) { return gon(e.chu); });
-  const n = x.length, m = y.length, L = [];
-  for (let i = 0; i <= n; i++) L.push(new Uint16Array(m + 1));
-  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) L[i][j] = x[i] === y[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
-  const ra = []; let i = 0, j = 0, bo = [], them = [];
-  const xa = function () {
-    while (bo.length && them.length && giong(a[bo[0]].chu, b[them[0]].chu) >= 0.3) {
-      const p = bo.shift(), q = them.shift();
-      ra.push({ vi_tri: a[p].ma + ' / ' + b[q].ma, ban_he_thong: a[p].chu, ban_chuyen_vien: b[q].chu, kieu: kieuSua(a[p].chu, b[q].chu) });
+function docAI(z, kieu) {
+  const ds = [];
+  if (kieu === 'xlsx') {
+    const sh = dsSheet(z).find(s => s.ten === SHEET_AI);
+    if (!sh || !z.file(sh.path)) return ds;
+    const ss = docSS(z), rows = {};
+    for (const c of z.file(sh.path).asText().match(RE_O) || []) {
+      const { ref, chu } = oChu(c, ss), m = /^([A-G])(\d+)$/.exec(ref);
+      if (m) (rows[m[2]] ||= {})[m[1]] = chu;
     }
-    bo.forEach(function (p) { ra.push({ vi_tri: a[p].ma, ban_he_thong: a[p].chu, ban_chuyen_vien: '', kieu: 'bỏ' }); });
-    them.forEach(function (q) { ra.push({ vi_tri: b[q].ma, ban_he_thong: '', ban_chuyen_vien: b[q].chu, kieu: 'thêm' }); });
-    bo = []; them = [];
-  };
-  while (i < n || j < m) {
-    if (i < n && j < m && x[i] === y[j]) { xa(); i++; j++; }
-    else if (j >= m || (i < n && L[i + 1][j] >= L[i][j + 1])) bo.push(i++);
-    else them.push(j++);
+    for (const { B, C, D, E, F, G } of Object.values(rows)) {
+      if (gon(B) && Number.isFinite(+B) && G) ds.push({ vong: +B, ma: gon(C), cu: D || '', moi: E || '', ly_do: F || '', ket_qua: gon(G) });
+    }
+  } else {
+    let sauMoc = false;
+    for (const p of z.file('word/document.xml').asText().match(/<w:p\b[^>]*>[\s\S]*?<\/w:p>/g) || []) {
+      const s = chuWord(p).trim();
+      if (s.startsWith(MOC_AI)) sauMoc = true;
+      if (!sauMoc) continue;
+      // Hai dạng do SW-KT/Ap_Sua ghi: đề xuất sửa và ghi chú.
+      const m = /^Vòng (\d+), (.*?) \((.*?)\): «(.*?)»(?: → «(.*?)»\. Lý do:|\. Nội dung:)\s*(.*)$/s.exec(s);
+      if (m) ds.push({ vong: +m[1], ma: m[2], cu: m[4], moi: m[5] || '', ly_do: m[6], ket_qua: m[3] });
+    }
   }
-  xa();
+  return ds;
+}
+const choTrong = s => /\[CẦN BỔ SUNG|\[ĐIỀN TAY\]|\[CẦN KIỂM TRA\]|Số:\s*\.{2,}|ngày\s*\.{2,}\s*tháng/i.test(s);
+const daDien = (a, b) => choTrong(a) && gon(b) && !choTrong(b);
+
+// Neo bằng LCS, trong từng khoảng lệch tìm cặp giống nhất theo thứ tự.
+// Bỏ qua đoạn mới chèn phía trước một đoạn sửa, giữ mã bên trái để tra AI.
+function ghep(a, b, diem, nguong, ghi) {
+  const n = a.length, m = b.length;
+  const L = Array.from({ length: n + 1 }, () => new Uint32Array(m + 1));
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--)
+    L[i][j] = a[i].key === b[j].key ? L[i+1][j+1] + 1 : Math.max(L[i+1][j], L[i][j+1]);
+  let i = 0, j = 0;
+  while (i < n || j < m) {
+    let p = i, q = j;
+    while (p < n && q < m && a[p].key !== b[q].key) {
+      if (L[p+1][q] >= L[p][q+1]) p++; else q++;
+    }
+    if (p === n || q === m) { p = n; q = m; }
+    const thayThe = p > i && q > j;
+    while (i < p) {
+      let best = -1, score = nguong;
+      for (let t = j; t < q; t++) {
+        const d = diem(a[i], b[t]);
+        if (d >= nguong && (best < 0 || d > score)) { best = t; score = d; }
+      }
+      while (j < best) ghi(null, b[j++], thayThe);
+      ghi(a[i++], best < 0 ? null : b[j++], thayThe);
+    }
+    while (j < q) ghi(null, b[j++], thayThe);
+    if (i < n) ghi(a[i++], b[j++]);
+  }
+}
+function soDocx(a, b) {
+  const ra = [];
+  for (const e of [...a, ...b]) e.key = gon(e.chu);
+  ghep(a, b, (x, y) => giong(x.chu, y.chu) || (daDien(x.chu, y.chu) ? 0.3 : 0), 0.3, (x, y) => {
+    if (x && y && x.key === y.key) return;
+    ra.push({ vi_tri: x && y ? x.ma + ' / ' + y.ma : (x || y).ma,
+      ban_he_thong: x?.chu || '', ban_chuyen_vien: y?.chu || '',
+      kieu: !x ? 'thêm' : !y ? 'bỏ' : kieuSua(x.chu, y.chu) });
+  });
   return ra;
-};
+}
+function nhomDong(ds) {
+  const sheets = new Map();
+  for (const e of ds) {
+    const [, ten, c, r] = /^(.*)!([A-Z]+)(\d+)$/.exec(e.ma);
+    if (!sheets.has(ten)) sheets.set(ten, {});
+    const rows = sheets.get(ten);
+    (rows[r] ||= { r, o: {} }).o[c] = e.chu;
+  }
+  for (const [ten, rows] of sheets) {
+    let cha = '';
+    for (const d of Object.values(rows)) {
+      const stt = gon(d.o.A);
+      d.stt = /^\d+[.)]?$/.test(stt);
+      d.chu = Object.entries(d.o).filter(([c, v]) => !(c === 'A' && d.stt) && !laSo(v))
+        .map(([, v]) => gon(v).toLowerCase()).join(' ');
+      if (/^(?:[IVXLCDM]+|[A-ZĐ])[.)]?$/.test(stt) || /^(?:mục|phần|chương)\s/i.test(d.o.B || '')) cha = d.chu;
+      d.cha = cha;
+      d.key = ten === 'Thong_Tin_Chung' && gon(d.o.B) ? gon(d.o.B) : cha + '|' + d.chu;
+    }
+  }
+  return sheets;
+}
+function soXlsxDong(a, b) {
+  const A = nhomDong(a), B = nhomDong(b), ra = [];
+  for (const ten of new Set([...A.keys(), ...B.keys()])) {
+    const x = Object.values(A.get(ten) || {}), y = Object.values(B.get(ten) || {});
+    const chung = ten === 'Thong_Tin_Chung';
+    function ghi(u, v, thayThe) {
+      if (!u || !v) {
+        const d = u || v, cot = Object.keys(d.o);
+        // Hai ô rời thay thế nhau trong cùng vùng lệch vẫn báo theo tọa độ cũ.
+        const don = cot.length === 1 && !chung && thayThe;
+        const tom = Object.values(d.o).join(' | ');
+        ra.push({ vi_tri: ten + '!' + (don ? cot[0] : '') + d.r,
+          ban_he_thong: u ? tom : '', ban_chuyen_vien: v ? tom : '',
+          kieu: (u ? 'bỏ' : 'thêm') + (don ? '' : ' (dòng)') });
+        return;
+      }
+      for (const c of new Set([...Object.keys(u.o), ...Object.keys(v.o)])) {
+        const cu = u.o[c] || '', moi = v.o[c] || '';
+        if (gon(cu) === gon(moi) || (c === 'A' && u.stt && v.stt && (u.o.B || v.o.B))) continue;
+        ra.push({ vi_tri: ten + '!' + c + u.r + (u.r === v.r ? '' : ' / ' + c + v.r),
+          ban_he_thong: cu, ban_chuyen_vien: moi, kieu: !cu ? 'thêm' : !moi ? 'bỏ' : kieuSua(cu, moi) });
+      }
+    }
+    if (chung) {
+      const con = new Set(y);
+      for (const u of x) {
+        const v = y.find(d => con.has(d) && d.key === u.key);
+        con.delete(v); ghi(u, v);
+      }
+      for (const v of con) ghi(null, v);
+    } else {
+      ghep(x, y, (u, v) => {
+        if (u.cha !== v.cha) return 0;
+        // Nhãn dòng giữ nguyên, chỉ thêm/bỏ ô diễn giải có thể làm Dice cả dòng rất thấp.
+        const nhan = gon(u.o.B);
+        if (nhan && !laSo(nhan) && nhan === gon(v.o.B)) return 1;
+        return Math.max(giong(u.chu, v.chu), daDien(u.chu, v.chu) ? 0.55 : 0);
+      }, 0.55, ghi);
+    }
+  }
+  return ra;
+}
 const items = $input.all(), theo = {}, out = [];
 for (let i = 0; i < items.length; i++) {
   const it = items[i], j = it.json || {}, k = String(j.loai || '');
@@ -178,8 +276,15 @@ for (let i = 0; i < items.length; i++) {
   const f = { ten: String(j.ten || '') };
   try {
     if (!it.binary || !it.binary.data) throw new Error('khong co file (binary data)');
-    const z = new PizZip(await this.helpers.getBinaryDataBuffer(i, 'data')), kieu = kieuFile(z);
+    const buf = await this.helpers.getBinaryDataBuffer(i, 'data');
+    if (j.vai === 'hoan_chinh' && buf.slice(0, 5).toString() === '%PDF-') {
+      f.pdf = true;
+      g.hc = f;
+      continue;
+    }
+    const z = new PizZip(buf), kieu = kieuFile(z);
     if (!kieu) throw new Error('khong phai .xlsx/.docx');
+    if (j.vai !== 'hoan_chinh') f.ai = docAI(z, kieu);
     f.kieu = kieu; f.o = kieu === 'xlsx' ? docXlsx(z) : docDocx(z);
   } catch (e) { f.loi = String(e.message || e).slice(0, 200); }
   g[j.vai === 'hoan_chinh' ? 'hc' : 'ht'] = f;
@@ -187,11 +292,39 @@ for (let i = 0; i < items.length; i++) {
 ['PL', 'BC', 'QD'].concat(Object.keys(theo).filter(function (k) { return ['PL', 'BC', 'QD'].indexOf(k) < 0; })).forEach(function (k) {
   const g = theo[k]; if (!g) return;
   const ht = g.ht || {}, hc = g.hc || {};
-  const dong = function (r) { out.push({ json: Object.assign({ dossier_id: g.dossier_id, loai: k, file_he_thong: ht.ten || '', file_hoan_chinh: hc.ten || '' }, r, { ban_he_thong: cat(r.ban_he_thong), ban_chuyen_vien: cat(r.ban_chuyen_vien) }) }); };
+  const ai = ht.ai || [], goc = new Map();
+  for (const d of ai) {
+    if (d.ket_qua === 'Đã sửa' && (!goc.has(d.ma) || d.vong < goc.get(d.ma).vong)) goc.set(d.ma, d);
+  }
+  let dau = true;
+  function dong(r) {
+    const json = { dossier_id: g.dossier_id, loai: k, file_he_thong: ht.ten || '', file_hoan_chinh: hc.ten || '',
+      ghi_chu: '', nguon_sai: '', ban_goc_wfc: '', ...r };
+    if (dau) {
+      json._ai_sua = ai.slice(0, 200).map(d => Object.fromEntries(Object.entries(d)
+        .map(([key, v]) => [key, typeof v === 'string' ? v.slice(0, 500) : v])));
+      dau = false;
+    }
+    if (r.vi_tri) {
+      const sua = goc.get(r.vi_tri.split(' / ')[0]);
+      if (daDien(r.ban_he_thong, r.ban_chuyen_vien)) json.kieu = json.nguon_sai = 'dien_cho_trong';
+      else if (sua && r.ban_he_thong) {
+        json.nguon_sai = 'sw_kt_sua_lo';
+        json.ban_goc_wfc = sua.cu.slice(0, TOI_DA_CHU);
+      } else json.nguon_sai = 'wf_c';
+    }
+    json.ban_he_thong = cat(r.ban_he_thong);
+    json.ban_chuyen_vien = cat(r.ban_chuyen_vien);
+    out.push({ json });
+  }
+  if (hc.pdf || /[.]pdf$/i.test(hc.ten || '')) {
+    dong({ vi_tri: '', kieu: 'pdf_da_ky', nguon_sai: 'pdf_da_ky', ghi_chu: 'Bản chốt dạng PDF đã ký (không đối chiếu văn bản)' });
+    return;
+  }
   if (!g.ht || !g.hc) { dong({ vi_tri: '', ban_he_thong: '', ban_chuyen_vien: '', kieu: 'thiếu file', ghi_chu: !g.ht ? 'khong thay ban he thong tao' : 'khong thay ban hoan chinh' }); return; }
   if (ht.loi || hc.loi) { dong({ vi_tri: '', ban_he_thong: '', ban_chuyen_vien: '', kieu: 'lỗi đọc', ghi_chu: (ht.loi ? 'ban he thong: ' + ht.loi : '') + (hc.loi ? ' ban hoan chinh: ' + hc.loi : '') }); return; }
   if (ht.kieu !== hc.kieu) { dong({ vi_tri: '', ban_he_thong: '', ban_chuyen_vien: '', kieu: 'lỗi đọc', ghi_chu: 'hai ban khac loai file: ' + ht.kieu + ' / ' + hc.kieu }); return; }
-  const ra = ht.kieu === 'xlsx' ? soXlsx(ht.o, hc.o) : soDocx(ht.o, hc.o);
+  const ra = ht.kieu === 'xlsx' ? soXlsxDong(ht.o, hc.o) : soDocx(ht.o, hc.o);
   if (!ra.length) { dong({ vi_tri: '', ban_he_thong: '', ban_chuyen_vien: '', kieu: 'không đổi' }); return; }
   ra.slice(0, TOI_DA_DONG).forEach(dong);
   if (ra.length > TOI_DA_DONG) dong({ vi_tri: '', ban_he_thong: '', ban_chuyen_vien: '', kieu: 'cắt bớt', ghi_chu: 'con ' + (ra.length - TOI_DA_DONG) + ' cho khac khong ghi' });
