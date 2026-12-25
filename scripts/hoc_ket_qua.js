@@ -58,7 +58,9 @@ async function doiChieu(args) {
   const dong = out.map(o => o.json);
   const vet = dong.flatMap(r => (r._ai_sua || []).map(a =>
     ['AI_SUA', r.loai + '|' + a.ma + '|v' + a.vong, JSON.stringify(a)]));
-  return { ma: args.ma, dong, vet, meta: {}, coVet: dong.some(r => Array.isArray(r._ai_sua)) };
+  const tongSoO = dong.reduce((s, r) => s + (+r._tong_so_o_so || 0), 0);
+  const meta = tongSoO > 0 ? { tong_so_o_so: tongSoO } : {};
+  return { ma: args.ma, dong, vet, meta, coVet: dong.some(r => Array.isArray(r._ai_sua)) };
 }
 
 function mau(x, ma) {
@@ -68,9 +70,12 @@ function mau(x, ma) {
 }
 function gom(map, ma, r) {
   const {loai, kieu, nguon_sai = '', vi_tri = ''} = r;
-  const muc = String(vi_tri).includes('!') ? String(vi_tri).split('!')[0] :
-    mau(vi_tri, ma);
-  const chu = [r.ban_he_thong, r.ban_chuyen_vien].map(x => mau(x, ma)).join(' → ');
+  const vt = String(vi_tri);
+  const laXlsx = vt.includes('!');
+  const muc = laXlsx ? vt.split('!')[0] : (/^P\d+/i.test(vt.trim()) ? 'Đoạn Word' : mau(vt, ma));
+  const cotO = laXlsx ? (vt.split('!')[1].match(/^([A-Z]+)\d+/) || [])[1] || '' : '';
+  const mA = mau(r.ban_he_thong, ma), mB = mau(r.ban_chuyen_vien, ma);
+  const chu = (mA || mB) ? (mA + ' → ' + mB) : (cotO ? '(ô số cột ' + cotO + ')' : '(ô số)');
   const khoa = [loai, gon(muc), kieu, nguon_sai, chu].join('|');
   const lo = nguon_sai === 'sw_kt_sua_lo';
   const uu_tien = kieu === 'sửa số' ? 1 : lo ? 2 : kieu.endsWith('(dòng)') ? 3 : kieu === 'sửa chữ' ? 4 : 5;
@@ -115,7 +120,7 @@ function baoCao(dot) {
     for (const [phan,, v] of vet) {
       if (phan !== 'AI_SUA') continue;
       try {
-        if (/^đã sửa$/i.test(String(JSON.parse(v).ket_qua).trim())) daSua++;
+        if (/^đã sửa$/iu.test(String(JSON.parse(v).ket_qua).trim())) daSua++;
       } catch { daSua = null; lan.canh_bao.push('AI_SUA không hợp lệ'); break; }
     }
     cong(k, 'sw_kt_tong', daSua);
@@ -135,7 +140,7 @@ function baoCao(dot) {
     }
     // Dòng "không đổi" đại diện cả file, không thể đếm như một ô.
     const n = Number(meta.tong_so_o_so || meta.tong_so_o || meta.tong_so_o_doan ||
-      meta['Tổng số ô/đoạn'] || meta['Tổng số ô số'] || meta['Tổng số ô']);
+      meta['Tổng số ô/đoạn có số'] || meta['Tổng số ô/đoạn'] || meta['Tổng số ô số'] || meta['Tổng số ô']);
     cong(k, 'tong_so', Number.isSafeInteger(n) && n > 0 && !lan.canh_bao.length ? n : null);
   }
   const ho_so = [...nhom.values()];

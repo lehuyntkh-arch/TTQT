@@ -88,7 +88,7 @@ try {
   for (const [p,buf] of files) assert.deepEqual(fs.readFileSync(p),buf);
   assert.equal(b.tong.sua_so.PL,50);
   assert.equal(b.tong.sua_chu.BC,1);
-  assert.equal(b.tong.ty_le_khop_so,null);
+  assert.equal(b.tong.ty_le_khop_so,0);
   const nhieu = Array.from({length:50}, (_,i) => ({...mot, ma:'TEST-M'+i,
     dong:[{...mot.dong[0], vi_tri:'Trang'+i+'!C3'}]}));
   const c = hoc.baoCao(nhieu);

@@ -42,11 +42,14 @@ const ngay = ['PL', 'BC', 'QD'].map(l => {
   return m ? l + ':' + m[1] : '';
 }).filter(Boolean).join('; ');
 const nhom = G('nhom_du_an'), quyen = G('tham_quyen');
+const tongSoO = dc.reduce((s, r) => s + (+r._tong_so_o_so || 0), 0);
 tt.push(['Ngày xuất hệ thống (PL/BC/QD)', ngay], ['Nhóm dự án', nhom], ['Thẩm quyền', quyen],
   ['Số chỗ SW-KT sửa lố', dc.filter(r => r.nguon_sai === 'sw_kt_sua_lo').length],
   ['Số chỗ điền chỗ trống', dc.filter(r => r.nguon_sai === 'dien_cho_trong').length]);
+if (tongSoO > 0) tt.push(['Tổng số ô/đoạn có số', tongSoO]);
 const tv = [['Phần', 'Khóa', 'Giá trị'], ['META', 'ma_ho_so', did], ['META', 'ngay_luu', now],
   ['META', 'ngay_xuat_ht', ngay], ['META', 'nhom_du_an', nhom], ['META', 'tham_quyen', quyen]];
+if (tongSoO > 0) tv.push(['META', 'tong_so_o_so', String(tongSoO)]);
 for (const r of dc) for (const d of r._ai_sua || []) {
   const { ket_qua, cu, moi, ly_do } = d;
   tv.push(['AI_SUA', r.loai + '|' + d.ma + '|v' + d.vong, JSON.stringify({ ket_qua, cu, moi, ly_do })]);

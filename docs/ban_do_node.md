@@ -587,7 +587,7 @@ Lưu trữ kết quả một hồ sơ đã có QĐ phê duyệt (phụ lục, b�
 | Du_File | if |  | 0: Doi_Chieu · 1: Bao_Dung |
 | Dong_Lan_Xu_Ly | httpRequest | POST http://web:8091/dong; đọc `Kiem_Xac_Nhan`, `Lay_Lan_Xu_Ly` |  |
 | Bao_Cao_Luu_Log | code | `nodes/WF-LT/Bao_Cao_Luu_Log.js` (5 dòng); đọc `Loc_Log_Thieu` | Ghi_Bao_Cao_Log |
-| Doi_Chieu | code | `nodes/WF-LT/Doi_Chieu.js` (332 dòng) | Doc_TTDA_Tho |
+| Doi_Chieu | code | `nodes/WF-LT/Doi_Chieu.js` (337 dòng) | Doc_TTDA_Tho |
 | Ghi_Bao_Cao_Log | googleSheets | append Run_Log; GSheets_TTQT; thử lại 3 |  |
 | Doc_TTDA_Tho | googleSheets | read Thong_Tin_Du_An; GSheets_TTQT; thử lại 3 | Doc_Findings |
 | Doc_Findings | googleSheets | read Findings; GSheets_TTQT; thử lại 3 | Doc_Review_Flags |
@@ -596,7 +596,7 @@ Lưu trữ kết quả một hồ sơ đã có QĐ phê duyệt (phụ lục, b�
 | Doc_Run_Log | googleSheets | read Run_Log; GSheets_TTQT; thử lại 3 | Doc_Xuat_Tu_Dong |
 | Doc_Xuat_Tu_Dong | googleSheets | read Xuat_Tu_Dong; GSheets_TTQT; thử lại 3 | Doc_Raw_Chi_Phi_CDT |
 | Doc_Raw_Chi_Phi_CDT | googleSheets | read Raw_Chi_Phi_CDT; GSheets_TTQT; onError continueRegularOutput; thử lại 3 | Doc_Locked_Numbers |
-| Lap_File_Luu | code | `nodes/WF-LT/Lap_File_Luu.js` (81 dòng); đọc `Kiem_Xac_Nhan`, `Doi_Chieu`, `Chon_Ban_Chot` | Lay_Cha_Ket_Qua |
+| Lap_File_Luu | code | `nodes/WF-LT/Lap_File_Luu.js` (84 dòng); đọc `Kiem_Xac_Nhan`, `Doi_Chieu`, `Chon_Ban_Chot` | Lay_Cha_Ket_Qua |
 | Doc_Locked_Numbers | googleSheets | read Locked_Numbers; GSheets_TTQT; onError continueRegularOutput; thử lại 3 | Lap_File_Luu |
 | Lay_Cha_Ket_Qua | httpRequest | GET ={{ "https://www.googleapis.com/drive/v3/files/" + $("Kiem_…; đọc `Kiem_Xac_Nhan`; GDrive_TTQT; onError continueRegularOutput; thử lại 3 | Tim_Luu_Tru |
 | Tim_Luu_Tru | googleDrive | fileFolder.search; GDrive_TTQT; onError continueRegularOutput; thử lại 3 | Chon_Luu_Tru |

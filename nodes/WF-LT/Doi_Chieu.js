@@ -296,6 +296,8 @@ for (let i = 0; i < items.length; i++) {
   for (const d of ai) {
     if (d.ket_qua === 'Đã sửa' && (!goc.has(d.ma) || d.vong < goc.get(d.ma).vong)) goc.set(d.ma, d);
   }
+  const boSo = s => gon(String(s || '').replace(/\d+(?:[.,:/-]\d+)*/g, ' '));
+  const soOSo = (ht.o || []).filter(e => chuSo(e.chu).length > 0).length;
   let dau = true;
   function dong(r) {
     const json = { dossier_id: g.dossier_id, loai: k, file_he_thong: ht.ten || '', file_hoan_chinh: hc.ten || '',
@@ -303,12 +305,15 @@ for (let i = 0; i < items.length; i++) {
     if (dau) {
       json._ai_sua = ai.slice(0, 200).map(d => Object.fromEntries(Object.entries(d)
         .map(([key, v]) => [key, typeof v === 'string' ? v.slice(0, 500) : v])));
+      json._tong_so_o_so = soOSo;
       dau = false;
     }
     if (r.vi_tri) {
       const sua = goc.get(r.vi_tri.split(' / ')[0]);
+      const aiDoiSo = sua && chuSo(sua.cu).join('|') !== chuSo(sua.moi).join('|');
+      const cvDoiChu = boSo(r.ban_he_thong) !== boSo(r.ban_chuyen_vien);
       if (daDien(r.ban_he_thong, r.ban_chuyen_vien)) json.kieu = json.nguon_sai = 'dien_cho_trong';
-      else if (sua && r.ban_he_thong) {
+      else if (sua && r.ban_he_thong && (r.kieu !== 'sửa số' || cvDoiChu || aiDoiSo)) {
         json.nguon_sai = 'sw_kt_sua_lo';
         json.ban_goc_wfc = sua.cu.slice(0, TOI_DA_CHU);
       } else json.nguon_sai = 'wf_c';

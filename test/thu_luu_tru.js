@@ -153,6 +153,11 @@ const tim = function (ra, loai, kieu) { return ra.map(function (x) { return x.js
   const suaBC = tim(doiC1,'BC','sửa số')[0];
   kiem(suaBC?.vi_tri === 'P2 / P3' && suaBC.nguon_sai === 'sw_kt_sua_lo' && suaBC.ban_goc_wfc === 'Giá trị là 5 đồng',
     'Word qua hai vòng và chèn đoạn, tra P2 bên trái');
+  const wordChiSuaSo = docx(['Đầu', 'Chủ đầu tư nộp 100 đồng', 'Cuối', 'TTQT_AI_SUA',
+    'Vòng 1, P2 (Đã sửa): «chủ đầu tư nộp 100 đồng» → «Chủ đầu tư nộp 100 đồng». Lý do: viết hoa']);
+  const chiSuaSo = await chay('Doi_Chieu', [tep(wordChiSuaSo,'BC','he_thong','a.docx'), tep(docx(['Đầu', 'Chủ đầu tư nộp 200 đồng', 'Cuối']),'BC','hoan_chinh','b.docx')]);
+  kiem(chiSuaSo.length === 1 && chiSuaSo[0].json.kieu === 'sửa số' && chiSuaSo[0].json.nguon_sai === 'wf_c',
+    'SW-KT chỉ sửa chữ, chuyên viên chỉ đổi số: không đổ oan sw_kt_sua_lo');
   kiem(doiC1.filter(x => x.json._ai_sua).length === 3 && plMoi[0]._ai_sua.length === 2, 'Chỉ item đầu mỗi loại mang lịch sử');
   kiem(tim(doiC1,'QD','pdf_da_ky')[0]?.nguon_sai === 'pdf_da_ky', 'Nhận diện chữ ký %PDF-');
   const khung = ['[CẦN BỔ SUNG: tên]', '[ĐIỀN TAY]', '[CẦN KIỂM TRA]', 'Số: .../QĐ-A', 'ngày ... tháng ... năm 202...'];
@@ -169,8 +174,9 @@ const tim = function (ra, loai, kieu) { return ra.map(function (x) { return x.js
   const tv = XL.utils.sheet_to_json(sheets.Truy_Vet, {header:1});
   const phan = key => tv.filter(r => r[0] === key);
   kiem(sheets.Doi_Chieu.I1.v === 'Nguồn sai' && sheets.Doi_Chieu.J1.v === 'Bản gốc trước AI sửa' &&
-    phan('META').length === 5 && phan('META').some(r => r[2] === 'PL:20261205-0900') &&
-    phan('AI_SUA').length === 4 && phan('AI_SUA').some(r => r[1] === 'BC|P2|v1'), '10 cột và truy vết META, AI_SUA');
+    phan('META').length === 6 && phan('META').some(r => r[2] === 'PL:20261205-0900') &&
+    phan('META').some(r => r[1] === 'tong_so_o_so' && +r[2] > 0) &&
+    phan('AI_SUA').length === 4 && phan('AI_SUA').some(r => r[1] === 'BC|P2|v1'), '10 cột và truy vết META (kèm tong_so_o_so), AI_SUA');
   kiem(phan('LOCKED').length === 1 && phan('LOCKED')[0][2] === '0 | ref' && phan('RAW_CP').length === 300 &&
     JSON.parse(phan('RAW_CP')[0][2]).dt === 0 && phan('PHAN_BO').length === 2 && phan('PHAN_BO').map(r => r[2]).join('') === pb,
     'Truy vết lọc hồ sơ, giữ số 0, giới hạn 300 dòng và ghép lại PHAN_BO');
