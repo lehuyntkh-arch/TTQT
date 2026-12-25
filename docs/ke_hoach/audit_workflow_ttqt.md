@@ -103,7 +103,7 @@ Dù chọn phương án nào cũng không tự thay số, không bỏ kiểm tra
 | B4 | Bảo vệ đường ghi tiền, nhóm R12, xung đột và tính đủ dữ liệu khi gặp 429 | B3 | đang làm | Codex | 24/12/2026 | — | Toàn bộ P0 và đọc lại sau ghi | Tách commit từng nguyên nhân |
 | B5 | Đối chiếu nguồn, cập nhật, ghép gói và PL01 từ tệp tới nháp và bản chính | B4 | đang làm | WF-B, WF-C | thu_r09.js | — | TEST-DS06, nhiều nguồn, phụ lục thay thế | Theo B5–B6 kế hoạch trải nghiệm |
 | B6 | Sửa luồng xuất, theo dõi hoàn chỉnh, lịch sử, lưu trữ và cảnh báo | B5 | đang làm | Codex | 24/12/2026 | — | Ma trận C1–C3, H, L, LT, X, E | Chỉ mô phỏng dọn trên bản sao |
-| B7 | Nghiệm thu tích hợp giao diện và 18 luồng trước tối ưu | B6 | chưa làm | — | — | — | npm run kiem, kiểm trình duyệt, mở lại Excel và Word, dữ liệu TEST | Không còn P0, xác nhận P1 |
+| B7 | Nghiệm thu tích hợp giao diện và 18 luồng trước tối ưu | B6 | đang làm | Codex | 25/12/2026 | — | npm run kiem, kiểm trình duyệt, mở lại Excel và Word, dữ liệu TEST | Không còn P0, xác nhận P1 |
 | B8 | Trình phương án tối ưu sau khi có số đo | B7 | chưa làm | — | — | — | So thời gian trung vị và p95, yêu cầu Sheets, 429, token, chi phí và số tệp trên cùng bộ TEST | Chờ duyệt trước tinh chỉnh |
 | B9 | Trình triển khai và phương án quay lại | B8 | chưa làm | — | — | — | Xác minh bản sao, phục hồi thử, so phiên bản và số tiền | Duyệt riêng theo B11 cũ |
 
@@ -128,11 +128,15 @@ Mỗi đợt ghi nhận mã phiên bản, đầu vào TEST, đầu ra kỳ vọn
 | 24/12/2026 | Codex | B6 | SW-KT kiểm tra ETag và version, ghi có điều kiện, bỏ qua xin lượt trả phí khi rà lại | TEST mô phỏng Drive và Gemini | Chưa chạy n8n | Chưa triển khai | Thử tích hợp Drive trên bản TEST |
 | 24/12/2026 | Codex | B7 | WF-TEST_Kiem_Phien_Drive, tệp TEST-TTQT-Kiem-Phien-Drive.txt | 18548 và 18550 ghi đúng 200, ghi cũ 412, đọc lại còn TEST-human, ghi mới 200 | 18547 PATCH lỗi 404, n8n trả data | Đã sửa PUT và data trong kho | 18550 kiểm mã Kiem_Ghi_Drive. Chưa chạy toàn bộ SW-KT. Version 15 lên 16 cùng ETag |
 | 25/12/2026 | Codex | B6–B7 | SW-KT dùng ETag sau chờ, trước ghi và khi xử lý 412 | 28 bộ đạt, thử lại dữ liệu 18550 phiên 15 và 16 | Chưa chạy SW-KT trên n8n | Chưa triển khai | Kiểm tra tích hợp |
+| 25/12/2026 | Codex | B7 | So 18 luồng với nền Git. Tách bản đồ kiến trúc, dùng chung scripts/tra.js | TEST đọc /lan, không gọi AI hoặc Sheets | ENOTFOUND web. PR #10 xung đột với 2.1.9 | Chưa triển khai, đã lưu trữ workflow kiểm tra hạn mức | Xác minh mạng VM, xử lý hai nhánh trước phát hành |
 | 24/12/2026 | Codex | B4 | Q6, ghi bù, danh mục, đóng hạn mức, nhật ký | 26 bộ cục bộ đạt | Chưa thử VM | Chưa triển khai | Kiểm tra hai nhánh mở |
 | 24/12/2026 | Codex | B2–B4 | Ghi quyết định và xây bản thử cục bộ | 25 bộ đạt, Chromium kiểm trần 2 lượt, Compose kiểm 2 cấu hình | Chờ thử tích hợp | Chưa triển khai | Chốt nhánh còn mở |
 | 24/12/2026 | Codex | B1 | Đối chiếu 18 workflow, lịch sử và mô phỏng xung đột | Node.js 22.24.0 đạt 22/22 bộ, TEST-DS06 khớp 26 dòng | P0 và P1 | Chưa sửa theo yêu cầu | B2 |
 
 ### Chưa triển khai và cần theo dõi
+
+- 25/12/2026. Từ n8n không phân giải được web ở cổng 8091. Xem cai_dat/VM_VA_HOMESERVER.md. Kiểm tra volume, mạng riêng và TTQT_NOI_BO trước khi thử lại POST /lan với TEST-TTQT-DEPLOY. Không công khai cổng này. Giữ nguyên lượt chờ WF-X và cấu hình máy WF-W. Không áp scripts/audit.patch của PR #10 lên bản 2.1.9.
+
 
 - Bản thử 2.1.1 đã nối danh mục, đóng hạn mức và ghi bù. WF-LT sao lưu nhật ký cũ theo năm. WF-E giới hạn thời gian quét Run_Log. Chưa chạy trên dữ liệu thật.
 - Q7 đã áp dụng trong kho. Chưa duyệt xóa Run_Log. Q8 đã áp dụng cho R09. Q9 đã áp dụng. Q10 đã áp dụng cho PL01.

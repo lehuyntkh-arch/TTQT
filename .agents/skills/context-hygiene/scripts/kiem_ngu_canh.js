@@ -30,7 +30,7 @@ out.push(`=== KIỂM NGÂN SÁCH NGỮ CẢNH: ${path.basename(root)} ===`);
 
 // 1. File rule đầu phiên
 let ruleBytes = 0;
-let claudeBytes = 0;
+let claudeBytes = 0, geminiBytes = 0;
 const warns = [];
 for (const rel of ['AGENTS.md', 'GEMINI.md', 'CLAUDE.md']) {
   const full = path.join(root, rel);
@@ -40,12 +40,13 @@ for (const rel of ['AGENTS.md', 'GEMINI.md', 'CLAUDE.md']) {
   const lines = txt ? txt.split(/\r?\n/).length : 0;
   const flag = st.size > 24000 ? ' [VƯỢT TRẦN 24KB]' : st.size > 12000 ? ' [NÊN GỌN]' : '';
   out.push(`Rule ${rel}: ${st.size} B | ${lines} L | ~${fmtTok(st.size)} tok${flag}`);
-  if (rel === 'AGENTS.md' || rel === 'GEMINI.md') ruleBytes += st.size;
+  if (rel === 'AGENTS.md') ruleBytes += st.size;
+  if (rel === 'GEMINI.md') geminiBytes += st.size;
   if (rel === 'CLAUDE.md') claudeBytes += st.size;
   if (st.size > 24000) warns.push(`${rel} > 24.000 B`);
   else if (rel !== 'CLAUDE.md' && st.size > 12000) warns.push(`${rel} > 12 KB`);
 }
-out.push(`Tổng nạp cố định Antigravity: ${ruleBytes} B (~${fmtTok(ruleBytes)} tok) | Claude (CLAUDE+AGENTS): ${ruleBytes + claudeBytes} B (~${fmtTok(ruleBytes + claudeBytes)} tok)`);
+out.push(`Ước lượng Codex: ${ruleBytes} B (~${fmtTok(ruleBytes)} tok) | Antigravity (AGENTS+GEMINI): ${ruleBytes+geminiBytes} B (~${fmtTok(ruleBytes+geminiBytes)} tok) | Claude (CLAUDE+AGENTS): ${ruleBytes + claudeBytes} B (~${fmtTok(ruleBytes + claudeBytes)} tok)`);
 
 // 2. Skills trong .agents/skills/
 const skRoot = path.join(root, '.agents', 'skills');

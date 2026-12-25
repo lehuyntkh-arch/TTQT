@@ -298,6 +298,7 @@ Người ký và thể thức lấy từ file mẫu Word của Sở, không vi�
 
 | Ngày | Thay đổi |
 | --- | --- |
+| 25/12/2026 (kiểm tra triển khai) | n8n chưa kết nối được web:8091 nên giữ nguyên bản chính thức. Ba trợ lý tra KIEN_TRUC.md và mục lục qua scripts/tra.js. |
 | 25/12/2026 (2.1.9 thử) | SW-KT chỉ rà lại khi ETag đổi, giữ If-Match khi ghi. |
 | 24/12/2026 (2.1.8 thử) | Drive TEST từ chối ghi bản cũ với HTTP 412. Sửa phương thức PUT và đọc data cho SW-KT. |
 | 24/12/2026 (2.1.7 thử) | SW-KT rà lại miễn phí khi tệp Drive thay đổi và kiểm tra điều kiện ghi. |
@@ -307,7 +308,6 @@ Người ký và thể thức lấy từ file mẫu Word của Sở, không vi�
 | 24/12/2026 (2.1.3 thử) | R09 báo chênh lệch từng khoản dù tổng bằng nhau, kiểm tra nguồn khi xuất. |
 | 24/12/2026 (2.1.2 thử) | Q7. Báo số dòng lưu, giữ nhật ký nguồn, dấu xuất v2 và xác nhận riêng hồ sơ cũ. |
 | 24/12/2026 (2.1.1 thử) | Q6. Ghi bù hai tab khi 429, danh mục lưu trữ, đóng hạn mức và sao lưu nhật ký năm. Chưa triển khai. |
-| 24/12/2026 (bản thử 2.1.0) | Q2–Q5 audit workflow. Kiểm tra R12, giữ model miễn phí khi chờ, kiểm soát trần trả phí cho từng hồ sơ và kiểm ID bản lưu. Chưa triển khai. |
 
 ## Bản thử 2.1.0 trong kho
 

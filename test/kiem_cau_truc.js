@@ -243,7 +243,7 @@ fs.readdirSync(path.join(GOC, 'workflows')).filter(function (f) { return /\.json
 
 // 15. Tài liệu: liên kết không gãy, mục lục docs/ đủ file, form có mô tả, hướng dẫn nhắc đủ workflow có form
 (function () {
-  const dsMd = ['README.md', 'AGENTS.md', 'CLAUDE.md'];
+  const dsMd = ['README.md', 'AGENTS.md', 'CLAUDE.md', 'GEMINI.md', 'KIEN_TRUC.md'];
   (function quet(d) {
     fs.readdirSync(path.join(GOC, d), { withFileTypes: true }).forEach(function (e) {
       const r = d + '/' + e.name;
