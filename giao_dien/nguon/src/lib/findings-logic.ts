@@ -502,8 +502,10 @@ export function soSanhNguon(x: FindingGroup, h: HoSoChiTiet) {
     const tong = rows.filter(r => r.code === 'TONG' || /^t[ổo]ng/i.test(trimStr(r.name)));
     const goc = tong.length ? tong : rows.filter(r => !trimStr(r.parent_code));
     const so = goc.map(r => Number(String(r.cdt_settlement_vnd ?? '').replace(/,/g, '').trim() || NaN));
-    const tien = so.length && so.every(Number.isFinite)
-      ? (tong.length ? Math.max(...so) : so.reduce((a, b) => a + b, 0)) : null;
+    const hopLe = so.filter(Number.isFinite);
+    const tien = hopLe.length
+      ? (tong.length ? Math.max(...hopLe) : hopLe.reduce((a, b) => a + b, 0))
+      : null;
     return { id: f.finding_id, ten, loai, dong: rows.length, tien };
   });
 }

@@ -224,6 +224,10 @@ kiem(r09m(chayTT({ mau_qtda_co: '01, 02, 03, 04, 05, 06, 07' }), /mau-06-chua-do
   kiem(!doc().canhBao && doc().ghiChu.includes('0 đồng'), 'R09: dòng 0 đồng riêng chỉ là ghi chú');
   b[1].cdt_settlement_vnd = 90;
   kiem(doc().canhBao.includes('1 khoản mục') && doc().canhBao.includes('90'), 'R09: bắt lệch tiền dòng con khi tổng bằng nhau');
+  const vnA = [dong('1', 'Di dời đường dây', 100, 100)];
+  const vnB = [{ ...dong('1', 'Dời đường dây', 100, 100), ref_id: 'PL-THU002' }];
+  const vnKq = chon([...vnA, ...vnB], {});
+  kiem(vnKq.canhBao.includes('2 khoản mục') && vnKq.canhBao.toLowerCase().includes('di dời đường dây'), 'R09: không cắt nhầm chữ "Di" trong tên tiếng Việt');
 }
 
 console.log(loi ? 'Thử quy tắc WF-B: ' + loi + ' lỗi' : 'Thử quy tắc WF-B: không lỗi');

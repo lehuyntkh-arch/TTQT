@@ -1252,7 +1252,7 @@ kbd {
   font-size: 1.5rem;
   min-height: 36px;
 }
-#tabs, #c3 #cuon { overflow-x: hidden; }
+#tabs { overflow-x: hidden; scrollbar-width: none; }
 .so-sanh-nguon {
   width: 100%;
   table-layout: fixed;

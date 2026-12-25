@@ -21,9 +21,9 @@ const chonBangCP = function (cpTat, chon) {
     return (a.ref.indexOf('CP-') === 0 ? -1 : 0) - (b.ref.indexOf('CP-') === 0 ? -1 : 0);
   });
   // Đối chiếu cả dòng con và các mã lặp, không bù trừ giữa các khoản.
-  const chuanTen = v => String(v || '').normalize('NFC').trim().toLowerCase()
-    .replace(/^(?:(?:[ivxlcdm]+|\d+(?:\.\d+)*)(?:[.):\-]+\s*|\s+|$)|[-–—•]+\s*)+/u, '')
-    .replace(/\s+/g, ' ').trim();
+  const chuanTen = v => String(v || '').normalize('NFC').trim()
+    .replace(/^(?:(?:I|II|III|IV|V|VI|VII|VIII|IX|X|XI|XII|XIII|XIV|XV)(?:[.):\-]+\s*|\s+)|[ivx]{1,4}[.):\-]+\s*|\d+(?:\.\d+)*(?:[.):\-]+\s*|\s+)|[-–—•]+\s*)+/u, '')
+    .toLowerCase().replace(/\s+/g, ' ').trim();
   const lech = [];
   let riengKhong = 0;
   if (bang.length > 1) {
