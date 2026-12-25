@@ -42,7 +42,7 @@ Bộ cài đã nhập đủ workflow và tạo sẵn bốn credential rỗng đ�
 1. Mở n8n, tạo tài khoản chủ.
 2. Mở GSheets_TTQT và GDrive_TTQT, điền Client ID, Client Secret của Google rồi đăng nhập. Google chỉ cho đăng nhập khi n8n có địa chỉ https, hoặc mở ngay trên máy chủ bằng `http://localhost:5678`. Nhớ thêm Redirect URL n8n hiện ra vào Google Cloud.
 3. Mở Gemini_TTQT và Gemini_TTQT_Free, dán khóa API.
-4. Publish các workflow có chữ "Có" ở bảng trong `KIEN_TRUC.md`, workflow con (SW-…) trước. Với n8n 3.7.4, cần publish WF-B trước khi publish WF-W. Bản cài mới 2.1.10 đang dừng ở bước này. Chưa dùng bản thử để cài máy thật.
+4. Publish các workflow có chữ "Có" ở bảng trong `KIEN_TRUC.md`, workflow con (SW-…) trước. Với n8n 3.7.4, cần publish WF-B trước khi publish WF-W. Bộ cài mới tự bật WF-B rồi WF-W. Giữ biểu mẫu WF-B trong mạng riêng cho đến khi hoàn tất cấu hình và kiểm tra quyền. Khi khôi phục dữ liệu cũ, kiểm tra WF-B đã bật trước khi nhập WF-W.
 
 **Không để hai n8n cùng publish.** Cả hai sẽ cùng đọc một bảng TTQT_BoNho theo lịch, tốn hai lần khóa Gemini và ghi trùng.
 

@@ -71,6 +71,7 @@ if [[ "$HS" == *tron-bo* ]] && ! [ -f .da_nap ]; then
     $C run --rm --no-deps -T --entrypoint node -v ./khoi_tao_n8n.js:/khoi_tao_n8n.js:ro n8n /khoi_tao_n8n.js
     noi "Nhập workflow vào n8n mới…"; $C run --rm --no-deps -T n8n import:credentials --input=/nap/credentials.json </dev/null
     $C run --rm --no-deps -T n8n import:workflow --separate --input=/nap/workflows </dev/null
+    $C run --rm --no-deps -T n8n publish:workflow --id=XzhYzZdTaZnYRyQ9 </dev/null
   fi
   $C run --rm --no-deps -T n8n publish:workflow --id=WFWGiaoDienTTQT1 </dev/null; touch .da_nap
 fi
