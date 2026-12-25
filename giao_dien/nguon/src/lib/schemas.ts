@@ -123,6 +123,15 @@ export const TtdaRowSchema = z
   })
   .passthrough();
 
+export const KhoaGhiSchema = z.object({
+  cho_den: z.number(),
+  con_lai_giay: z.number(),
+  uoc_tinh_giay: z.number(),
+  da_do_giay: z.number().nullable().optional(),
+  ly_do: z.string().optional(),
+});
+export type KhoaGhi = z.infer<typeof KhoaGhiSchema>;
+
 export const HoSoChiTietSchema = z
   .object({
     did: z.string(),
@@ -142,6 +151,8 @@ export const HoSoChiTietSchema = z
     mau: z.record(z.string()).optional().default({}),
     loi_mau: z.string().optional(),
     xuat: XuatTrangThaiSchema.nullable().optional(),
+    khoa_ghi: KhoaGhiSchema.nullable().optional(),
+    do_tinh_lai_giay: z.number().nullable().optional(),
   })
   .passthrough();
 export type HoSoChiTiet = z.infer<typeof HoSoChiTietSchema>;
@@ -210,6 +221,7 @@ export const GhiRespSchema = z.object({
   da_ghi: z.number(),
   xung_dot: z.array(XungDotItemSchema).default([]),
   cho_sau: z.number().default(0),
+  khoa_ghi: KhoaGhiSchema.nullable().optional(),
 });
 export type GhiResp = z.infer<typeof GhiRespSchema>;
 

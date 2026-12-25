@@ -2,11 +2,13 @@ import type { z } from 'zod';
 
 export class ApiError extends Error {
   status: number;
+  data?: unknown;
 
-  constructor(message: string, status: number) {
+  constructor(message: string, status: number, data?: unknown) {
     super(message);
     this.name = 'ApiError';
     this.status = status;
+    this.data = data;
   }
 }
 
@@ -54,7 +56,7 @@ async function request<T>(
     if (response.status === 401 && onUnauthorized && path !== 'dang-nhap' && path !== 'toi') {
       onUnauthorized(errMsg);
     }
-    throw new ApiError(errMsg, response.status);
+    throw new ApiError(errMsg, response.status, data);
   }
 
   if (schema) {

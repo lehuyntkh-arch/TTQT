@@ -4,6 +4,7 @@ Các dòng cũ chuyển từ mục 8 [thiet_ke_quy_trinh.md](thiet_ke_quy_trinh.
 
 | Ngày | Thay đổi |
 | --- | --- |
+| 24/12/2026 (2.1.5 thử) | PL01 giữ riêng phụ lục khác hợp đồng gốc dù cùng số và ngày, không báo trùng. |
 | 24/12/2026 (2.1.4 thử) | R09 lưu lịch sử, yêu cầu xác nhận lại khi số tiền đổi và bỏ bước chọn giữa các bản giống hệt. |
 | 24/12/2026 (2.1.3 thử) | R09 báo chênh lệch từng khoản dù tổng bằng nhau, kiểm tra nguồn khi xuất. |
 | 24/12/2026 (2.1.2 thử) | Q7. Báo số dòng lưu, giữ nhật ký nguồn, dấu xuất v2 và xác nhận riêng hồ sơ cũ. |

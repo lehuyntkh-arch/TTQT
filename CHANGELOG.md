@@ -2,6 +2,10 @@
 
 Số phiên bản nằm ở `giao_dien/package.json`. Trang Hệ thống báo khi có bản mới. Cập nhật bằng cách chạy lại lệnh cài.
 
+## 2.2.2 - 25/12/2026
+
+- Tạm khóa và đếm ngược nút **Ghi vào hệ thống** khi còn phát hiện hệ thống chưa tính lại xong (`ho_so.js`, `may_chu.js`, `WorkspacePage.tsx`): khóa phía máy chủ (HTTP `429`, không reset đồng hồ khi bấm lại, giữ nguyên khi tải lại trang) mặc định **5 phút**, tự động đo thời gian tính lại thực tế (`do_tinh_lai`, tối đa **10 phút**) và mở khóa sớm ngay khi các phát hiện chờ đã xuất hiện trên bảng `Findings`; giao diện hiện bộ đếm `MM:SS` trên các nút Ghi và trong hộp thoại xác nhận. Không đổi workflow n8n.
+
 ## 2.2.1 - 25/12/2026
 
 - Vá hiển thị sau kiểm tra thực tế bản `2.2.0`: bảng so sánh nguồn R09 (`.so-sanh-nguon`) không gãy chữ số tiền, tiêu đề cột và khoảng cách gọn hơn để hiện rõ khu vực chọn phương án; thêm dấu chấm câu còn thiếu trong mô tả bảng R09; căn đáy nút **Xem hạn mức** ngang với ô nhập **Mã hồ sơ** ở trang **Hệ thống**. Không đổi workflow n8n.

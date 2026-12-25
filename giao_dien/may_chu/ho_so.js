@@ -48,18 +48,70 @@ module.exports = function taoHoSo(kho, mt, thuMucApp) {
     N.Doc_Thong_Tin_Du_An = chay('Doc_Thong_Tin_Du_An');
     return chay('Chon_Mau').map(function (i) { return i.json; });
   };
+  const COOLDOWN_MAC_DINH = 300, COOLDOWN_MAX = 600; // mặc định 5 phút, tối đa 10 phút
+  const dinhDangGiay = function (giay) { const g = Math.max(0, Math.ceil(giay)); return String(Math.floor(g / 60)).padStart(2, '0') + ':' + String(g % 60).padStart(2, '0'); };
+  const docDoTinh = function () { const a = kho.doc('do_tinh_lai', []); return Array.isArray(a) ? a.filter(function (n) { return Number.isFinite(n) && n > 0; }) : []; };
+  const tinhUocLuong = function () {
+    const a = docDoTinh();
+    if (!a.length) return { uoc_tinh_giay: COOLDOWN_MAC_DINH, da_do_giay: null };
+    const ganNhat = a[a.length - 1];
+    const tb = a.reduce(function (t, x) { return t + x; }, 0) / a.length;
+    return { uoc_tinh_giay: Math.min(COOLDOWN_MAX, Math.max(COOLDOWN_MAC_DINH, Math.ceil(tb * 1.25))), da_do_giay: ganNhat };
+  };
+  const layKhoaGhi = function (did) {
+    const ds = kho.doc('khoa_ghi', {});
+    const k = ds[did];
+    if (!k) return null;
+    const now = Date.now();
+    if (!k.cho_den || k.cho_den <= now) { delete ds[did]; kho.ghi('khoa_ghi', ds); return null; }
+    return { cho_den: k.cho_den, con_lai_giay: Math.ceil((k.cho_den - now) / 1000), uoc_tinh_giay: k.uoc_tinh_giay || COOLDOWN_MAC_DINH, da_do_giay: k.da_do_giay || null, ly_do: k.ly_do || 'dang_tinh' };
+  };
+  const datKhoaGhi = function (did, choIds, lyDo) {
+    const ds = kho.doc('khoa_ghi', {});
+    const now = Date.now();
+    const cu = ds[did];
+    if (cu && cu.cho_den > now) {
+      if (Array.isArray(choIds) && choIds.length) { cu.cho_ids = Array.from(new Set((cu.cho_ids || []).concat(choIds))); kho.ghi('khoa_ghi', ds); }
+      return layKhoaGhi(did);
+    }
+    const ul = tinhUocLuong();
+    ds[did] = { bat_dau: now, cho_den: now + ul.uoc_tinh_giay * 1000, cho_ids: Array.isArray(choIds) ? choIds : [], uoc_tinh_giay: ul.uoc_tinh_giay, da_do_giay: ul.da_do_giay, ly_do: lyDo || 'dang_tinh' };
+    kho.ghi('khoa_ghi', ds);
+    return layKhoaGhi(did);
+  };
+  const kiemMoKhoaSom = function (did, findings) {
+    const ds = kho.doc('khoa_ghi', {});
+    const k = ds[did];
+    if (!k || !Array.isArray(k.cho_ids) || !k.cho_ids.length) return;
+    const co = new Set((findings || []).map(function (f) { return String(f.finding_id || ''); }));
+    if (k.cho_ids.every(function (id) { return co.has(id); })) {
+      const thucTe = Math.max(1, Math.round((Date.now() - (k.bat_dau || Date.now())) / 1000));
+      if (thucTe <= 3600) { const a = docDoTinh(); a.push(thucTe); kho.ghi('do_tinh_lai', a.slice(-10)); }
+      delete ds[did]; kho.ghi('khoa_ghi', ds);
+    }
+  };
+  const loiKhoaGhi = function (kg) {
+    const e = loi(429, 'Hệ thống đang tính lại phát hiện. Đã tạm khóa nút Ghi trong ' + dinhDangGiay(kg.con_lai_giay) + ' để tránh gửi lặp.');
+    e.khoa_ghi = kg;
+    return e;
+  };
   const layHoSo = function (did, moi) {
     if (laMau()) { const H = docMau(); if (did !== H.did) throw loi(404, 'Không có hồ sơ này.'); const s = kho.doc('mau_da_ghi', {}); const co = {}; H.findings.forEach(function (f) { co[f.finding_id] = 1; Object.assign(f, s[f.finding_id] || {}); }); Object.keys(s).forEach(function (i) { if (!co[i] && s[i].finding_id) H.findings.push(s[i]); }); return Promise.resolve(H); }
     return giu('hs|' + did, 2 * PHUT, async function () {
       const H = await goi('doc', { dossier_id: did }); H.did = did;
       if (!Array.isArray(H.index_manifest)) H.index_manifest = [];
       if (!H.findings || !H.findings.length) throw loi(404, 'Hồ sơ chưa có phát hiện nào. Chạy WF-0 hoặc WF-B trước.');
+      kiemMoKhoaSom(did, H.findings);
       H.mau = {};
       try { H.chon_mau = chonMau(H); for (const m of H.chon_mau) H.mau[m.file_id] = (await giu('mau|' + m.file_id, 60 * PHUT, function () { return goi('mau', { file_id: m.file_id }); })).b64; }
       catch (e) { H.chon_mau = []; H.loi_mau = e.message; }
       delete H.config; delete H.mau_bieu; H.luc_doc = Date.now();
       return H;
-    }, moi);
+    }, moi).then(function (H) {
+      const kg = layKhoaGhi(did);
+      const daDo = docDoTinh();
+      return Object.assign({}, H, { khoa_ghi: kg, do_tinh_lai_giay: daDo.length ? daDo[daDo.length - 1] : null });
+    });
   };
   const dangSoan = function (did) { return kho.doc(kho.tenHS(did), { so: 0, quyet: {}, tach: {} }); };
 
@@ -116,6 +168,7 @@ module.exports = function taoHoSo(kho, mt, thuMucApp) {
     },
     tinhTrang: function () { return laMau() ? Promise.resolve(null) : goi('tinh_trang', {}, 30000); },
     ghi: async function (u, did) { // chép quyết định đang soạn vào Findings; so giá trị cũ để không đè người vừa sửa thẳng trên Sheets
+      if (!laMau()) { const kgCu = layKhoaGhi(did); if (kgCu) throw loiKhoaGhi(kgCu); }
       if (dangGhi.has(did)) throw loi(409, 'Hồ sơ đang được ghi. Chờ hoàn tất rồi tải lại.');
       dangGhi.add(did);
       try {
@@ -125,7 +178,10 @@ module.exports = function taoHoSo(kho, mt, thuMucApp) {
         const chup = Object.assign({}, d.quyet), co = {}; H.findings.forEach(function (f) { co[f.finding_id] = f; });
         const dong = [], choSau = [];
         Object.values(chup).forEach(function (q) { q.ids.forEach(function (id) { const f = co[id]; if (!f && !laMau()) { choSau.push(id); return; } dong.push({ finding_id: id, status: q.status, y_kien_cv: q.y || '', cu_status: String((f || {}).status || ''), cu_y: String((f || {}).y_kien_cv || ''), _dong: f ? null : q.dong.find(function (x) { return x.finding_id === id; }) }); }); });
-        if (!dong.length) throw loi(400, choSau.length ? 'Các quyết định còn lại thuộc phát hiện hệ thống chưa tính lại xong. Chờ một phút rồi tải lại.' : 'Không có quyết định mới để ghi.');
+        if (!dong.length) {
+          if (choSau.length && !laMau()) throw loiKhoaGhi(datKhoaGhi(did, choSau, 'chua_tinh_xong'));
+          throw loi(400, choSau.length ? 'Các quyết định còn lại thuộc phát hiện hệ thống chưa tính lại xong. Chờ một phút rồi tải lại.' : 'Không có quyết định mới để ghi.');
+        }
         const loiNhom = require('./kiem_nhom')(H.findings, dong);
         if (loiNhom) throw loi(409, loiNhom);
         const nguon = dong.filter(r => r.finding_id.includes('|R09|bang-chi-phi|'));
@@ -152,8 +208,9 @@ module.exports = function taoHoSo(kho, mt, thuMucApp) {
         const xong = {}; (kq.da_ghi || []).forEach(function (i) { xong[i] = 1; });
         const e = dangSoan(did); Object.keys(e.quyet).forEach(function (g) { if (e.quyet[g].ids.every(function (i) { return xong[i]; }) && chup[g] === e.quyet[g]) delete e.quyet[g]; });
         e.so++; kho.ghi(kho.tenHS(did), e); nho.delete('hs|' + did); nho.delete('ds');
+        const khoaGhi = choSau.length && !laMau() ? datKhoaGhi(did, choSau, 'chua_tinh_xong') : null;
         kho.nhatKy({ viec: 'ghi', did: did, ai: u.ho_ten, ten: u.ten, so: (kq.da_ghi || []).length, xung_dot: (kq.xung_dot || []).length });
-        return { da_ghi: (kq.da_ghi || []).length, xung_dot: kq.xung_dot || [], cho_sau: choSau.length };
+        return { da_ghi: (kq.da_ghi || []).length, xung_dot: kq.xung_dot || [], cho_sau: choSau.length, khoa_ghi: khoaGhi };
       } finally {
         dangGhi.delete(did);
       }

@@ -298,6 +298,7 @@ Người ký và thể thức lấy từ file mẫu Word của Sở, không vi�
 
 | Ngày | Thay đổi |
 | --- | --- |
+| 25/12/2026 (2.2.2) | Khóa tạm và đếm ngược `MM:SS` nút **Ghi vào hệ thống** khi còn phát hiện hệ thống chưa tính lại xong (`ho_so.js`, `may_chu.js`, `WorkspacePage.tsx`): khóa phía máy chủ (HTTP `429`, không reset đồng hồ khi bấm lặp, bền qua tải lại trang), mặc định **5 phút**, tự đo thời gian tính lại thực tế (`do_tinh_lai`, điều chỉnh trong khoảng **5–10 phút**) và mở khóa sớm khi phát hiện chờ đã có trên `Findings`. Không đổi workflow n8n. |
 | 25/12/2026 (2.2.1) | Vá hiển thị sau ảnh kiểm tra thực tế bản `2.2.0`: bảng `.so-sanh-nguon` không gãy chữ số tiền (`table-layout: auto`, `white-space: nowrap`), tiêu đề cột gọn (`Dòng`, `Đề nghị QT`, `Chênh`), thêm dấu chấm câu trong `caption`, căn đáy nút **Xem hạn mức** ngang với ô **Mã hồ sơ** ở trang **Hệ thống**. Không đổi workflow n8n. |
 | 25/12/2026 (2.2.0) | Merge PR #12 (`327e6c2`, 9/9 CI đạt; kế hoạch [ke_hoach/ui_ux_than_thien.md](ke_hoach/ui_ux_than_thien.md)) tổng hợp 3 gói Codex UI/UX P0–P2 + 4 điểm sửa rà soát (`WF-B`/`WF-C` `chonBangCP` so tên nhóm cha + tên khoản mục chuẩn hóa không cắt `"Di dời"` và tách dòng 0 đồng; `WF-W` thêm `HS_Index_Manifest` trả `index_manifest` rút gọn; Workspace hiện tên tệp thật R09, bảng so sánh gọn, trích đoạn câu chữ đổi, mô tả 3 phần, giải thích R12, 1 thanh cuộn ngang phía trên bảng giữ cuộn `#cuon`; chuẩn hóa ngôn ngữ nghiệp vụ ở xung đột/xuất/tổng quan/quản trị/phiếu in/đăng nhập/tài khoản). Đã kiểm thử `pinData` (`exec 18833`–`18835`) và publish live `WF-B` (`24473210`), `WF-C` (`fe33936f`), `WF-W` (`7db61339`, giữ nguyên `Kiem_Khoa` thật). Chờ cập nhật VM `~/ttqt` lên `2.2.0`. |
 | 25/12/2026 (triển khai 2.1.11) | Gộp PR #11 về `main` (`cca8803`), cập nhật VM lên `2.1.11` thông `POST http://web:8091/lan` (`200 {"lan":1}`), gắn xong `~/n8n/docker-compose.override.yml` bền vững; đồng bộ & nghiệm thu tuần tự 5 nhóm (15 workflow thay đổi, exec `18666`–`18687`; `WF-L`/`WF-X`/`WF-LT` giữ tắt, `WF-C2`/`WF-C3`/`WF-U` giữ nguyên), hậu kiểm `active=15, inactive=3` 0 lỗi mới. Đã tạo `Luu_Tru` (`11zghKz9F7lGA98wOniy3-f-hRM_B3IHG`), `Danh_Muc_Luu_Tru` (`1SI8I2CA7y3YfHY2L1vKllBZuF7vXPfQXnNIamwJ13qU`), `Run_Log_2026` (`1xzPsmEpLq_p1sdMzS8h4ksEyLTb09GBaT6Sv3M2IzDc`) và `RUN_LOG_GIU_NGAY=90` trong `Config_He_Thong`; chạy thử `TEST-…` end-to-end để người dùng tự thực hiện sau. |
@@ -307,7 +308,6 @@ Người ký và thể thức lấy từ file mẫu Word của Sở, không vi�
 | 24/12/2026 (2.1.8 thử) | Drive TEST từ chối ghi bản cũ với HTTP 412. Sửa phương thức PUT và đọc data cho SW-KT. |
 | 24/12/2026 (2.1.7 thử) | SW-KT rà lại miễn phí khi tệp Drive thay đổi và kiểm tra điều kiện ghi. |
 | 24/12/2026 (2.1.6 thử) | Mở nguồn trên nháp PL01. WF-C1 cập nhật ghi chú AI theo file_phu_luc chứa ID Drive, không thêm dòng mới. WF-R kiểm tra lựa chọn nguồn R09 cùng phiên bản trước khi xếp hàng. |
-| 24/12/2026 (2.1.5 thử) | PL01 giữ riêng phụ lục khác hợp đồng gốc dù cùng số và ngày, không báo trùng. |
 
 ## Bản thử 2.1.0 trong kho
 
