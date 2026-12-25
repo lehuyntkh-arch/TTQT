@@ -42,14 +42,14 @@ Người dùng không viết code, đã quen n8n. Luôn trả lời bằng tiế
 6. Mâu thuẫn với quy tắc cũ thì hỏi lại; đã chốt thì quy tắc mới thay quy tắc cũ ở mọi nơi.
 7. Sửa xong chạy hồi quy (`node test/chay.js`, TEST-DS06) và thử thêm hồ sơ khác khi có dữ liệu.
 
-## Sổ điều phối (20/12/2026; mọi agent: Claude Code, Antigravity, Codex…)
+## Sổ điều phối (25/12/2026; mọi agent: Claude Code, Antigravity, Codex…)
 
 1. Đầu phiên: đọc `docs/ke_hoach/README.md` và file kế hoạch liên quan. Việc dở/lỗi chạm phần sắp làm phải báo trước; mục "Đang dở…" phải hỏi.
-2. Việc nhiều bước: chép `_mau.md` → `docs/ke_hoach/<ma_viec>.md`, thêm dòng bảng tổng, chờ duyệt rồi mới sửa. Việc nhỏ 1 lần chỉ ghi Nhật ký.
-3. Đổi trạng thái bước khi bắt đầu (`đang làm`) và khi xong (`xong` + commit; `lỗi` + đã/chưa khắc phục).
-4. Cuối phiên (kể cả dừng/lỗi/hết hạn mức): ghi dòng "Phiên làm việc", cập nhật bảng tổng, commit cùng code.
-5. Việc xong: `đã đóng`, chuyển dòng xuống "Đã đóng" (`test/kiem_so.js` kiểm).
-6. Phân vai: sổ = kế hoạch/trạng thái; Nhật ký mục 8 = 1 dòng/đợt; `thiet_ke_quy_trinh.md` = quy tắc đã chốt.
+2. Quy trình 6 chặng: **Lên plan → Chia việc → Thực thi → Kiểm tra → Tổng hợp → Xuất kết quả**. Chủ động làm tuần tự; **chỉ dừng báo người dùng khi có điểm rẽ nhánh hoặc xung đột** (vẫn phải duyệt trước khi publish workflow live / chạy hồ sơ thật / merge `main` / đóng PR).
+3. Việc nhiều bước: chép `_mau.md` → `docs/ke_hoach/<ma_viec>.md`, thêm dòng bảng tổng, chờ duyệt rồi mới sửa. Việc nhỏ 1 lần chỉ ghi Nhật ký.
+4. Đổi trạng thái bước khi bắt đầu (`đang làm`) và khi xong (`xong` + commit; `lỗi` + đã/chưa khắc phục). Luôn ghi rõ **nhánh chính đang phát triển** để agent sau không mở nhánh song song gây xung đột.
+5. Cuối phiên (kể cả dừng/lỗi/hết hạn mức): ghi dòng `Phiên làm việc` đủ cột để mọi agent tiếp quản ngay: `Ngày giờ | Agent/Model | Bước | Đã làm (kèm nhánh/commit & số vòng kiểm duyệt: 1/2, 2/2, hoặc Coordinator xử lý sau 2 vòng) | Kết quả kiểm thực tế | Lỗi gặp | Đã khắc phục | Giao lại (file:dòng, lệnh chạy tiếp, điểm rẽ nhánh nếu có)`. Cập nhật bảng tổng, commit cùng code.
+6. Việc xong: `đã đóng`, chuyển dòng xuống "Đã đóng" (`node test/kiem_so.js` kiểm). Phân vai: sổ = kế hoạch/trạng thái; Nhật ký mục 8 = 1 dòng/đợt; `thiet_ke_quy_trinh.md` = quy tắc đã chốt.
 
 ## Quy tắc
 
