@@ -163,6 +163,14 @@ Dòng của mã hồ sơ khác không bị đụng tới. Tab Thong_Tin_Du_An v�
 
 Gặp lỗi (số sai, câu chữ sai, thiếu dữ liệu, sai mẫu, workflow treo): mở form **Báo lỗi TTQT** https://n8n.lehuyntkh.asia/form/63723ae1-2915-4f37-afbc-fdb1def215b7, chọn bước, loại lỗi, ghi rõ lỗi ở đâu và đúng ra phải thế nào. Trang kết quả báo lỗi đã vào tab Loi\_Van\_Hanh và đã được báo mấy lần (cùng lỗi thì gộp một dòng, cột so\_lan tăng). Lỗi workflow dừng giữa chừng và lỗi trong Run\_Log, Review\_Flags, Xuat\_Tu\_Dong, Findings "Bỏ qua" được WF-E tự ghi mỗi 30 phút vào tab Loi\_Van\_Hanh (không sửa tay tab này). Định kỳ gõ `/xu-ly-loi` cho trợ lý AI: AI phân tích mọi lỗi đang mở và đề xuất sửa trong một lượt, chỉ sửa khi được duyệt.
 
+## Học từ kết quả cuối cùng (/hoc-ket-qua)
+
+Sau khi chuyên viên chốt xong phụ lục, báo cáo thẩm tra và dự thảo quyết định (đã chạy `WF-LT` lưu vào `Luu_Tru` hoặc muốn đối chiếu trực tiếp cặp file bản hệ thống tạo và bản hoàn chỉnh của một hồ sơ `TEST-…` mà không xóa dữ liệu), gõ `/hoc-ket-qua` cho trợ lý AI (Antigravity, Claude Code hoặc Codex):
+
+- **Chế độ A (theo đợt từ `Luu_Tru`):** Gõ `/hoc-ket-qua` — trợ lý đọc `Danh_Muc_Luu_Tru` (tab `Danh_Muc` và `Nhat_Ky_Hoc`), tải tạm các file `DoiChieu_*.xlsx` chưa học vào `.tam_hoc/` (không đưa lên Git), chạy phân tích cục bộ 0 token (`scripts/hoc_ket_qua.js`).
+- **Chế độ B (đối chiếu trực tiếp một hồ sơ, không xóa gì):** Gõ `/hoc-ket-qua TEST-…` kèm đường dẫn/link cặp file bản hệ thống và bản chuyên viên chốt — trợ lý chạy trực tiếp lõi `Doi_Chieu` chỉ đọc.
+- Trợ lý lập **một báo cáo ẩn danh** gồm 5 chỉ số KPI (tỷ lệ khớp số ban đầu, số chỗ sửa số/sửa chữ theo PL/BC/QĐ, tỷ lệ `SW-KT` sửa lố, số chỗ điền trống và PDF đã ký) và các nhóm mẫu sai lệch xếp vào 4 rổ (lỗi kỹ thuật, quy tắc nghiệp vụ cần quyết, đặc thù dự án, văn phong cá nhân), rồi **dừng chờ người dùng duyệt** trước khi sửa kho hoặc cập nhật tab `Nhat_Ky_Hoc`.
+
 ## Xử lý sự cố thường gặp
 
 | Hiện tượng | Cách xử lý |

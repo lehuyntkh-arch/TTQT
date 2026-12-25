@@ -554,7 +554,7 @@ TTQT (rà soát kho Đ15): mỗi 30 phút tìm file .xlsx/.docx mới trong các
 | Tao_Run_Log | code | `nodes/WF-H/Tao_Run_Log.js` (11 dòng) | Ghi_Run_Log |
 | Ghi_Run_Log | googleSheets | append Run_Log; GSheets_TTQT; onError continueRegularOutput; thử lại 3 |  |
 
-## WF-LT_Luu_Tru (`viVwayrH5AaEVMsJ`, 70 node)
+## WF-LT_Luu_Tru (`viVwayrH5AaEVMsJ`, 72 node)
 
 Lưu trữ kết quả một hồ sơ đã có QĐ phê duyệt (phụ lục, báo cáo, QĐ chốt + file đối chiếu) vào Luu_Tru/<tên dự án>, rồi xóa dữ liệu hồ sơ khỏi TTQT_BoNho và file đầu vào Ho_So (kế hoạch luu_tru_du_lieu B3)
 
@@ -587,15 +587,17 @@ Lưu trữ kết quả một hồ sơ đã có QĐ phê duyệt (phụ lục, b�
 | Du_File | if |  | 0: Doi_Chieu · 1: Bao_Dung |
 | Dong_Lan_Xu_Ly | httpRequest | POST http://web:8091/dong; đọc `Kiem_Xac_Nhan`, `Lay_Lan_Xu_Ly` |  |
 | Bao_Cao_Luu_Log | code | `nodes/WF-LT/Bao_Cao_Luu_Log.js` (5 dòng); đọc `Loc_Log_Thieu` | Ghi_Bao_Cao_Log |
-| Doi_Chieu | code | `nodes/WF-LT/Doi_Chieu.js` (199 dòng) | Doc_TTDA_Tho |
+| Doi_Chieu | code | `nodes/WF-LT/Doi_Chieu.js` (337 dòng) | Doc_TTDA_Tho |
 | Ghi_Bao_Cao_Log | googleSheets | append Run_Log; GSheets_TTQT; thử lại 3 |  |
 | Doc_TTDA_Tho | googleSheets | read Thong_Tin_Du_An; GSheets_TTQT; thử lại 3 | Doc_Findings |
 | Doc_Findings | googleSheets | read Findings; GSheets_TTQT; thử lại 3 | Doc_Review_Flags |
 | Doc_Review_Flags | googleSheets | read Review_Flags; GSheets_TTQT; thử lại 3 | Doc_Loi_Van_Hanh |
 | Doc_Loi_Van_Hanh | googleSheets | read Loi_Van_Hanh; GSheets_TTQT; thử lại 3 | Doc_Run_Log |
 | Doc_Run_Log | googleSheets | read Run_Log; GSheets_TTQT; thử lại 3 | Doc_Xuat_Tu_Dong |
-| Doc_Xuat_Tu_Dong | googleSheets | read Xuat_Tu_Dong; GSheets_TTQT; thử lại 3 | Lap_File_Luu |
-| Lap_File_Luu | code | `nodes/WF-LT/Lap_File_Luu.js` (47 dòng); đọc `Kiem_Xac_Nhan`, `Doi_Chieu`, `Chon_Ban_Chot` | Lay_Cha_Ket_Qua |
+| Doc_Xuat_Tu_Dong | googleSheets | read Xuat_Tu_Dong; GSheets_TTQT; thử lại 3 | Doc_Raw_Chi_Phi_CDT |
+| Doc_Raw_Chi_Phi_CDT | googleSheets | read Raw_Chi_Phi_CDT; GSheets_TTQT; onError continueRegularOutput; thử lại 3 | Doc_Locked_Numbers |
+| Lap_File_Luu | code | `nodes/WF-LT/Lap_File_Luu.js` (84 dòng); đọc `Kiem_Xac_Nhan`, `Doi_Chieu`, `Chon_Ban_Chot` | Lay_Cha_Ket_Qua |
+| Doc_Locked_Numbers | googleSheets | read Locked_Numbers; GSheets_TTQT; onError continueRegularOutput; thử lại 3 | Lap_File_Luu |
 | Lay_Cha_Ket_Qua | httpRequest | GET ={{ "https://www.googleapis.com/drive/v3/files/" + $("Kiem_…; đọc `Kiem_Xac_Nhan`; GDrive_TTQT; onError continueRegularOutput; thử lại 3 | Tim_Luu_Tru |
 | Tim_Luu_Tru | googleDrive | fileFolder.search; GDrive_TTQT; onError continueRegularOutput; thử lại 3 | Chon_Luu_Tru |
 | Chon_Luu_Tru | code | `nodes/WF-LT/Chon_Luu_Tru.js` (8 dòng); đọc `Kiem_Xac_Nhan`, `Lay_Cha_Ket_Qua` | Co_Luu_Tru |

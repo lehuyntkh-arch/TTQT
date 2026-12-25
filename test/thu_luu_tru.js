@@ -113,7 +113,73 @@ const tim = function (ra, loai, kieu) { return ra.map(function (x) { return x.js
     Doc_Xuat_Tu_Dong: [{}] }, []))[0];
   const XL = require('xlsx'), wb = XL.read(lf.binary.data.buf, { type: 'buffer' });
   kiem(lf.json.ten_thu_muc === 'Đường giao thông xã A B' && lf.json.ten_du_an === 'Đường giao thông xã A/B', 'File đối chiếu: tên dự án ghép mảnh, tên thư mục bỏ ký tự cấm');
-  kiem(wb.SheetNames.join() === 'Thong_Tin,Doi_Chieu,Loi_Gap,Phat_Hien' && XL.utils.sheet_to_json(wb.Sheets.Doi_Chieu).length === ra.length, 'File đối chiếu: 4 sheet, đủ dòng Doi_Chieu');
+  kiem(wb.SheetNames.join() === 'Thong_Tin,Doi_Chieu,Loi_Gap,Phat_Hien,Truy_Vet' && XL.utils.sheet_to_json(wb.Sheets.Doi_Chieu).length === ra.length, 'File đối chiếu: 5 sheet, đủ dòng Doi_Chieu');
+  // C1: chèn giữa bảng, đánh lại STT và sửa một số tiền sau dòng chèn.
+  const oCu = await xlsx({B1:'Xây', C1:'Nội dung ghi chú trước đây'});
+  const oMoi = await xlsx({B1:'Xây', D1:'Diễn giải bổ sung'});
+  const doiO = await chay('Doi_Chieu', [tep(oCu,'PL','he_thong','a'), tep(oMoi,'PL','hoan_chinh','b')]);
+  kiem(doiO.length === 2 && tim(doiO,'PL','bỏ')[0]?.vi_tri === 'PL01!C1' &&
+    tim(doiO,'PL','thêm')[0]?.vi_tri === 'PL01!D1', 'Thêm/bỏ ô diễn giải trong dòng khớp theo nhãn');
+  const bang = async function (chen) {
+    const book = new ExcelJS.Workbook(), pl = book.addWorksheet('Bang');
+    const ten = ['Một','Hai','Ba','Bốn','Năm','Sáu','Bảy','Tám','Chín','Mười'];
+    ten.forEach((t, i) => {
+      if (chen && i === 4) pl.addRow([5, 'Khoản mới', 99]);
+      pl.addRow([pl.rowCount + 1, 'Khoản ' + t, chen && i === 7 ? 80 : i]);
+    });
+    const info = book.addWorksheet('Thong_Tin_Chung');
+    for (const key of chen ? ['b','a'] : ['a','b']) info.addRow([info.rowCount + 1, key, null, null, chen && key === 'a' ? 8 : 7]);
+    const ai = book.addWorksheet('AI_Sua');
+    ai.addRow(['STT','Vòng','Ô/đoạn','Cũ','Mới','Lý do','Kết quả']);
+    ai.addRow([1, 2, 'Bang!C8', '6', '7', 'lần hai', 'Đã sửa']);
+    ai.addRow([2, 1, 'Bang!C8', '5', '6', 'lần đầu', 'Đã sửa']);
+    return Buffer.from(await book.xlsx.writeBuffer());
+  };
+  const truoc = await bang(false), sau = await bang(true);
+  const word = docx(['Đầu', 'Giá trị là 7 đồng', 'Cuối', 'TTQT_AI_SUA: danh sách',
+    'Vòng 2, P2 (Đã sửa): «Giá trị là 6 đồng» → «Giá trị là 7 đồng». Lý do: sửa',
+    'Vòng 1, P2 (Đã sửa): «Giá trị là 5 đồng» → «Giá trị là 6 đồng». Lý do: sửa']);
+  const doiC1 = await chay('Doi_Chieu', [
+    tep(truoc,'PL','he_thong','PL_20261205-0900.xlsx'), tep(sau,'PL','hoan_chinh','pl.xlsx'),
+    tep(word,'BC','he_thong','bc.docx'), tep(docx(['Đầu','Mới chèn','Giá trị là 8 đồng','Cuối']),'BC','hoan_chinh','chot.docx'),
+    tep(qd,'QD','he_thong','qd.docx'), tep(Buffer.from('%PDF-1.7'),'QD','hoan_chinh','chot.docx')]);
+  const plMoi = doiC1.map(x => x.json).filter(x => x.loai === 'PL');
+  const nguoc = await chay('Doi_Chieu',[tep(sau,'PL','he_thong','a'),tep(truoc,'PL','hoan_chinh','b')]);
+  kiem(plMoi.length === 3 && tim(doiC1,'PL','thêm (dòng)').length === 1 && nguoc.length === 3 &&
+    tim(nguoc,'PL','bỏ (dòng)').length === 1, 'Chèn/bỏ giữa 10 dòng, không báo nhảy STT');
+  kiem(plMoi.some(r => r.vi_tri === 'Thong_Tin_Chung!E1 / E2' && r.nguon_sai === 'wf_c'), 'Khớp khóa B khi đảo dòng');
+  kiem(plMoi.some(r => r.vi_tri === 'Bang!C8 / C9' && r.nguon_sai === 'sw_kt_sua_lo' && r.ban_goc_wfc === '5'),
+    'Excel lấy bản gốc vòng nhỏ nhất ở ô bị dịch');
+  const suaBC = tim(doiC1,'BC','sửa số')[0];
+  kiem(suaBC?.vi_tri === 'P2 / P3' && suaBC.nguon_sai === 'sw_kt_sua_lo' && suaBC.ban_goc_wfc === 'Giá trị là 5 đồng',
+    'Word qua hai vòng và chèn đoạn, tra P2 bên trái');
+  const wordChiSuaSo = docx(['Đầu', 'Chủ đầu tư nộp 100 đồng', 'Cuối', 'TTQT_AI_SUA',
+    'Vòng 1, P2 (Đã sửa): «chủ đầu tư nộp 100 đồng» → «Chủ đầu tư nộp 100 đồng». Lý do: viết hoa']);
+  const chiSuaSo = await chay('Doi_Chieu', [tep(wordChiSuaSo,'BC','he_thong','a.docx'), tep(docx(['Đầu', 'Chủ đầu tư nộp 200 đồng', 'Cuối']),'BC','hoan_chinh','b.docx')]);
+  kiem(chiSuaSo.length === 1 && chiSuaSo[0].json.kieu === 'sửa số' && chiSuaSo[0].json.nguon_sai === 'wf_c',
+    'SW-KT chỉ sửa chữ, chuyên viên chỉ đổi số: không đổ oan sw_kt_sua_lo');
+  kiem(doiC1.filter(x => x.json._ai_sua).length === 3 && plMoi[0]._ai_sua.length === 2, 'Chỉ item đầu mỗi loại mang lịch sử');
+  kiem(tim(doiC1,'QD','pdf_da_ky')[0]?.nguon_sai === 'pdf_da_ky', 'Nhận diện chữ ký %PDF-');
+  const khung = ['[CẦN BỔ SUNG: tên]', '[ĐIỀN TAY]', '[CẦN KIỂM TRA]', 'Số: .../QĐ-A', 'ngày ... tháng ... năm 202...'];
+  const dien = await chay('Doi_Chieu',[tep(docx(khung),'BC','he_thong','a'),tep(docx(['Tên', 'Đã nhập', 'Đã kiểm', 'Số: 1/QĐ-A', 'ngày 1 tháng 2 năm 2026']),'BC','hoan_chinh','b')]);
+  kiem(dien.length === 5 && dien.every(x => x.json.kieu === 'dien_cho_trong' && x.json.nguon_sai === 'dien_cho_trong'), 'Điền đủ ba dạng ngoặc và hai khung số/ngày');
+  const pb = 'x'.repeat(29999) + ' y';
+  const luu = await chayN('Lap_File_Luu', {
+    Kiem_Xac_Nhan: [K], Doi_Chieu: doiC1, Chon_Ban_Chot: [{loai:'PL', vai:'he_thong', ten:'PL_20261205-0900.xlsx'}],
+    Doc_TTDA_Tho: [{...K,key:'phan_bo_json',value:pb.slice(0,30000)}, {...K,key:'phan_bo_json__2',value:'y'}],
+    Doc_Locked_Numbers: [{...K,key:'a',value_vnd:0,source_refs:'ref'}, {dossier_id:'TEST-KHAC',key:'b'}],
+    Doc_Raw_Chi_Phi_CDT: Array.from({length:301}, (_,i) => ({...K,code:i,name:'Chi',approved_budget_vnd:i}))
+  });
+  const sheets = XL.read(luu[0].binary.data.buf, {type:'buffer'}).Sheets;
+  const tv = XL.utils.sheet_to_json(sheets.Truy_Vet, {header:1});
+  const phan = key => tv.filter(r => r[0] === key);
+  kiem(sheets.Doi_Chieu.I1.v === 'Nguồn sai' && sheets.Doi_Chieu.J1.v === 'Bản gốc trước AI sửa' &&
+    phan('META').length === 6 && phan('META').some(r => r[2] === 'PL:20261205-0900') &&
+    phan('META').some(r => r[1] === 'tong_so_o_so' && +r[2] > 0) &&
+    phan('AI_SUA').length === 4 && phan('AI_SUA').some(r => r[1] === 'BC|P2|v1'), '10 cột và truy vết META (kèm tong_so_o_so), AI_SUA');
+  kiem(phan('LOCKED').length === 1 && phan('LOCKED')[0][2] === '0 | ref' && phan('RAW_CP').length === 300 &&
+    JSON.parse(phan('RAW_CP')[0][2]).dt === 0 && phan('PHAN_BO').length === 2 && phan('PHAN_BO').map(r => r[2]).join('') === pb,
+    'Truy vết lọc hồ sơ, giữ số 0, giới hạn 300 dòng và ghép lại PHAN_BO');
   kiem(lf.json.so_loi_gap === 3 && lf.json.so_phat_hien === 2, 'Loi_Gap, Phat_Hien: chỉ dòng của hồ sơ; bỏ Run_Log xong, cờ GHI_CHU, phát hiện không có ý kiến');
   // ---- Thư mục hồ sơ trong Luu_Tru ----
   const ct = function (ds) { return chayN('Chon_Thu_Muc', { Kiem_Xac_Nhan: [K], Lap_File_Luu: [{ ten_thu_muc: 'Dự án A' }], Chon_Luu_Tru: [{ id: 'LT' }] }, ds).then(function (r) { return r[0].json; }); };
