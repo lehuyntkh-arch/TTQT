@@ -27,6 +27,7 @@ import {
   luaChonCua,
   macDinhNhap,
   moTaNhom,
+  soSanhNguon,
   NHOM,
   phuNhom,
   quyetNguon,
@@ -93,6 +94,7 @@ function TacDongBlock({ summary, id }: { summary: TacDongSummary | 'loading' | n
             </div>
           ))}
           <div className="mo">{summary.note}</div>
+          {summary.trichDan?.map((line, i) => <p key={i}>{line}</p>)}
         </>
       )}
     </div>
@@ -314,7 +316,13 @@ export function WorkspacePage({ dossierId }: WorkspacePageProps) {
                 : [taoQuyetDinh(x, opt.v, toi?.ho_ten ?? '', rawRowsRef.current)]),
             ]);
             if (!isCurrent()) return;
-            nextImpacts[opt.v] = tinhTacDong(g0, k);
+            const impact = tinhTacDong(g0, k);
+            if (laNguon(x) && !docNguon(x, h, activeQ) &&
+                /Tạm tính|ĐANG DÙNG/.test(x.dong.find(f => f.finding_id === opt.v)?.message ?? '') &&
+                impact.note === 'Phụ lục giữ nguyên.') {
+              impact.note = 'Đang tạm dùng bảng này trong bản nháp (chọn để chốt chính thức)';
+            }
+            nextImpacts[opt.v] = impact;
           }
           const curQ = activeQ[x.g] ?? gocQuyet(x, h, rawRowsRef.current);
           if (curQ?.v === 'yk') {
@@ -1075,9 +1083,9 @@ export function WorkspacePage({ dossierId }: WorkspacePageProps) {
         .sort((a, b) => a.luc - b.luc)
     : [];
 
-  const choices = activeGroup ? luaChonCua(activeGroup) : [];
+  const choices = activeGroup ? luaChonCua(activeGroup, hoSo) : [];
   if (
-    activeDecision?.v === 'yk' &&
+    activeGroup?.rule !== 'R12' && activeDecision?.v === 'yk' &&
     !choices.some((o) => o.v === 'yk')
   ) {
     choices.push({ v: 'yk', ten: 'Ý kiến riêng', mo: activeDecision.y ?? '' });
@@ -1352,9 +1360,26 @@ export function WorkspacePage({ dossierId }: WorkspacePageProps) {
                 </h2>
                 {(() => {
                   const desc = moTaNhom(activeGroup);
+                  const ds = hoSo && laNguon(activeGroup) ? soSanhNguon(activeGroup, hoSo) : [];
+                  const goc = ds[0]?.tien;
+                  const canhBao = activeGroup.dong[0]?.message.match(/Mâu thuẫn số đề nghị quyết toán ở \d+ khoản mục|Khác nhau ở \d+ khoản mục có dòng 0 đồng ghi thêm/g);
                   return (
                     <>
-                      <p className="text-[15px]">{desc.c}</p>
+                      <p className="text-[15px] whitespace-pre-line">{desc.c}</p>
+                      {activeGroup.rule === 'R12' && <p>Gói gộp xây dựng–thiết bị phải quyết cả nhóm để bảo toàn tổng tiền.</p>}
+                      {ds.length > 0 && (
+                        <table className="so-sanh-nguon">
+                          <caption>Lý do · {ds.length} bảng chi phí. {canhBao?.join('. ')} Chênh lệch so với bảng đầu tiên (đồng).</caption>
+                          <thead><tr><th>Tài liệu và loại</th><th>Số dòng</th><th>Đề nghị quyết toán</th><th>Chênh lệch</th></tr></thead>
+                          <tbody>{ds.map((r, i) => (
+                            <tr key={r.id}>
+                              <th scope="row">{r.ten}<small className="block">{r.loai}</small></th>
+                              <td>{r.dong}</td><td>{r.tien == null ? 'Chưa rõ' : fmtVnd(r.tien)}</td>
+                              <td>{!i || goc == null || r.tien == null ? '—' : fmtVnd(r.tien - goc)}</td>
+                            </tr>
+                          ))}</tbody>
+                        </table>
+                      )}
                       {desc.p ? (
                         <div className="tinh">
                           {desc.p.map((row, idx) => (
@@ -1421,7 +1446,7 @@ export function WorkspacePage({ dossierId }: WorkspacePageProps) {
                       />
                       <span>
                         <strong>{opt.v === 'yk' && !relatedRows.length ? 'Ý kiến riêng' : opt.ten}</strong>
-                        <p>{opt.mo}</p>
+                        {opt.mo && <p>{opt.mo}</p>}
                         {opt.v !== 'yk' ? (
                           <TacDongBlock id={`td-${opt.v}`} summary={impactMap[opt.v] ?? 'loading'} />
                         ) : null}
@@ -1521,13 +1546,13 @@ export function WorkspacePage({ dossierId }: WorkspacePageProps) {
                   </div>
                 ) : null}
 
-                {!moTaNhom(activeGroup).nguyen ? (
+                {!laNguon(activeGroup) && !moTaNhom(activeGroup).nguyen ? (
                   <details className="mt-2">
                     <summary className="cursor-pointer py-1.5 text-sm text-[var(--xanh)]">
-                      Xem nguyên văn hệ thống ghi
+                      Xem chi tiết đối chiếu
                     </summary>
                     <p className="mo whitespace-pre-line">
-                      {activeGroup.dong.map((f) => f.message).join('\n\n')}
+                      {activeGroup.dong.map((f) => sachMsg(f.message)).join('\n\n')}
                     </p>
                   </details>
                 ) : null}
@@ -1709,7 +1734,7 @@ export function WorkspacePage({ dossierId }: WorkspacePageProps) {
             {logLoading ? (
               <p className="mo">Đang lấy…</p>
             ) : logError ? (
-              <p className="loi">{logError}</p>
+              <p className="loi" role="alert">{logError}</p>
             ) : logRows.length === 0 ? (
               <p className="mo">Chưa có quyết định nào.</p>
             ) : (
@@ -1784,9 +1809,7 @@ export function WorkspacePage({ dossierId }: WorkspacePageProps) {
               ? `Còn ${remainCount} phát hiện chưa quyết nên phụ lục chính thức chưa xuất.`
               : 'Sau khi ghi, hệ thống tính lại và kiểm tra điều kiện xuất phụ lục.'}
           </p>
-          <p className="loi mt-2" role="alert" id="gl">
-            {writeError}
-          </p>
+          {writeError && <p className="loi mt-2" role="alert" id="gl">{writeError}</p>}
           <div className="mt-4 flex justify-end gap-2">
             <button
               type="button"

@@ -370,7 +370,7 @@ TTQT: chạy quy tắc đối chiếu bằng code; ghi Findings chỉ dòng cầ
 | Doc_Von_Theo_Nam | googleSheets | read Von_Theo_Nam; GSheets_TTQT; onError continueRegularOutput; thử lại 3 | Doc_Findings_Cu |
 | Doc_Findings_Cu | googleSheets | read Findings; GSheets_TTQT; onError continueRegularOutput; thử lại 3 | Doc_Khoi_Luong |
 | Doc_Khoi_Luong | googleSheets | read Khoi_Luong; GSheets_TTQT; onError continueRegularOutput; thử lại 3 | Doc_Nghiem_Thu |
-| Chay_Quy_Tac | code | `nodes/WF-B/Chay_Quy_Tac.js` (620 dòng); đọc `Form_Ma_Ho_So` | Phan_Loai_Ghi |
+| Chay_Quy_Tac | code | `nodes/WF-B/Chay_Quy_Tac.js` (637 dòng); đọc `Form_Ma_Ho_So` | Phan_Loai_Ghi |
 | Doc_Nghiem_Thu | googleSheets | read Nghiem_Thu; GSheets_TTQT; onError continueRegularOutput; thử lại 3 | Doi_Chieu_KL |
 | Doi_Chieu_KL | code | `nodes/WF-B/Doi_Chieu_KL.js` (193 dòng); đọc `Form_Ma_Ho_So`, `Doc_Findings_Cu`; onError continueRegularOutput | Chay_Quy_Tac, Loc_Lech_KL, Loc_Lech_NT, Tu_Form_KQ |
 | Phan_Loai_Ghi | switch | đọc `Chay_Quy_Tac` | 0: Xoa_FD_Tinh · 1: Them_Khoa_LN · 2: Loc_Raw · 3: Ghi_Run_Log · 4: Luu_Lich_Su_R09 |
@@ -485,7 +485,7 @@ TTQT: chọn mẫu theo thẩm quyền (QĐ 2475), điền báo cáo thẩm tra 
 | Chon_Mau | code | `nodes/WF-C/Chon_Mau.js` (98 dòng); đọc `Form_Ma_Ho_So`, `Doc_Config`, `Doc_Thong_Tin_Du_An`, `Liet_Ke_Mau` | Tai_Mau |
 | Doc_Findings | code | `nodes/WF-C/Doc_Findings.js` (27 dòng); đọc `Form_Ma_Ho_So` | Doc_Raw_Chi_Phi_CDT |
 | Tai_Mau | googleDrive | file.download; GDrive_TTQT | Giai_Nen_Mau |
-| Doc_Raw_Chi_Phi_CDT | code | `nodes/WF-C/Doc_Raw_Chi_Phi_CDT.js` (116 dòng); đọc `Form_Ma_Ho_So`, `Doc_Raw_CP_Tho`, `Doc_Findings_Tho`, `Doc_Locked_Numbers`, `Doc_Thong_Tin_Du_An` | Liet_Ke_Mau |
+| Doc_Raw_Chi_Phi_CDT | code | `nodes/WF-C/Doc_Raw_Chi_Phi_CDT.js` (133 dòng); đọc `Form_Ma_Ho_So`, `Doc_Raw_CP_Tho`, `Doc_Findings_Tho`, `Doc_Locked_Numbers`, `Doc_Thong_Tin_Du_An` | Liet_Ke_Mau |
 | Giai_Nen_Mau | code | `nodes/WF-C/Giai_Nen_Mau.js` (15 dòng) | Soan_File |
 | Soan_File | code | `nodes/WF-C/Soan_File.js` (2265 dòng); đọc `Form_Ma_Ho_So`, `Chon_Mau` | Dung_Phu_Luc |
 | Liet_Ke_Mau | googleDrive | fileFolder.download; đọc `Doc_Config`; GDrive_TTQT; onError continueRegularOutput | Chon_Mau |
@@ -780,7 +780,7 @@ TTQT: rà soát nhanh bằng AI các dòng Findings có ý kiến chuyên viên 
 | Goi_WF_0 | executeWorkflow | gọi WF-0_Chay_Tron_Goi; đọc `Lap_Ke_Hoach` | Trang_Xong |
 | Trang_Xong | form | đọc `Lap_Ke_Hoach` |  |
 
-## WF-W_Giao_Dien (`WFWGiaoDienTTQT1`, 42 node)
+## WF-W_Giao_Dien (`WFWGiaoDienTTQT1`, 43 node)
 
 Cổng cho giao diện xử lý phát hiện (giao_dien/): đọc hồ sơ từ TTQT_BoNho, ghi quyết định của chuyên viên vào Findings (so giá trị cũ, không đè người vừa sửa) rồi gọi WF-B tính lại. Chỉ nhận yêu cầu có khóa khớp bản băm trong Kiem_Khoa.
 
@@ -822,11 +822,12 @@ Cổng cho giao diện xử lý phát hiện (giao_dien/): đọc hồ sơ từ 
 | Can_Tinh_Lai | if | đọc `So_Truoc_Ghi` | Tao_Run_Log |
 | HS_Findings | googleSheets | read Findings; GSheets_TTQT; thử lại 3 | HS_Xuat |
 | Tao_Run_Log | code | `nodes/WF-W/Tao_Run_Log.js` (4 dòng); đọc `So_Truoc_Ghi` | Ghi_Run_Log |
-| HS_Xuat | googleSheets | read Xuat_Tu_Dong; GSheets_TTQT; thử lại 3 | HS_Liet_Ke_Mau |
+| HS_Xuat | googleSheets | read Xuat_Tu_Dong; GSheets_TTQT; thử lại 3 | HS_Index_Manifest |
 | Ghi_Run_Log | googleSheets | append Run_Log; GSheets_TTQT; thử lại 3 | Goi_WF_B |
+| HS_Index_Manifest | googleSheets | read Index_Manifest; GSheets_TTQT; onError continueRegularOutput; thử lại 3 | HS_Liet_Ke_Mau |
 | HS_Liet_Ke_Mau | googleDrive | fileFolder.download; đọc `HS_Config`; GDrive_TTQT; onError continueRegularOutput; thử lại 3 | Gop_Ho_So |
 | Goi_WF_B | executeWorkflow | gọi WF-B_Quy_Tac_Doi_Chieu; đọc `So_Truoc_Ghi`; onError continueRegularOutput |  |
-| Gop_Ho_So | code | `nodes/WF-W/Gop_Ho_So.js` (13 dòng); đọc `Kiem_Khoa` | Tra_Ho_So |
+| Gop_Ho_So | code | `nodes/WF-W/Gop_Ho_So.js` (17 dòng); đọc `Kiem_Khoa` | Tra_Ho_So |
 | Tra_Ho_So | respondToWebhook |  |  |
 
 ## WF-X_Don_Dep (`qKd1ghqkFR5ufohC`, 23 node)

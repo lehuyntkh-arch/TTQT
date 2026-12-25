@@ -128,6 +128,10 @@ export const HoSoChiTietSchema = z
     did: z.string(),
     ttda: z.array(TtdaRowSchema).default([]),
     raw: z.array(RawRowSchema).default([]),
+    index_manifest: z.array(z.object({
+      ref_id: z.string(), file_id: z.string().optional(), file_name: z.string().optional(),
+      doc_group: z.string().optional(), doc_no: z.string().optional(), doc_date: z.string().optional(),
+    })).optional(),
     nv: z.array(z.record(z.unknown())).default([]),
     vtn: z.array(z.record(z.unknown())).default([]),
     phap_ly: z.array(z.record(z.unknown())).optional().default([]),

@@ -1241,3 +1241,26 @@ kbd {
   #c3 .sheet-tools .nut { padding: 5px; font-size: 13px; }
   #c3 #to { padding: 8px; }
 }
+
+.sheet-nav {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr) 2rem;
+  gap: 4px;
+}
+.sheet-nav > button {
+  color: var(--xanh);
+  font-size: 1.5rem;
+  min-height: 36px;
+}
+#tabs { overflow-x: hidden; scrollbar-width: none; }
+.so-sanh-nguon {
+  width: 100%;
+  table-layout: fixed;
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.so-sanh-nguon caption { text-align: left; padding: 8px 0; }
+.so-sanh-nguon :is(th, td) { text-align: right; padding: 6px 3px; border-bottom: 1px solid #cedbd8; }
+.so-sanh-nguon th:first-child { text-align: left; width: 33%; }
+.so-sanh-nguon th:nth-child(2) { width: 12%; }

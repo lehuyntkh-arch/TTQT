@@ -2,6 +2,20 @@
 
 Số phiên bản nằm ở `giao_dien/package.json`. Trang Hệ thống báo khi có bản mới. Cập nhật bằng cách chạy lại lệnh cài.
 
+## 2.2.0 - 25/12/2026
+
+- **Đợt 1 (P0 — Bàn làm việc & R09):**
+  - `WF-B` (`Chay_Quy_Tac`) và `WF-C` (`Doc_Raw_Chi_Phi_CDT`): hàm `chonBangCP` đối chiếu khoản mục theo tên nhóm cha + tên khoản mục chuẩn hóa (bỏ tiền tố số La Mã/chữ số đầu dòng, không cắt nhầm từ tiếng Việt như "Di dời") để loại bỏ báo lệch giả khi lệch bậc `I/II/III`; tách dòng 0 đồng ghi thêm khỏi mâu thuẫn tiền thật và rút gọn cảnh báo.
+  - `WF-W` (`HS_Index_Manifest`, `Gop_Ho_So`): trả kèm danh mục `index_manifest` rút gọn để hiển thị đúng tên tệp / số văn bản thật cho các bảng chi phí R09 (`CP-*`/`PL-*`), kèm fallback cho hồ sơ mẫu và máy chủ cũ.
+  - Bàn làm việc: gom R09 thành một bảng so sánh gọn ở phần Lý do (không lặp cảnh báo dài dưới từng lựa chọn), ghi rõ bảng đang tạm dùng, tính tổng từ các dòng có số hợp lệ; hiển thị trích đoạn thực tế câu chữ báo cáo đổi (`Thong_Tin_Chung`); bổ sung mô tả 3 phần cho các quy tắc còn thiếu, dọn thuật ngữ kỹ thuật/chuỗi không dấu, giải thích rõ lý do khóa nhập riêng một chiều ở `R12`.
+  - Bảng phụ lục: thêm nút mũi tên trượt trái/phải và ẩn thanh cuộn ngang trên `#tabs` để phía trên bảng chỉ còn một thanh cuộn ngang duy nhất (giữ nguyên cuộn trackpad/chạm trong `#cuon`).
+- **Đợt 2 (P1 — Xung đột, xuất, tổng quan, quản trị):**
+  - Hộp thoại xung đột và trạng thái xuất (`ConflictModal`, `ExportStatus`): dùng ngôn ngữ nghiệp vụ rõ hậu quả ghi đè/tạo phiên bản mới, hiển thị số mục chưa quyết kèm nút nhảy thẳng tới mục chưa quyết đầu tiên.
+  - Tổng quan và hệ thống (`DashboardPage`, `SystemPage`): đồng nhất tập hồ sơ tính KPI đề nghị/sau thẩm tra (hiển thị `—` khi thiếu số), tách đơn vị biểu đồ tròn, Việt hóa tác vụ/biệt ngữ, tách thao tác đổi hạn vs trả hồ sơ về hàng chờ; gợi ý mã hồ sơ và giải thích trần Gemini trả phí, bổ sung thời điểm gần nhất và liên kết hồ sơ ở bảng lỗi vận hành.
+- **Đợt 3 (P2 — An toàn thao tác, phiếu in, đăng nhập/tài khoản):**
+  - Xác nhận nêu rõ hậu quả trước khi đổi vai trò/khóa/mở khóa/cấp lại mã mời (`UsersPage`); đưa cảnh báo *"Phiếu nháp — còn X phát hiện chưa quyết"* lên đầu phiếu in, đổi lời dẫn hành chính và bỏ index cứng (`PhieuInOverlay`); làm rõ banner chế độ mẫu và thêm nút đăng xuất nhanh trên header (`AppShell`); thêm nút hiện/ẩn mật khẩu, hướng dẫn khôi phục mật khẩu rõ ràng, toast khi đổi giao diện Sáng/Tối và chỉ render khối lỗi khi thực sự có lỗi.
+- **Lưu ý triển khai:** bản này thay đổi **`WF-W_Giao_Dien`** (thêm node `HS_Index_Manifest`, cập nhật `Gop_Ho_So`) cùng `WF-B` (`Chay_Quy_Tac`) và `WF-C` (`Doc_Raw_Chi_Phi_CDT`). Khi cập nhật hệ thống đang chạy cần đồng bộ/nhập lại cả 3 workflow (giữ nguyên `Kiem_Khoa` thật trên `WF-W`).
+
 ## 2.1.11 - 25/12/2026
 
 - Giao diện xử lý phát hiện: thêm thanh công cụ bảng phụ lục (chuyển bảng, thu phóng 75%–150%, toàn màn hình phím `Esc`, lọc nhóm phát hiện), thanh cuộn ngang đồng bộ trên/dưới, nhớ vị trí cuộn theo tab và bổ sung `ExportStatus` phân biệt rõ bản nháp chưa ghi / đã xuất / đang chạy / lỗi / cảnh báo kiểm tra AI (giữ nguyên liên kết đa nguồn PL01; ẩn lựa chọn `Ý kiến riêng` nhập số một phía cho R12 trên giao diện web để bảo toàn tổng tiền).
