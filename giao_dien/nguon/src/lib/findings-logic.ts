@@ -307,9 +307,12 @@ export function groupFindings(
     const id = f.finding_id;
     const rule = timLoai(f);
     const khoa = id.split('|').slice(2).join('|');
-    const chung =
+    const nguon = f.rule_id === 'R09' && khoa.startsWith('bang-chi-phi|');
+    const goi = f.package_id && f.package_id !== 'CHUNG' ? f.package_id
+      : f.message.match(/^Gói .+?\(hợp đồng [^)]*\)/)?.[0] || id;
+    const chung = nguon ? 'R09|bang-chi-phi' :
       f.rule_id === 'R12'
-        ? `R12|${trimStr(f.package_id || f.message.slice(0, 40))}`
+        ? `R12|${trimStr(goi)}`
         : rule.rutGonFn && !tach[rule.ten] && !le[rule.ten]
           ? `==${rule.ten}`
           : id;
@@ -324,8 +327,8 @@ export function groupFindings(
       ids: [id],
       dong: [f],
       ruleDef: rule,
-      ten: rule.ten,
-      nh: rule.nh,
+      ten: nguon ? 'Chọn bảng chi phí chính' : rule.ten,
+      nh: nguon ? 'so' : rule.nh,
       rule: f.rule_id,
       muc: f.severity,
       khoa,
@@ -337,25 +340,60 @@ export function groupFindings(
   return NHOM.flatMap(([key]) => out.filter((x) => x.nh === key));
 }
 
+export const laNguon = (x: FindingGroup): boolean => x.g === 'R09|bang-chi-phi';
+
+export function dongLienQuan(x: FindingGroup, rows: RawRow[]): RawRow[] {
+  if (x.nh !== 'so' || x.rule === 'R12' || x.ids.length !== 1) return [];
+  const match = rows.filter((r) => x.khoa === `${r.code || ''}-${String(r.name).slice(0, 30)}`);
+  if (match.length === 1) return match;
+  const source = match.filter((r) => r.ref_id && r.ref_id === x.dong[0]?.evidence_refs);
+  return source.length === 1 ? source : [];
+}
+
+// Một nhiệm vụ trên màn hình, vẫn lưu riêng từng khóa cũ trong Findings.
+export function quyetNguon(x: FindingGroup, id: string, name: string): QuyetDinh[] {
+  return x.dong.map((f) =>
+    taoQuyetDinh(
+      { ...x, g: f.finding_id, ids: [f.finding_id], dong: [f] },
+      f.finding_id === id ? 'cn' : 'bq',
+      name,
+      []
+    )
+  );
+}
+
+export function docNguon(
+  x: FindingGroup,
+  h: HoSoChiTiet,
+  drafts: Record<string, QuyetDinh>
+): QuyetDinh | null {
+  const rows = x.ids.map((id) => drafts[id] ?? h.findings.find((f) => f.finding_id === id));
+  const pos = rows.findIndex((q) => q?.status === 'Chấp nhận');
+  if (pos < 0 || rows.some((q, i) => i !== pos && q?.status !== 'Bỏ qua')) return null;
+  const id = x.ids[pos];
+  const ref = id.split('|').pop() ?? '';
+  if (!h.raw.some((r) => r.ref_id === ref)) return null;
+  return { ...quyetNguon(x, id, '')[pos], ...drafts[id], v: id, cu: !x.ids.some((i) => drafts[i]) };
+}
+
 export function moTaNhom(x: FindingGroup): MoTaKetQua {
+  if (laNguon(x)) return { c: 'Chọn duy nhất một bảng để tính. Các bảng còn lại dùng để đối chiếu.' };
   const s = sachMsg(trimStr(x.dong[0]?.message ?? ''));
   return x.ruleDef.moTaFn?.(s) ?? { c: s, nguyen: true };
 }
 
 export function phuNhom(x: FindingGroup): string {
   if (x.dong.length > 1 && x.rule !== 'R12') return `${x.dong.length} mục`;
-  if (x.rule === 'R12') return '2 khoản mục, quyết một lần';
+  if (x.rule === 'R12') return `${x.ids.length} khoản mục, quyết một lần`;
   const desc = moTaNhom(x).c;
   const hit = desc.match(/"(.+?)"/);
   return hit?.[1] ?? desc;
 }
 
 export function macDinhNhap(x: FindingGroup, rawRows: RawRow[]): NhapLieu {
-  const r =
-    rawRows.find((z) => x.khoa === `${z.code || ''}-${String(z.name).slice(0, 30)}`) ??
-    rawRows[0] ?? { row_number: 0 };
+  const r = dongLienQuan(x, rawRows)[0];
   return {
-    dong: String(r.row_number),
+    dong: r ? String(r.row_number) : '',
     loai: x.rule === 'R05' ? 'paid_amount_vnd' : 'verified_settlement_vnd',
     so: '',
     y: '',
@@ -367,10 +405,11 @@ export function gocQuyet(
   hoSo: HoSoChiTiet,
   rawRows: RawRow[]
 ): QuyetDinh | null {
+  if (laNguon(x)) return docNguon(x, hoSo, {});
   const list = x.ids
     .map((id) => hoSo.findings.find((f) => f.finding_id === id))
     .filter((f): f is Finding => Boolean(f));
-  if (!list.length) return null;
+  if (list.length !== x.ids.length) return null;
   const v = goc1(list[0]);
   const y = trimStr(list[0].y_kien_cv);
   if (!v || list.some((f) => goc1(f) !== v || trimStr(f.y_kien_cv) !== y)) return null;
@@ -403,15 +442,12 @@ export function luaChonCua(x: FindingGroup): LuaChonItem[] {
       { v: '193', ten: 'Nghị định 193/2026', mo: 'Đổi câu dẫn trong báo cáo.' },
     ];
   }
-  if (/^bang-chi-phi/.test(x.khoa)) {
-    return [
-      {
-        v: 'cn',
-        ten: 'Dùng bảng này',
-        mo: 'Phụ lục và tổng số tính theo bảng này. Chỉ chọn một bảng.',
-      },
-      { v: 'bq', ten: 'Không dùng', mo: 'Bỏ bảng này khỏi báo cáo.' },
-    ];
+  if (laNguon(x)) {
+    return x.dong.map((f) => ({
+      v: f.finding_id,
+      ten: f.finding_id.split('|').pop() || 'Nguồn chưa xác định',
+      mo: sachMsg(f.message),
+    }));
   }
   return [
     {
@@ -477,7 +513,7 @@ export function taoQuyetDinh(
   if (v === 'bq') return { ...base, status: 'Bỏ qua', y: '' };
   if (v === '193') return { ...base, status: 'Ý kiến riêng', y: '193' };
   const t = nhap ?? macDinhNhap(x, rawRows);
-  return { ...base, ...taoQuyetYKien(t, rawRows) };
+  return { ...base, ...taoQuyetYKien(t, dongLienQuan(x, rawRows)) };
 }
 
 export function lamMoiQuyet(x: FindingGroup): QuyetDinh {
@@ -492,6 +528,7 @@ export function lamMoiQuyet(x: FindingGroup): QuyetDinh {
 }
 
 export function tenTrangThaiQuyet(x: FindingGroup | undefined, q: QuyetDinh): string {
+  if (x && laNguon(x)) return `Dùng ${q.v.split('|').pop() ?? ''}`;
   if (x && x.rule === 'R15' && q.v === 'cn') return 'Nghị định 254';
   return STATUS_LABEL[q.v] ?? q.status;
 }
