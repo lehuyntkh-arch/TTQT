@@ -2,6 +2,10 @@
 
 Số phiên bản nằm ở `giao_dien/package.json`. Trang Hệ thống báo khi có bản mới. Cập nhật bằng cách chạy lại lệnh cài.
 
+## 2.2.3 - 25/12/2026
+
+- Khắc phục triệt để tình huống khóa chờ giả 5 phút khi bấm **Ghi vào hệ thống** (`ho_so.js`, `may_chu.js`, `WorkspacePage.tsx`): máy chủ **chỉ** bật khóa đếm ngược khi thực sự đã gửi lệnh ghi sang n8n và còn phát hiện chờ (`dong.length > 0 && choSau.length > 0`). Nếu toàn bộ quyết định còn chờ không khớp mã phát hiện hiện tại trên `Findings` (chưa chạy lại `WF-B` hoặc đổi phiên bản mã), máy chủ trả `409` kèm `khong_khop` và hộp thoại hiện nút **Tải lại hồ sơ** ngay tại chỗ. Không đổi workflow n8n.
+
 ## 2.2.2 - 25/12/2026
 
 - Tạm khóa và đếm ngược nút **Ghi vào hệ thống** khi còn phát hiện hệ thống chưa tính lại xong (`ho_so.js`, `may_chu.js`, `WorkspacePage.tsx`): khóa phía máy chủ (HTTP `429`, không reset đồng hồ khi bấm lại, giữ nguyên khi tải lại trang) mặc định **5 phút**, tự động đo thời gian tính lại thực tế (`do_tinh_lai`, tối đa **10 phút**) và mở khóa sớm ngay khi các phát hiện chờ đã xuất hiện trên bảng `Findings`; giao diện hiện bộ đếm `MM:SS` trên các nút Ghi và trong hộp thoại xác nhận. Không đổi workflow n8n.

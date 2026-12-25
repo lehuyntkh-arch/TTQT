@@ -154,6 +154,7 @@ export function WorkspacePage({ dossierId }: WorkspacePageProps) {
   const [showWriteModal, setShowWriteModal] = useState(false);
   const [writeBusy, setWriteBusy] = useState(false);
   const [writeError, setWriteError] = useState('');
+  const [writeStale, setWriteStale] = useState(false);
   const [khoaGhi, setKhoaGhi] = useState<KhoaGhi | null>(null);
   const [nowMs, setNowMs] = useState(() => Date.now());
   const conLaiGhi = khoaGhi ? Math.max(0, Math.ceil((khoaGhi.cho_den - nowMs) / 1000)) : 0;
@@ -988,6 +989,7 @@ export function WorkspacePage({ dossierId }: WorkspacePageProps) {
   const handleWriteSystem = async () => {
     setWriteBusy(true);
     setWriteError('');
+    setWriteStale(false);
     try {
       await saveQueueRef.current;
       kiemTruocKhiGhi();
@@ -1013,11 +1015,16 @@ export function WorkspacePage({ dossierId }: WorkspacePageProps) {
         await loadDossier(true);
       }
     } catch (err) {
-      if (err instanceof ApiError && err.data && typeof err.data === 'object' && 'khoa_ghi' in err.data) {
-        const kg = (err.data as { khoa_ghi?: KhoaGhi | null }).khoa_ghi;
-        if (kg && typeof kg.cho_den === 'number') {
-          setNowMs(Date.now());
-          setKhoaGhi(kg);
+      if (err instanceof ApiError && err.data && typeof err.data === 'object') {
+        if ('khoa_ghi' in err.data) {
+          const kg = (err.data as { khoa_ghi?: KhoaGhi | null }).khoa_ghi;
+          if (kg && typeof kg.cho_den === 'number') {
+            setNowMs(Date.now());
+            setKhoaGhi(kg);
+          }
+        }
+        if ('khong_khop' in err.data && Array.isArray((err.data as { khong_khop?: unknown }).khong_khop)) {
+          setWriteStale(true);
         }
       }
       setWriteError(err instanceof Error ? err.message : 'Chưa ghi được vào hệ thống.');
@@ -1875,6 +1882,21 @@ export function WorkspacePage({ dossierId }: WorkspacePageProps) {
             >
               Chưa ghi
             </button>
+            {writeStale && conLaiGhi === 0 ? (
+              <button
+                type="button"
+                className="nut"
+                disabled={writeBusy}
+                onClick={() => {
+                  setWriteStale(false);
+                  setWriteError('');
+                  setShowWriteModal(false);
+                  void loadDossier(true);
+                }}
+              >
+                Tải lại hồ sơ
+              </button>
+            ) : null}
             <button
               type="button"
               className="chinh"

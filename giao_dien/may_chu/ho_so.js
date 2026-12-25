@@ -179,7 +179,11 @@ module.exports = function taoHoSo(kho, mt, thuMucApp) {
         const dong = [], choSau = [];
         Object.values(chup).forEach(function (q) { q.ids.forEach(function (id) { const f = co[id]; if (!f && !laMau()) { choSau.push(id); return; } dong.push({ finding_id: id, status: q.status, y_kien_cv: q.y || '', cu_status: String((f || {}).status || ''), cu_y: String((f || {}).y_kien_cv || ''), _dong: f ? null : q.dong.find(function (x) { return x.finding_id === id; }) }); }); });
         if (!dong.length) {
-          if (choSau.length && !laMau()) throw loiKhoaGhi(datKhoaGhi(did, choSau, 'chua_tinh_xong'));
+          if (choSau.length && !laMau()) {
+            const e = loi(409, 'Các quyết định còn chờ (' + choSau.length + ' mục) không khớp mã phát hiện hiện tại trên bảng Findings — có thể hồ sơ chưa chạy lại đối chiếu WF-B hoặc mã đã đổi phiên bản. Hãy chạy lại WF-B hoặc bấm Tải lại hồ sơ rồi kiểm tra lại trước khi ghi.');
+            e.khong_khop = choSau;
+            throw e;
+          }
           throw loi(400, choSau.length ? 'Các quyết định còn lại thuộc phát hiện hệ thống chưa tính lại xong. Chờ một phút rồi tải lại.' : 'Không có quyết định mới để ghi.');
         }
         const loiNhom = require('./kiem_nhom')(H.findings, dong);
