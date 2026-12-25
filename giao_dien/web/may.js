@@ -36,7 +36,15 @@
         Object.assign(f, { dossier_id: H.did, status: q.status, y_kien_cv: q.y || '', ai_noi_dung_bc: q.noi_dung || q.y || '', ai_da_ra: q.y || '' });
       });
     });
-    let b = await wfB(raw, cu); b = await wfB(b.raw, b.findings);
+    let b;
+    try {
+      b = await wfB(raw, cu);
+      b = await wfB(b.raw, b.findings);
+    } catch (e) {
+      // Quyết định cũ thiếu nửa cặp vẫn cần hiển thị để chuyên viên rà soát.
+      if (!/^R12:/.test(e && e.message)) throw e;
+      return { lock: {}, sheets: [], buf: null, loi: e.message, findings: cu };
+    }
     const lock = {}; b.lock.forEach(function (l) { lock[l.key] = l.value_vnd; });
     const ra = { lock: lock, sheets: [], buf: null, loi: '', findings: b.findings.map(function (f) { const o = {}; ['finding_id', 'rule_id', 'severity', 'message', 'can_quyet', 'amount_vnd', 'status', 'y_kien_cv', 'evidence_refs', 'package_id'].forEach(function (k) { o[k] = f[k]; }); return o; }) };
     try { ra.buf = await phuLuc(b, msg => { ra.canhBao = [ra.canhBao, msg].filter(Boolean).join(" "); }); ra.sheets = docXlsx(ra.buf);

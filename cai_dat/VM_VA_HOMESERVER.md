@@ -51,3 +51,11 @@ Sau khi triển khai có duyệt, xem Run_Log, lọc workflow WF-LT_Luu_Tru và 
 Trong Xuat_Tu_Dong, hồ sơ có lịch sử nhưng dau_findings trống hoặc chưa mang dấu v2 sẽ chờ. Chuyên viên kiểm tra file cũ, lưu lại ghi chú nếu cần, rồi nhập chính xác XAC_NHAN_XUAT_LAI TEST-A vào cột ghi_chu trên dòng tương ứng, thay TEST-A bằng mã hồ sơ. WF-R vẫn kiểm tra các điều kiện xuất bình thường và ghi đè xác nhận khi nhận việc. Không xác nhận hàng loạt. Nếu trùng dòng cùng mã, đối soát trước vì WF-R bỏ qua mã đó.
 
 Dấu v2 bao gồm Findings, thông tin dự án, chi phí, nguồn vốn, vốn theo năm, pháp lý, hợp đồng, số khóa và nghiệm thu. Đổi mẫu trên Drive mà không đổi dữ liệu Sheets chưa tự tạo dấu mới.
+
+## Kiểm tra lỗi `ENOTFOUND web:8091`
+
+Khi gặp `ENOTFOUND web:8091`, kiểm tra lệnh chạy có ghép `-f cai_dat/homeserver.yml` hoặc `-f cai_dat/vm-google.yml` chưa (biến `TTQT_NOI_BO: "1"` chỉ bật ở hai file này, không bật trong `docker-compose.yml` mặc định). Chạy `docker compose ps` và `docker network inspect` (mạng Compose đang dùng) để xác nhận `web` và `n8n` chung mạng Docker nội bộ, rồi thử gọi từ trong container `n8n` (không mở cổng `8091` ra host):
+
+```sh
+docker compose -f cai_dat/docker-compose.yml -f cai_dat/homeserver.yml exec -T n8n node -e "fetch('http://web:8091/lan',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({did:'TEST-TTQT-DEPLOY'})}).then(async r=>console.log(r.status,await r.text())).catch(console.error)"
+```
