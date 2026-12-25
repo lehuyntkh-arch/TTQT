@@ -8,7 +8,9 @@
 - Người yêu cầu: người dùng
 - Ngày mở: 25/12/2026
 - Trạng thái chung: đang mở
-- Nhánh chính đang phát triển: tạo nhánh `feat/ui-ux-than-thien` từ `main` khi bắt đầu bước B2 (file kế hoạch B1 lưu trên `main` để mọi công cụ/máy đọc ngay).
+- Nhánh chính đang phát triển: hỗ trợ cả **2 chế độ chạy với Codex**, kết thúc đều gộp về `feat/ui-ux-than-thien` để Antigravity tổng hợp & mở PR vào `main`:
+  - **Chế độ song song (khuyến nghị khi giao 3 task Codex độc lập từ `main`):** 3 nhánh tách biệt ranh giới file mã nguồn 100%: `codex/ui-ux-dot-1` (Gói 1 · P0), `codex/ui-ux-dot-2` (Gói 2 · P1), `codex/ui-ux-dot-3` (Gói 3 · P2).
+  - **Chế độ tuần tự (1 nhánh duy nhất):** làm nối tiếp Gói 1 → Gói 2 → Gói 3 trên `feat/ui-ux-than-thien`.
 
 ## Quyết định đã chốt
 
@@ -18,33 +20,79 @@
 | 25/12/2026 | Q2 | Triển khai tuần tự đủ cả 3 đợt (Đợt 1 P0 → Đợt 2 P1 → Đợt 3 P2). | "Q2 cả 3 đợt" |
 | 25/12/2026 | Q3 | Giữ dropdown "Chuyển bảng" + dãy tab `#tabs` gọn có nút mũi tên trái/phải, bỏ thanh cuộn ngang thứ 2, chỉ giữ 1 thanh cuộn ngang duy nhất cho bảng số liệu. | "Q3 đồng ý" |
 | 25/12/2026 | Q4 | Chủ động tự đánh giá, tự đề xuất tối ưu trong quá trình làm; chỉ dừng hỏi khi có điểm rẽ nhánh mới, vi phạm/thay đổi quy tắc đã chốt, hoặc đến cổng duyệt (publish live / chạy hồ sơ thật / merge `main`). | "tự đánh giá, tự đề xuất tối ưu, chỉ rẽ nhánh hoặc vi phạm quy tắc đã quyết mới hỏi lại ý tôi" |
-| 25/12/2026 | Q5 | Chia phiên theo mức tiêu thụ token để né quota limit 5h; phiên nặng để chạy khi hạn mức đầy, không làm đứt mạch kế hoạch chung; sổ phải đủ rõ cho Claude, Codex và Antigravity tiếp quản liền mạch. | "đảm bảo rằng kể cả claude, codex hay antigravity phiên sau cũng đều có thể biết... Lưu ý quota limit 5h sắp hết, phiên nào tiêu thụ token nhiều thì để làm sau" |
+| 25/12/2026 | Q5 | Đảm bảo sổ kế hoạch đủ rõ để Claude, Codex và Antigravity tiếp quản liền mạch giữa các phiên; né đụng quota 5h của Antigravity. | "đảm bảo rằng kể cả claude, codex hay antigravity phiên sau cũng đều có thể biết... Lưu ý quota limit 5h sắp hết" |
+| 25/12/2026 | Q6 | Giao 3 gói chính (`B2`–`B7`) cho **Codex** thực hiện (người dùng giao tiếp với Codex ở khung chat); **Antigravity** chịu trách nhiệm cuối cùng về tổng hợp nhánh, rà soát nghiệm thu chất lượng, đóng gói `2.2.0`, tạo PR `main` và đồng bộ live (`B8`–`B9`). | "Hiện quota của Codex vẫn còn nhiều, soạn lại docs/ke_hoach/ui_ux_than_thien.md để giao các nhánh chính qua cho codex làm... Đến cuối cùng Antigravity sẽ chịu trách nhiệm tổng hợp, rà soát để đảm bảo tất cả các chỉnh sửa đạt yêu cầu." |
 
-## Sơ đồ chia phiên theo thứ tự & mức tiêu thụ token (Hướng dẫn tiếp quản cho phiên sau)
+## Phân vai Codex ↔ Antigravity & Ranh giới file (chống xung đột 100%)
 
-Các phiên được thiết kế độc lập, mỗi phiên tự nghiệm thu và commit riêng để bất kỳ công cụ nào (Claude Code, Codex, Antigravity) cũng có thể dừng/tiếp quản an toàn giữa chừng mà không mất mạch:
-
-| Phiên | Bước | Mức token | Phụ thuộc | Điều kiện bắt đầu | Đầu ra / Commit bắt buộc |
+| Gói | Phụ trách | Nhánh | Bước | File ĐƯỢC PHÉP sửa (sở hữu độc quyền) | File KHÔNG ĐƯỢC chạm |
 | --- | --- | --- | --- | --- | --- |
-| **S0 (đã xong)** | B1 | Nhẹ | — | Yêu cầu người dùng | File kế hoạch `docs/ke_hoach/ui_ux_than_thien.md` + dòng tổng `README.md` trên `main`, pass `kiem_so.js` |
-| **S1** | B2 | Trung bình | B1 | Quota 5h còn ≥ 30%; tạo nhánh `feat/ui-ux-than-thien` từ `main` | Backend R09 so tên chuẩn hóa (`WF-B` + `WF-C` khớp 100%) + `WF-W` đọc `Index_Manifest` + fallback `may_chu`/`ho_so_mau` + test `thu_quy_tac.js` |
-| **S2** | B3 | **Nặng** | B2 | **Chỉ chạy khi quota 5h mới đầy** (tránh đụng trần giữa chừng) | `findings-logic.ts` (tên tệp thật R09, 1 bảng so sánh, mô tả 3 phần đủ quy tắc, dọn thuật ngữ kỹ thuật, giải thích R12) + `sheet-diff.ts`/`WorkspacePage.tsx` (trích đoạn câu chữ đổi) |
-| **S3** | B4 | **Nhẹ** | B3 | Quota 5h còn ≥ 15% | `SheetPreviewPane.tsx` + `index.css` chỉ còn 1 thanh cuộn ngang; nghiệm thu trọn Đợt 1 (`tsc`, `vite build`, `dung.js`, `npm run kiem`, `playwright_audit.py`) |
-| **S4** | B5 | Nhẹ–TB | B4 | Quota 5h còn ≥ 20% | `ConflictModal.tsx` + `ExportStatus.tsx` chuẩn ngôn ngữ nghiệp vụ, hậu quả rõ ràng, nút nhảy tới mục chưa quyết đầu tiên |
-| **S5** | B6 | Trung bình | B5 | Quota 5h còn ≥ 30% | `DashboardPage.tsx` (đồng nhất KPI, tách đơn vị biểu đồ, Việt hóa nhãn n8n, tách đổi hạn/trả lại) + `SystemPage.tsx` (gợi ý `dossier_id`, giải thích trần, lỗi `.loi`, link hồ sơ); nghiệm thu trọn Đợt 2 |
-| **S6** | B7 (+ B8 nếu còn quota) | Trung bình | B6 | Quota 5h còn ≥ 30% | Đợt 3 (`UsersPage`, `PhieuInOverlay`, `AppShell`, `AuthScreen`, `AccountPage`, bỏ `<p className="loi">` rỗng) + đóng gói `2.2.0` (`package.json`, `lockfile`, `CHANGELOG.md`, `thiet_ke_quy_trinh.md`) |
-| **S7** | B8 (nếu tách) + B9 | **Nhẹ** | B7 | Chờ người dùng duyệt merge `main` & publish n8n live | Chạy kiểm tổng hợp + CI PR `feat/ui-ux-than-thien` → `main`; sau khi duyệt mới backup/đồng bộ/publish `WF-B`, `WF-C`, `WF-W` (giữ `Kiem_Khoa` thật) và cập nhật VM `2.2.0` |
+| **Gói Codex 1** | Codex | `codex/ui-ux-dot-1` *(hoặc `feat/ui-ux-than-thien`)* | B2 + B3 + B4 (Đợt 1 · P0) | `nodes/WF-B/Chay_Quy_Tac.js`, `nodes/WF-C/Doc_Raw_Chi_Phi_CDT.js`, `nodes/WF-W/Gop_Ho_So.js`, `workflows/WF-W.json`, `docs/ban_do_node.md`, `giao_dien/may_chu/*`, `giao_dien/ho_so_mau.js`, `test/thu_quy_tac.js`, `giao_dien/nguon/src/lib/api.ts`, `giao_dien/nguon/src/lib/schemas.ts`, `giao_dien/nguon/src/lib/findings-logic.ts`, `giao_dien/nguon/src/lib/sheet-diff.ts`, `giao_dien/nguon/src/features/workspace/WorkspacePage.tsx`, `giao_dien/nguon/src/features/workspace/SheetPreviewPane.tsx`, `giao_dien/nguon/src/index.css` | Không sửa file của Gói 2/Gói 3; không tăng version `package.json`/`package-lock.json`; không sửa `CHANGELOG.md`, `docs/thiet_ke_quy_trinh.md`, `docs/ke_hoach/README.md` |
+| **Gói Codex 2** | Codex | `codex/ui-ux-dot-2` *(hoặc `feat/ui-ux-than-thien`)* | B5 + B6 (Đợt 2 · P1) | `giao_dien/nguon/src/features/workspace/ConflictModal.tsx`, `giao_dien/nguon/src/features/workspace/ExportStatus.tsx`, `giao_dien/nguon/src/features/dashboard/DashboardPage.tsx`, `giao_dien/nguon/src/features/admin/SystemPage.tsx` | Không sửa `index.css`, file của Gói 1/Gói 3; không tăng version `package.json`/`package-lock.json`; không sửa `CHANGELOG.md`, `docs/thiet_ke_quy_trinh.md`, `docs/ke_hoach/README.md` |
+| **Gói Codex 3** | Codex | `codex/ui-ux-dot-3` *(hoặc `feat/ui-ux-than-thien`)* | B7 (Đợt 3 · P2) | `giao_dien/nguon/src/features/admin/UsersPage.tsx`, `giao_dien/nguon/src/features/workspace/PhieuInOverlay.tsx`, `giao_dien/nguon/src/components/AppShell.tsx`, `giao_dien/nguon/src/features/auth/AuthScreen.tsx`, `giao_dien/nguon/src/features/auth/AccountPage.tsx` | Không sửa `index.css`, file của Gói 1/Gói 2; không tăng version `package.json`/`package-lock.json`; không sửa `CHANGELOG.md`, `docs/thiet_ke_quy_trinh.md`, `docs/ke_hoach/README.md` |
+| **Gói Antigravity** | Antigravity | `feat/ui-ux-than-thien` → PR `main` | B8 + B9 (Tổng hợp & Live) | Gộp 3 nhánh Codex, sửa nốt thiếu sót phát hiện khi review, rebuild `giao_dien/web/` thống nhất, `giao_dien/package.json` + `package-lock.json` (`2.2.0`), `CHANGELOG.md`, `docs/thiet_ke_quy_trinh.md`, `docs/ke_hoach/ui_ux_than_thien.md`, `docs/ke_hoach/README.md`, `docs/nhat_ky.md` (nếu > 10 dòng) | Không publish workflow live, không chạy hồ sơ thật, không merge `main` khi chưa duyệt |
 
-### Checklist bắt đầu phiên mới (cho Claude / Codex / Antigravity)
+### Quy tắc phối hợp & báo cáo cuối mỗi gói Codex
 
-1. Chạy `git status` và kiểm tra nhánh hiện tại: ở `S1` nếu chưa có nhánh `feat/ui-ux-than-thien` thì tạo từ `main` (`git checkout -b feat/ui-ux-than-thien`); từ `S2` trở đi làm tiếp trên `feat/ui-ux-than-thien`.
-2. Đọc bảng `## Các bước` và dòng **mới nhất** trong `## Phiên làm việc` để xác định chính xác bước kế tiếp và nội dung `Giao lại`.
-3. Kiểm tra hạn mức quota 5h trước khi mở việc: nếu quota sắp cạn, **chỉ làm phiên mức `Nhẹ`** (hoặc dừng gọn), tuyệt đối không bắt đầu phiên `Nặng` (`S2 / B3`).
-4. Khi kết thúc phiên (kể cả dừng giữa chừng hoặc hết quota): cập nhật trạng thái trong `## Các bước`, thêm 1 dòng đầu bảng `## Phiên làm việc` đủ 8 cột, chạy `node test/kiem_so.js`, commit và push nhánh `feat/ui-ux-than-thien` (hoặc `main` ở `S0`).
+1. Mỗi gói **chỉ sửa file thuộc quyền sở hữu của gói đó** (ví dụ: dọn `<p className="loi" role="alert">` rỗng trong `WorkspacePage.tsx` làm ở Gói 1; trong `DashboardPage.tsx`/`SystemPage.tsx` làm ở Gói 2; trong `AuthScreen.tsx`/`AccountPage.tsx`/`UsersPage.tsx` làm ở Gói 3 — không chạm chéo nhau).
+2. Không tự tăng version `giao_dien/package.json` / `package-lock.json`, không sửa `CHANGELOG.md`, `docs/thiet_ke_quy_trinh.md`, `docs/ke_hoach/README.md` ở các nhánh song song để tránh xung đột khi gộp.
+3. Trên mỗi nhánh, Codex vẫn bắt buộc chạy `npx tsc --noEmit` (trong `giao_dien/nguon/`), `npm --prefix giao_dien/nguon run build`, `node giao_dien/dung.js`, và `npm run kiem` để tự kiểm chứng trước khi push (lưu ý: nếu chạy song song từ `main`, Antigravity sẽ tự rebuild lại `giao_dien/web/` thống nhất sau khi gộp cả 3 nhánh ở `B8`).
+4. **Mẫu báo cáo bắt buộc cuối mỗi gói Codex:**
+   - (1) Tên nhánh & mã commit đã push.
+   - (2) Danh sách file đã sửa + các cải tiến UX tự đề xuất thêm (nếu có).
+   - (3) Kết quả lệnh test thực tế (`tsc`, `vite build`, `dung.js`, `npm run kiem`, `playwright_audit.py` nếu chạy được).
+   - (4) Lưu ý / điểm rẽ nhánh (nếu có) cần Antigravity rà kỹ khi tổng hợp.
 
-## Đặc tả kỹ thuật từng bước (đủ file, hàm, bẫy cần tránh)
+## Prompt giao việc mẫu cho Codex (copy-paste trực tiếp vào khung chat)
 
-### B2 (Phiên S1 · Trung bình — Đợt 1A Backend R09 & Metadata)
+### Prompt Gói 1 — Đợt 1 (P0 · B2 + B3 + B4)
+
+```text
+Đọc AGENTS.md và docs/ke_hoach/ui_ux_than_thien.md (mục Gói Codex 1 và đặc tả B2–B4).
+Tạo nhánh `codex/ui-ux-dot-1` từ `main` và thực hiện trọn Đợt 1 (P0) theo đúng ranh giới file của Gói 1:
+1. Backend R09 & Metadata (B2):
+   - Sửa `chonBangCP` ở CẢ HAI file `nodes/WF-B/Chay_Quy_Tac.js` và `nodes/WF-C/Doc_Raw_Chi_Phi_CDT.js` (khối `// <chon-bang>` đến `// </chon-bang>` phải giống hệt nhau từng byte): so sánh theo tên nhóm cha + tên khoản mục chuẩn hóa (bỏ tiền tố La Mã/số đầu dòng) để hết báo lệch giả khi lệch bậc I/II/III; tách dòng 0 đồng chỉ có ở 1 bảng khỏi chênh lệch tiền thật; rút gọn `canhBao`. Không hard-code hồ sơ cụ thể. Thêm ca kiểm thử mới vào `test/thu_quy_tac.js`.
+   - Thêm node `HS_Index_Manifest` (googleSheets read `Index_Manifest`, credential `GSheets_TTQT`, retry 3, `onError: continueRegularOutput`) giữa `HS_Xuat` và `HS_Liet_Ke_Mau` trong `workflows/WF-W.json`; trả thêm `index_manifest` rút gọn (`ref_id`, `file_id`, `file_name`, `doc_group`, `doc_no`, `doc_date`) ở `nodes/WF-W/Gop_Ho_So.js`; cập nhật `docs/ban_do_node.md`. KHÔNG sửa `Kiem_Khoa`.
+   - Thêm fallback `index_manifest: []` ở `giao_dien/may_chu/` và dữ liệu mẫu ở `giao_dien/ho_so_mau.js`.
+2. Bàn làm việc Workspace (B3):
+   - Cập nhật `giao_dien/nguon/src/lib/api.ts`, `schemas.ts` nhận optional `index_manifest`.
+   - `giao_dien/nguon/src/lib/findings-logic.ts`: đổi mã `CP-*`/`PL-*` sang tên tệp/số văn bản thật + loại tài liệu; gom R09 chọn bảng chi phí thành 1 bảng so sánh ngắn ở phần Lý do (không lặp cảnh báo dài dưới từng radio); đổi mô tả phương án đang tạm dùng thành "Đang tạm dùng bảng này trong bản nháp (chọn để chốt chính thức)"; bổ sung mô tả 3 phần (Cần quyết gì / Vì lý do gì / Nếu chọn sẽ đổi gì) cho các quy tắc còn thiếu (`R02`, `R03`, `R06`, `R13`, `R14`, `R16`, `R_CHK`, các nhánh `R09|...`); dọn thuật ngữ kỹ thuật & tiếng Việt không dấu; thêm 1 dòng giải thích lý do ẩn ô nhập riêng một chiều ở `R12`.
+   - `giao_dien/nguon/src/lib/sheet-diff.ts` và `giao_dien/nguon/src/features/workspace/WorkspacePage.tsx`: hiện trích đoạn thực tế (2–3 dòng thêm/bỏ/đổi trong `Thong_Tin_Chung`) khi câu chữ báo cáo đổi; chỉ render `<p className="loi" role="alert">` khi có lỗi trong `WorkspacePage.tsx`.
+3. Một thanh cuộn ngang duy nhất (B4):
+   - `giao_dien/nguon/src/features/workspace/SheetPreviewPane.tsx` và `giao_dien/nguon/src/index.css`: giữ dropdown "Chuyển bảng" + dãy tab `#tabs` có nút mũi tên trái/phải, bỏ thanh cuộn ngang trên `#tabs` để chỉ còn 1 thanh cuộn ngang `.sheet-top-scroll` cho bảng. Giữ nguyên toàn bộ selector test cũ (`#tabs`, `#c1`, `#c2`, `#c3`, `.tien`, `#tachra`, `#hoan`, `#dau .ghi`, `#n-tt`, `#td-yk`, `#phieu`).
+4. Không chạm file của Gói 2/Gói 3, không sửa `package.json`/`CHANGELOG.md`/`docs/thiet_ke_quy_trinh.md`/`docs/ke_hoach/README.md`. Không publish n8n live, không chạy hồ sơ thật, không merge `main`.
+5. Chạy `npx tsc --noEmit` (trong `giao_dien/nguon/`), `npm --prefix giao_dien/nguon run build`, `node giao_dien/dung.js`, `npm run kiem`, commit + push nhánh `codex/ui-ux-dot-1`, rồi báo cáo đủ 4 mục theo kế hoạch (nhánh/commit, file đã sửa & cải tiến thêm, kết quả test, lưu ý cho Antigravity).
+```
+
+### Prompt Gói 2 — Đợt 2 (P1 · B5 + B6)
+
+```text
+Đọc AGENTS.md và docs/ke_hoach/ui_ux_than_thien.md (mục Gói Codex 2 và đặc tả B5–B6).
+Tạo nhánh `codex/ui-ux-dot-2` từ `main` và thực hiện trọn Đợt 2 (P1) theo đúng ranh giới file của Gói 2:
+1. `giao_dien/nguon/src/features/workspace/ConflictModal.tsx`: thay "Google Sheets", "Findings", `finding_id` thô bằng ngôn ngữ nghiệp vụ ("Bản đã lưu trên hệ thống" vs "Lựa chọn bạn vừa chỉnh"), nêu rõ hậu quả mất/đè dữ liệu và ảnh hưởng phụ lục ngay trên 2 nút hành động; chỉ render `<p className="loi" role="alert">` khi có lỗi.
+2. `giao_dien/nguon/src/features/workspace/ExportStatus.tsx`: bỏ `SW-KT`, `XAC_NHAN_XUAT_LAI`, ghi chú raw; khi bị chặn xuất hiện rõ số mục chưa quyết kèm nút nhảy thẳng tới mục chưa quyết đầu tiên; ghi rõ hậu quả khi bấm xuất lại (tạo phiên bản mới trong thư mục kết quả).
+3. `giao_dien/nguon/src/features/dashboard/DashboardPage.tsx`: đồng nhất công thức KPI "Sau thẩm tra" và chênh lệch (hiển thị `—` cho hồ sơ chưa có `verified_total`); tách rõ đơn vị phụ đề biểu đồ tròn (không trộn số phát hiện với tiền đồng); thay cụm kỹ thuật (`Biểu mẫu n8n`, `formTrigger`, `N8N_DIA_CHI`, `WF-0`, `WF-B`) bằng tên tác vụ nghiệp vụ; tách/làm rõ thao tác đổi hạn vs trả hồ sơ về hàng chờ; chỉ render `<p className="loi" role="alert">` khi có lỗi.
+4. `giao_dien/nguon/src/features/admin/SystemPage.tsx`: ở `HanMucGemini` thêm gợi ý/chọn `dossier_id` từ danh sách hồ sơ đang có, giải thích ý nghĩa trần `0` và hành vi khi chạm trần, dùng style `.loi` cho lỗi; ở `Loi_Van_Hanh` thêm thời điểm gần nhất & link mở thẳng hồ sơ bị lỗi; Việt hóa biệt ngữ (`WF-E`, `WF-W`, `TTQT_BoNho`, `bản băm khóa`), giữ mã workflow ở chi tiết phụ cho quản trị; chỉ render `<p className="loi" role="alert">` khi có lỗi.
+5. Không chạm `index.css`, file của Gói 1/Gói 3, không sửa `package.json`/`CHANGELOG.md`/`docs/thiet_ke_quy_trinh.md`/`docs/ke_hoach/README.md`. Không hard-code hồ sơ cụ thể, không merge `main`.
+6. Chạy `npx tsc --noEmit` (trong `giao_dien/nguon/`), `npm --prefix giao_dien/nguon run build`, `node giao_dien/dung.js`, `npm run kiem`, commit + push nhánh `codex/ui-ux-dot-2`, rồi báo cáo đủ 4 mục theo kế hoạch.
+```
+
+### Prompt Gói 3 — Đợt 3 (P2 · B7)
+
+```text
+Đọc AGENTS.md và docs/ke_hoach/ui_ux_than_thien.md (mục Gói Codex 3 và đặc tả B7).
+Tạo nhánh `codex/ui-ux-dot-3` từ `main` và thực hiện trọn Đợt 3 (P2) theo đúng ranh giới file của Gói 3:
+1. `giao_dien/nguon/src/features/admin/UsersPage.tsx`: thêm xác nhận ngắn (nêu rõ hậu quả: người bị khóa không đăng nhập được ngay / quyền truy cập đổi ngay) trước khi đổi vai trò hoặc khóa/mở khóa tài khoản; bỏ dòng phụ lặp với `<Badge>`; chỉ render `<p className="loi" role="alert">` khi có lỗi.
+2. `giao_dien/nguon/src/features/workspace/PhieuInOverlay.tsx`: đổi "Quyết ở bảng Findings" sang văn phong hành chính; đưa cảnh báo "Phiếu nháp — còn X phát hiện chưa quyết" lên đầu phiếu; bỏ index cứng (`1`/`2`) cho dấu tăng/giảm (lấy từ trường dữ liệu).
+3. `giao_dien/nguon/src/components/AppShell.tsx`: làm rõ banner chế độ mẫu ("Chế độ xem thử dữ liệu mẫu — thao tác không ghi vào hồ sơ thật"); thêm nút đăng xuất gọn trên thanh đầu trang.
+4. `giao_dien/nguon/src/features/auth/AuthScreen.tsx` và `giao_dien/nguon/src/features/auth/AccountPage.tsx`: thêm nút hiện/ẩn mật khẩu; chỉ render `<p className="loi" role="alert">` khi có lỗi; làm rõ hướng dẫn khôi phục mật khẩu (bỏ "cửa sổ cài đặt" mơ hồ); thêm toast xác nhận khi đổi giao diện Sáng/Tối.
+5. Không chạm `index.css`, file của Gói 1/Gói 2, không sửa `package.json`/`CHANGELOG.md`/`docs/thiet_ke_quy_trinh.md`/`docs/ke_hoach/README.md`. Giữ nguyên selector test cũ (`#phieu`, v.v.), không merge `main`.
+6. Chạy `npx tsc --noEmit` (trong `giao_dien/nguon/`), `npm --prefix giao_dien/nguon run build`, `node giao_dien/dung.js`, `npm run kiem`, commit + push nhánh `codex/ui-ux-dot-3`, rồi báo cáo đủ 4 mục theo kế hoạch.
+```
+
+## Đặc tả kỹ thuật chi tiết từng bước (B2–B9)
+
+### B2 (Gói Codex 1 — Đợt 1A Backend R09 & Metadata)
 
 - `nodes/WF-B/Chay_Quy_Tac.js` và `nodes/WF-C/Doc_Raw_Chi_Phi_CDT.js`:
   - **Bẫy bắt buộc:** Khối giữa `// <chon-bang>` và `// </chon-bang>` phải **giống hệt nhau từng byte** ở cả hai file (`test/kiem_cau_truc.js` kiểm tự động). Web Worker (`giao_dien/dung.js`) cũng đóng gói khối này.
@@ -56,10 +104,10 @@ Các phiên được thiết kế độc lập, mỗi phiên tự nghiệm thu v
 - `workflows/WF-W.json`, `nodes/WF-W/Gop_Ho_So.js`, `docs/ban_do_node.md`:
   - Thêm node `HS_Index_Manifest` (`googleSheets` đọc tab `Index_Manifest`, credential `GSheets_TTQT`, thử lại 3, `onError: continueRegularOutput`) nối giữa `HS_Xuat` → `HS_Index_Manifest` → `HS_Liet_Ke_Mau`.
   - Trong `nodes/WF-W/Gop_Ho_So.js`, trả thêm `index_manifest` rút gọn gồm `ref_id`, `file_id`, `file_name`, `doc_group`, `doc_no`, `doc_date` (lọc theo `dossier_id`).
-  - Giữ fallback `index_manifest: []` ở `giao_dien/may_chu/` và `giao_dien/ho_so_mau.js` (bổ sung vài dòng mẫu để kiểm thử giao diện R09 hiện tên tệp thật).
+  - Giữ fallback `index_manifest: []` ở `giao_dien/may_chu/` và dữ liệu mẫu ở `giao_dien/ho_so_mau.js` để kiểm thử R09 hiện tên tệp thật.
   - **Bẫy bắt buộc:** KHÔNG chạm vào `Kiem_Khoa` (chứa `KHOA_SHA256` thật trên n8n live ở bước B9).
 
-### B3 (Phiên S2 · Nặng — Đợt 1B Workspace: R09, Tác động câu chữ & Mô tả 3 phần)
+### B3 (Gói Codex 1 — Đợt 1B Workspace: R09, Tác động câu chữ & Mô tả 3 phần)
 
 - `giao_dien/nguon/src/lib/api.ts`, `giao_dien/nguon/src/lib/schemas.ts`: thêm trường optional `index_manifest`.
 - `giao_dien/nguon/src/lib/findings-logic.ts`:
@@ -70,50 +118,50 @@ Các phiên được thiết kế độc lập, mỗi phiên tự nghiệm thu v
   - Riêng `R12` (đã ẩn `yk` nhập số một phía): hiển thị 1 dòng giải thích rõ *"Gói gộp xây dựng–thiết bị phải quyết cả nhóm để bảo toàn tổng tiền"*.
 - `giao_dien/nguon/src/lib/sheet-diff.ts`, `giao_dien/nguon/src/features/workspace/WorkspacePage.tsx`:
   - Khi số tiền giữ nguyên nhưng câu chữ báo cáo có đổi (`Thong_Tin_Chung` `ttc.r`), hiển thị trích đoạn thực tế 2–3 dòng chính (thêm/bỏ/đổi) ngay dưới từng phương án chọn thay vì câu chung chung `"Số tiền giữ nguyên, câu chữ báo cáo có đổi."`.
+  - Chỉ render `<p className="loi" role="alert">` khi có lỗi trong `WorkspacePage.tsx`.
 
-### B4 (Phiên S3 · Nhẹ — Đợt 1C SheetPreviewPane 1 thanh cuộn ngang)
+### B4 (Gói Codex 1 — Đợt 1C SheetPreviewPane 1 thanh cuộn ngang)
 
 - `giao_dien/nguon/src/features/workspace/SheetPreviewPane.tsx`, `giao_dien/nguon/src/index.css`:
   - Giữ dropdown `"Chuyển bảng"` + dãy tab `#tabs` có nút mũi tên trượt trái/phải, ẩn/bỏ thanh cuộn ngang trên `#tabs` để chỉ còn **1 thanh cuộn ngang duy nhất** (`.sheet-top-scroll`) cho bảng số liệu.
   - **Bẫy bắt buộc:** Giữ nguyên toàn bộ selector mà `giao_dien/thu_trinh_duyet.js` và `test/playwright_audit.py` đang dùng (`#tabs`, `#c1`, `#c2`, `#c3`, `.tien`, `#tachra`, `#hoan`, `#dau .ghi`, `#n-tt`, `#td-yk`, `#phieu`).
-  - Nghiệm thu trọn Đợt 1: `tsc`, `vite build`, `node giao_dien/dung.js`, `npm run kiem`, `python3 test/playwright_audit.py`.
 
-### B5 (Phiên S4 · Nhẹ–TB — Đợt 2A ConflictModal & ExportStatus)
+### B5 (Gói Codex 2 — Đợt 2A ConflictModal & ExportStatus)
 
-- `giao_dien/nguon/src/features/workspace/ConflictModal.tsx`: thay `"Google Sheets"`, `"Findings"`, mã `finding_id` thô bằng ngôn ngữ nghiệp vụ (*"Bản đã lưu trên hệ thống"* vs *"Lựa chọn bạn vừa chỉnh"*), nêu rõ hậu quả ngay trên 2 nút hành động.
+- `giao_dien/nguon/src/features/workspace/ConflictModal.tsx`: thay `"Google Sheets"`, `"Findings"`, mã `finding_id` thô bằng ngôn ngữ nghiệp vụ (*"Bản đã lưu trên hệ thống"* vs *"Lựa chọn bạn vừa chỉnh"*), nêu rõ hậu quả ngay trên 2 nút hành động; chỉ render `<p className="loi" role="alert">` khi có lỗi.
 - `giao_dien/nguon/src/features/workspace/ExportStatus.tsx`: bỏ `SW-KT`, `XAC_NHAN_XUAT_LAI`, ghi chú raw; khi bị chặn xuất hiện rõ số mục chưa quyết + nút nhảy thẳng tới mục chưa quyết đầu tiên; ghi rõ hậu quả khi bấm xuất lại (tạo phiên bản mới trong thư mục kết quả).
 
-### B6 (Phiên S5 · Trung bình — Đợt 2B DashboardPage & SystemPage)
+### B6 (Gói Codex 2 — Đợt 2B DashboardPage & SystemPage)
 
 - `giao_dien/nguon/src/features/dashboard/DashboardPage.tsx`:
   - Đồng nhất công thức KPI `"Sau thẩm tra"` và chênh lệch (không cộng/trừ lệch tập hồ sơ); hiển thị `—` cho hồ sơ chưa có `verified_total`.
   - Tách rõ đơn vị ở phụ đề biểu đồ tròn (không trộn số phát hiện với giá trị đồng).
   - Thay cụm kỹ thuật (`Biểu mẫu n8n`, `formTrigger`, `N8N_DIA_CHI`, `WF-0`, `WF-B`) bằng tên tác vụ nghiệp vụ.
   - Tách/làm rõ thao tác đổi hạn và trả hồ sơ về hàng chờ (không bắt người dùng đoán phải chọn `"Chưa giao"`).
+  - Chỉ render `<p className="loi" role="alert">` khi có lỗi.
 - `giao_dien/nguon/src/features/admin/SystemPage.tsx`:
   - Ở `HanMucGemini`: thêm gợi ý/chọn `dossier_id` từ danh sách hồ sơ đang có, giải thích ý nghĩa trần `0` và hành vi khi chạm trần; dùng style `.loi` thay `<p role="status">` cho thông báo lỗi.
   - Ở `Loi_Van_Hanh`: bổ sung thời điểm gần nhất & liên kết mở thẳng hồ sơ bị lỗi.
   - Việt hóa biệt ngữ (`WF-E`, `WF-W`, `TTQT_BoNho`, `bản băm khóa`), giữ mã workflow ở phần chi tiết phụ cho quản trị viên.
-  - Nghiệm thu trọn Đợt 2: `tsc`, `vite build`, `node giao_dien/dung.js`, `npm run kiem`, `python3 test/playwright_audit.py`.
+  - Chỉ render `<p className="loi" role="alert">` khi có lỗi.
 
-### B7 (Phiên S6 · Trung bình — Đợt 3 P2 & Đóng gói `2.2.0`)
+### B7 (Gói Codex 3 — Đợt 3 P2)
 
-- `giao_dien/nguon/src/features/admin/UsersPage.tsx`: xác nhận ngắn (nêu rõ hậu quả) trước khi đổi vai trò hoặc khóa/mở khóa tài khoản; bỏ dòng phụ lặp với `<Badge>`.
+- `giao_dien/nguon/src/features/admin/UsersPage.tsx`: xác nhận ngắn (nêu rõ hậu quả) trước khi đổi vai trò hoặc khóa/mở khóa tài khoản; bỏ dòng phụ lặp với `<Badge>`; chỉ render `<p className="loi" role="alert">` khi có lỗi.
 - `giao_dien/nguon/src/features/workspace/PhieuInOverlay.tsx`: đổi `"Quyết ở bảng Findings"` sang văn phong hành chính; đưa cảnh báo *"Phiếu nháp — còn X phát hiện chưa quyết"* lên đầu phiếu; bỏ index cứng (`1`/`2`) cho dấu tăng/giảm.
 - `giao_dien/nguon/src/components/AppShell.tsx`: làm rõ banner chế độ mẫu (*"Chế độ xem thử dữ liệu mẫu — thao tác không ghi vào hồ sơ thật"*); thêm nút đăng xuất gọn trên thanh đầu trang.
-- `giao_dien/nguon/src/features/auth/AuthScreen.tsx`, `AccountPage.tsx` (và các màn hình khác): thêm nút hiện/ẩn mật khẩu; chỉ render `<p className="loi" role="alert">` khi có lỗi; làm rõ hướng dẫn khôi phục mật khẩu; thêm toast xác nhận khi đổi giao diện Sáng/Tối.
-- Đóng gói phiên bản `2.2.0`:
-  - Tăng version `giao_dien/package.json` & `giao_dien/package-lock.json` (`2.1.11` → `2.2.0`), build `giao_dien/web/` (`npm --prefix giao_dien/nguon run build && node giao_dien/dung.js`).
-  - Cập nhật `CHANGELOG.md` (ghi rõ thay đổi `WF-W` cần đồng bộ/nhập lại).
-  - Cập nhật `docs/thiet_ke_quy_trinh.md` (quy tắc R09 so tên khoản mục chuẩn hóa + 1 dòng Nhật ký mục 8; chuyển dòng cũ sang `docs/nhat_ky.md` nếu > 10 dòng).
+- `giao_dien/nguon/src/features/auth/AuthScreen.tsx`, `AccountPage.tsx`: thêm nút hiện/ẩn mật khẩu; chỉ render `<p className="loi" role="alert">` khi có lỗi; làm rõ hướng dẫn khôi phục mật khẩu; thêm toast xác nhận khi đổi giao diện Sáng/Tối.
 
-### B8 (Phiên S6/S7 · Nhẹ — Kiểm thử tổng hợp & PR về `main`)
+### B8 (Antigravity — Tổng hợp, Rà soát, Đóng gói `2.2.0` & PR `main`)
 
-- Chạy `npm run kiem`, `node test/kiem_so.js`, `node scripts/kiem_ngu_canh.js`, `python3 test/playwright_audit.py` (4 khổ 1440/1280/1000/390).
-- Mở PR `feat/ui-ux-than-thien` → `main`, chờ CI (`Kiem thu TTQT` + `Thu bo cai`) xanh 100%.
-- **Cổng duyệt người dùng:** Xin duyệt trước khi merge `main`.
+**Checklist rà soát tổng hợp bắt buộc của Antigravity:**
+1. Đối chiếu mọi nhánh/PR của Codex với **12 vấn đề P0–P2** và chuẩn *"5 giây hiểu ngay"* (không lọt thuật ngữ kỹ thuật, không hard-code hồ sơ, không báo lệch giả La Mã, không lặp 15 dòng ở R09, thấy rõ trích đoạn câu chữ đổi, chỉ có 1 thanh cuộn ngang).
+2. Gộp sạch 3 gói (`codex/ui-ux-dot-1`, `codex/ui-ux-dot-2`, `codex/ui-ux-dot-3`) vào `feat/ui-ux-than-thien`, giải quyết mọi xung đột (nếu có), tự sửa nốt mọi thiếu sót nhỏ phát hiện khi rà soát.
+3. Rebuild sạch `giao_dien/web/` (`npm --prefix giao_dien/nguon run build && node giao_dien/dung.js`), tăng version `giao_dien/package.json` & `giao_dien/package-lock.json` (`2.1.11` → `2.2.0`), cập nhật `CHANGELOG.md` (ghi chú rõ thay đổi `WF-W` cần đồng bộ/nhập lại), cập nhật `docs/thiet_ke_quy_trinh.md` (quy tắc R09 so tên khoản mục chuẩn hóa + 1 dòng Nhật ký mục 8; chuyển dòng cũ sang `docs/nhat_ky.md` nếu > 10 dòng), cập nhật sổ điều phối `docs/ke_hoach/`.
+4. Nghiệm thu toàn diện: `npx tsc --noEmit` (trong `giao_dien/nguon/`), `npm run kiem`, `node test/kiem_so.js`, `node scripts/kiem_ngu_canh.js`, `python3 test/playwright_audit.py` (4 khổ 1440/1280/1000/390). Mở PR `feat/ui-ux-than-thien` → `main`, chờ CI (`Kiem thu TTQT` + `Thu bo cai`) xanh 100%.
+5. **Cổng duyệt người dùng:** Báo người dùng duyệt trước khi merge `main` và chuyển sang `B9`.
 
-### B9 (Phiên S7 · Nhẹ — Đồng bộ n8n live & VM `2.2.0`, chờ người dùng)
+### B9 (Antigravity — Đồng bộ n8n live & VM `2.2.0`, chờ người dùng)
 
 - So `updatedAt` trên n8n live với `workflows/` trước khi sửa; sao lưu bản cũ ra thư mục tạm ngoài kho.
 - Cập nhật `WF-B`, `WF-C`, `WF-W` (tuyệt đối giữ `Kiem_Khoa` có `KHOA_SHA256` thật trên `WF-W` live ID `7k1l66pdIa0jvFPP`).
@@ -123,15 +171,15 @@ Các phiên được thiết kế độc lập, mỗi phiên tự nghiệm thu v
 
 | Mã | Việc | Phụ thuộc | Trạng thái | Agent | Ngày | Commit | Cách kiểm | Ghi chú |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| B1 | Rà soát UI/UX toàn kho, chốt Q1–Q5 và lập kế hoạch chi tiết chia 7 phiên theo mức token | — | xong | Antigravity (Neon High + Helium High) | 25/12/2026 | cùng commit | `node test/kiem_so.js` | Lưu trên `main` để mọi agent đọc ngay; chưa sửa code |
-| B2 | Phiên S1 [TB] — Đợt 1A: sửa `chonBangCP` so tên khoản mục chuẩn hóa (`WF-B`, `WF-C` khớp byte) + thêm `HS_Index_Manifest` ở `WF-W`/`Gop_Ho_So.js` + fallback `may_chu`/`ho_so_mau` | B1 | chưa làm | — | — | — | `npm run kiem`, `test/thu_quy_tac.js`, `kiem_cau_truc.js` | Tạo nhánh `feat/ui-ux-than-thien` từ `main` trước khi sửa |
-| B3 | Phiên S2 [NẶNG] — Đợt 1B: R09 hiện tên tệp thật & 1 bảng so sánh, tác động câu chữ (`sheet-diff.ts`), mô tả 3 phần & dọn thuật ngữ kỹ thuật (`findings-logic.ts`), chú thích R12 | B2 | chưa làm | — | — | — | `tsc`, `vite build`, `node giao_dien/dung.js`, `npm run kiem` | Chỉ mở khi quota 5h mới đầy |
-| B4 | Phiên S3 [NHẸ] — Đợt 1C: gỡ 2 thanh cuộn ngang chồng nhau ở `SheetPreviewPane.tsx` (dropdown + tab có mũi tên, 1 thanh cuộn bảng) & nghiệm thu Đợt 1 | B3 | chưa làm | — | — | — | `tsc`, `vite build`, `dung.js`, `npm run kiem`, `playwright_audit.py` | Giữ nguyên mọi selector test cũ |
-| B5 | Phiên S4 [NHẸ–TB] — Đợt 2A: ngôn ngữ nghiệp vụ & hậu quả rõ ràng ở `ConflictModal.tsx` và `ExportStatus.tsx` | B4 | chưa làm | — | — | — | `tsc`, `vite build`, `dung.js`, `npm run kiem` | Nút nhảy tới mục chưa quyết đầu tiên |
-| B6 | Phiên S5 [TB] — Đợt 2B: sửa KPI/biểu đồ/nhãn tác vụ `DashboardPage.tsx`, gợi ý `dossier_id`/giải thích trần/link hồ sơ `SystemPage.tsx` & nghiệm thu Đợt 2 | B5 | chưa làm | — | — | — | `tsc`, `vite build`, `dung.js`, `npm run kiem`, `playwright_audit.py` | — |
-| B7 | Phiên S6 [TB] — Đợt 3: `UsersPage`, `PhieuInOverlay`, `AppShell`, `AuthScreen`, `AccountPage`, bỏ `<p className="loi">` rỗng; đóng gói `2.2.0` + `CHANGELOG.md` + `thiet_ke_quy_trinh.md` | B6 | chưa làm | — | — | — | `tsc`, `vite build`, `dung.js`, `npm run kiem` | Ghi rõ đổi `WF-W` cần đồng bộ/nhập lại |
-| B8 | Phiên S6/S7 [NHẸ] — Kiểm thử tổng hợp 4 khổ màn hình, mở PR `feat/ui-ux-than-thien` → `main`, chờ CI xanh | B7 | chưa làm | — | — | — | `npm run kiem`, `kiem_so.js`, `kiem_ngu_canh.js`, `playwright_audit.py`, CI | Xin duyệt người dùng trước khi merge `main` |
-| B9 | Phiên S7 [NHẸ] — Đồng bộ `WF-B`, `WF-C`, `WF-W` lên n8n live (giữ `Kiem_Khoa` thật) & cập nhật VM lên `2.2.0` | B8 | chờ người dùng | — | — | — | `test_workflow` pinData, đối chiếu `updatedAt`, kiểm VM | Chỉ publish & cập nhật live sau khi người dùng duyệt |
+| B1 | Rà soát UI/UX toàn kho, chốt Q1–Q6 và lập kế hoạch giao 3 gói cho Codex → Antigravity tổng hợp | — | xong | Antigravity (Neon High) | 25/12/2026 | b7fa965 | `node test/kiem_so.js` | Cập nhật phân vai Codex ở cùng commit kế tiếp |
+| B2 | Gói Codex 1 (Đợt 1A): sửa `chonBangCP` so tên khoản mục chuẩn hóa (`WF-B`, `WF-C` khớp byte) + thêm `HS_Index_Manifest` ở `WF-W`/`Gop_Ho_So.js` + fallback `may_chu`/`ho_so_mau` | B1 | chưa làm | — | — | — | `npm run kiem`, `test/thu_quy_tac.js`, `kiem_cau_truc.js` | Giao **Codex** (`codex/ui-ux-dot-1`) |
+| B3 | Gói Codex 1 (Đợt 1B): R09 hiện tên tệp thật & 1 bảng so sánh, tác động câu chữ (`sheet-diff.ts`), mô tả 3 phần & dọn thuật ngữ kỹ thuật (`findings-logic.ts`), chú thích R12 | B2 | chưa làm | — | — | — | `tsc`, `vite build`, `node giao_dien/dung.js`, `npm run kiem` | Giao **Codex** (`codex/ui-ux-dot-1`) |
+| B4 | Gói Codex 1 (Đợt 1C): gỡ 2 thanh cuộn ngang chồng nhau ở `SheetPreviewPane.tsx` (dropdown + tab có mũi tên, 1 thanh cuộn bảng) | B3 | chưa làm | — | — | — | `tsc`, `vite build`, `dung.js`, `npm run kiem` | Giao **Codex** (`codex/ui-ux-dot-1`); giữ mọi selector test cũ |
+| B5 | Gói Codex 2 (Đợt 2A): ngôn ngữ nghiệp vụ & hậu quả rõ ràng ở `ConflictModal.tsx` và `ExportStatus.tsx` | B1 | chưa làm | — | — | — | `tsc`, `vite build`, `dung.js`, `npm run kiem` | Giao **Codex** (`codex/ui-ux-dot-2`); chạy song song được với Gói 1/3 |
+| B6 | Gói Codex 2 (Đợt 2B): sửa KPI/biểu đồ/nhãn tác vụ `DashboardPage.tsx`, gợi ý `dossier_id`/giải thích trần/link hồ sơ `SystemPage.tsx` | B5 | chưa làm | — | — | — | `tsc`, `vite build`, `dung.js`, `npm run kiem` | Giao **Codex** (`codex/ui-ux-dot-2`) |
+| B7 | Gói Codex 3 (Đợt 3): `UsersPage`, `PhieuInOverlay`, `AppShell`, `AuthScreen`, `AccountPage`, bỏ `<p className="loi">` rỗng | B1 | chưa làm | — | — | — | `tsc`, `vite build`, `dung.js`, `npm run kiem` | Giao **Codex** (`codex/ui-ux-dot-3`); chạy song song được với Gói 1/2 |
+| B8 | Antigravity tổng hợp 3 nhánh, rà soát 12 tiêu chí P0–P2, rebuild & đóng gói `2.2.0` (`CHANGELOG.md`, `thiet_ke_quy_trinh.md`), kiểm 4 khổ màn hình & mở PR → `main` | B4, B6, B7 | chưa làm | — | — | — | `tsc`, `npm run kiem`, `kiem_so.js`, `kiem_ngu_canh.js`, `playwright_audit.py`, CI | **Antigravity** phụ trách; xin duyệt trước merge `main` |
+| B9 | Đồng bộ `WF-B`, `WF-C`, `WF-W` lên n8n live (giữ `Kiem_Khoa` thật) & cập nhật VM lên `2.2.0` | B8 | chờ người dùng | — | — | — | `test_workflow` pinData, đối chiếu `updatedAt`, kiểm VM | **Antigravity** phụ trách; chỉ publish & cập nhật live sau khi người dùng duyệt |
 
 ## Phiên làm việc
 
@@ -139,10 +187,11 @@ Mới nhất trên. Ghi cuối mỗi phiên, kể cả khi dừng giữa chừng
 
 | Ngày giờ | Agent | Bước | Đã làm | Kết quả kiểm | Lỗi gặp | Đã khắc phục | Giao lại |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 25/12/2026 | Antigravity (Neon High) | B1 (Phiên S0) | Nhánh `main`. Rà soát toàn bộ UI/UX (12 vấn đề P0–P2), người dùng chốt Q1–Q5, lập sổ kế hoạch `docs/ke_hoach/ui_ux_than_thien.md` chia 7 phiên theo mức token + cập nhật `docs/ke_hoach/README.md`. Chưa sửa code/workflow để bảo toàn quota 5h. | `node test/kiem_so.js` (xem commit) | — | — | Phiên sau bắt đầu **S1 / Bước B2**: tạo nhánh `feat/ui-ux-than-thien` từ `main`, sửa `chonBangCP` (`nodes/WF-B/Chay_Quy_Tac.js` & `nodes/WF-C/Doc_Raw_Chi_Phi_CDT.js`, giữ khớp từng byte) và thêm `HS_Index_Manifest` vào `WF-W` + `nodes/WF-W/Gop_Ho_So.js`. Không mở **S2 / B3** [NẶNG] nếu quota 5h sắp cạn. |
+| 25/12/2026 | Antigravity (Neon High) | B1 (cập nhật phân vai Codex) | Nhánh `main`. Chốt Q6: soạn lại `docs/ke_hoach/ui_ux_than_thien.md` chia 3 gói Codex tách biệt file 100% (`codex/ui-ux-dot-1`, `codex/ui-ux-dot-2`, `codex/ui-ux-dot-3`) kèm prompt copy-paste sẵn và checklist rà soát tổng hợp `B8`–`B9` cho Antigravity; cập nhật `docs/ke_hoach/README.md`. | `node test/kiem_so.js` đạt (xem commit) | — | — | Người dùng giao **3 gói Codex (`B2`–`B7`)** qua khung chat Codex. Khi Codex push xong, gọi **Antigravity** thực hiện **B8** (gộp nhánh, rà soát, đóng gói `2.2.0`, chạy test 4 khổ & CI PR). |
+| 25/12/2026 | Antigravity (Neon High) | B1 (Phiên S0) | Nhánh `main`. Rà soát toàn bộ UI/UX (12 vấn đề P0–P2), người dùng chốt Q1–Q5, lập sổ kế hoạch `docs/ke_hoach/ui_ux_than_thien.md` (`b7fa965`) + cập nhật `docs/ke_hoach/README.md`. Chưa sửa code/workflow. | `node test/kiem_so.js` đạt (`b7fa965`) | — | — | (đã cập nhật lại phân vai Codex ở dòng trên) |
 
 ## Đang dở, không được làm tiếp khi chưa hỏi
 
 - Chưa sửa code hay workflow nào (`B1` chỉ lập kế hoạch).
-- Phiên sau chủ động thực hiện tuần tự `B2 → B8` trên nhánh `feat/ui-ux-than-thien` theo đúng sơ đồ phiên/quota mà không cần hỏi lại (Q4, Q5).
-- Chỉ dừng hỏi lại khi: (1) có điểm rẽ nhánh mới hoặc mâu thuẫn quy tắc đã chốt trong `docs/thiet_ke_quy_trinh.md`, (2) trước khi merge `main` ở `B8`, (3) trước khi publish `WF-B`/`WF-C`/`WF-W` lên n8n live hoặc cập nhật VM ở `B9`.
+- Đang bàn giao **3 gói chính (`B2`–`B7`)** cho **Codex** thực hiện qua khung chat người dùng (chạy song song 3 nhánh `codex/ui-ux-dot-1`, `codex/ui-ux-dot-2`, `codex/ui-ux-dot-3` hoặc tuần tự trên `feat/ui-ux-than-thien`).
+- Sau khi Codex hoàn tất các nhánh, người dùng gọi **Antigravity** quay lại thực hiện **B8** (tổng hợp, rà soát đủ 12 điểm P0–P2, rebuild `giao_dien/web/`, đóng gói `2.2.0`, kiểm thử & mở PR). Chỉ dừng hỏi lại khi có điểm rẽ nhánh/xung đột quy tắc, trước khi merge `main` (`B8`) và trước khi publish n8n live / cập nhật VM (`B9`).
