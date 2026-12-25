@@ -298,7 +298,7 @@ Người ký và thể thức lấy từ file mẫu Word của Sở, không vi�
 
 | Ngày | Thay đổi |
 | --- | --- |
-| 25/12/2026 (kiểm tra triển khai) | n8n chưa kết nối được web:8091 nên giữ nguyên bản chính thức. Ba trợ lý tra KIEN_TRUC.md và mục lục qua scripts/tra.js. |
+| 25/12/2026 (kiểm tra triển khai) | n8n chưa kết nối được web:8091 nên giữ nguyên bản chính thức. Ba trợ lý tra KIEN_TRUC.md và mục lục qua scripts/tra.js. Bộ cài thử 2.1.10 khởi động n8n nội bộ trước khi nhập thông tin kết nối trên máy mới. |
 | 25/12/2026 (2.1.9 thử) | SW-KT chỉ rà lại khi ETag đổi, giữ If-Match khi ghi. |
 | 24/12/2026 (2.1.8 thử) | Drive TEST từ chối ghi bản cũ với HTTP 412. Sửa phương thức PUT và đọc data cho SW-KT. |
 | 24/12/2026 (2.1.7 thử) | SW-KT rà lại miễn phí khi tệp Drive thay đổi và kiểm tra điều kiện ghi. |

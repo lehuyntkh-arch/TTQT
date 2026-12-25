@@ -2,6 +2,11 @@
 
 Số phiên bản nằm ở `giao_dien/package.json`. Trang Hệ thống báo khi có bản mới. Cập nhật bằng cách chạy lại lệnh cài.
 
+## 2.1.10 (bản thử)
+
+- Khi cài trọn bộ lần đầu, Bash và PowerShell chờ n8n khởi tạo cơ sở dữ liệu trước khi nhập thông tin kết nối. Bỏ qua khởi tạo nếu đã có cơ sở dữ liệu.
+- Bộ thử Windows chờ máy chủ đóng SQLite trước khi xóa thư mục thử.
+
 ## 2.1.9 (bản thử)
 
 - SW-KT chỉ rà lại miễn phí khi ETag đổi. Nếu Drive chỉ tăng số phiên bản, hệ thống tiếp tục lượt đang chạy. Điều kiện If-Match vẫn bảo vệ tệp khi ghi.

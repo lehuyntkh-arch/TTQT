@@ -64,6 +64,7 @@ if ($HS -like '*tron-bo*' -and -not (Test-Path .da_nap)) {
     Chay run --rm -v ttqt_n8n_data:/d -v "${CU}:/cu.tgz:ro" node:22-alpine sh -c 'tar xzf /cu.tgz -C /d && chown -R 1000:1000 /d'
     Noi 'Nhập workflow kết nối giao diện…'; Chay compose run --rm --no-deps -T n8n import:workflow --input=/nap/workflows/WF-W_Giao_Dien.json
   } else {
+    Chay compose run --rm --no-deps -T --entrypoint node -v ./khoi_tao_n8n.js:/khoi_tao_n8n.js:ro n8n /khoi_tao_n8n.js
     Noi 'Nhập workflow vào n8n mới…'; Chay compose run --rm --no-deps -T n8n import:credentials --input=/nap/credentials.json
     Chay compose run --rm --no-deps -T n8n import:workflow --separate --input=/nap/workflows
   }

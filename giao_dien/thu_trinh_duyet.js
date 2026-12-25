@@ -31,5 +31,5 @@ let loi = 0; const xem = function (ten, dung, them) { console.log((dung ? 'OK   
   [t] = await Promise.all([an.waitForEvent('download'), an.click('#tai')]); xem('Tải bản nháp Excel', /^NHAP_.*\.xlsx$/.test(t.suggestedFilename()) && fs.readFileSync(await t.path()).slice(0, 2).toString() === 'PK');
   await an.click('#dau .ghi'); await an.click('#gdy'); await nghi(an, 2500); xem('Ghi vào hệ thống', /Đã ghi hết/.test(await an.innerText('#dau .ghi')), await an.innerText('#dau .ghi'));
   xem('Không có lỗi JavaScript', !hong.length, hong);
-  await b.close(); m.may.closeAllConnections(); m.may.close(); fs.rmSync(goc, { recursive: true, force: true }); console.log(loi ? 'Thử trên trình duyệt: ' + loi + ' LỖI' : 'Thử trên trình duyệt: không lỗi'); process.exit(loi ? 1 : 0);
+  await b.close(); await new Promise(resolve => { m.may.close(resolve); m.may.closeAllConnections(); }); fs.rmSync(goc, { recursive: true, force: true }); console.log(loi ? 'Thử trên trình duyệt: ' + loi + ' LỖI' : 'Thử trên trình duyệt: không lỗi'); process.exit(loi ? 1 : 0);
 })().catch(function (e) { console.log('LỖI  ' + e.stack); process.exit(1); });
