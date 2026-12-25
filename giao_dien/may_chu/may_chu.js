@@ -67,6 +67,7 @@ function tao(mt, tc) {
     'GET /api/ho-so/soan': [1, function (c) { return hs.dangSoan(c.q.get('id') || ''); }],
     'POST /api/ho-so/quyet': [2, function (c) { return hs.quyet(c.u, String(c.than.id || ''), c.than); }],
     'POST /api/ho-so/ghi': [2, function (c) { return hs.ghi(c.u, String(c.than.id || '')); }],
+    'POST /api/ho-so/don-nhap-cu': [2, function (c) { return hs.donNhapCu(c.u, String(c.than.id || '')); }],
     'GET /api/ho-so/nguoi': [2, function (c) { return { nguoi: tk.danhSach().filter(function (u) { return !u.khoa && u.vai !== 'chi_xem' && (c.u.vai === 'quan_tri' || u.ten === c.u.ten); }).map(function (u) { return { ten: u.ten, ho_ten: u.ho_ten }; }) }; }],
     'POST /api/ho-so/phan-cong': [2, function (c) { const n = c.than.ten ? tk.timTen(c.than.ten) : null; if (c.than.ten && !n) throw loi(400, 'Không có người này hoặc tài khoản đang khóa.'); return { phan_cong: hs.phanCong(c.u, String(c.than.id || ''), n, String(c.than.han || '')) }; }],
     'POST /api/ho-so/ghi-chu': [2, function (c) { return hs.ghiChu(c.u, String(c.than.id || ''), c.than.phat_hien, c.than.noi); }],

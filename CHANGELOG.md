@@ -2,6 +2,10 @@
 
 Số phiên bản nằm ở `giao_dien/package.json`. Trang Hệ thống báo khi có bản mới. Cập nhật bằng cách chạy lại lệnh cài.
 
+## 2.2.4 - 25/12/2026
+
+- Thêm nút **Bỏ X nháp cũ không khớp** ngay trong hộp thoại **Ghi vào hệ thống** (`POST /api/ho-so/don-nhap-cu`, `ho_so.js`, `may_chu.js`, `WorkspacePage.tsx`): gỡ sạch các mục nháp cũ trỏ tới `finding_id` không còn tồn tại trên bảng `Findings` hiện tại (ví dụ sau khi chạy lại `WF-B` đổi dấu phiên bản mã), giữ nguyên dữ liệu đã lưu trên Google Sheets và các quyết định hợp lệ khác. Không đổi workflow n8n.
+
 ## 2.2.3 - 25/12/2026
 
 - Khắc phục triệt để tình huống khóa chờ giả 5 phút khi bấm **Ghi vào hệ thống** (`ho_so.js`, `may_chu.js`, `WorkspacePage.tsx`): máy chủ **chỉ** bật khóa đếm ngược khi thực sự đã gửi lệnh ghi sang n8n và còn phát hiện chờ (`dong.length > 0 && choSau.length > 0`). Nếu toàn bộ quyết định còn chờ không khớp mã phát hiện hiện tại trên `Findings` (chưa chạy lại `WF-B` hoặc đổi phiên bản mã), máy chủ trả `409` kèm `khong_khop` và hộp thoại hiện nút **Tải lại hồ sơ** ngay tại chỗ. Không đổi workflow n8n.

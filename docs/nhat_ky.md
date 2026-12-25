@@ -4,6 +4,7 @@ Các dòng cũ chuyển từ mục 8 [thiet_ke_quy_trinh.md](thiet_ke_quy_trinh.
 
 | Ngày | Thay đổi |
 | --- | --- |
+| 25/12/2026 (2.1.9 thử) | SW-KT chỉ rà lại khi ETag đổi, giữ If-Match khi ghi. |
 | 24/12/2026 (2.1.8 thử) | Drive TEST từ chối ghi bản cũ với HTTP 412. Sửa phương thức PUT và đọc data cho SW-KT. |
 | 24/12/2026 (2.1.7 thử) | SW-KT rà lại miễn phí khi tệp Drive thay đổi và kiểm tra điều kiện ghi. |
 | 24/12/2026 (2.1.6 thử) | Mở nguồn trên nháp PL01. WF-C1 cập nhật ghi chú AI theo file_phu_luc chứa ID Drive, không thêm dòng mới. WF-R kiểm tra lựa chọn nguồn R09 cùng phiên bản trước khi xếp hàng. |

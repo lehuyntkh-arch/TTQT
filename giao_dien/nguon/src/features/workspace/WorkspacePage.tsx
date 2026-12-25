@@ -154,7 +154,7 @@ export function WorkspacePage({ dossierId }: WorkspacePageProps) {
   const [showWriteModal, setShowWriteModal] = useState(false);
   const [writeBusy, setWriteBusy] = useState(false);
   const [writeError, setWriteError] = useState('');
-  const [writeStale, setWriteStale] = useState(false);
+  const [writeStaleCount, setWriteStaleCount] = useState(0);
   const [khoaGhi, setKhoaGhi] = useState<KhoaGhi | null>(null);
   const [nowMs, setNowMs] = useState(() => Date.now());
   const conLaiGhi = khoaGhi ? Math.max(0, Math.ceil((khoaGhi.cho_den - nowMs) / 1000)) : 0;
@@ -989,7 +989,7 @@ export function WorkspacePage({ dossierId }: WorkspacePageProps) {
   const handleWriteSystem = async () => {
     setWriteBusy(true);
     setWriteError('');
-    setWriteStale(false);
+    setWriteStaleCount(0);
     try {
       await saveQueueRef.current;
       kiemTruocKhiGhi();
@@ -1024,10 +1024,32 @@ export function WorkspacePage({ dossierId }: WorkspacePageProps) {
           }
         }
         if ('khong_khop' in err.data && Array.isArray((err.data as { khong_khop?: unknown }).khong_khop)) {
-          setWriteStale(true);
+          setWriteStaleCount((err.data as { khong_khop: unknown[] }).khong_khop.length);
         }
       }
       setWriteError(err instanceof Error ? err.message : 'Chưa ghi được vào hệ thống.');
+    } finally {
+      setWriteBusy(false);
+    }
+  };
+
+  const handleClearStaleDrafts = async () => {
+    setWriteBusy(true);
+    try {
+      const r = await apiPost<{ da_xoa: number; con_lai: number }>('ho-so/don-nhap-cu', {
+        id: dossierId,
+      });
+      setWriteStaleCount(0);
+      setWriteError('');
+      setShowWriteModal(false);
+      notify(
+        r.da_xoa > 0
+          ? `Đã bỏ ${r.da_xoa} nháp cũ không khớp. Đang tải lại hồ sơ…`
+          : 'Không còn nháp cũ không khớp. Đang tải lại hồ sơ…'
+      );
+      await loadDossier(true);
+    } catch (err) {
+      setWriteError(err instanceof Error ? err.message : 'Chưa dọn được nháp cũ.');
     } finally {
       setWriteBusy(false);
     }
@@ -1872,7 +1894,7 @@ export function WorkspacePage({ dossierId }: WorkspacePageProps) {
           ) : writeError ? (
             <p className="loi mt-2" role="alert" id="gl">{writeError}</p>
           ) : null}
-          <div className="mt-4 flex justify-end gap-2">
+          <div className="mt-4 flex flex-wrap justify-end gap-2">
             <button
               type="button"
               className="nut"
@@ -1882,20 +1904,30 @@ export function WorkspacePage({ dossierId }: WorkspacePageProps) {
             >
               Chưa ghi
             </button>
-            {writeStale && conLaiGhi === 0 ? (
-              <button
-                type="button"
-                className="nut"
-                disabled={writeBusy}
-                onClick={() => {
-                  setWriteStale(false);
-                  setWriteError('');
-                  setShowWriteModal(false);
-                  void loadDossier(true);
-                }}
-              >
-                Tải lại hồ sơ
-              </button>
+            {writeStaleCount > 0 && conLaiGhi === 0 ? (
+              <>
+                <button
+                  type="button"
+                  className="nut"
+                  disabled={writeBusy}
+                  onClick={() => {
+                    setWriteStaleCount(0);
+                    setWriteError('');
+                    setShowWriteModal(false);
+                    void loadDossier(true);
+                  }}
+                >
+                  Tải lại hồ sơ
+                </button>
+                <button
+                  type="button"
+                  className="nut"
+                  disabled={writeBusy}
+                  onClick={() => void handleClearStaleDrafts()}
+                >
+                  {writeBusy ? 'Đang dọn…' : `Bỏ ${writeStaleCount} nháp cũ không khớp`}
+                </button>
+              </>
             ) : null}
             <button
               type="button"

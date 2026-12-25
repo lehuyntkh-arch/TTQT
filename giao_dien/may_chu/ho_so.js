@@ -219,6 +219,33 @@ module.exports = function taoHoSo(kho, mt, thuMucApp) {
         dangGhi.delete(did);
       }
     },
+    donNhapCu: async function (u, did) { // gỡ các quyết định nháp cũ trỏ tới finding_id không còn tồn tại trên bảng Findings hiện tại
+      if (!did || String(did).length > 200) throw loi(400, 'Thiếu mã hồ sơ.');
+      const H = await layHoSo(did, true);
+      const co = new Set((H.findings || []).map(function (f) { return String(f.finding_id || ''); }));
+      const d = dangSoan(did);
+      let daXoa = 0;
+      Object.keys(d.quyet || {}).forEach(function (g) {
+        const q = d.quyet[g];
+        const idsCu = Array.isArray(q.ids) ? q.ids : [];
+        const idsMoi = idsCu.filter(function (id) { return co.has(String(id)); });
+        const mat = idsCu.length - idsMoi.length;
+        if (!mat) return;
+        daXoa += mat;
+        if (!idsMoi.length) delete d.quyet[g];
+        else {
+          q.ids = idsMoi;
+          if (Array.isArray(q.dong)) q.dong = q.dong.filter(function (x) { return co.has(String((x || {}).finding_id || '')); });
+        }
+      });
+      if (daXoa > 0) {
+        d.so++;
+        kho.ghi(kho.tenHS(did), d);
+        nho.delete('ds');
+        kho.nhatKy({ viec: 'don_nhap_cu', did: did, ai: u.ho_ten, ten: u.ten, so: daXoa });
+      }
+      return { da_xoa: daXoa, con_lai: Object.keys(d.quyet || {}).length };
+    },
     luuKetNoi: function (u, dc) {
       let g = ''; if (String(dc || '').trim()) { let x; try { x = new URL(String(dc).trim()); } catch (e) { throw loi(400, 'Địa chỉ n8n chưa đúng, ví dụ https://n8n.tenmien.vn'); } if (!/^https?:$/.test(x.protocol) || x.username) throw loi(400, 'Địa chỉ n8n phải bắt đầu bằng https:// hoặc http://'); g = x.origin + x.pathname.replace(/\/+$/, ''); }
       const c = cauHinh(); c.n8n = g; kho.ghi('cau_hinh', c); nho.clear(); kho.nhatKy({ viec: 'ket_noi', ai: u.ho_ten, ten: u.ten, sang: g || 'hồ sơ mẫu' });
