@@ -16,8 +16,8 @@ Vai trò, để không chép trùng:
 | audit_prompt | Audit lời nhắc Gemini (WF-R, SW-KT, SW-File), sổ lỗi hay gặp docs/audit_prompt.md | đang mở | B6 | Hồ sơ TEST để chạy thử (B6) | [audit_prompt.md](audit_prompt.md) |
 | san_pham_hoa | Tinh chỉnh kho theo chuẩn sản phẩm (tổng quan hồ sơ, phân công, trao đổi, phiếu in, vận hành an toàn, bảo mật) | đang mở | B6 | Chọn hướng N1 đến N10 ở docs/lo_trinh.md | [san_pham_hoa.md](san_pham_hoa.md) |
 | giao_dien_findings | Giao diện xử lý phát hiện kèm bản nháp phụ lục, đăng nhập riêng từng người, bộ cài một lệnh lên máy chủ riêng | đang mở | B6 | B6 đối chiếu nghiệm thu; B7 đã duyệt, thực hiện trong audit_trai_nghiem_ttqt | [giao_dien_findings.md](giao_dien_findings.md) |
-| audit_trai_nghiem_ttqt | Audit trải nghiệm chuyên viên, Findings, nguồn chi phí, PL01 và luồng xuất phụ lục | đang mở | B3 | Đã sửa hai lỗi baseline trong kho, còn đối chiếu build và PL01. B11 duyệt triển khai riêng | [audit_trai_nghiem_ttqt.md](audit_trai_nghiem_ttqt.md) |
-| audit_workflow_ttqt | Rà soát 18 workflow TTQT và lập kế hoạch sửa | đang mở | B7 | Chặn triển khai do n8n không tìm thấy web:8091. Cần đối chiếu PR #10 | [audit_workflow_ttqt.md](audit_workflow_ttqt.md) |
+| audit_trai_nghiem_ttqt | Audit trải nghiệm chuyên viên, Findings, nguồn chi phí, PL01 và luồng xuất phụ lục | đang mở | B8/B9 trên `codex/ttqt-2.1.9` (đã tích hợp UX & kiểm nhóm PR #10 vào 2.1.11) | Đóng/chuyển PR #10; giữ hay ẩn `Ý kiến riêng` R12; duyệt triển khai B11 | [audit_trai_nghiem_ttqt.md](audit_trai_nghiem_ttqt.md) |
+| audit_workflow_ttqt | Rà soát 18 workflow TTQT và lập kế hoạch sửa | đang mở | B7 (thử `POST /lan` VM, TEST B7–B9) | Kiểm mạng `web:8091` (`homeserver.yml`/`vm-google.yml`); xử lý PR #10; duyệt publish n8n live & merge `main` | [audit_workflow_ttqt.md](audit_workflow_ttqt.md) |
 
 ## Đã đóng
 

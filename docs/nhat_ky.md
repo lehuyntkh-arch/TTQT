@@ -4,6 +4,7 @@ Các dòng cũ chuyển từ mục 8 [thiet_ke_quy_trinh.md](thiet_ke_quy_trinh.
 
 | Ngày | Thay đổi |
 | --- | --- |
+| 24/12/2026 (2.1.1 thử) | Q6. Ghi bù hai tab khi 429, danh mục lưu trữ, đóng hạn mức và sao lưu nhật ký năm. Chưa triển khai. |
 | 24/12/2026 (bản thử 2.1.0) | Q2–Q5 audit workflow. Kiểm tra R12, giữ model miễn phí khi chờ, kiểm soát trần trả phí cho từng hồ sơ và kiểm ID bản lưu. Chưa triển khai. |
 | 24/12/2026 (2.0.1) | Sửa trong kho WF-R xét lịch sử trước khi chọn hồ sơ và WF-B chặn quyết lẻ R12. Chưa triển khai. |
 | 24/12/2026 (giao diện thương mại 2.0.0) | Nâng cấp giao diện web lên `giao_dien/nguon/` (Vite + React 19 + TypeScript strict + Tailwind CSS + shadcn/ui + Lucide + TanStack Query/Table + Zod + Recharts) build ra `giao_dien/web/`, giữ nguyên font cục bộ `Be Vietnam Pro` + `Tinos`, CSP chặn `unsafe-eval`, `giao_dien/dung.js`, `web/may.js`, `web/tho.js`, `web/sinh/`. Thêm duy nhất `GET /api/thuong-hieu` vào `giao_dien/may_chu/may_chu.js` đọc `TTQT_TEN_SO`, `TTQT_TEN_PHONG`, `TTQT_MAU` và trả `n8n_url` khi đã đăng nhập. Dashboard (KPI, biểu đồ Recharts, bảng hồ sơ tìm không dấu/lọc/phân công/CSV BOM UTF-8), Bàn làm việc 3 cột kèm Modal Giải quyết Xung đột khi ghi trả `xung_dot`, phiếu in A4 `#phieu`, Quản trị (`Loi_Van_Hanh`, người dùng, mã mời, kết nối n8n, tải `WF-W`), liên kết mở nhanh form `formTrigger`, `giao_dien/Dockerfile` multi-stage, biến tùy chọn trong `cai_dat/docker-compose.yml`. Không chạm `nodes/`, `workflows/`, `lenh/`. Kế hoạch [ke_hoach/giao_dien_thuong_mai.md](ke_hoach/giao_dien_thuong_mai.md). |

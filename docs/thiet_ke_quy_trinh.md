@@ -298,6 +298,7 @@ Người ký và thể thức lấy từ file mẫu Word của Sở, không vi�
 
 | Ngày | Thay đổi |
 | --- | --- |
+| 25/12/2026 (2.1.11 thử) | Hợp nhất UX bảng phụ lục, ExportStatus (theo schema Gop_Ho_So), kiểm nhóm R09/R12 phía máy chủ (`kiem_nhom.js`), chờ outbox n8n 3.7.4 (`thu_that.js`), bảo vệ `.da_nap` (`cai.ps1`) và hướng dẫn `POST /lan` (`VM_VA_HOMESERVER.md`) trên nhánh `codex/ttqt-2.1.9`; đạt 30/30 bộ và Playwright 4 khổ màn hình; chưa triển khai. |
 | 25/12/2026 (kiểm tra triển khai) | n8n chưa kết nối được web:8091 nên giữ nguyên bản chính thức. Ba trợ lý tra KIEN_TRUC.md và mục lục qua scripts/tra.js. Bộ cài thử 2.1.10 khởi động n8n nội bộ trước khi nhập thông tin kết nối trên máy mới. |
 | 25/12/2026 (2.1.9 thử) | SW-KT chỉ rà lại khi ETag đổi, giữ If-Match khi ghi. |
 | 24/12/2026 (2.1.8 thử) | Drive TEST từ chối ghi bản cũ với HTTP 412. Sửa phương thức PUT và đọc data cho SW-KT. |
@@ -307,7 +308,6 @@ Người ký và thể thức lấy từ file mẫu Word của Sở, không vi�
 | 24/12/2026 (2.1.4 thử) | R09 lưu lịch sử, yêu cầu xác nhận lại khi số tiền đổi và bỏ bước chọn giữa các bản giống hệt. |
 | 24/12/2026 (2.1.3 thử) | R09 báo chênh lệch từng khoản dù tổng bằng nhau, kiểm tra nguồn khi xuất. |
 | 24/12/2026 (2.1.2 thử) | Q7. Báo số dòng lưu, giữ nhật ký nguồn, dấu xuất v2 và xác nhận riêng hồ sơ cũ. |
-| 24/12/2026 (2.1.1 thử) | Q6. Ghi bù hai tab khi 429, danh mục lưu trữ, đóng hạn mức và sao lưu nhật ký năm. Chưa triển khai. |
 
 ## Bản thử 2.1.0 trong kho
 
