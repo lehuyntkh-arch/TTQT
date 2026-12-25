@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { Printer, X } from 'lucide-react';
 import type { FindingGroup } from '@/lib/findings-logic';
 import { moTaNhom, sachMsg, tenTrangThaiQuyet } from '@/lib/findings-logic';
@@ -23,6 +24,19 @@ const SUMMARY_FIELDS: ReadonlyArray<[string, string]> = [
   ['no_phai_tra_total', 'Còn phải trả'],
   ['no_phai_thu_total', 'Phải thu hồi'],
 ];
+
+// Số hạng trừ mang dấu âm. Với kết quả tăng/giảm, thể hiện chiều
+// bằng chữ và chỉ in độ lớn để tránh cách đọc “giảm âm”.
+function formatCalculation({ label, value }: { label: string; value: number }) {
+  if (label === 'Tăng' || label === 'Giảm') {
+    const direction = value === 0 ? 'Không đổi' : value > 0 ? 'Tăng' : 'Giảm';
+    return `${direction} ${fmtVnd(Math.abs(value))}`;
+  }
+  if (value < 0 && label !== 'Lệch') {
+    return `Trừ ${label.charAt(0).toLowerCase() + label.slice(1)} ${fmtVnd(Math.abs(value))}`;
+  }
+  return `${label} ${fmtVnd(value)}`;
+}
 
 export function PhieuInOverlay({
   did,
@@ -54,7 +68,8 @@ export function PhieuInOverlay({
       }
     });
 
-  return (
+  // Khi in, CSS ẩn toàn bộ #root. Đặt phiếu bên ngoài để in được cả cảnh báo nháp.
+  return createPortal(
     <section id="phieu" aria-label="Phiếu tổng hợp xử lý phát hiện">
       <div className="khongin">
         <button type="button" className="nut" data-p="dong" onClick={onClose}>
@@ -74,6 +89,11 @@ export function PhieuInOverlay({
       </div>
 
       <article>
+        {remainingCount > 0 && (
+          <p className="mb-3 break-after-avoid border-2 border-current p-2 text-center font-bold" role="status">
+            Phiếu nháp — còn {remainingCount} phát hiện chưa quyết
+          </p>
+        )}
         {thuongHieu.ten_so || thuongHieu.ten_phong ? (
           <div className="mb-3 text-center text-[13.5px]">
             {thuongHieu.ten_so ? <div className="font-bold uppercase">{thuongHieu.ten_so}</div> : null}
@@ -133,11 +153,7 @@ export function PhieuInOverlay({
                     {m.p ? (
                       <p>
                         {m.p
-                          .map((row, rIdx) => {
-                            const val =
-                              rIdx === 1 ? -row.value : rIdx === 2 ? Math.abs(row.value) : row.value;
-                            return `${row.label} ${fmtVnd(val)}`;
-                          })
+                          .map(formatCalculation)
                           .join('; ')}
                       </p>
                     ) : null}
@@ -163,7 +179,7 @@ export function PhieuInOverlay({
                         <p>{fmtGio(who.luc ?? Date.now())}</p>
                       </>
                     ) : q ? (
-                      'Quyết ở bảng Findings'
+                      'Đã ghi nhận quyết định trên hệ thống'
                     ) : (
                       ''
                     )}
@@ -174,17 +190,12 @@ export function PhieuInOverlay({
           </tbody>
         </table>
 
-        {remainingCount > 0 ? (
-          <p>
-            <b>Còn {remainingCount} phát hiện chưa quyết.</b>
-          </p>
-        ) : null}
-
         <div className="ky">
           <p>Chuyên viên thẩm tra</p>
           <p>Người kiểm tra</p>
         </div>
       </article>
-    </section>
+    </section>,
+    document.body
   );
 }

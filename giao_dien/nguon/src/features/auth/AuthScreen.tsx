@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { ShieldCheck, KeyRound, LogIn } from 'lucide-react';
+import { useEffect, useRef, useState, type FormEvent, type InputHTMLAttributes, type Ref } from 'react';
+import { ShieldCheck, KeyRound, LogIn, Eye, EyeOff } from 'lucide-react';
 import { apiPost } from '@/lib/api';
 import {
   CaiDatFormSchema,
@@ -8,6 +8,34 @@ import {
   ToiRespSchema,
 } from '@/lib/schemas';
 import { useAuthBrand } from '@/context/AuthBrandContext';
+
+interface PasswordFieldProps extends InputHTMLAttributes<HTMLInputElement> {
+  label: string;
+  inputRef?: Ref<HTMLInputElement>;
+}
+
+export function PasswordField({ label, inputRef, ...props }: PasswordFieldProps) {
+  const [visible, setVisible] = useState(false);
+  const action = visible ? 'Ẩn' : 'Hiện';
+  const Icon = visible ? EyeOff : Eye;
+  const id = `mk-${props.name}`;
+
+  return (
+    <div className="o">
+      <label htmlFor={id}>{label}</label>
+      <div className="relative">
+        <input {...props} ref={inputRef} id={id} type={visible ? 'text' : 'password'}
+          style={{ paddingRight: '3rem' }} />
+        <button type="button" aria-controls={id} aria-label={`${action} ${label.toLowerCase().split(',')[0]}`}
+          title={`${action} mật khẩu`}
+          className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-lg text-ink-muted hover:text-ink"
+          onClick={() => setVisible(v => !v)}>
+          <Icon aria-hidden="true" className="h-5 w-5" />
+        </button>
+      </div>
+    </div>
+  );
+}
 
 export type AuthMode = 'dang_nhap' | 'kich_hoat' | 'cai_dat';
 
@@ -134,7 +162,10 @@ export function AuthScreen({ initialMode, initialMessage = '', onSuccess }: Auth
       setToi(res.nguoi);
       onSuccess();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Cài đặt lần đầu thất bại.');
+      const message = err instanceof Error ? err.message : '';
+      setError(message.startsWith('Mã cài đặt chưa đúng')
+        ? 'Mã cài đặt chưa đúng. Hãy nhờ người cài đặt kiểm tra lại mã trên máy chủ.'
+        : message || 'Cài đặt lần đầu thất bại.');
     } finally {
       setSubmitting(false);
     }
@@ -153,7 +184,7 @@ export function AuthScreen({ initialMode, initialMessage = '', onSuccess }: Auth
     },
     cai_dat: {
       h2: 'Tạo tài khoản quản trị',
-      sub: 'Chỉ làm một lần. Mã cài đặt hiện ở cuối cửa sổ cài đặt.',
+      sub: 'Chỉ thực hiện lần đầu. Dùng mã do bộ cài hiển thị trên máy chủ khi cài đặt xong. Nếu chưa có mã, hãy liên hệ người cài đặt hệ thống.',
       btn: 'Tạo và vào',
     },
   };
@@ -290,48 +321,52 @@ export function AuthScreen({ initialMode, initialMessage = '', onSuccess }: Auth
             </label>
           ) : null}
 
-          <label className="o">
-            {mode === 'dang_nhap'
-              ? 'Mật khẩu'
-              : mode === 'kich_hoat'
-                ? 'Mật khẩu mới, ít nhất 10 ký tự'
-                : 'Mật khẩu, ít nhất 10 ký tự'}
-            <input
-              ref={passwordInputRef}
-              name="mat_khau"
-              type="password"
-              minLength={mode === 'dang_nhap' ? undefined : 10}
+          <PasswordField
+            key={mode}
+            label={mode === 'dang_nhap' ? 'Mật khẩu' : mode === 'kich_hoat'
+              ? 'Mật khẩu mới, ít nhất 10 ký tự' : 'Mật khẩu, ít nhất 10 ký tự'}
+            inputRef={passwordInputRef}
+            name="mat_khau"
+            minLength={mode === 'dang_nhap' ? undefined : 10}
+            maxLength={200}
+            autoComplete={mode === 'dang_nhap' ? 'current-password' : 'new-password'}
+            value={matKhau}
+            onChange={e => setMatKhau(e.target.value)}
+            required
+          />
+
+          {mode !== 'dang_nhap' && (
+            <PasswordField
+              label="Nhập lại mật khẩu"
+              name="lai"
+              minLength={10}
               maxLength={200}
-              autoComplete={mode === 'dang_nhap' ? 'current-password' : 'new-password'}
-              value={matKhau}
-              onChange={(e) => setMatKhau(e.target.value)}
+              autoComplete="new-password"
+              value={lai}
+              onChange={e => setLai(e.target.value)}
               required
             />
-          </label>
-
-          {mode !== 'dang_nhap' ? (
-            <label className="o">
-              Nhập lại mật khẩu
-              <input
-                name="lai"
-                type="password"
-                minLength={10}
-                maxLength={200}
-                autoComplete="new-password"
-                value={lai}
-                onChange={(e) => setLai(e.target.value)}
-                required
-              />
-            </label>
-          ) : null}
+          )}
 
           <button className="chinh w-full" type="submit" disabled={submitting}>
             {submitting ? 'Đang gửi…' : info.btn}
           </button>
 
-          <p className="loi min-h-[20px]" role="alert">
-            {error}
-          </p>
+          {error && <p className="loi" role="alert">{error}</p>}
+
+          {mode === 'dang_nhap' && (
+            <details className="text-sm">
+              <summary className="cursor-pointer font-medium">Quên mật khẩu?</summary>
+              <p className="mt-2">
+                Gửi tên đăng nhập cho quản trị viên để được cấp lại mã mời. Nếu bạn là quản trị viên
+                duy nhất, hãy liên hệ người quản lý máy chủ.
+              </p>
+              <p className="mt-2">
+                Chọn “Tôi có mã mời” bên dưới, nhập tên đăng nhập và mã mới rồi đặt lại mật khẩu.
+                Mã chỉ dùng một lần trong 72 giờ.
+              </p>
+            </details>
+          )}
 
           {mode === 'dang_nhap' ? (
             <button
@@ -340,7 +375,7 @@ export function AuthScreen({ initialMode, initialMessage = '', onSuccess }: Auth
               data-sang="kich_hoat"
               onClick={() => switchMode('kich_hoat')}
             >
-              Tôi có mã mời, đặt mật khẩu lần đầu
+              Tôi có mã mời, đặt hoặc khôi phục mật khẩu
             </button>
           ) : null}
 

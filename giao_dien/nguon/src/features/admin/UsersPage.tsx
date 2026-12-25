@@ -23,6 +23,13 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 
+type UserChange = {
+  user: NguoiDungQT;
+  action: string;
+  consequence: string;
+  update: { vai: VaiTro } | { khoa: boolean } | { cap_lai: true };
+};
+
 export function UsersPage() {
   const { toi } = useAuthBrand();
   const { notify } = useToast();
@@ -36,7 +43,8 @@ export function UsersPage() {
 
   const [search, setSearch] = useState('');
   const [inviteModal, setInviteModal] = useState<ThemSuaNguoiResp | null>(null);
-  const [confirmReissue, setConfirmReissue] = useState<NguoiDungQT | null>(null);
+  const [change, setChange] = useState<UserChange | null>(null);
+  const [updating, setUpdating] = useState(false);
 
   const usersQuery = useQuery({
     queryKey: ['quan-tri-nguoi-dung'],
@@ -73,7 +81,11 @@ export function UsersPage() {
     }
   };
 
-  const handleUpdateUser = async (payload: { ten: string; vai?: VaiTro; khoa?: boolean; cap_lai?: boolean }) => {
+  const handleUpdateUser = async () => {
+    if (!change || updating) return;
+    const payload = { ten: change.user.ten, ...change.update };
+    setChange(null);
+    setUpdating(true);
     try {
       const res = await apiPost('quan-tri/sua', payload, ThemSuaNguoiRespSchema);
       if (res.ma_moi) {
@@ -84,6 +96,8 @@ export function UsersPage() {
       await queryClient.invalidateQueries({ queryKey: ['quan-tri-nguoi-dung'] });
     } catch (err) {
       notify(err instanceof Error ? err.message : 'Chưa cập nhật được người dùng.');
+    } finally {
+      setUpdating(false);
     }
   };
 
@@ -165,9 +179,7 @@ export function UsersPage() {
                 {adding ? 'Đang tạo…' : 'Tạo mã mời'}
               </button>
             </div>
-            <p className="loi" role="alert">
-              {formError}
-            </p>
+            {formError && <p className="loi" role="alert">{formError}</p>}
           </form>
         </CardContent>
       </Card>
@@ -218,16 +230,7 @@ export function UsersPage() {
                         )}
                       </div>
                       <p className="mo text-xs mt-0.5">
-                        {u.ten},{' '}
-                        {u.khoa
-                          ? 'đang khóa'
-                          : u.cho_kich_hoat
-                            ? expired
-                              ? 'mã mời đã hết hạn'
-                              : 'chờ đặt mật khẩu'
-                            : u.lan_cuoi
-                              ? `vào lần cuối ${fmtGio(u.lan_cuoi)}`
-                              : 'chưa vào'}
+                        {u.ten}{u.lan_cuoi ? ` · Lần đăng nhập gần nhất ${fmtGio(u.lan_cuoi)}` : ''}
                       </p>
                     </div>
 
@@ -235,10 +238,16 @@ export function UsersPage() {
                       data-vai={u.ten}
                       aria-label={`Vai trò của ${u.ho_ten}`}
                       className="min-h-[38px] rounded-lg border border-line bg-surface px-2.5 text-sm disabled:opacity-50"
-                      disabled={isSelf}
+                      disabled={isSelf || updating}
                       value={u.vai}
                       onChange={(e) => {
-                        void handleUpdateUser({ ten: u.ten, vai: e.target.value as VaiTro });
+                        const next = e.target.value as VaiTro;
+                        if (next !== u.vai) setChange({
+                          user: u,
+                          action: 'Đổi vai trò',
+                          consequence: `Quyền truy cập sẽ đổi ngay từ ${VAI_LABEL[u.vai]} sang ${VAI_LABEL[next]}.`,
+                          update: { vai: next },
+                        });
                       }}
                     >
                       {(Object.keys(VAI_LABEL) as VaiTro[]).map((role) => (
@@ -255,7 +264,13 @@ export function UsersPage() {
                             type="button"
                             className="nut min-h-[36px] px-3 py-1 text-xs"
                             data-cap={u.ten}
-                            onClick={() => setConfirmReissue(u)}
+                            disabled={updating}
+                            onClick={() => setChange({
+                              user: u,
+                              action: 'Cấp lại mã mời',
+                              consequence: 'Mật khẩu hiện tại sẽ mất hiệu lực và người dùng sẽ bị đăng xuất khỏi mọi thiết bị.',
+                              update: { cap_lai: true },
+                            })}
                           >
                             <KeyRound className="h-3.5 w-3.5" />
                             Cấp lại mã mời
@@ -265,9 +280,15 @@ export function UsersPage() {
                             className="nut min-h-[36px] px-3 py-1 text-xs"
                             data-khoa={u.ten}
                             data-gt={u.khoa ? '0' : '1'}
-                            onClick={() => {
-                              void handleUpdateUser({ ten: u.ten, khoa: !u.khoa });
-                            }}
+                            disabled={updating}
+                            onClick={() => setChange({
+                              user: u,
+                              action: u.khoa ? 'Mở khóa' : 'Khóa tài khoản',
+                              consequence: u.khoa
+                                ? 'Lệnh khóa sẽ được gỡ ngay. Người dùng có thể đăng nhập lại sau khi đã đặt mật khẩu.'
+                                : 'Người dùng sẽ bị đăng xuất ngay khỏi mọi thiết bị và không thể đăng nhập đến khi được mở khóa.',
+                              update: { khoa: !u.khoa },
+                            })}
                           >
                             {u.khoa ? (
                               <>
@@ -331,43 +352,21 @@ export function UsersPage() {
         </DialogContent>
       </Dialog>
 
-      {/* Modal xác nhận cấp lại mã mời */}
-      <Dialog
-        open={confirmReissue !== null}
-        onOpenChange={(open) => {
-          if (!open) setConfirmReissue(null);
-        }}
-      >
+      <Dialog open={change !== null} onOpenChange={open => { if (!open) setChange(null); }}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Cấp lại mã mời?</DialogTitle>
+            <DialogTitle>{change?.action}?</DialogTitle>
             <DialogDescription>
-              Mật khẩu hiện tại của {confirmReissue?.ho_ten} sẽ mất hiệu lực và họ bị đăng xuất khỏi
-              mọi máy.
+              <strong>{change?.user.ho_ten} ({change?.user.ten})</strong>. {change?.consequence}
             </DialogDescription>
           </DialogHeader>
           <div className="mt-4 flex justify-end gap-2">
-            <button
-              type="button"
-              className="nut"
-              data-dong=""
-              onClick={() => setConfirmReissue(null)}
-            >
+            <button type="button" className="nut" data-dong="" onClick={() => setChange(null)}>
               Không
             </button>
-            <button
-              type="button"
-              className="chinh"
-              id="dy"
-              onClick={() => {
-                const target = confirmReissue;
-                setConfirmReissue(null);
-                if (target) {
-                  void handleUpdateUser({ ten: target.ten, cap_lai: true });
-                }
-              }}
-            >
-              Cấp lại mã mời
+            <button type="button" className="chinh" id="dy" disabled={updating}
+              onClick={() => void handleUpdateUser()}>
+              {change?.action}
             </button>
           </div>
         </DialogContent>
