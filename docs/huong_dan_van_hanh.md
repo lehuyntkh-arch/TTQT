@@ -12,7 +12,7 @@ Người mới: đọc [Bắt đầu ở đây](bat_dau.md) (một trang, hồ s
 - **Chép hồ sơ vào Ho_So.** Có thể chia thư mục con (theo gói thầu hoặc theo nhóm); hệ thống quét mọi cấp.
 - **Định dạng file.** Đọc được .pdf, .docx, .xlsx. File .doc, .xls phải lưu lại thành .docx, .xlsx. File trên 40 MB chỉ được xem trang đầu và báo ở Review_Flags.
 - **Mã hồ sơ.** Đặt một mã ngắn, không dấu, dùng chung cho mọi bước, ví dụ `DS-2026-01`. Mã bắt đầu bằng `TEST-` chỉ dùng khi chạy thử.
-- **Mở form.** Workflow đã publish có đường link form cố định (bảng dưới), mở bằng trình duyệt, không cần vào n8n. Workflow chưa publish (WF-X, WF-LT): mở workflow trong n8n, bấm **Execute workflow**, nhập mã vào form hiện ra. Mỗi form có ba dòng hướng dẫn (dùng khi nào, nhập gì, sau khi bấm thì xem kết quả ở đâu) và báo bằng tiếng Việt sau khi gửi. Form WF-B, WF-X, Báo lỗi giữ nguyên trang sau khi bấm rồi hiện **trang kết quả** (số dòng, nơi xem, việc tiếp); đóng trang trước khi trang kết quả hiện thì dữ liệu vẫn ghi đủ, chỉ lượt chạy nằm ở mục Executions của n8n với trạng thái Waiting (xóa được). Hiện trang *Problem submitting response* là workflow dừng vì lỗi: xem Run_Log hoặc báo lỗi.
+- **Mở form.** Workflow đã publish có đường link form cố định (bảng dưới), mở bằng trình duyệt, không cần vào n8n. Workflow chưa publish (WF-X): mở workflow trong n8n, bấm **Execute workflow**, nhập mã vào form hiện ra. Mỗi form có ba dòng hướng dẫn (dùng khi nào, nhập gì, sau khi bấm thì xem kết quả ở đâu) và báo bằng tiếng Việt sau khi gửi. Form WF-B, WF-X, Báo lỗi giữ nguyên trang sau khi bấm rồi hiện **trang kết quả** (số dòng, nơi xem, việc tiếp); đóng trang trước khi trang kết quả hiện thì dữ liệu vẫn ghi đủ, chỉ lượt chạy nằm ở mục Executions của n8n với trạng thái Waiting (xóa được). Hiện trang *Problem submitting response* là workflow dừng vì lỗi: xem Run_Log hoặc báo lỗi.
 
 | Form | Đường link cố định |
 | --- | --- |
@@ -25,6 +25,7 @@ Người mới: đọc [Bắt đầu ở đây](bat_dau.md) (một trang, hồ s
 | WF-C3 lập dự thảo quyết định theo báo cáo đã sửa | https://n8n.lehuyntkh.asia/form/528821f0-9569-4a3d-953b-762c601689c8 |
 | WF-C xuất cả 3 file một lần (cách cũ) | https://n8n.lehuyntkh.asia/form/8d0b635e-5081-43f2-bbc1-4bde6c0e822d |
 | WF-E báo lỗi | https://n8n.lehuyntkh.asia/form/63723ae1-2915-4f37-afbc-fdb1def215b7 |
+| WF-LT lưu trữ hồ sơ đã có quyết định | https://n8n.lehuyntkh.asia/form/f5baad69-0953-4bb0-be75-ae7368b34b9a |
 
 | Bước | Workflow | Việc | Thời gian |
 | --- | --- | --- | --- |
@@ -36,6 +37,7 @@ Người mới: đọc [Bắt đầu ở đây](bat_dau.md) (một trang, hồ s
 | 3 (cách cũ) | WF-C_Soan_Bao_Cao | Xuất báo cáo, dự thảo quyết định, phụ lục một lần | Khoảng 15 giây |
 | 4 (khi cần) | WF-U_Cap_Nhat_Ho_So | Chủ đầu tư nộp lại tờ trình, mẫu biểu đã sửa | 2–5 phút đọc file, rồi WF-0, WF-B tự chạy |
 | 5 | WF-X_Don_Dep | Dọn hồ sơ sau khi xong | Khoảng 1–2 phút |
+| 5b | WF-LT_Luu_Tru | Lưu trữ kết quả sau khi có quyết định phê duyệt quyết toán (chép 4 file vào Luu_Tru, dọn TTQT_BoNho và Ho_So; lịch hằng ngày sao lưu Run_Log theo năm) | Khoảng 1–2 phút |
 
 ## Bước 1 – Bóc tách hồ sơ (WF-0)
 
@@ -158,6 +160,15 @@ Chạy WF-X khi hồ sơ đã trình xong và trước khi làm hồ sơ mới. 
 | File và thư mục con trong Ho_So (khi chọn *Có*) | Thư mục Ho_So/Ket_Qua và các file báo cáo đã xuất |
 
 Dòng của mã hồ sơ khác không bị đụng tới. Tab Thong_Tin_Du_An và Locked_Numbers khớp dòng theo khóa, nên dọn trước khi làm hồ sơ mới để không lẫn số liệu.
+
+## Bước 5b – Lưu trữ hồ sơ đã có quyết định (WF-LT)
+
+Chạy sau khi quyết định phê duyệt quyết toán đã ban hành (đã có đủ phụ lục, báo cáo và quyết định bản hoàn chỉnh):
+
+1. Mở form **WF-LT** https://n8n.lehuyntkh.asia/form/f5baad69-0953-4bb0-be75-ae7368b34b9a, nhập **dossier_id** và gõ lại đúng mã ở ô **nhap_lai_dossier_id**.
+2. Ba ô link (`link_phu_luc`, `link_bao_cao`, `link_quyet_dinh`) để trống thì hệ thống tự tìm theo dấu hồ sơ (riêng quyết định không mang dấu thì tìm file `.docx` sửa sau lần xuất cùng thư mục báo cáo chốt).
+3. Hệ thống lập file đối chiếu 5 sheet (`Thong_Tin`, `Doi_Chieu`, `Loi_Gap`, `Phat_Hien`, `Truy_Vet`), chép đủ 4 file vào thư mục `Luu_Tru/<tên dự án>` và ghi vào `Danh_Muc_Luu_Tru`. Chỉ khi **kiểm đủ 4 file** mới xóa dòng của hồ sơ khỏi `TTQT_BoNho` và chuyển file đầu vào trong `Ho_So` vào thùng rác. Thiếu bản chốt nào thì hệ thống dừng an toàn (ghi `Run_Log` `can_xem`), không xóa gì.
+4. Nhánh lịch hằng ngày (02:00) tự sao lưu các dòng `Run_Log` cũ hơn `RUN_LOG_GIU_NGAY` ngày (mặc định 90) sang file `Run_Log_<năm>` trong `Luu_Tru`, giữ nguyên nguồn chờ duyệt dọn.
 
 ## Báo lỗi khi thao tác (WF-E)
 

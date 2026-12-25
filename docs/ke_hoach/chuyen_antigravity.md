@@ -7,7 +7,7 @@
 - Phạm vi: bộ sinh lệnh `scripts/dong_bo_lenh.js` (thêm `.agents/skills/`), lệnh `npm run keo` (tải workflow qua REST API), `npm run day-node` chạy được trên Windows, bộ kiểm chịu được CRLF, CI thêm Windows, hướng dẫn cài (`docs/cai_dat_may_moi.md` mục 4, 5), `.gitignore`. Không đụng n8n, không đổi logic nghiệp vụ, không sửa docker/.
 - Người yêu cầu: người dùng
 - Ngày mở: 21/12/2026
-- Trạng thái chung: đang mở
+- Trạng thái chung: đã đóng
 
 ## Quyết định đã chốt
 
@@ -28,7 +28,7 @@ Trạng thái: chưa làm, đang làm, xong, lỗi, chờ người dùng, bỏ. 
 | B4 | A4: `scripts/n8n_api.js` dùng chung (proxy, khóa `N8N_API_KEY`); `day-node` bỏ cách đặt biến kiểu Unix trong package.json; đọc file code bỏ CRLF; hướng dẫn đặt `N8N_API_KEY` (mục 5) | — | xong | Claude Code | 21/12/2026 | cùng commit | `npm run kiem`; chạy thử lệnh không khóa, có proxy | |
 | B5 | A5: hướng dẫn an toàn cho Antigravity (không đọc file gitignore, lệnh terminal hỏi trước) | — | xong | Claude Code | 21/12/2026 | cùng commit | đọc lại tài liệu | Antigravity không đọc `.claude/settings.json` |
 | B6 | A6: CI chạy `npm run kiem` trên Linux và Windows; kiểm cấu trúc, bộ sinh lệnh đổi CRLF thành LF trước khi so | — | xong | Claude Code | 21/12/2026 | fe8b36f | thử đổi một node, một lệnh sang CRLF: kiểm vẫn đạt; CI fe8b36f đạt trên ubuntu-latest và windows-latest | |
-| B7 | Người dùng mở kho bằng Antigravity: nối n8n MCP, thấy 4 lệnh, đặt `N8N_API_KEY`, chạy `npm run kiem` và `npm run keo -- WF-H` | B1–B6 | chờ người dùng | — | — | — | người dùng báo kết quả | |
+| B7 | Người dùng mở kho bằng Antigravity: nối n8n MCP, thấy 4 lệnh, đặt `N8N_API_KEY`, chạy `npm run kiem` và `npm run keo -- WF-H` | B1–B6 | xong | Antigravity | 25/12/2026 | không cần | `npm run kiem` 31/31 bộ, `npm run keo -- WF-H` (19 node, 2026-12-25T02:40:06.640Z), MCP `n8n-skills` hoạt động, 8 skill trong `.agents/skills/` | Đã xác minh chạy ổn định trên Antigravity (khóa `N8N_API_KEY_RAW`) |
 
 ## Phiên làm việc
 
@@ -36,6 +36,7 @@ Mới nhất trên. Ghi cuối mỗi phiên, kể cả khi dừng giữa chừng
 
 | Ngày giờ | Agent | Bước | Đã làm | Kết quả kiểm | Lỗi gặp | Đã khắc phục | Giao lại |
 | --- | --- | --- | --- | --- | --- | --- | --- |
+| 25/12/2026 | Antigravity | B7 | Xác minh kho chạy đủ trên Antigravity (n8n MCP, 8 skill `.agents/skills/`, `N8N_API_KEY_RAW`, `npm run kiem`, `npm run keo -- WF-H`) và đóng việc (nhánh `chore/hoan-tat-ton-dong-publish-wflt`) | `npm run kiem` đạt 31/31; `npm run keo -- WF-H` kéo 19 node khớp live (hoàn nguyên đổi thứ tự khóa JSON) | — | — | Đã đóng |
 | 21/12/2026 10:00 | Claude Code | B1–B6 | Rà soát kho cho việc chuyển Antigravity (6 điểm A1–A6), sửa theo đồng ý (commit fe8b36f) | `npm run kiem` đạt; thử CRLF, skill sửa tay, skill thừa; CI đạt Linux và Windows | Thêm quyền `npm run keo` vào `.claude/settings.json` bị chặn (không làm; Claude vẫn chạy được lệnh, chỉ hỏi quyền) | — | B7 người dùng thử trong Antigravity; gộp nhánh vào main |
 
 ## Đang dở, không được làm tiếp khi chưa hỏi

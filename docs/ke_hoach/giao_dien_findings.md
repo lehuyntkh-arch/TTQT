@@ -40,17 +40,18 @@
 | B4 | WF-W_Giao_Dien (nodes/WF-W, workflows/) | B2 | xong | Claude Code | 22/12/2026 | cùng commit | n8n 2.46.6 chạy tại chỗ: đủ nhánh, sai khóa, xung đột; node Google thay bằng dữ liệu mẫu | Chưa chạy với Google thật |
 | B5 | Bộ cài một lệnh, tài liệu, GitHub Actions cài thật | B3, B4 | xong | Claude Code | 22/12/2026 | cùng commit | test/thu_cai_dat.js; Actions "Thu bo cai": giao diện, trọn bộ, PowerShell, cú pháp Windows | Chưa thử trên Windows có Docker Desktop, chưa thử Cloudflare thật |
 | B5b | Gộp nhánh claude/giao-dien-findings vào main | B5 | xong | Claude Code | 22/12/2026 | cùng commit | Actions trên main; tải thử lệnh cài từ main | Người dùng đồng ý 22/12/2026 |
-| B6 | Cài lên homeserver; nhập WF-W vào n8n đang chạy, publish; chạy trọn một hồ sơ TEST | B5b | chờ người dùng | — | — | — | so phụ lục WF-C1 với bản nháp cuối | Publish hỏi trước |
-| B7 | Quy tắc quyết R12 theo cặp trong WF-B | — | chưa làm | — | — | — | test/thu_quy_tac.js | Duyệt 24/12/2026, thực hiện trong audit_trai_nghiem_ttqt |
+| B6 | Cài lên homeserver; nhập WF-W vào n8n đang chạy, publish; chạy trọn một hồ sơ TEST | B5b | chờ người dùng | Antigravity | 25/12/2026 | — | so phụ lục WF-C1 với bản nháp cuối | Đã cài VM và publish `WF-W` live (`7k1l66pdIa0jvFPP`, giữ `Kiem_Khoa` thật); chỉ còn đối chiếu 1 hồ sơ `TEST` sau khi cập nhật VM lên `2.2.2` |
+| B7 | Quy tắc quyết R12 theo cặp trong WF-B | — | xong | Codex | 25/12/2026 | cca8803 | `test/thu_bao_ve_tien.js`, `test/thu_quy_tac.js` | Đã thực hiện & publish trong `2.1.11` |
 
 ## Phiên làm việc
 
 | Ngày giờ | Agent | Bước | Đã làm | Kết quả kiểm | Lỗi gặp | Đã khắc phục | Giao lại |
 | --- | --- | --- | --- | --- | --- | --- | --- |
+| 25/12/2026 | Antigravity | B6–B7 | Đồng bộ trạng thái: B7 đã xong & publish ở `2.1.11` (`cca8803`); B6 đã cài VM và publish `WF-W` (`7k1l66pdIa0jvFPP`). Nhánh `chore/hoan-tat-ton-dong-publish-wflt`. | `npm run kiem` đạt 31/31; `WF-W` live active | — | — | Chờ người dùng cập nhật VM lên `2.2.2` và đối chiếu 1 hồ sơ `TEST` (B6) |
 | 22/12/2026 18:00 | Claude Code | B5b | Gộp vào main theo đồng ý của người dùng | npm run kiem đạt | — | — | Chờ người dùng: B6, B7 |
 | 22/12/2026 17:40 | Claude Code | B3, B4, B5 | Dựng giao diện thật, WF-W, bộ cài, tài liệu; npm run kiem chạy song song | npm run kiem đạt 20 bộ; Actions "Thu bo cai" đạt | cai.ps1 chạy trên Linux không đọc được .env do container ghi bằng root | đã khắc phục (chạy container bằng người dùng hiện tại) | Chờ người dùng: B6, B7 |
 | 22/12/2026 16:50 | Claude Code | B1 | Nghiên cứu, bản mẫu lần 2 (đăng nhập theo người, dấu quyết định, nhật ký, ba phần trên điện thoại), lập kế hoạch | Playwright đạt; npm run kiem đạt | — | — | Chờ người dùng duyệt B2, B7 |
 
 ## Đang dở, không được làm tiếp khi chưa hỏi
 
-- B6: chưa đổi gì trên n8n đang chạy. Nhập, publish WF-W và chạy hồ sơ phải được đồng ý.
+- B6: `WF-W` đã publish (`7k1l66pdIa0jvFPP`); chờ người dùng cập nhật VM lên `2.2.2` và chạy thử đối chiếu 1 hồ sơ `TEST`.
