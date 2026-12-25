@@ -10,6 +10,7 @@ Rà ngày 22/12/2026 theo góc nhìn một sản phẩm bán được. Phần "�
 | Công việc | Bản nháp phụ lục tức thì, chống ghi đè, phiếu in, bảng tổng hợp | 1.0, 1.1 |
 | Vận hành | Cài một lệnh, cập nhật có đường lùi, bản lưu hằng ngày, trang tình trạng | 1.0, 1.1 |
 | Chất lượng | Thử trên Chrome thật, cài thật trên GitHub Actions, quét CodeQL, dữ liệu thử ẩn danh | 1.0, 1.1 |
+| Nghiệp vụ | Quy tắc quyết R12 theo cặp ngay trong WF-B (N10 cũ, chặn quyết lẻ làm lệch tổng) | 2.1.11 |
 
 ## Chờ quyết
 
@@ -26,7 +27,6 @@ Xếp theo lợi ích so với công sức.
 | N7 | Giấy phép và kho riêng tư | Kho đang công khai, chưa có giấy phép: người khác xem được mã, chưa có điều khoản rõ | Riêng tư thì lệnh cài một dòng cần đổi cách tải | Quyết trước khi chào bán |
 | N8 | Xóa tên thật khỏi lịch sử Git | Bản hiện tại đã ẩn danh, bản cũ trong lịch sử vẫn còn tên thật | Viết lại lịch sử, mọi máy phải tải lại kho | Làm cùng N7 |
 | N9 | Nâng thư viện đọc Excel trong image n8n | Hết cảnh báo bảo mật của `xlsx` 0.18.5 | Sửa `docker/Dockerfile`, đổi image đang chạy, thử lại mọi node đọc Excel | Làm khi chuyển n8n về homeserver |
-| N10 | Quy tắc quyết R12 theo cặp ngay trong WF-B | Bảng Findings hết đường chọn lẻ làm lệch tổng | Đổi quy tắc đang chạy | Nên làm |
 
 ## Cố ý không làm
 
