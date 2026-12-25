@@ -1,0 +1,12 @@
+# Gắn đúng volume hiện có của VM. Không tạo một n8n trống nếu nhập sai tên.
+services:
+  web:
+    environment:
+      TTQT_NOI_BO: "1"
+volumes:
+  n8n_data:
+    external: true
+    name: ${TTQT_VOLUME_N8N:?Tên volume n8n trên VM}
+  du_lieu:
+    external: true
+    name: ${TTQT_VOLUME_WEB:?Tên volume dữ liệu web trên VM}

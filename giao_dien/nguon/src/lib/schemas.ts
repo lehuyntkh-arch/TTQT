@@ -351,6 +351,7 @@ export const ThemNguoiFormSchema = z.object({
 
 // Kiểu dữ liệu trả về từ Web Worker (may.js)
 export interface SheetCell {
+  tep?: string[];
   c: number;
   t: string;
   n: number | null;
@@ -377,6 +378,7 @@ export interface WorkerKetQua {
   lock: Record<string, number | undefined>;
   sheets: SheetData[];
   loi: string;
+  canhBao?: string;
   findings: Finding[];
   file?: Uint8Array;
 }

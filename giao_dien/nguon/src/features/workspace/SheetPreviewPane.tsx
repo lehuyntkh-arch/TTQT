@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { FindingGroup } from '@/lib/findings-logic';
 import {
   catChuoi,
@@ -75,21 +75,49 @@ export function SheetPreviewPane({
     toRef.current.classList.add('nhay');
   }, [flashSeq]);
 
-  useEffect(() => {
-    const container = scrollRef.current;
-    if (!container) return;
-    const firstChanged = container.querySelector<HTMLTableCellElement>('td.d');
-    if (firstChanged && container.clientWidth) {
-      const a = firstChanged.getBoundingClientRect();
-      const k = container.getBoundingClientRect();
-      const stickyWidth = container.querySelector<HTMLTableCellElement>('td.ten')?.getBoundingClientRect().width ?? 0;
-      if (window.innerWidth < 900) {
-        container.scrollLeft += a.left - k.left - stickyWidth;
-      } else if (a.right > k.right) {
-        container.scrollLeft += a.right - k.right + 120;
+  const upper = useRef<HTMLDivElement>(null);
+  const positions = useRef(new Map<string, [number, number]>());
+  const [expanded, setExpanded] = useState(false);
+  const [scale, setScale] = useState(1);
+  const [width, setWidth] = useState(0);
+  const positionKey = JSON.stringify([activeSheet?.ten, onlyChanged]);
+
+  useLayoutEffect(() => {
+    const view = scrollRef.current;
+    const bar = upper.current;
+    if (!view || !bar) return;
+    const resize = () => {
+      if (!view.clientWidth) return;
+      setWidth(view.clientWidth);
+      const track = bar.firstElementChild as HTMLElement | null;
+      if (track) {
+        track.style.width = `${view.scrollWidth - view.clientWidth + bar.clientWidth}px`;
       }
-    }
-  }, [safeTab, bang]);
+      bar.scrollLeft = view.scrollLeft;
+    };
+    resize();
+    const watch = new ResizeObserver(resize);
+    watch.observe(view);
+    if (view.firstElementChild) watch.observe(view.firstElementChild);
+    return () => watch.disconnect();
+  }, [activeSheet, scale, width, cur.loi]);
+
+  useLayoutEffect(() => {
+    const view = scrollRef.current;
+    if (!view || !view.clientWidth) return;
+    const [left, top] = positions.current.get(positionKey) ?? [0, 0];
+    view.scrollTo(left, top);
+    if (upper.current) upper.current.scrollLeft = left;
+  }, [positionKey, mobileActive, cur.loi]);
+
+  useEffect(() => {
+    if (!expanded) return;
+    const close = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setExpanded(false);
+    };
+    document.addEventListener('keydown', close);
+    return () => document.removeEventListener('keydown', close);
+  }, [expanded]);
 
   useEffect(() => {
     const tabBar = tabsRef.current;
@@ -127,7 +155,7 @@ export function SheetPreviewPane({
     });
 
     const totalW = widths.reduce((a, b) => a + b, 0) || 400;
-    const clientW = scrollRef.current?.clientWidth ?? 700;
+    const clientW = width || 700;
     const zoom = Math.max(window.innerWidth < 900 ? 0.88 : 0.74, Math.min(1.05, (clientW - 3) / totalW));
 
     const trElements: React.ReactNode[] = [];
@@ -208,6 +236,13 @@ export function SheetPreviewPane({
             ) : (
               valueText
             )}
+            {!rowDiff.bo && e.tep?.map((id, i) => (
+              <a key={id} href={`https://drive.google.com/open?id=${encodeURIComponent(id)}`}
+                target="_blank" rel="noopener noreferrer" className="ml-2 underline text-blue-700"
+                aria-label={`Mở nguồn ${i + 1} của ${valueText} trên Drive`}>
+                {e.tep?.length === 1 ? 'Nguồn' : `Nguồn ${i + 1}`}
+              </a>
+            ))}
           </td>
         );
         colCursor = e.c + cs;
@@ -225,7 +260,7 @@ export function SheetPreviewPane({
     flushSkipped('end');
 
     return (
-      <table style={{ width: `${totalW}px`, zoom }}>
+      <table style={{ width: `${totalW}px`, zoom: zoom * scale }}>
         <colgroup>
           {widths.map((w, idx) => (
             <col key={idx} style={{ width: `${w}px` }} />
@@ -239,7 +274,7 @@ export function SheetPreviewPane({
   const summaryDiffs = activeSheet ? dsDoi(activeSheet) : [];
 
   return (
-    <section className={mobileActive ? 'cot mo1' : 'cot'} id="c3" aria-label="Bản nháp phụ lục">
+    <section className={mobileActive ? 'cot mo1' : 'cot'} id="c3" data-expanded={expanded} aria-label="Bản nháp phụ lục">
       <div className="pt" id="tong" aria-live="polite">
         {TOTAL_CARDS.map(([k, label]) => {
           const oldVal = nen.lock[k] ?? 0;
@@ -279,6 +314,7 @@ export function SheetPreviewPane({
         </select>
       </div>
 
+      {cur.canhBao && <div role="alert" className="hongpl">{cur.canhBao}</div>}
       {cur.loi ? (
         <div className="hongpl">
           <b>Chưa dựng được bản nháp</b>
@@ -286,24 +322,85 @@ export function SheetPreviewPane({
         </div>
       ) : (
         <>
-          <div id="tabs" ref={tabsRef} role="tablist" aria-label="Các sheet của phụ lục">
-            {bang.map((b, i) => (
-              <button
-                key={b.ten}
-                type="button"
-                role="tab"
-                data-i={i}
-                id={`tab-${i}`}
-                aria-selected={i === safeTab}
-                onClick={() => setTab(i)}
+          <div className="sheet-tools">
+            <div className="flex items-center gap-2 py-1">
+              <select
+                aria-label="Chuyển bảng"
+                className="min-w-0 flex-1 rounded border bg-surface p-1 text-sm"
+                value={safeTab}
+                onChange={(e) => setTab(+e.target.value)}
               >
-                {tenTab(b.ten)}
-                {b.n > 0 && !NOIBO_RE.test(b.ten) ? <i>{b.n}</i> : null}
+                {bang.map((b, i) => (
+                  <option key={b.ten} value={i}>
+                    {tenTab(b.ten)}
+                  </option>
+                ))}
+              </select>
+              <select
+                aria-label="Thu phóng bảng"
+                value={scale}
+                className="rounded border bg-surface p-1 text-sm"
+                onChange={(e) => setScale(+e.target.value)}
+              >
+                {[0.75, 1, 1.25, 1.5].map((v) => (
+                  <option key={v} value={v}>
+                    {v * 100}%
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                className="nut"
+                aria-pressed={expanded}
+                onClick={() => setExpanded(!expanded)}
+              >
+                {expanded ? 'Thu lại' : 'Toàn màn hình'}
               </button>
-            ))}
+            </div>
+            <div id="tabs" ref={tabsRef} role="tablist" aria-label="Các sheet của phụ lục">
+              {bang.map((b, i) => (
+                <button
+                  key={b.ten}
+                  type="button"
+                  role="tab"
+                  data-i={i}
+                  id={`tab-${i}`}
+                  aria-selected={i === safeTab}
+                  aria-controls="to"
+                  tabIndex={i === safeTab ? 0 : -1}
+                  onKeyDown={(e) => {
+                    const destMap: Record<string, number> = {
+                      ArrowRight: (i + 1) % bang.length,
+                      ArrowLeft: (i + bang.length - 1) % bang.length,
+                      Home: 0,
+                      End: bang.length - 1,
+                    };
+                    const dest = destMap[e.key];
+                    if (dest === undefined) return;
+                    e.preventDefault();
+                    setTab(dest);
+                    document.getElementById(`tab-${dest}`)?.focus();
+                  }}
+                  onClick={() => setTab(i)}
+                >
+                  {tenTab(b.ten)}
+                  {b.n > 0 && !NOIBO_RE.test(b.ten) ? <i>{b.n}</i> : null}
+                </button>
+              ))}
+            </div>
+            <div
+              className="sheet-top-scroll"
+              ref={upper}
+              aria-hidden="true"
+              onScroll={(e) => {
+                if (scrollRef.current) scrollRef.current.scrollLeft = e.currentTarget.scrollLeft;
+              }}
+            >
+              <div />
+            </div>
           </div>
 
-          <div id="to" ref={toRef}>
+          <div id="to" ref={toRef} role="tabpanel" aria-labelledby={`tab-${safeTab}`}>
             {activeSheet && !NOIBO_RE.test(activeSheet.ten) ? (
               <ul className="doi" id="tom">
                 {summaryDiffs.length > 0 ? (
@@ -331,7 +428,19 @@ export function SheetPreviewPane({
               </ul>
             ) : null}
 
-            <div className="cuon" id="cuon" ref={scrollRef} tabIndex={0} aria-label="Nội dung sheet">
+            <div
+              className="cuon"
+              id="cuon"
+              ref={scrollRef}
+              tabIndex={0}
+              onScroll={(e) => {
+                const { scrollLeft, scrollTop, clientWidth } = e.currentTarget;
+                if (!clientWidth) return;
+                positions.current.set(positionKey, [scrollLeft, scrollTop]);
+                if (upper.current) upper.current.scrollLeft = scrollLeft;
+              }}
+              aria-label="Nội dung sheet"
+            >
               {renderTable()}
             </div>
 

@@ -34,7 +34,7 @@ Mọi tài liệu theo người đọc: [docs/README.md](docs/README.md). Tài l
 | `docs/ke_hoach/` | Sổ điều phối: bảng tổng việc đang mở/đã đóng, mỗi việc lớn một file (kế hoạch, trạng thái bước, phiên làm việc của từng agent); mẫu `_mau.md` |
 | `docs/` | `README.md` (mục lục theo người đọc), `bat_dau.md`, `thuat_ngu.md`, `thiet_ke_quy_trinh.md` (nguồn sự thật), `nhat_ky.md` (nhật ký cũ), `ban_do_node.md` (bản đồ node tự sinh), `muc_luc_ham.md` (mục lục hàm node lớn, tự sinh), `huong_dan_van_hanh.md`, `ai_skill_ttqt.md` |
 
-Danh sách workflow, ID, luồng dữ liệu và "sửa X mở file nào": [CLAUDE.md](CLAUDE.md). Từng node: [docs/ban_do_node.md](docs/ban_do_node.md); hàm trong node lớn: [docs/muc_luc_ham.md](docs/muc_luc_ham.md).
+Danh sách workflow, ID, luồng dữ liệu và "sửa X mở file nào": [KIEN_TRUC.md](KIEN_TRUC.md). Tra nhanh bằng `node scripts/tra.js SW-KT`. Claude, Antigravity và Codex cùng dùng [AGENTS.md](AGENTS.md). Từng node: [docs/ban_do_node.md](docs/ban_do_node.md); hàm trong node lớn: [docs/muc_luc_ham.md](docs/muc_luc_ham.md).
 
 ## Phụ thuộc image ttqt-n8n
 

@@ -94,7 +94,7 @@
     },
     {
       "parameters": {
-        "jsCode": "// Kiểm tra xác nhận: mã hồ sơ gõ hai lần phải trùng nhau; đọc Folder ID từ Config_He_Thong\nconst f = $('Form_Xac_Nhan').first().json;\nconst did = String(f.dossier_id || '').trim();\nconst lai = String(f.nhap_lai_dossier_id || '').trim();\nif (!did) { throw new Error('Chua nhap ma ho so'); }\nif (did !== lai) { throw new Error('Ma ho so nhap lai (' + lai + ') khong trung voi ma ho so (' + did + '). Khong xoa gi.'); }\nconst cfg = {};\n$('Doc_Config').all().forEach(function (i) { if (i.json.key) { cfg[String(i.json.key)] = String(i.json.value || '').trim(); } });\nif (!cfg.HO_SO_FOLDER_ID || !cfg.XUAT_FOLDER_ID) { throw new Error('Thieu HO_SO_FOLDER_ID hoac XUAT_FOLDER_ID trong Config_He_Thong'); }\n// chi_ref_id: chỉ xóa các dòng của một file (để WF-0 đọc lại file đó), không xóa file trong Ho_So\nconst ref = String(f.chi_ref_id || '').trim();\nconst xoaFile = !ref && /^Có/.test(String(f.xoa_file_ho_so || ''));\n// Các tab có dữ liệu theo hồ sơ; giữ Legal_Store, Run_Log, Config_*. Khoi_Luong, Nghiem_Thu thêm 05/12/2026 (WF-0 dựng, WF-B tô đỏ dòng lệch).\n// Bỏ File_Queue, Raw_KBNN_Cong_No_Tai_San 13/12/2026: hai tab không workflow nào ghi, đã xóa khỏi TTQT_BoNho\nconst TABS = ref ? ['Index_Manifest', 'Exact_Store', 'Raw_Phap_Ly', 'Raw_Hop_Dong', 'Raw_Chi_Phi_CDT', 'Review_Flags', 'Khoi_Luong', 'Nghiem_Thu'] : ['Index_Manifest', 'Exact_Store', 'Raw_Phap_Ly', 'Raw_Hop_Dong', 'Raw_Chi_Phi_CDT', 'Review_Flags', 'Findings', 'Locked_Numbers', 'Thong_Tin_Du_An', 'Nguon_Von', 'Von_Theo_Nam', 'Khoi_Luong', 'Nghiem_Thu'];\nreturn TABS.map(function (t) { return { json: { tab: t, dossier_id: did, ref_id: ref, xoa_file: xoaFile, ho_so: cfg.HO_SO_FOLDER_ID, ket_qua: cfg.XUAT_FOLDER_ID } }; });"
+        "jsCode": "// Kiểm tra xác nhận: mã hồ sơ gõ hai lần phải trùng nhau; đọc Folder ID từ Config_He_Thong\nconst f = $('Form_Xac_Nhan').first().json;\nconst did = String(f.dossier_id || '').trim();\nconst lai = String(f.nhap_lai_dossier_id || '').trim();\nif (!did) { throw new Error('Chua nhap ma ho so'); }\nif (did !== lai) { throw new Error('Ma ho so nhap lai (' + lai + ') khong trung voi ma ho so (' + did + '). Khong xoa gi.'); }\nconst cfg = {};\n$('Doc_Config').all().forEach(function (i) { if (i.json.key) { cfg[String(i.json.key)] = String(i.json.value || '').trim(); } });\nif (!cfg.HO_SO_FOLDER_ID || !cfg.XUAT_FOLDER_ID) { throw new Error('Thieu HO_SO_FOLDER_ID hoac XUAT_FOLDER_ID trong Config_He_Thong'); }\n// chi_ref_id: chỉ xóa các dòng của một file (để WF-0 đọc lại file đó), không xóa file trong Ho_So\nconst ref = String(f.chi_ref_id || '').trim();\nconst xoaFile = !ref && /^Có/.test(String(f.xoa_file_ho_so || ''));\n// Các tab có dữ liệu theo hồ sơ; giữ Legal_Store, Run_Log, Config_*. Khoi_Luong, Nghiem_Thu thêm 05/12/2026 (WF-0 dựng, WF-B tô đỏ dòng lệch).\n// Bỏ File_Queue, Raw_KBNN_Cong_No_Tai_San 13/12/2026: hai tab không workflow nào ghi, đã xóa khỏi TTQT_BoNho\nconst TABS = ref ? ['Index_Manifest', 'Exact_Store', 'Raw_Phap_Ly', 'Raw_Hop_Dong', 'Raw_Chi_Phi_CDT', 'Review_Flags', 'Khoi_Luong', 'Nghiem_Thu'] : ['Index_Manifest', 'Exact_Store', 'Raw_Phap_Ly', 'Raw_Hop_Dong', 'Raw_Chi_Phi_CDT', 'Review_Flags', 'Findings', 'Locked_Numbers', 'Thong_Tin_Du_An', 'Nguon_Von', 'Von_Theo_Nam', 'Khoi_Luong', 'Nghiem_Thu', 'Xuat_Tu_Dong'];\nreturn TABS.map(function (t) { return { json: { tab: t, dossier_id: did, ref_id: ref, xoa_file: xoaFile, ho_so: cfg.HO_SO_FOLDER_ID, ket_qua: cfg.XUAT_FOLDER_ID } }; });"
       },
       "id": "1f42824a-a91a-4247-84ae-5b40c78f54fb",
       "name": "Kiem_Xac_Nhan",
@@ -516,6 +516,72 @@
         "respondWith": "text"
       },
       "webhookId": "99662423-d2c9-46db-911b-5e023a7b7537"
+    },
+    {
+      "id": "16d71ff4-c850-4612-be61-c550c42c14a2",
+      "name": "Lay_Lan_Xu_Ly",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        800,
+        1340
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://web:8091/lan",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ {did:$('Kiem_Xac_Nhan').first().json.dossier_id} }}",
+        "options": {
+          "timeout": 5000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          }
+        }
+      },
+      "executeOnce": true
+    },
+    {
+      "id": "df53efcf-258f-4e90-83be-83b294256feb",
+      "name": "Xac_Nhan_Lan",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1050,
+        1340
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const lan=$input.first().json.lan;\nif (!Number.isSafeInteger(lan) || lan<1) throw new Error('Chưa xác định lần xử lý, không dọn.');\nreturn $('Kiem_Xac_Nhan').all();\n"
+      }
+    },
+    {
+      "id": "09c6331a-845a-4e9e-be88-522c12ca92b7",
+      "name": "Dong_Lan_Xu_Ly",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2050,
+        1340
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://web:8091/dong",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ {did:$('Kiem_Xac_Nhan').first().json.dossier_id,lan:$('Lay_Lan_Xu_Ly').first().json.lan,ref:$('Kiem_Xac_Nhan').first().json.ref_id||'',execution:$execution.id} }}",
+        "options": {
+          "timeout": 5000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          }
+        }
+      },
+      "executeOnce": true
     }
   ],
   "connections": {
@@ -545,7 +611,7 @@
       "main": [
         [
           {
-            "node": "Loop_Tab",
+            "node": "Lay_Lan_Xu_Ly",
             "type": "main",
             "index": 0
           }
@@ -738,7 +804,7 @@
       "main": [
         [
           {
-            "node": "Tom_Tat_Form",
+            "node": "Dong_Lan_Xu_Ly",
             "type": "main",
             "index": 0
           }
@@ -750,6 +816,39 @@
         [
           {
             "node": "Trang_Ket_Qua",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lay_Lan_Xu_Ly": {
+      "main": [
+        [
+          {
+            "node": "Xac_Nhan_Lan",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Xac_Nhan_Lan": {
+      "main": [
+        [
+          {
+            "node": "Loop_Tab",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Dong_Lan_Xu_Ly": {
+      "main": [
+        [
+          {
+            "node": "Tom_Tat_Form",
             "type": "main",
             "index": 0
           }

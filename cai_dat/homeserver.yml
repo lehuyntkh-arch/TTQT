@@ -1,0 +1,10 @@
+# Volume cục bộ của bộ cài TTQT. Khôi phục dữ liệu trước lần khởi động đầu.
+services:
+  web:
+    environment:
+      TTQT_NOI_BO: "1"
+volumes:
+  n8n_data:
+    name: ${TTQT_VOLUME_N8N:-ttqt_n8n_data}
+  du_lieu:
+    name: ${TTQT_VOLUME_WEB:-ttqt_du_lieu}

@@ -2,7 +2,7 @@
 
 Mỗi workflow: node theo thứ tự trên canvas (trái → phải), loại, chi tiết (file code/prompt, tab Sheets, workflow gọi, `$()` đọc, credentials, xử lý lỗi), node kế tiếp (`n:` = cổng ra thứ n của IF/Switch).
 
-## SW-File_Boc_Tach (`viain8livEBq0Q6N`, 70 node)
+## SW-File_Boc_Tach (`viain8livEBq0Q6N`, 93 node)
 
 Sub-workflow TTQT: xử lý một file hồ sơ (tải từ Drive, bóc tách bằng Gemini hoặc đọc bảng Excel bằng code, ghi Index_Manifest, Exact_Store, Raw_*, Review_Flags, Run_Log).
 
@@ -22,63 +22,86 @@ Sub-workflow TTQT: xử lý một file hồ sơ (tải từ Drive, bóc tách b�
 | Tao_Sheets_Tam | httpRequest | POST =https://www.googleapis.com/drive/v3/files/{{ $('Gop_Config…; đọc `Gop_Config`; GDrive_TTQT; onError continueRegularOutput | Doc_Sheets_Tam |
 | Doc_Sheets_Tam | httpRequest | GET =https://sheets.googleapis.com/v4/spreadsheets/{{ $json.id …; GDrive_TTQT; onError continueRegularOutput | Cat_Sheets_Tam |
 | Gemini_Nhan_Dien_Cot_Free | googleGemini | text.message; đọc `Gop_Config`, `Gemini_Nhan_Dien_Cot`; Gemini_TTQT_Free; onError continueRegularOutput | Kiem_Free_Cot |
-| Gemini_Nhan_Dien_Cot | googleGemini | prompt `nodes/SW-File/Gemini_Nhan_Dien_Cot.txt`; text.message; đọc `Gop_Config`; Gemini_TTQT; onError continueRegularOutput; thử lại 5 | Chon_Sheet |
+| Gemini_Nhan_Dien_Cot | googleGemini | prompt `nodes/SW-File/Gemini_Nhan_Dien_Cot.txt`; text.message; đọc `Gop_Config`; Gemini_TTQT; onError continueRegularOutput | Chon_Sheet |
 | Gemini_Boc_Tach_Free | googleGemini | document.analyze; đọc `Can_Doc_Manh`, `Gop_Config`, `Gemini_Boc_Tach`; Gemini_TTQT_Free; onError continueRegularOutput | Kiem_Free |
-| Gemini_Boc_Tach | googleGemini | prompt `nodes/SW-File/Gemini_Boc_Tach.txt`; document.analyze; đọc `Can_Doc_Manh`, `Gop_Config`; Gemini_TTQT; onError continueRegularOutput; thử lại 3 | Phan_Tich_Json |
+| Gemini_Boc_Tach | googleGemini | prompt `nodes/SW-File/Gemini_Boc_Tach.txt`; document.analyze; đọc `Can_Doc_Manh`, `Gop_Config`; Gemini_TTQT; onError continueRegularOutput | Phan_Tich_Json |
 | Cat_Sheets_Tam | code | `nodes/SW-File/Cat_Sheets_Tam.js` (21 dòng); đọc `Tao_Sheets_Tam` | Sua_Sheets_Tam |
 | Chon_Sheet | code | `nodes/SW-File/Chon_Sheet.js` (174 dòng); đọc `Mau_Bang` | Ap_Ban_Do_Cot |
-| Kiem_Free_Cot | code | `nodes/SW-File/Kiem_Free_Cot.js` (17 dòng); đọc `Cho_Free_Cot`, `Mau_Bang` | Re_Free_Cot |
-| Kiem_Free | code | `nodes/SW-File/Kiem_Free.js` (17 dòng); đọc `Cho_Free_Tach`, `Ghep_PDF_Trang_Dau`, `Tai_File` | Free_Loi |
+| Kiem_Free_Cot | code | `nodes/SW-File/Kiem_Free_Cot.js` (28 dòng); đọc `Mau_Bang` | Re_Free_Cot |
+| Kiem_Free | code | `nodes/SW-File/Kiem_Free.js` (28 dòng); đọc `Ghep_PDF_Trang_Dau`, `Tai_File` | Free_Loi |
 | Sua_Sheets_Tam | httpRequest | POST =https://sheets.googleapis.com/v4/spreadsheets/{{ $json.id …; GDrive_TTQT; onError continueRegularOutput | Xuat_Xlsx_Tam |
 | Ap_Ban_Do_Cot | code | `nodes/SW-File/Ap_Ban_Do_Cot.js` (166 dòng); đọc `Chon_Sheet` | Gan_KL_Excel |
 | Phan_Tich_Json | code | `nodes/SW-File/Phan_Tich_Json.js` (219 dòng); đọc `Gop_Config`, `Can_Doc_Manh`, `Ghep_PDF_Trang_Dau`, `Tai_File` | Can_Doc_Manh |
-| Cho_Free_Cot | wait | chờ ={{ Number($('Gop_Config').first().json…; đọc `Gop_Config` | Gemini_Nhan_Dien_Cot_Free |
-| Re_Free_Cot | switch |  | 0: Chon_Sheet · 1: Cho_Free_Cot · 2: Gemini_Nhan_Dien_Cot |
+| Cho_Free_Cot | wait | chờ ={{ Math.max($json._cho_giay, Number($(…; đọc `Gop_Config` | Gemini_Nhan_Dien_Cot_Free |
+| Re_Free_Cot | switch |  | 0: Chon_Sheet · 1: Xin_Luot_Nhan_Dien_Cot · 2: Xin_Luot_Nhan_Dien_Cot |
+| Xin_Luot_Nhan_Dien_Cot | httpRequest | POST http://web:8091/cap; đọc `Gop_Config`; onError continueRegularOutput | Lay_Lai_Nhan_Dien_Cot |
 | Gan_KL_Excel | code | `nodes/SW-File/Gan_KL_Excel.js` (33 dòng); đọc `Chon_Sheet` | Chuan_Hoa |
 | Loi_Goi_Gemini | if |  | 0: Tra_Loi_Gemini · 1: Chuan_Hoa |
 | Xuat_Xlsx_Tam | httpRequest | GET =https://www.googleapis.com/drive/v3/files/{{ $('Cat_Sheets…; đọc `Cat_Sheets_Tam`; GDrive_TTQT; onError continueRegularOutput | Xoa_Sheets_Tam |
-| Cho_Free_Tach | wait | chờ ={{ Number($('Gop_Config').first().json…; đọc `Gop_Config` | Gemini_Boc_Tach_Free |
-| Free_Loi | switch |  | 0: Phan_Tich_Json · 1: Cho_Free_Tach · 2: Gemini_Boc_Tach |
+| Cho_Free_Tach | wait | chờ ={{ Math.max($json._cho_giay, Number($(…; đọc `Gop_Config` | Gemini_Boc_Tach_Free |
+| Free_Loi | switch |  | 0: Phan_Tich_Json · 1: Xin_Luot_Boc_Tach · 2: Xin_Luot_Boc_Tach |
+| Xin_Luot_Boc_Tach | httpRequest | POST http://web:8091/cap; đọc `Gop_Config`; onError continueRegularOutput | Lay_Lai_Boc_Tach |
 | Can_Doc_Manh | if |  | 0: Gemini_Boc_Tach_Free · 1: Can_Boc_Mau |
 | Chuan_Hoa | code | `nodes/SW-File/Chuan_Hoa.js` (127 dòng) | Phan_Loai_Ghi |
+| Lay_Lai_Nhan_Dien_Cot | code | `nodes/SW-File/Lay_Lai_Nhan_Dien_Cot.js` (8 dòng); đọc `Re_Free_Cot` | Free_Loi_Duyet_Nhan_Dien_Cot |
 | Xoa_Sheets_Tam | httpRequest | DELETE =https://www.googleapis.com/drive/v3/files/{{ $('Cat_Sheets…; đọc `Cat_Sheets_Tam`; GDrive_TTQT; onError continueRegularOutput | Lay_File_Lon |
 | Tra_Loi_Gemini | code | `nodes/SW-File/Tra_Loi_Gemini.js` (4 dòng); đọc `Gop_Config` |  |
 | Can_Boc_Mau | if |  | 0: Gan_File_Mau · 1: Can_Boc_KL |
+| Lay_Lai_Boc_Tach | code | `nodes/SW-File/Lay_Lai_Boc_Tach.js` (8 dòng); đọc `Free_Loi` | Free_Loi_Duyet_Boc_Tach |
 | Phan_Loai_Ghi | switch |  | 0: Ghi_Index_Manifest · 1: Ghi_Exact_Store · 2: Ghi_Raw_Phap_Ly · 3: Ghi_Raw_Hop_Dong · 4: Ghi_Raw_Chi_Phi_CDT · 5: Ghi_Review_Flags · 6: Ghi_Run_Log |
 | Lay_File_Lon | code | `nodes/SW-File/Lay_File_Lon.js` (11 dòng); đọc `Doi_Xls`, `Cat_Sheets_Tam`, `Xuat_Xlsx_Tam` | Mau_Bang |
+| Free_Loi_Duyet_Nhan_Dien_Cot | if |  | 0: Gemini_Nhan_Dien_Cot · 1: Cho_Free_Cot |
+| Free_Loi_Duyet_Boc_Tach | if |  | 0: Gemini_Boc_Tach · 1: Cho_Free_Tach |
 | Gan_File_Mau | code | `nodes/SW-File/Gan_File_Mau.js` (3 dòng); đọc `Ghep_PDF_Trang_Dau`, `Tai_File` | Gemini_Boc_Mau_Free |
-| Ghi_Index_Manifest | googleSheets | append Index_Manifest; GSheets_TTQT |  |
-| Ghi_Exact_Store | googleSheets | append Exact_Store; GSheets_TTQT |  |
+| Ghi_Index_Manifest | googleSheets | append Index_Manifest; GSheets_TTQT; onError continueErrorOutput | 0: – · 1: Loi_manifest |
+| Ghi_Exact_Store | googleSheets | append Exact_Store; GSheets_TTQT; onError continueErrorOutput | 0: – · 1: Loi_exact |
 | Ghi_Raw_Phap_Ly | googleSheets | append Raw_Phap_Ly; GSheets_TTQT |  |
 | Ghi_Raw_Hop_Dong | googleSheets | append Raw_Hop_Dong; GSheets_TTQT |  |
 | Ghi_Raw_Chi_Phi_CDT | googleSheets | append Raw_Chi_Phi_CDT; GSheets_TTQT |  |
 | Ghi_Review_Flags | googleSheets | append Review_Flags; GSheets_TTQT; thử lại 3 |  |
 | Ghi_Run_Log | googleSheets | append Run_Log; GSheets_TTQT; thử lại 3 | Tra_Ket_Qua |
 | Gemini_Boc_Mau_Free | googleGemini | document.analyze; đọc `Gop_Config`, `Gemini_Boc_Mau`; Gemini_TTQT_Free; onError continueRegularOutput | Kiem_Free_Mau |
-| Gemini_Boc_Mau | googleGemini | prompt `nodes/SW-File/Gemini_Boc_Mau.txt`; document.analyze; đọc `Gop_Config`; Gemini_TTQT; onError continueRegularOutput; thử lại 3 | Gop_Bo_Mau |
+| Gemini_Boc_Mau | googleGemini | prompt `nodes/SW-File/Gemini_Boc_Mau.txt`; document.analyze; đọc `Gop_Config`; Gemini_TTQT; onError continueRegularOutput | Gop_Bo_Mau |
 | Tra_Ket_Qua | code | `nodes/SW-File/Tra_Ket_Qua.js` (4 dòng); đọc `Gop_Config` |  |
-| Kiem_Free_Mau | code | `nodes/SW-File/Kiem_Free_Mau.js` (17 dòng); đọc `Cho_Free_Mau`, `Gan_File_Mau` | Re_Free_Mau |
+| Loi_manifest | code | `nodes/SW-File/Loi_manifest.js` (7 dòng) | Cho_manifest |
+| Loi_exact | code | `nodes/SW-File/Loi_exact.js` (7 dòng) | Cho_exact |
+| Kiem_Free_Mau | code | `nodes/SW-File/Kiem_Free_Mau.js` (28 dòng); đọc `Gan_File_Mau` | Re_Free_Mau |
 | Gop_Bo_Mau | code | `nodes/SW-File/Gop_Bo_Mau.js` (234 dòng); đọc `Can_Boc_Mau` | Can_Boc_KL |
-| Cho_Free_Mau | wait | chờ ={{ Number($('Gop_Config').first().json…; đọc `Gop_Config` | Gemini_Boc_Mau_Free |
-| Re_Free_Mau | switch |  | 0: Gop_Bo_Mau · 1: Cho_Free_Mau · 2: Gemini_Boc_Mau |
+| Cho_manifest | wait | chờ ={{ $json.seconds }} | Doc_Lai_manifest |
+| Cho_exact | wait | chờ ={{ $json.seconds }} | Doc_Lai_exact |
+| Cho_Free_Mau | wait | chờ ={{ Math.max($json._cho_giay, Number($(…; đọc `Gop_Config` | Gemini_Boc_Mau_Free |
+| Re_Free_Mau | switch |  | 0: Gop_Bo_Mau · 1: Xin_Luot_Boc_Mau · 2: Xin_Luot_Boc_Mau |
 | Can_Boc_KL | code | `nodes/SW-File/Can_Boc_KL.js` (34 dòng); đọc `Ghep_PDF_Trang_Dau`, `Tai_File` | Re_Boc_KL |
+| Xin_Luot_Boc_Mau | httpRequest | POST http://web:8091/cap; đọc `Gop_Config`; onError continueRegularOutput | Lay_Lai_Boc_Mau |
+| Doc_Lai_manifest | googleSheets | read Index_Manifest; đọc `Gop_Config`; GSheets_TTQT; onError continueErrorOutput; thử lại 3 | Bu_manifest |
+| Doc_Lai_exact | googleSheets | read Exact_Store; đọc `Gop_Config`; GSheets_TTQT; onError continueErrorOutput; thử lại 3 | Bu_exact |
 | Re_Boc_KL | if |  | 0: Gemini_Boc_KL_Free · 1: Can_Boc_KT |
+| Lay_Lai_Boc_Mau | code | `nodes/SW-File/Lay_Lai_Boc_Mau.js` (8 dòng); đọc `Re_Free_Mau` | Free_Loi_Duyet_Boc_Mau |
+| Bu_manifest | code | `nodes/SW-File/Bu_manifest.js` (21 dòng); đọc `Chuan_Hoa` | Ghi_Index_Manifest |
+| Bu_exact | code | `nodes/SW-File/Bu_exact.js` (21 dòng); đọc `Chuan_Hoa` | Ghi_Exact_Store |
 | Gemini_Boc_KL_Free | googleGemini | prompt `nodes/SW-File/Gemini_Boc_KL_Free.txt`; document.analyze; đọc `Gop_Config`; Gemini_TTQT_Free; onError continueRegularOutput | Kiem_Free_KL |
-| Gemini_Boc_KL | googleGemini | prompt `nodes/SW-File/Gemini_Boc_KL.txt`; document.analyze; đọc `Gop_Config`; Gemini_TTQT; onError continueRegularOutput; thử lại 3 | Gop_KL |
+| Gemini_Boc_KL | googleGemini | prompt `nodes/SW-File/Gemini_Boc_KL.txt`; document.analyze; đọc `Gop_Config`; Gemini_TTQT; onError continueRegularOutput | Gop_KL |
+| Free_Loi_Duyet_Boc_Mau | if |  | 0: Gemini_Boc_Mau · 1: Cho_Free_Mau |
 | Can_Boc_KT | code | `nodes/SW-File/Can_Boc_KT.js` (15 dòng); đọc `Ghep_PDF_Trang_Dau`, `Tai_File` | Re_Boc_KT |
-| Kiem_Free_KL | code | `nodes/SW-File/Kiem_Free_KL.js` (17 dòng); đọc `Cho_Free_KL`, `Can_Boc_KL` | Re_Free_KL |
+| Kiem_Free_KL | code | `nodes/SW-File/Kiem_Free_KL.js` (28 dòng); đọc `Can_Boc_KL` | Re_Free_KL |
 | Gop_KL | code | `nodes/SW-File/Gop_KL.js` (112 dòng); đọc `Can_Boc_KL` | Loi_Goi_Gemini |
 | Re_Boc_KT | if |  | 0: Gemini_Boc_KT_Free · 1: Loi_Goi_Gemini |
-| Cho_Free_KL | wait | chờ ={{ Number($('Gop_Config').first().json…; đọc `Gop_Config` | Gemini_Boc_KL_Free |
-| Re_Free_KL | switch |  | 0: Gop_KL · 1: Cho_Free_KL · 2: Gemini_Boc_KL |
+| Cho_Free_KL | wait | chờ ={{ Math.max($json._cho_giay, Number($(…; đọc `Gop_Config` | Gemini_Boc_KL_Free |
+| Re_Free_KL | switch |  | 0: Gop_KL · 1: Xin_Luot_Boc_KL · 2: Xin_Luot_Boc_KL |
 | Gemini_Boc_KT_Free | googleGemini | document.analyze; đọc `Gop_Config`, `Gemini_Boc_KT`; Gemini_TTQT_Free; onError continueRegularOutput | Kiem_Free_KT |
-| Gemini_Boc_KT | googleGemini | prompt `nodes/SW-File/Gemini_Boc_KT.txt`; document.analyze; đọc `Gop_Config`; Gemini_TTQT; onError continueRegularOutput; thử lại 3 | Gop_KT |
-| Kiem_Free_KT | code | `nodes/SW-File/Kiem_Free_KT.js` (17 dòng); đọc `Cho_Free_KT`, `Can_Boc_KT` | Re_Free_KT |
+| Gemini_Boc_KT | googleGemini | prompt `nodes/SW-File/Gemini_Boc_KT.txt`; document.analyze; đọc `Gop_Config`; Gemini_TTQT; onError continueRegularOutput | Gop_KT |
+| Xin_Luot_Boc_KL | httpRequest | POST http://web:8091/cap; đọc `Gop_Config`; onError continueRegularOutput | Lay_Lai_Boc_KL |
+| Kiem_Free_KT | code | `nodes/SW-File/Kiem_Free_KT.js` (28 dòng); đọc `Can_Boc_KT` | Re_Free_KT |
 | Gop_KT | code | `nodes/SW-File/Gop_KT.js` (108 dòng); đọc `Can_Boc_KT` | Loi_Goi_Gemini |
-| Cho_Free_KT | wait | chờ ={{ Number($('Gop_Config').first().json…; đọc `Gop_Config` | Gemini_Boc_KT_Free |
-| Re_Free_KT | switch |  | 0: Gop_KT · 1: Cho_Free_KT · 2: Gemini_Boc_KT |
+| Lay_Lai_Boc_KL | code | `nodes/SW-File/Lay_Lai_Boc_KL.js` (8 dòng); đọc `Re_Free_KL` | Free_Loi_Duyet_Boc_KL |
+| Cho_Free_KT | wait | chờ ={{ Math.max($json._cho_giay, Number($(…; đọc `Gop_Config` | Gemini_Boc_KT_Free |
+| Re_Free_KT | switch |  | 0: Gop_KT · 1: Xin_Luot_Boc_KT · 2: Xin_Luot_Boc_KT |
+| Free_Loi_Duyet_Boc_KL | if |  | 0: Gemini_Boc_KL · 1: Cho_Free_KL |
+| Xin_Luot_Boc_KT | httpRequest | POST http://web:8091/cap; đọc `Gop_Config`; onError continueRegularOutput | Lay_Lai_Boc_KT |
+| Lay_Lai_Boc_KT | code | `nodes/SW-File/Lay_Lai_Boc_KT.js` (8 dòng); đọc `Re_Free_KT` | Free_Loi_Duyet_Boc_KT |
+| Free_Loi_Duyet_Boc_KT | if |  | 0: Gemini_Boc_KT · 1: Cho_Free_KT |
 
-## SW-KM_Khung_Mau (`QUpYzgeCZwQWl7tO`, 25 node)
+## SW-KM_Khung_Mau (`QUpYzgeCZwQWl7tO`, 27 node)
 
 Bước 3b luồng xuất 3 bước: đọc bộ hồ sơ mẫu Ho_So_Mau (Nhom_B cho nhóm A/B, Nhom_C cho nhóm C), AI tóm khung tham chiếu, lưu Khung_Tham_Chieu; SW-KT gọi. Không publish khi chưa hỏi.
 
@@ -98,10 +121,12 @@ Bước 3b luồng xuất 3 bước: đọc bộ hồ sơ mẫu Ho_So_Mau (Nhom_
 | Tach_File | code | `nodes/SW-KM/Tach_File.js` (4 dòng) | Tai_File |
 | Tai_File | googleDrive | file.download; GDrive_TTQT; thử lại 3 | Tom_Bo_Mau |
 | Tom_Bo_Mau | code | `nodes/SW-KM/Tom_Bo_Mau.js` (171 dòng); đọc `Kiem_Khung` | Gemini_Tom_Khung_Free |
-| Gemini_Tom_Khung_Free | googleGemini | text.message; đọc `Tom_Bo_Mau`; Gemini_TTQT_Free; onError continueRegularOutput; thử lại 2 | Kiem_Free_Khung |
-| Kiem_Free_Khung | code | `nodes/SW-KM/Kiem_Free_Khung.js` (9 dòng); đọc `Tom_Bo_Mau` | Free_Loi_Khung |
-| Free_Loi_Khung | if |  | 0: Gemini_Tom_Khung · 1: Doc_Khung_AI |
-| Gemini_Tom_Khung | googleGemini | text.message; đọc `Tom_Bo_Mau`; Gemini_TTQT; onError continueRegularOutput; thử lại 2 | Doc_Khung_AI |
+| Gemini_Tom_Khung_Free | googleGemini | text.message; đọc `Tom_Bo_Mau`; Gemini_TTQT_Free; onError continueRegularOutput | Kiem_Free_Khung |
+| Kiem_Free_Khung | code | `nodes/SW-KM/Kiem_Free_Khung.js` (27 dòng); đọc `Tom_Bo_Mau` | Free_Loi_Khung |
+| Free_Loi_Khung | if |  | 0: Gemini_Tom_Khung · 1: Can_Cho_Free_Khung |
+| Cho_Free_Khung | wait | chờ ={{ $json._cho_giay }} | Gemini_Tom_Khung_Free |
+| Gemini_Tom_Khung | googleGemini | text.message; đọc `Tom_Bo_Mau`; Gemini_TTQT_Free; onError continueRegularOutput | Doc_Khung_AI |
+| Can_Cho_Free_Khung | if |  | 0: Cho_Free_Khung · 1: Doc_Khung_AI |
 | Doc_Khung_AI | code | `nodes/SW-KM/Doc_Khung_AI.js` (42 dòng); đọc `Tom_Bo_Mau`, `Kiem_Free_Khung`, `Form_Ma` | Co_Khung |
 | Co_Khung | if |  | 0: Tach_Khung · 1: Tao_Run_Log |
 | Tach_Khung | code | `nodes/SW-KM/Tach_Khung.js` (3 dòng) | Ghi_Khung |
@@ -110,7 +135,7 @@ Bước 3b luồng xuất 3 bước: đọc bộ hồ sơ mẫu Ho_So_Mau (Nhom_
 | Ghi_Run_Log | googleSheets | append Run_Log; GSheets_TTQT; onError continueRegularOutput; thử lại 3 | Ket_Qua |
 | Ket_Qua | code | `nodes/SW-KM/Ket_Qua.js` (16 dòng); đọc `Form_Ma`, `Chon_Thu_Muc`, `Kiem_Khung`, `Doc_Khung_AI` |  |
 
-## SW-KT_Kiem_Tra_AI (`8HdFigeBNN0FQNM6`, 31 node)
+## SW-KT_Kiem_Tra_AI (`8HdFigeBNN0FQNM6`, 54 node)
 
 Luồng xuất 3 bước (bước 3c): AI1 rà file xuất, AI2 sửa chữ, tối đa 2 vòng; ghi đè file, Run_Log.
 
@@ -122,33 +147,56 @@ Luồng xuất 3 bước (bước 3c): AI1 rà file xuất, AI2 sửa chữ, t�
 | Doc_Config | googleSheets | read Config_He_Thong; GSheets_TTQT; onError continueRegularOutput; thử lại 3 | Goi_SW_KM |
 | Goi_SW_KM | executeWorkflow | gọi SW-KM_Khung_Mau; đọc `Form_Ma`; onError continueRegularOutput | Doc_Findings |
 | Doc_Findings | googleSheets | read Findings; GSheets_TTQT; onError continueRegularOutput; thử lại 3 | Chuan_Bi |
-| Chuan_Bi | code | `nodes/SW-KT/Chuan_Bi.js` (10 dòng); đọc `Form_Ma`, `Doc_Config`, `Goi_SW_KM` | Tai_File |
+| Doc_Phien_Drive | httpRequest | GET ={{ 'https://www.googleapis.com/drive/v2/files/' + encodeUR…; đọc `Chuan_Bi`; GDrive_TTQT | Ban_Dau |
+| Chuan_Bi | code | `nodes/SW-KT/Chuan_Bi.js` (10 dòng); đọc `Form_Ma`, `Doc_Config`, `Goi_SW_KM` | Doc_Phien_Drive |
+| Ban_Dau | code | `nodes/SW-KT/Ban_Dau.js` (13 dòng); đọc `Chuan_Bi`, `Ban_Dau` | Tai_File |
 | Tai_File | googleDrive | file.download; GDrive_TTQT; thử lại 3 | Doc_File |
 | Doc_File | code | `nodes/SW-KT/Doc_File.js` (142 dòng) | Lap_AI1 |
 | Lap_AI1 | code | `nodes/SW-KT/Lap_AI1.js` (50 dòng); đọc `Chuan_Bi`, `Doc_Findings`, `Ap_Sua` | Gemini_AI1_Free |
-| Gemini_AI1_Free | googleGemini | text.message; đọc `Lap_AI1`; Gemini_TTQT_Free; onError continueRegularOutput; thử lại 2 | Kiem_Free_AI1 |
-| Kiem_Free_AI1 | code | `nodes/SW-KT/Kiem_Free_AI1.js` (9 dòng); đọc `Lap_AI1` | Free_Loi_AI1 |
-| Free_Loi_AI1 | if |  | 0: Gemini_AI1 · 1: Doc_AI1 |
-| Gemini_AI1 | googleGemini | text.message; đọc `Lap_AI1`; Gemini_TTQT; onError continueRegularOutput; thử lại 2 | Doc_AI1 |
+| Phien_Sau_Cho_AI1 | httpRequest | GET ={{ 'https://www.googleapis.com/drive/v2/files/' + encodeUR…; đọc `Chuan_Bi`; GDrive_TTQT | Doi_Sau_Cho_AI1 |
+| Gemini_AI1_Free | googleGemini | text.message; đọc `Lap_AI1`; Gemini_TTQT_Free; onError continueRegularOutput | Kiem_Free_AI1 |
+| Doi_Sau_Cho_AI1 | if | đọc `Chuan_Bi`, `Ban_Dau` | 0: Ket_Thuc · 1: Gemini_AI1_Free |
+| Chi_Free_AI1 | if | đọc `Ban_Dau` | 0: Cho_Free_AI1 · 1: Xin_Luot_AI1 |
+| Kiem_Free_AI1 | code | `nodes/SW-KT/Kiem_Free_AI1.js` (27 dòng); đọc `Lap_AI1` | Free_Loi_AI1 |
+| Free_Loi_AI1 | if |  | 0: Chi_Free_AI1 · 1: Can_Cho_Free_AI1 |
+| Cho_Free_AI1 | wait | chờ ={{ $json._cho_giay }} | Phien_Sau_Cho_AI1 |
+| Xin_Luot_AI1 | httpRequest | POST http://web:8091/cap; đọc `Form_Ma`; onError continueRegularOutput | Lay_Lai_AI1 |
+| Gemini_AI1 | googleGemini | text.message; đọc `Lap_AI1`; Gemini_TTQT; onError continueRegularOutput | Doc_AI1 |
+| Can_Cho_Free_AI1 | if |  | 0: Chi_Free_AI1 · 1: Doc_AI1 |
+| Lay_Lai_AI1 | code | `nodes/SW-KT/Lay_Lai_AI1.js` (8 dòng); đọc `Can_Cho_Free_AI1` | Free_Loi_Duyet_AI1 |
 | Doc_AI1 | code | `nodes/SW-KT/Doc_AI1.js` (35 dòng); đọc `Lap_AI1`, `Doc_File`, `Kiem_Free_AI1`, `Doc_AI1` | Can_Sua |
+| Free_Loi_Duyet_AI1 | if |  | 0: Gemini_AI1 · 1: Cho_Free_AI1 |
 | Can_Sua | if |  | 0: Lap_AI2 · 1: Ap_Sua |
 | Lap_AI2 | code | `nodes/SW-KT/Lap_AI2.js` (18 dòng); đọc `Lap_AI1` | Gemini_AI2_Free |
-| Gemini_AI2_Free | googleGemini | text.message; đọc `Lap_AI2`; Gemini_TTQT_Free; onError continueRegularOutput; thử lại 2 | Kiem_Free_AI2 |
-| Kiem_Free_AI2 | code | `nodes/SW-KT/Kiem_Free_AI2.js` (9 dòng); đọc `Lap_AI2` | Free_Loi_AI2 |
-| Free_Loi_AI2 | if |  | 0: Gemini_AI2 · 1: Doc_AI2 |
-| Gemini_AI2 | googleGemini | text.message; đọc `Lap_AI2`; Gemini_TTQT; onError continueRegularOutput; thử lại 2 | Doc_AI2 |
+| Gemini_AI2_Free | googleGemini | text.message; đọc `Lap_AI2`; Gemini_TTQT_Free; onError continueRegularOutput | Kiem_Free_AI2 |
+| Phien_Sau_Cho_AI2 | httpRequest | GET ={{ 'https://www.googleapis.com/drive/v2/files/' + encodeUR…; đọc `Chuan_Bi`; GDrive_TTQT | Doi_Sau_Cho_AI2 |
+| Chi_Free_AI2 | if | đọc `Ban_Dau` | 0: Cho_Free_AI2 · 1: Xin_Luot_AI2 |
+| Kiem_Free_AI2 | code | `nodes/SW-KT/Kiem_Free_AI2.js` (27 dòng); đọc `Lap_AI2` | Free_Loi_AI2 |
+| Doi_Sau_Cho_AI2 | if | đọc `Chuan_Bi`, `Ban_Dau` | 0: Ket_Thuc · 1: Gemini_AI2_Free |
+| Free_Loi_AI2 | if |  | 0: Chi_Free_AI2 · 1: Can_Cho_Free_AI2 |
+| Cho_Free_AI2 | wait | chờ ={{ $json._cho_giay }} | Phien_Sau_Cho_AI2 |
+| Xin_Luot_AI2 | httpRequest | POST http://web:8091/cap; đọc `Form_Ma`; onError continueRegularOutput | Lay_Lai_AI2 |
+| Gemini_AI2 | googleGemini | text.message; đọc `Lap_AI2`; Gemini_TTQT; onError continueRegularOutput | Doc_AI2 |
+| Can_Cho_Free_AI2 | if |  | 0: Chi_Free_AI2 · 1: Doc_AI2 |
+| Lay_Lai_AI2 | code | `nodes/SW-KT/Lay_Lai_AI2.js` (8 dòng); đọc `Can_Cho_Free_AI2` | Free_Loi_Duyet_AI2 |
 | Doc_AI2 | code | `nodes/SW-KT/Doc_AI2.js` (19 dòng); đọc `Doc_AI1`, `Kiem_Free_AI2` | Ap_Sua |
+| Free_Loi_Duyet_AI2 | if |  | 0: Gemini_AI2 · 1: Cho_Free_AI2 |
 | Ap_Sua | code | `nodes/SW-KT/Ap_Sua.js` (358 dòng) | Sau_Sua |
 | Sau_Sua | code | `nodes/SW-KT/Sau_Sua.js` (7 dòng) | Con_Vong |
 | Con_Vong | if |  | 0: Doc_File · 1: Ket_Thuc |
-| Ket_Thuc | code | `nodes/SW-KT/Ket_Thuc.js` (27 dòng); đọc `Chuan_Bi` | Co_Doi |
+| Ket_Thuc | code | `nodes/SW-KT/Ket_Thuc.js` (30 dòng); đọc `Chuan_Bi`, `Ket_Thuc` | So_Phien_Drive |
 | Co_Doi | if |  | 0: Cap_Nhat_File · 1: Tao_Run_Log |
-| Cap_Nhat_File | googleDrive | file.update; GDrive_TTQT; onError continueRegularOutput; thử lại 3 | Tao_Run_Log |
-| Tao_Run_Log | code | `nodes/SW-KT/Tao_Run_Log.js` (3 dòng); đọc `Ket_Thuc` | Ghi_Run_Log |
+| So_Phien_Drive | httpRequest | GET ={{ 'https://www.googleapis.com/drive/v2/files/' + encodeUR…; đọc `Chuan_Bi`; GDrive_TTQT | Kiem_Phien_Drive |
+| Cap_Nhat_File | httpRequest | PUT ={{ 'https://www.googleapis.com/upload/drive/v2/files/' + e…; GDrive_TTQT | Kiem_Ghi_Drive |
+| Kiem_Phien_Drive | code | `nodes/SW-KT/Kiem_Phien_Drive.js` (12 dòng); đọc `Chuan_Bi`, `Ban_Dau`, `Ket_Thuc` | Da_Doi_Phien |
+| Kiem_Ghi_Drive | code | `nodes/SW-KT/Kiem_Ghi_Drive.js` (7 dòng); đọc `Chuan_Bi` | Xung_Dot_Ghi |
+| Tao_Run_Log | code | `nodes/SW-KT/Tao_Run_Log.js` (16 dòng); đọc `Ket_Thuc` | Ghi_Run_Log |
+| Da_Doi_Phien | if |  | 0: Doc_Phien_Drive · 1: Co_Doi |
+| Xung_Dot_Ghi | if |  | 0: Doc_Phien_Drive · 1: Tao_Run_Log |
 | Ghi_Run_Log | googleSheets | append Run_Log; GSheets_TTQT; onError continueRegularOutput; thử lại 3 | Ket_Qua |
-| Ket_Qua | code | `nodes/SW-KT/Ket_Qua.js` (8 dòng); đọc `Ket_Thuc`, `Cap_Nhat_File` |  |
+| Ket_Qua | code | `nodes/SW-KT/Ket_Qua.js` (7 dòng); đọc `Ket_Thuc` |  |
 
-## SW-NT_Bien_Ban_KLHT (`v0aVNWHKMoSeA5jW`, 23 node)
+## SW-NT_Bien_Ban_KLHT (`v0aVNWHKMoSeA5jW`, 26 node)
 
 Tìm biên bản nghiệm thu khối lượng hoàn thành trong hồ sơ (kể cả file scan lớn), chọn biên bản cuối từng hợp đồng, bóc bảng theo cửa sổ trang; đọc lại bảng HĐ/PL bị cắt. WF-0 gọi.
 
@@ -170,15 +218,18 @@ Tìm biên bản nghiệm thu khối lượng hoàn thành trong hồ sơ (kể 
 | Ghi_Run_Log | googleSheets | append Run_Log; GSheets_TTQT; thử lại 3 | Tra_Ket_Qua |
 | Chon_Bac | code | `nodes/SW-NT/Chon_Bac.js` (48 dòng) | Khoa_Nao |
 | Tra_Ket_Qua | code | `nodes/SW-NT/Tra_Ket_Qua.js` (5 dòng); đọc `Ket_Thuc` |  |
-| Khoa_Nao | switch |  | 0: Gemini_Free · 1: Gemini_Tra_Phi · 2: Doc_Ket_Qua |
+| Khoa_Nao | switch |  | 0: Gemini_Free · 1: Xin_Luot_Tra_Phi · 2: Doc_Ket_Qua |
 | Gemini_Free | googleGemini | document.analyze; Gemini_TTQT_Free; onError continueRegularOutput | Danh_Gia |
 | Gemini_Tra_Phi | googleGemini | document.analyze; Gemini_TTQT; onError continueRegularOutput | Danh_Gia |
-| Danh_Gia | code | `nodes/SW-NT/Danh_Gia.js` (28 dòng); đọc `Chon_Bac` | Sau_Goi |
-| Sau_Goi | switch |  | 0: Cho_Han_Muc · 1: Chon_Bac · 2: Doc_Ket_Qua |
+| Danh_Gia | code | `nodes/SW-NT/Danh_Gia.js` (39 dòng); đọc `Lay_Lai_Tra_Phi`, `Chon_Bac` | Sau_Goi |
+| Sau_Goi | switch |  | 0: Xin_Luot_Tra_Phi · 1: Chon_Bac · 2: Doc_Ket_Qua |
 | Cho_Han_Muc | wait | chờ ={{ $json._cho_giay }} | Chon_Bac |
 | Doc_Ket_Qua | code | `nodes/SW-NT/Doc_Ket_Qua.js` (97 dòng) | Lay_Viec |
+| Xin_Luot_Tra_Phi | httpRequest | POST http://web:8091/cap; đọc `Nhan_Yeu_Cau`; onError continueRegularOutput | Lay_Lai_Tra_Phi |
+| Lay_Lai_Tra_Phi | code | `nodes/SW-NT/Lay_Lai_Tra_Phi.js` (8 dòng); đọc `Sau_Goi` | Free_Loi_Duyet_Tra_Phi |
+| Free_Loi_Duyet_Tra_Phi | if |  | 0: Gemini_Tra_Phi · 1: Cho_Han_Muc |
 
-## WF-0_Chay_Tron_Goi (`czqPrXmPS1j2QtWM`, 113 node)
+## WF-0_Chay_Tron_Goi (`czqPrXmPS1j2QtWM`, 118 node)
 
 TTQT: quét mọi cấp Ho_So (trừ Ket_Qua), lọc trùng md5; file ≤40MB gọi SW-File_Boc_Tach; file >40MB xem trang đầu, ghi Review_Flags FILE_LON; tổng hợp Thong_Tin_Du_An, Nguon_Von, Von_Theo_Nam; Run_Log.
 
@@ -219,7 +270,7 @@ TTQT: quét mọi cấp Ho_So (trừ Ket_Qua), lọc trùng md5; file ≤40MB g�
 | Can_Anh_Drive | if |  | 0: Lay_Link_Anh_Drive · 1: Gemini_Trang_Dau_Free |
 | Doc_Exact_Vong | googleSheets | read Exact_Store; GSheets_TTQT; thử lại 3 | Kiem_Vong |
 | Kiem_Ket_Qua | code | `nodes/WF-0/Kiem_Ket_Qua.js` (15 dòng); đọc `Doc_Config`, `Loop_File` | Cho_File_Ke |
-| Tong_Hop_Thong_Tin | code | `nodes/WF-0/Tong_Hop_Thong_Tin.js` (1470 dòng); đọc `Gop_Config`, `Gom_File`, `Loc_Doc_Them` | Dung_Khoi_Luong, Phan_Nhom_Ho_So |
+| Tong_Hop_Thong_Tin | code | `nodes/WF-0/Tong_Hop_Thong_Tin.js` (1502 dòng); đọc `Gop_Config`, `Tra_Danh_Sach`, `Gom_File`, `Loc_Doc_Them` | Dung_Khoi_Luong, Phan_Nhom_Ho_So |
 | Xuat_File | httpRequest | GET =https://www.googleapis.com/drive/v3/files/{{ $json.id }}/e…; đọc `Gan_Thu_Muc_Goc`; GDrive_TTQT; onError continueRegularOutput; thử lại 3 | Tai_Len_File_Moi |
 | Phan_Nhom_Ho_So | code | `nodes/WF-0/Phan_Nhom_Ho_So.js` (153 dòng); đọc `Gop_Config`, `Doc_TTDA_Cu`, `Doc_Exact_Store`, `Gom_File` | Loc_Thong_Tin, Loc_Nguon_Von, Loc_Von_Theo_Nam, Loc_Log, Doc_Raw_DT |
 | Lay_Link_Anh_Drive | httpRequest | GET =https://www.googleapis.com/drive/v3/files/{{ $json.file_id…; GDrive_TTQT; onError continueRegularOutput | Tai_Anh_Drive |
@@ -251,8 +302,8 @@ TTQT: quét mọi cấp Ho_So (trừ Ket_Qua), lọc trùng md5; file ≤40MB g�
 | Lap_Yeu_Cau_NT | code | `nodes/WF-0/Lap_Yeu_Cau_NT.js` (18 dòng); đọc `Gop_Config`, `Tra_Danh_Sach`, `Doc_Da_Co` | Goi_SW_NT |
 | Co_NV_Cu | if |  | 0: Xoa_NV_Cu · 1: Lay_NV_Moi |
 | Co_VTN_Cu | if |  | 0: Xoa_VTN_Cu · 1: Lay_VTN_Moi |
-| Gemini_Trang_Dau_Free | googleGemini | prompt `nodes/WF-0/Gemini_Trang_Dau_Free.txt`; image.analyze; đọc `Gop_Config`, `Tach_Anh_Trang_Dau`; Gemini_TTQT_Free; onError continueRegularOutput; thử lại 2 | Kiem_Free_Trang_Dau |
-| Gemini_Trang_Dau | googleGemini | prompt `nodes/WF-0/Gemini_Trang_Dau.txt`; image.analyze; đọc `Gop_Config`, `Tach_Anh_Trang_Dau`; Gemini_TTQT; onError continueRegularOutput; thử lại 5 | Gop_Trang_Dau |
+| Gemini_Trang_Dau_Free | googleGemini | prompt `nodes/WF-0/Gemini_Trang_Dau_Free.txt`; image.analyze; đọc `Gop_Config`, `Tach_Anh_Trang_Dau`; Gemini_TTQT_Free; onError continueRegularOutput | Kiem_Free_Trang_Dau |
+| Gemini_Trang_Dau | googleGemini | prompt `nodes/WF-0/Gemini_Trang_Dau.txt`; image.analyze; đọc `Gop_Config`, `Tach_Anh_Trang_Dau`; Gemini_TTQT; onError continueRegularOutput | Gop_Trang_Dau |
 | Loc_Loi_Gemini | code | `nodes/WF-0/Loc_Loi_Gemini.js` (16 dòng); đọc `Gop_Config`, `Kiem_Them`, `Doc_Da_Co` | Ghi_Review_Flags_Loi |
 | Kiem_Goi_WF_B | code | `nodes/WF-0/Kiem_Goi_WF_B.js` (19 dòng); đọc `Gom_File`, `Gop_Config`, `Form_Chay_Ho_So`, `Kiem_Vong` | Het_File_Cho |
 | Chuyen_Ban_Goc | httpRequest | PATCH =https://www.googleapis.com/drive/v3/files/{{ $('Gan_Thu_Mu…; đọc `Tai_Len_File_Moi`, `Gan_Thu_Muc_Goc`; GDrive_TTQT; onError continueRegularOutput | Tra_Danh_Sach |
@@ -267,7 +318,7 @@ TTQT: quét mọi cấp Ho_So (trừ Ket_Qua), lọc trùng md5; file ≤40MB g�
 | Goi_SW_NT | executeWorkflow | gọi SW-NT_Bien_Ban_KLHT; onError continueRegularOutput | Tong_Hop |
 | Het_KL_Cu | if |  | 0: Lam_Trong_KL · 1: Co_KL_Cu |
 | Het_NT_Cu | if |  | 0: Lam_Trong_NT · 1: Co_NT_Cu |
-| Kiem_Free_Trang_Dau | code | `nodes/WF-0/Kiem_Free_Trang_Dau.js` (14 dòng); đọc `Tai_Anh_Drive`, `Can_Anh_Drive` | Free_Loi_Trang_Dau |
+| Kiem_Free_Trang_Dau | code | `nodes/WF-0/Kiem_Free_Trang_Dau.js` (32 dòng); đọc `Tai_Anh_Drive`, `Can_Anh_Drive` | Free_Loi_Trang_Dau |
 | Phan_Loai_File_Lon | code | `nodes/WF-0/Phan_Loai_File_Lon.js` (61 dòng); đọc `Tach_Anh_Trang_Dau`, `Kiem_Free_Trang_Dau`, `Doc_Config` | Loc_Co_Trang_Dau, Loc_Doc_Them |
 | Ghi_Review_Flags_Loi | googleSheets | append Review_Flags; GSheets_TTQT; thử lại 3 |  |
 | Ghi_Run_Log | googleSheets | append Run_Log; GSheets_TTQT; thử lại 3 |  |
@@ -277,9 +328,11 @@ TTQT: quét mọi cấp Ho_So (trừ Ket_Qua), lọc trùng md5; file ≤40MB g�
 | Lay_NV_Moi | code | `nodes/WF-0/Lay_NV_Moi.js` (3 dòng); đọc `Loc_Nguon_Von` | Ghi_Nguon_Von |
 | Lay_VTN_Moi | code | `nodes/WF-0/Lay_VTN_Moi.js` (3 dòng); đọc `Loc_Von_Theo_Nam` | Ghi_Von_Theo_Nam |
 | Tong_Hop | code | `nodes/WF-0/Tong_Hop.js` (30 dòng); đọc `Gom_File`, `Kiem_Vong`, `Gop_Config`, `Loc_Doc_Them`, `Kiem_Them`, `Goi_SW_NT` | Ghi_Run_Log, Doc_Exact_Store_Tho |
-| Free_Loi_Trang_Dau | if |  | 0: Gemini_Trang_Dau · 1: Gop_Trang_Dau |
+| Free_Loi_Trang_Dau | if |  | 0: Xin_Luot_Trang_Dau · 1: Can_Cho_Free_Trang_Dau |
 | Loc_Co_Trang_Dau | code | `nodes/WF-0/Loc_Co_Trang_Dau.js` (3 dòng) | Ghi_Review_Flags_File_Lon |
+| Cho_Free_Trang_Dau | wait | chờ ={{ $json._cho_giay }} | Gemini_Trang_Dau_Free |
 | Loc_Doc_Them | code | `nodes/WF-0/Loc_Doc_Them.js` (2 dòng) | Goi_SW_File_Them |
+| Xin_Luot_Trang_Dau | httpRequest | POST http://web:8091/cap; đọc `Gop_Config`; onError continueRegularOutput | Lay_Lai_Trang_Dau |
 | Cho_Truoc_WF_B | wait | chờ 60 | Goi_WF_B |
 | Goi_WF_B | executeWorkflow | gọi WF-B_Quy_Tac_Doi_Chieu; onError continueRegularOutput |  |
 | Can_Dot_Tiep | if |  | 0: Goi_Dot_Tiep · 1: Ghi_Log_Dung |
@@ -288,17 +341,20 @@ TTQT: quét mọi cấp Ho_So (trừ Ket_Qua), lọc trùng md5; file ≤40MB g�
 | Xoa_NT_Cu | googleSheets | delete Nghiem_Thu; GSheets_TTQT | Lay_NT_Moi |
 | Lam_Trong_NT | googleSheets | clear Nghiem_Thu; GSheets_TTQT; thử lại 3 | Lay_NT_Moi |
 | Ghi_Review_Flags_File_Lon | googleSheets | append Review_Flags; GSheets_TTQT; thử lại 3 |  |
+| Can_Cho_Free_Trang_Dau | if |  | 0: Xin_Luot_Trang_Dau · 1: Gop_Trang_Dau |
 | Goi_SW_File_Them | executeWorkflow | gọi SW-File_Boc_Tach; onError continueRegularOutput | Kiem_Them |
+| Lay_Lai_Trang_Dau | code | `nodes/WF-0/Lay_Lai_Trang_Dau.js` (8 dòng); đọc `Can_Cho_Free_Trang_Dau` | Free_Loi_Duyet_Trang_Dau |
 | Goi_Dot_Tiep | executeWorkflow | gọi WF-0_Chay_Tron_Goi |  |
 | Ghi_Log_Dung | googleSheets | append Run_Log; GSheets_TTQT; thử lại 3 |  |
 | Lay_KL_Moi | code | `nodes/WF-0/Lay_KL_Moi.js` (3 dòng); đọc `Dung_Khoi_Luong` | Ghi_Khoi_Luong |
 | Lay_NT_Moi | code | `nodes/WF-0/Lay_NT_Moi.js` (3 dòng); đọc `Dung_Khoi_Luong` | Ghi_Nghiem_Thu |
 | Gop_Trang_Dau | merge |  | Phan_Loai_File_Lon |
 | Kiem_Them | code | `nodes/WF-0/Kiem_Them.js` (9 dòng); đọc `Loc_Doc_Them` |  |
+| Free_Loi_Duyet_Trang_Dau | if |  | 0: Gemini_Trang_Dau · 1: Cho_Free_Trang_Dau |
 | Ghi_Khoi_Luong | googleSheets | append Khoi_Luong; GSheets_TTQT |  |
 | Ghi_Nghiem_Thu | googleSheets | append Nghiem_Thu; GSheets_TTQT |  |
 
-## WF-B_Quy_Tac_Doi_Chieu (`XzhYzZdTaZnYRyQ9`, 33 node)
+## WF-B_Quy_Tac_Doi_Chieu (`XzhYzZdTaZnYRyQ9`, 34 node)
 
 TTQT: chạy quy tắc đối chiếu bằng code; ghi Findings chỉ dòng cần chuyên viên quyết (▼ status, ✎ số thay thế), áp số thay thế vào Raw_Chi_Phi_CDT, ghi chú kỹ thuật vào Run_Log, ghi Locked_Numbers.
 
@@ -314,13 +370,14 @@ TTQT: chạy quy tắc đối chiếu bằng code; ghi Findings chỉ dòng cầ
 | Doc_Von_Theo_Nam | googleSheets | read Von_Theo_Nam; GSheets_TTQT; onError continueRegularOutput; thử lại 3 | Doc_Findings_Cu |
 | Doc_Findings_Cu | googleSheets | read Findings; GSheets_TTQT; onError continueRegularOutput; thử lại 3 | Doc_Khoi_Luong |
 | Doc_Khoi_Luong | googleSheets | read Khoi_Luong; GSheets_TTQT; onError continueRegularOutput; thử lại 3 | Doc_Nghiem_Thu |
-| Chay_Quy_Tac | code | `nodes/WF-B/Chay_Quy_Tac.js` (531 dòng); đọc `Form_Ma_Ho_So` | Phan_Loai_Ghi |
+| Chay_Quy_Tac | code | `nodes/WF-B/Chay_Quy_Tac.js` (620 dòng); đọc `Form_Ma_Ho_So` | Phan_Loai_Ghi |
 | Doc_Nghiem_Thu | googleSheets | read Nghiem_Thu; GSheets_TTQT; onError continueRegularOutput; thử lại 3 | Doi_Chieu_KL |
 | Doi_Chieu_KL | code | `nodes/WF-B/Doi_Chieu_KL.js` (193 dòng); đọc `Form_Ma_Ho_So`, `Doc_Findings_Cu`; onError continueRegularOutput | Chay_Quy_Tac, Loc_Lech_KL, Loc_Lech_NT, Tu_Form_KQ |
-| Phan_Loai_Ghi | switch |  | 0: Xoa_FD_Tinh · 1: Them_Khoa_LN · 2: Loc_Raw · 3: Ghi_Run_Log |
+| Phan_Loai_Ghi | switch | đọc `Chay_Quy_Tac` | 0: Xoa_FD_Tinh · 1: Them_Khoa_LN · 2: Loc_Raw · 3: Ghi_Run_Log · 4: Luu_Lich_Su_R09 |
 | Loc_Lech_KL | code | `nodes/WF-B/Loc_Lech_KL.js` (3 dòng); đọc `Doi_Chieu_KL` | Ghi_Lech_KL |
 | Loc_Lech_NT | code | `nodes/WF-B/Loc_Lech_NT.js` (3 dòng); đọc `Doi_Chieu_KL` | Ghi_Lech_NT |
 | Tu_Form_KQ | if | đọc `Form_Nhap_Ma` | Tom_Tat_Form |
+| Luu_Lich_Su_R09 | googleSheets | append Run_Log; GSheets_TTQT | Xoa_FD_Tinh |
 | Xoa_FD_Tinh | code | `nodes/WF-B/Xoa_FD_Tinh.js` (11 dòng); đọc `Form_Ma_Ho_So`, `Doc_Findings_Cu` | Het_FD_Cu |
 | Ghi_Locked_Numbers | googleSheets | appendOrUpdate Locked_Numbers; GSheets_TTQT; thử lại 3 |  |
 | Loc_Raw | code | `nodes/WF-B/Loc_Raw.js` (3 dòng) | Ghi_Raw_Cap_Nhat |
@@ -352,8 +409,8 @@ TTQT luồng xuất 3 bước, bước 1: gọi WF-C chế độ chỉ phụ l�
 | Ghi_Xuat_Tu_Dong | googleSheets | appendOrUpdate Xuat_Tu_Dong; GSheets_TTQT; thử lại 3 | Can_KT |
 | Can_KT | if | đọc `Ket_Qua` | Goi_SW_KT |
 | Goi_SW_KT | executeWorkflow | gọi SW-KT_Kiem_Tra_AI; đọc `Ket_Qua`; onError continueRegularOutput | Ket_KT |
-| Ket_KT | code | `nodes/WF-C1/Ket_KT.js` (7 dòng); đọc `Ket_Qua` | Ghi_KT |
-| Ghi_KT | googleSheets | appendOrUpdate Xuat_Tu_Dong; GSheets_TTQT; thử lại 3 |  |
+| Ket_KT | code | `nodes/WF-C1/Ket_KT.js` (9 dòng); đọc `Ket_Qua` | Ghi_KT |
+| Ghi_KT | googleSheets | update Xuat_Tu_Dong; GSheets_TTQT; thử lại 3 |  |
 
 ## WF-C2_Xuat_Bao_Cao (`6Zjmhio0auPjwz5d`, 20 node)
 
@@ -428,18 +485,18 @@ TTQT: chọn mẫu theo thẩm quyền (QĐ 2475), điền báo cáo thẩm tra 
 | Chon_Mau | code | `nodes/WF-C/Chon_Mau.js` (98 dòng); đọc `Form_Ma_Ho_So`, `Doc_Config`, `Doc_Thong_Tin_Du_An`, `Liet_Ke_Mau` | Tai_Mau |
 | Doc_Findings | code | `nodes/WF-C/Doc_Findings.js` (27 dòng); đọc `Form_Ma_Ho_So` | Doc_Raw_Chi_Phi_CDT |
 | Tai_Mau | googleDrive | file.download; GDrive_TTQT | Giai_Nen_Mau |
-| Doc_Raw_Chi_Phi_CDT | code | `nodes/WF-C/Doc_Raw_Chi_Phi_CDT.js` (46 dòng); đọc `Form_Ma_Ho_So`, `Doc_Raw_CP_Tho`, `Doc_Findings_Tho`, `Doc_Locked_Numbers` | Liet_Ke_Mau |
+| Doc_Raw_Chi_Phi_CDT | code | `nodes/WF-C/Doc_Raw_Chi_Phi_CDT.js` (116 dòng); đọc `Form_Ma_Ho_So`, `Doc_Raw_CP_Tho`, `Doc_Findings_Tho`, `Doc_Locked_Numbers`, `Doc_Thong_Tin_Du_An` | Liet_Ke_Mau |
 | Giai_Nen_Mau | code | `nodes/WF-C/Giai_Nen_Mau.js` (15 dòng) | Soan_File |
 | Soan_File | code | `nodes/WF-C/Soan_File.js` (2265 dòng); đọc `Form_Ma_Ho_So`, `Chon_Mau` | Dung_Phu_Luc |
 | Liet_Ke_Mau | googleDrive | fileFolder.download; đọc `Doc_Config`; GDrive_TTQT; onError continueRegularOutput | Chon_Mau |
-| Dung_Phu_Luc | code | `nodes/WF-C/Dung_Phu_Luc.js` (1580 dòng); đọc `Form_Ma_Ho_So` | Dan_Phu_Luc_Word |
+| Dung_Phu_Luc | code | `nodes/WF-C/Dung_Phu_Luc.js` (1599 dòng); đọc `Form_Ma_Ho_So` | Dan_Phu_Luc_Word |
 | Dan_Phu_Luc_Word | code | `nodes/WF-C/Dan_Phu_Luc_Word.js` (199 dòng) | Nen_File |
 | Nen_File | code | `nodes/WF-C/Nen_File.js` (34 dòng) | Tai_Len_Drive |
 | Tai_Len_Drive | googleDrive | file.upload; GDrive_TTQT | Tao_Run_Log |
 | Tao_Run_Log | code | `nodes/WF-C/Tao_Run_Log.js` (7 dòng); đọc `Form_Ma_Ho_So`, `Soan_File`, `Nen_File` | Ghi_Run_Log |
 | Ghi_Run_Log | googleSheets | append Run_Log; GSheets_TTQT; thử lại 3 |  |
 
-## WF-E_Ghi_Loi (`baHEAAKuonVj3SNA`, 24 node)
+## WF-E_Ghi_Loi (`baHEAAKuonVj3SNA`, 25 node)
 
 Vòng học từ lỗi: gom lỗi hệ thống (Error Trigger), lỗi chuyên viên báo (form), lỗi mềm trong Run_Log/Review_Flags/Xuat_Tu_Dong/Findings (lịch 30 phút) vào tab Loi_Van_Hanh theo dấu vân tay; Lay_Loi_Mo và Form_Cap_Nhat_Loi cho lệnh /xu-ly-loi.
 
@@ -447,9 +504,10 @@ Vòng học từ lỗi: gom lỗi hệ thống (Error Trigger), lỗi chuyên vi
 | --- | --- | --- | --- |
 | Loi_He_Thong | errorTrigger |  | Tu_Loi_HT |
 | Form_Bao_Loi | formTrigger | form "Báo lỗi TTQT" webhookId 63723ae1-2915-4f37-afbc-fdb1def215b7 | Tu_Form |
-| Lich_30_Phut | scheduleTrigger | lịch [{"field":"minutes","minutesInterval":30}] | Doc_Run_Log |
+| Lich_30_Phut | scheduleTrigger | lịch [{"field":"minutes","minutesInterval":30}] | Cau_Hinh_Log |
 | Lay_Loi_Mo | manualTrigger |  | Doc_Loi_Mo |
 | Form_Cap_Nhat_Loi | formTrigger | form "Cập nhật trạng thái lỗi TTQT" webhookId cbf6fc59-f5bd-4bd5-9bd6-0d7387541697 | Doc_Loi_Cap_Nhat |
+| Cau_Hinh_Log | googleSheets | read Config_He_Thong; GSheets_TTQT; thử lại 3 | Doc_Run_Log |
 | Doc_Run_Log | googleSheets | read Run_Log; GSheets_TTQT; thử lại 3 | Doc_Review_Flags |
 | Doc_Loi_Mo | googleSheets | read Loi_Van_Hanh; GSheets_TTQT; thử lại 3 | Tom_Tat_Loi |
 | Doc_Loi_Cap_Nhat | googleSheets | read Loi_Van_Hanh; GSheets_TTQT; thử lại 3 | Cap_Nhat_Loi |
@@ -461,7 +519,7 @@ Vòng học từ lỗi: gom lỗi hệ thống (Error Trigger), lỗi chuyên vi
 | Doc_Xuat_Tu_Dong | googleSheets | read Xuat_Tu_Dong; GSheets_TTQT; thử lại 3 | Doc_Findings |
 | Ghi_Cap_Nhat | googleSheets | appendOrUpdate Loi_Van_Hanh; GSheets_TTQT; thử lại 3 |  |
 | Doc_Findings | googleSheets | read Findings; GSheets_TTQT; thử lại 3 | Quet_Loi_Mem |
-| Quet_Loi_Mem | code | `nodes/WF-E/Quet_Loi_Mem.js` (31 dòng) | Loi_Moi |
+| Quet_Loi_Mem | code | `nodes/WF-E/Quet_Loi_Mem.js` (38 dòng) | Loi_Moi |
 | Loi_Moi | code | `nodes/WF-E/Loi_Moi.js` (3 dòng) | Doc_Loi |
 | Doc_Loi | googleSheets | read Loi_Van_Hanh; GSheets_TTQT; thử lại 3 | Gom_Loi |
 | Gom_Loi | code | `nodes/WF-E/Gom_Loi.js` (51 dòng); đọc `Loi_Moi` | Ghi_Loi |
@@ -484,7 +542,7 @@ TTQT (rà soát kho Đ15): mỗi 30 phút tìm file .xlsx/.docx mới trong các
 | Lap_Tim_File | code | `nodes/WF-H/Lap_Tim_File.js` (6 dòng) | Tim_File |
 | Tim_File | googleDrive | fileFolder.search; đọc `Lap_Tim_File`; GDrive_TTQT; thử lại 3 | Doc_Run_Log |
 | Doc_Run_Log | googleSheets | read Run_Log; GSheets_TTQT; thử lại 3 | Chon_File |
-| Chon_File | code | `nodes/WF-H/Chon_File.js` (19 dòng); đọc `Lap_Tim_Thu_Muc`, `Doc_Run_Log`, `Tim_File` | Tai_File |
+| Chon_File | code | `nodes/WF-H/Chon_File.js` (21 dòng); đọc `Lap_Tim_Thu_Muc`, `Doc_Run_Log`, `Tim_File` | Tai_File |
 | Tai_File | googleDrive | file.download; GDrive_TTQT; onError continueRegularOutput; thử lại 3 | Chia_Viec |
 | Chia_Viec | code | `nodes/WF-H/Chia_Viec.js` (58 dòng); đọc `Chon_File` | Tao_Log_Truoc |
 | Tao_Log_Truoc | code | `nodes/WF-H/Tao_Log_Truoc.js` (9 dòng) | Ghi_Log_Truoc |
@@ -496,23 +554,41 @@ TTQT (rà soát kho Đ15): mỗi 30 phút tìm file .xlsx/.docx mới trong các
 | Tao_Run_Log | code | `nodes/WF-H/Tao_Run_Log.js` (11 dòng) | Ghi_Run_Log |
 | Ghi_Run_Log | googleSheets | append Run_Log; GSheets_TTQT; onError continueRegularOutput; thử lại 3 |  |
 
-## WF-LT_Luu_Tru (`viVwayrH5AaEVMsJ`, 52 node)
+## WF-LT_Luu_Tru (`viVwayrH5AaEVMsJ`, 70 node)
 
 Lưu trữ kết quả một hồ sơ đã có QĐ phê duyệt (phụ lục, báo cáo, QĐ chốt + file đối chiếu) vào Luu_Tru/<tên dự án>, rồi xóa dữ liệu hồ sơ khỏi TTQT_BoNho và file đầu vào Ho_So (kế hoạch luu_tru_du_lieu B3)
 
 | Node | Loại | Chi tiết | → Tiếp |
 | --- | --- | --- | --- |
 | Form_Xac_Nhan | formTrigger | form "Lưu trữ hồ sơ đã có quyết định phê duyệt quyết to…" webhookId f5baad69-0953-4bb0-be75-ae7368b34b9a | Doc_Config |
+| Lich_Nhat_Ky | scheduleTrigger | lịch [{"field":"days","daysInterval":1,"triggerAtHour"… | Cau_Hinh_Log |
+| Cau_Hinh_Log | googleSheets | read Config_He_Thong; GSheets_TTQT; thử lại 3 | Log_Nguon |
 | Doc_Config | googleSheets | read Config_He_Thong; GSheets_TTQT; thử lại 3 | Kiem_Xac_Nhan |
+| Log_Nguon | googleSheets | read Run_Log; GSheets_TTQT; thử lại 3 | Chon_Nam_Log |
 | Kiem_Xac_Nhan | code | `nodes/WF-LT/Kiem_Xac_Nhan.js` (20 dòng); đọc `Form_Xac_Nhan`, `Doc_Config` | Tim_Ban_He_Thong |
+| Chon_Nam_Log | code | `nodes/WF-LT/Chon_Nam_Log.js` (16 dòng); đọc `Cau_Hinh_Log`, `Log_Nguon` | Log_Da_Luu |
 | Tim_Ban_He_Thong | googleDrive | fileFolder.search; GDrive_TTQT; onError continueRegularOutput; thử lại 3 | Lap_Tim_Chot |
+| Lay_Lan_Xu_Ly | httpRequest | POST http://web:8091/lan; đọc `Kiem_Xac_Nhan` | Xac_Nhan_Lan |
+| Log_Da_Luu | googleSheets | read Run_Log; đọc `Chon_Nam_Log`; GSheets_TTQT; thử lại 3 | Loc_Log_Thieu |
 | Lap_Tim_Chot | code | `nodes/WF-LT/Lap_Tim_Chot.js` (21 dòng); đọc `Kiem_Xac_Nhan` | Tim_Ban_Chot |
+| Xac_Nhan_Lan | code | `nodes/WF-LT/Xac_Nhan_Lan.js` (7 dòng); đọc `Kiem_Luu`, `Doc_Config`, `Lap_File_Luu` | Ghi_Danh_Muc |
+| Loc_Log_Thieu | code | `nodes/WF-LT/Loc_Log_Thieu.js` (13 dòng); đọc `Chon_Nam_Log` | Can_Chep_Log |
 | Tim_Ban_Chot | googleDrive | fileFolder.search; đọc `Lap_Tim_Chot`; GDrive_TTQT; onError continueRegularOutput; thử lại 3 | Chon_Ung_Vien |
+| Ghi_Danh_Muc | googleSheets | appendOrUpdate Danh_Muc; đọc `Doc_Config`; GSheets_TTQT; thử lại 3 | Doc_Danh_Muc |
+| Can_Chep_Log | if |  | 0: Chep_Log_Nam · 1: Doc_Lai_Log_Nam |
 | Chon_Ung_Vien | code | `nodes/WF-LT/Chon_Ung_Vien.js` (18 dòng); đọc `Kiem_Xac_Nhan`, `Lap_Tim_Chot` | Tai_File |
+| Chep_Log_Nam | googleSheets | append Run_Log; đọc `Chon_Nam_Log`; GSheets_TTQT | Doc_Lai_Log_Nam |
+| Doc_Danh_Muc | googleSheets | read Danh_Muc; đọc `Doc_Config`, `Xac_Nhan_Lan`; GSheets_TTQT; thử lại 3 | Kiem_Danh_Muc |
 | Tai_File | googleDrive | file.download; GDrive_TTQT; onError continueRegularOutput; thử lại 3 | Chon_Ban_Chot |
+| Doc_Lai_Log_Nam | googleSheets | read Run_Log; đọc `Chon_Nam_Log`; GSheets_TTQT; thử lại 3 | Kiem_Log_Nam |
 | Chon_Ban_Chot | code | `nodes/WF-LT/Chon_Ban_Chot.js` (68 dòng); đọc `Kiem_Xac_Nhan`, `Lap_Tim_Chot` | Du_File |
+| Kiem_Danh_Muc | code | `nodes/WF-LT/Kiem_Danh_Muc.js` (5 dòng); đọc `Xac_Nhan_Lan` | Lap_Tab_Xoa |
+| Kiem_Log_Nam | code | `nodes/WF-LT/Kiem_Log_Nam.js` (14 dòng); đọc `Chon_Nam_Log` | Bao_Cao_Luu_Log |
 | Du_File | if |  | 0: Doi_Chieu · 1: Bao_Dung |
+| Dong_Lan_Xu_Ly | httpRequest | POST http://web:8091/dong; đọc `Kiem_Xac_Nhan`, `Lay_Lan_Xu_Ly` |  |
+| Bao_Cao_Luu_Log | code | `nodes/WF-LT/Bao_Cao_Luu_Log.js` (5 dòng); đọc `Loc_Log_Thieu` | Ghi_Bao_Cao_Log |
 | Doi_Chieu | code | `nodes/WF-LT/Doi_Chieu.js` (199 dòng) | Doc_TTDA_Tho |
+| Ghi_Bao_Cao_Log | googleSheets | append Run_Log; GSheets_TTQT; thử lại 3 |  |
 | Doc_TTDA_Tho | googleSheets | read Thong_Tin_Du_An; GSheets_TTQT; thử lại 3 | Doc_Findings |
 | Doc_Findings | googleSheets | read Findings; GSheets_TTQT; thử lại 3 | Doc_Review_Flags |
 | Doc_Review_Flags | googleSheets | read Review_Flags; GSheets_TTQT; thử lại 3 | Doc_Loi_Van_Hanh |
@@ -534,8 +610,8 @@ Lưu trữ kết quả một hồ sơ đã có QĐ phê duyệt (phụ lục, b�
 | Lap_Tai_Len | code | `nodes/WF-LT/Lap_Tai_Len.js` (3 dòng); đọc `Lap_File_Luu`, `Lap_Chep` | Tai_Len_Doi_Chieu |
 | Tai_Len_Doi_Chieu | googleDrive | file.upload; GDrive_TTQT; onError continueRegularOutput; thử lại 3 | Liet_Ke_Luu |
 | Liet_Ke_Luu | googleDrive | fileFolder.download; đọc `Lap_Chep`; GDrive_TTQT; thử lại 3 | Kiem_Luu |
-| Kiem_Luu | code | `nodes/WF-LT/Kiem_Luu.js` (11 dòng); đọc `Lap_Chep`, `Lap_Tai_Len`, `Chep_File`, `Kiem_Xac_Nhan` | Luu_Dat |
-| Luu_Dat | if |  | 0: Lap_Tab_Xoa · 1: Bao_Dung |
+| Kiem_Luu | code | `nodes/WF-LT/Kiem_Luu.js` (13 dòng); đọc `Lap_Chep`, `Lap_Tai_Len`, `Chep_File`, `Tai_Len_Doi_Chieu`, `Kiem_Xac_Nhan` | Luu_Dat |
+| Luu_Dat | if |  | 0: Lay_Lan_Xu_Ly · 1: Bao_Dung |
 | Lap_Tab_Xoa | code | `nodes/WF-LT/Lap_Tab_Xoa.js` (5 dòng); đọc `Kiem_Xac_Nhan` | Loop_Tab |
 | Bao_Dung | code | `nodes/WF-LT/Bao_Dung.js` (3 dòng); đọc `Kiem_Xac_Nhan` | Ghi_Log_Dung |
 | Loop_Tab | splitInBatches |  | 0: Tong_Ket · 1: Nghi_Giua_Tab |
@@ -553,7 +629,7 @@ Lưu trữ kết quả một hồ sơ đã có QĐ phê duyệt (phụ lục, b�
 | Co_Dong_Xoa | if |  | 0: Xoa_Dong · 1: Loop_Tab |
 | Tao_Run_Log | code | `nodes/WF-LT/Tao_Run_Log.js` (12 dòng); đọc `Tong_Ket`, `Lap_File_Luu`, `Lap_Chep`, `Loc_File_Xoa`, `Xoa_File` | Ghi_Run_Log |
 | Xoa_Dong | googleSheets | delete ={{ $json.tab }}; GSheets_TTQT | Loop_Tab |
-| Ghi_Run_Log | googleSheets | append Run_Log; GSheets_TTQT; thử lại 3 |  |
+| Ghi_Run_Log | googleSheets | append Run_Log; GSheets_TTQT; thử lại 3 | Dong_Lan_Xu_Ly |
 
 ## WF-L_Nap_Phap_Luat (`Z0IdUlqh5fdnUrg8`, 7 node)
 
@@ -565,11 +641,11 @@ TTQT: nạp văn bản trong thư mục Phap_Luat (docx/txt), tách theo Điều
 | Liet_Ke_Thu_Muc_Con | googleDrive | fileFolder.download; GDrive_TTQT | Liet_Ke_File |
 | Liet_Ke_File | googleDrive | fileFolder.download; GDrive_TTQT | Tai_File |
 | Tai_File | googleDrive | download; GDrive_TTQT | Doc_TXT |
-| Doc_TXT | googleGemini | prompt `nodes/WF-L/Doc_TXT.txt`; document.; Gemini_TTQT | Tach_Theo_Dieu |
+| Doc_TXT | googleGemini | prompt `nodes/WF-L/Doc_TXT.txt`; document.; Gemini_TTQT_Free | Tach_Theo_Dieu |
 | Tach_Theo_Dieu | code | `nodes/WF-L/Tach_Theo_Dieu.js` (38 dòng); đọc `Tai_File` | Ghi_Legal_Store |
 | Ghi_Legal_Store | googleSheets | append Legal_Store; GSheets_TTQT |  |
 
-## WF-R_Ra_Soat_Y_Kien (`jTKQftoUX2oBAd50`, 49 node)
+## WF-R_Ra_Soat_Y_Kien (`jTKQftoUX2oBAd50`, 67 node)
 
 TTQT: rà soát nhanh bằng AI các dòng Findings có ý kiến chuyên viên mới (cột y_kien_cv): chỉ gom dữ liệu đã bóc liên quan và mở 1 file gốc liên quan; ghi kết quả vào ai_ra_soat, ai_da_ra, ai_luc; ghi Run_Log.
 
@@ -589,12 +665,14 @@ TTQT: rà soát nhanh bằng AI các dòng Findings có ý kiến chuyên viên 
 | Co_Doi_Status | if |  | 0: Ghi_Status · 1: Kiem_Moi, Kiem_Xuat |
 | Doc_Exact | googleSheets | read Exact_Store; GSheets_TTQT; onError continueRegularOutput; thử lại 3 | Gom_Ngu_Canh |
 | Ghi_Status | googleSheets | appendOrUpdate Findings; GSheets_TTQT; thử lại 3 |  |
-| Kiem_Xuat | code | `nodes/WF-R/Kiem_Xuat.js` (32 dòng); đọc `Lay_Gio_File`, `Doc_Findings_Nhanh` | Doc_Xuat_Tu_Dong |
-| Gom_Ngu_Canh | code | `nodes/WF-R/Gom_Ngu_Canh.js` (105 dòng); đọc `Form_Nhap_Ma`, `Doc_Config` | Co_Viec |
+| Kiem_Xuat | code | `nodes/WF-R/Kiem_Xuat.js` (39 dòng); đọc `Lay_Gio_File`, `Doc_Findings_Nhanh` | Nguon_Xuat |
+| Nguon_Xuat | httpRequest | GET ={{ 'https://sheets.googleapis.com/v4/spreadsheets/' + enco…; đọc `Doc_Findings_Nhanh`; GSheets_TTQT; thử lại 3 | Dau_Nguon_Xuat |
+| Gom_Ngu_Canh | code | `nodes/WF-R/Gom_Ngu_Canh.js` (114 dòng); đọc `Form_Nhap_Ma`, `Doc_Config` | Co_Viec |
 | Ghi_Danh_Dau | googleSheets | appendOrUpdate Findings; GSheets_TTQT; thử lại 3 | Form_Nhap_Ma |
 | Doc_Xuat_Tu_Dong | googleSheets | read Xuat_Tu_Dong; GSheets_TTQT; thử lại 3 | Quyet_Xuat |
+| Dau_Nguon_Xuat | code | `nodes/WF-R/Dau_Nguon_Xuat.js` (27 dòng); đọc `Kiem_Xuat` | Doc_Xuat_Tu_Dong |
 | Co_Viec | if |  | 0: Loop_Y_Kien · 1: Log_Rong |
-| Quyet_Xuat | code | `nodes/WF-R/Quyet_Xuat.js` (11 dòng); đọc `Kiem_Xuat` | Ghi_Xuat_Tu_Dong |
+| Quyet_Xuat | code | `nodes/WF-R/Quyet_Xuat.js` (25 dòng); đọc `Dau_Nguon_Xuat` | Ghi_Xuat_Tu_Dong |
 | Loop_Y_Kien | splitInBatches |  | 0: Tong_Ket · 1: Lay_Viec |
 | Log_Rong | code | `nodes/WF-R/Log_Rong.js` (5 dòng); đọc `Form_Nhap_Ma` | Ghi_Run_Log |
 | Ghi_Xuat_Tu_Dong | googleSheets | appendOrUpdate Xuat_Tu_Dong; GSheets_TTQT; thử lại 3 | Goi_WF_C1 |
@@ -611,19 +689,35 @@ TTQT: rà soát nhanh bằng AI các dòng Findings có ý kiến chuyên viên 
 | Lay_TT | code | `nodes/WF-R/Lay_TT.js` (5 dòng); đọc `Doc_Tra_Loi` | Co_TT |
 | Tai_File | googleDrive | file.download; GDrive_TTQT; onError continueRegularOutput | Gemini_Doc_Free |
 | Co_TT | if |  | 0: Ghi_TTDA · 1: Goi_B_Prep |
-| Gemini_Doc_Free | googleGemini | document.analyze; đọc `Chon_File`; Gemini_TTQT_Free; onError continueRegularOutput; thử lại 2 | Kiem_Free_Doc |
-| Gemini_Text_Free | googleGemini | text.message; đọc `Chon_File`; Gemini_TTQT_Free; onError continueRegularOutput; thử lại 2 | Kiem_Free_Text |
-| Gemini_Doc | googleGemini | document.analyze; đọc `Chon_File`; Gemini_TTQT; onError continueRegularOutput; thử lại 2 | Doc_Tra_Loi |
-| Gemini_Text | googleGemini | text.message; đọc `Chon_File`; Gemini_TTQT; onError continueRegularOutput; thử lại 2 | Doc_Tra_Loi |
+| Gemini_Doc_Free | googleGemini | document.analyze; đọc `Chon_File`; Gemini_TTQT_Free; onError continueRegularOutput | Kiem_Free_Doc |
+| Gemini_Text_Free | googleGemini | text.message; đọc `Chon_File`; Gemini_TTQT_Free; onError continueRegularOutput | Kiem_Free_Text |
+| Gemini_Doc | googleGemini | document.analyze; đọc `Chon_File`; Gemini_TTQT; onError continueRegularOutput | Doc_Tra_Loi |
+| Gemini_Text | googleGemini | text.message; đọc `Chon_File`; Gemini_TTQT; onError continueRegularOutput | Doc_Tra_Loi |
 | Ghi_TTDA | googleSheets | appendOrUpdate Thong_Tin_Du_An; GSheets_TTQT; thử lại 3 | Goi_B_Prep |
-| Kiem_Free_Doc | code | `nodes/WF-R/Kiem_Free_Doc.js` (13 dòng); đọc `Tai_File` | Free_Loi_Doc |
-| Kiem_Free_Text | code | `nodes/WF-R/Kiem_Free_Text.js` (13 dòng); đọc `Co_File_Goc` | Free_Loi_Text |
-| Doc_Tra_Loi | code | `nodes/WF-R/Doc_Tra_Loi.js` (45 dòng); đọc `Chon_File` | Ghi_Ket_Qua |
+| Kiem_Free_Doc | code | `nodes/WF-R/Kiem_Free_Doc.js` (31 dòng); đọc `Tai_File` | Free_Loi_Doc |
+| Kiem_Free_Text | code | `nodes/WF-R/Kiem_Free_Text.js` (31 dòng); đọc `Co_File_Goc` | Free_Loi_Text |
+| Doc_Tra_Loi | code | `nodes/WF-R/Doc_Tra_Loi.js` (105 dòng); đọc `Chon_File` | Ghi_Ket_Qua |
 | Goi_B_Prep | code | `nodes/WF-R/Goi_B_Prep.js` (3 dòng); đọc `Gom_Ngu_Canh` | Goi_WF_B |
-| Free_Loi_Doc | if |  | 0: Gemini_Doc · 1: Doc_Tra_Loi |
-| Free_Loi_Text | if |  | 0: Gemini_Text · 1: Doc_Tra_Loi |
+| Free_Loi_Doc | if |  | 0: Xin_Luot_Doc · 1: Can_Cho_Free_Doc |
+| Free_Loi_Text | if |  | 0: Xin_Luot_Text · 1: Can_Cho_Free_Text |
 | Ghi_Ket_Qua | googleSheets | appendOrUpdate Findings; GSheets_TTQT; thử lại 3 | Loop_Y_Kien |
+| Cho_Free_Doc | wait | chờ ={{ $json._cho_giay }} | Doc_Findings_Sau_Cho_Doc |
+| Cho_Free_Text | wait | chờ ={{ $json._cho_giay }} | Doc_Findings_Sau_Cho_Text |
+| Xin_Luot_Doc | httpRequest | POST http://web:8091/cap; đọc `Form_Nhap_Ma`; onError continueRegularOutput | Lay_Lai_Doc |
+| Xin_Luot_Text | httpRequest | POST http://web:8091/cap; đọc `Form_Nhap_Ma`; onError continueRegularOutput | Lay_Lai_Text |
+| Doc_Findings_Sau_Cho_Doc | googleSheets | read Findings; GSheets_TTQT; onError continueRegularOutput; thử lại 3 | Doc_Raw_Sau_Cho_Doc |
+| Doc_Findings_Sau_Cho_Text | googleSheets | read Findings; GSheets_TTQT; onError continueRegularOutput; thử lại 3 | Doc_Raw_Sau_Cho_Text |
 | Goi_WF_B | executeWorkflow | gọi WF-B_Quy_Tac_Doi_Chieu; onError continueRegularOutput |  |
+| Can_Cho_Free_Doc | if |  | 0: Xin_Luot_Doc · 1: Doc_Tra_Loi |
+| Can_Cho_Free_Text | if |  | 0: Xin_Luot_Text · 1: Doc_Tra_Loi |
+| Lay_Lai_Doc | code | `nodes/WF-R/Lay_Lai_Doc.js` (8 dòng); đọc `Can_Cho_Free_Doc` | Free_Loi_Duyet_Doc |
+| Lay_Lai_Text | code | `nodes/WF-R/Lay_Lai_Text.js` (8 dòng); đọc `Can_Cho_Free_Text` | Free_Loi_Duyet_Text |
+| Doc_Raw_Sau_Cho_Doc | googleSheets | read Raw_Chi_Phi_CDT; GSheets_TTQT; onError continueRegularOutput; thử lại 3 | Xac_Minh_Sau_Cho_Doc |
+| Doc_Raw_Sau_Cho_Text | googleSheets | read Raw_Chi_Phi_CDT; GSheets_TTQT; onError continueRegularOutput; thử lại 3 | Xac_Minh_Sau_Cho_Text |
+| Free_Loi_Duyet_Doc | if |  | 0: Gemini_Doc · 1: Cho_Free_Doc |
+| Free_Loi_Duyet_Text | if |  | 0: Gemini_Text · 1: Cho_Free_Text |
+| Xac_Minh_Sau_Cho_Doc | code | `nodes/WF-R/Xac_Minh_Sau_Cho_Doc.js` (13 dòng); đọc `Chon_File`, `Doc_Findings_Sau_Cho_Doc`, `Doc_Findings`, `Doc_Raw`, `Cho_Free_Doc` | Gemini_Doc_Free |
+| Xac_Minh_Sau_Cho_Text | code | `nodes/WF-R/Xac_Minh_Sau_Cho_Text.js` (13 dòng); đọc `Chon_File`, `Doc_Findings_Sau_Cho_Text`, `Doc_Findings`, `Doc_Raw`, `Cho_Free_Text` | Gemini_Text_Free |
 
 ## WF-U_Cap_Nhat_Ho_So (`zftfENiKknSvjcwD`, 56 node)
 
@@ -706,7 +800,7 @@ Cổng cho giao diện xử lý phát hiện (giao_dien/): đọc hồ sơ từ 
 | DS_TTDA | googleSheets | read Thong_Tin_Du_An; GSheets_TTQT; thử lại 3 | DS_Locked |
 | HS_TTDA | googleSheets | read Thong_Tin_Du_An; GSheets_TTQT; thử lại 3 | HS_Raw_CP |
 | Doi_Base64 | code | `nodes/WF-W/Doi_Base64.js` (5 dòng) | Tra_File_Mau |
-| So_Truoc_Ghi | code | `nodes/WF-W/So_Truoc_Ghi.js` (16 dòng); đọc `Webhook_Giao_Dien`, `Kiem_Khoa`, `Ghi_Doc_Findings` | Co_Dong_Ghi |
+| So_Truoc_Ghi | code | `nodes/WF-W/So_Truoc_Ghi.js` (37 dòng); đọc `Webhook_Giao_Dien`, `Kiem_Khoa`, `Ghi_Doc_Findings` | Co_Dong_Ghi |
 | Gop_Tinh_Trang | code | `nodes/WF-W/Gop_Tinh_Trang.js` (7 dòng); đọc `TT_Loi` | Tra_Tinh_Trang |
 | DS_Locked | googleSheets | read Locked_Numbers; GSheets_TTQT; thử lại 3 | DS_Xuat |
 | HS_Raw_CP | googleSheets | read Raw_Chi_Phi_CDT; GSheets_TTQT; thử lại 3 | HS_Nguon_Von |
@@ -735,7 +829,7 @@ Cổng cho giao diện xử lý phát hiện (giao_dien/): đọc hồ sơ từ 
 | Gop_Ho_So | code | `nodes/WF-W/Gop_Ho_So.js` (13 dòng); đọc `Kiem_Khoa` | Tra_Ho_So |
 | Tra_Ho_So | respondToWebhook |  |  |
 
-## WF-X_Don_Dep (`qKd1ghqkFR5ufohC`, 20 node)
+## WF-X_Don_Dep (`qKd1ghqkFR5ufohC`, 23 node)
 
 TTQT: form gõ lại mã hồ sơ; xóa mọi dòng của dossier_id trong 11 tab TTQT_BoNho (giữ Legal_Store, Run_Log, Config); tùy chọn xóa vĩnh viễn file trong Ho_So, giữ Ket_Qua; ghi Run_Log.
 
@@ -743,11 +837,13 @@ TTQT: form gõ lại mã hồ sơ; xóa mọi dòng của dossier_id trong 11 ta
 | --- | --- | --- | --- |
 | Form_Xac_Nhan | formTrigger | form "Dọn hồ sơ thẩm tra quyết toán" webhookId c08924ba-2337-4b16-a0a0-48e1dc1c2e29 | Doc_Config |
 | Doc_Config | googleSheets | read Config_He_Thong; GSheets_TTQT; thử lại 3 | Kiem_Xac_Nhan |
-| Kiem_Xac_Nhan | code | `nodes/WF-X/Kiem_Xac_Nhan.js` (16 dòng); đọc `Form_Xac_Nhan`, `Doc_Config` | Loop_Tab |
+| Kiem_Xac_Nhan | code | `nodes/WF-X/Kiem_Xac_Nhan.js` (16 dòng); đọc `Form_Xac_Nhan`, `Doc_Config` | Lay_Lan_Xu_Ly |
 | Loop_Tab | splitInBatches |  | 0: Tong_Ket · 1: Nghi_Giua_Tab |
 | Nghi_Giua_Tab | wait | chờ  | Doc_Tab |
+| Lay_Lan_Xu_Ly | httpRequest | POST http://web:8091/lan; đọc `Kiem_Xac_Nhan` | Xac_Nhan_Lan |
 | Tong_Ket | code | `nodes/WF-X/Tong_Ket.js` (11 dòng); đọc `Tinh_Dong_Xoa`, `Kiem_Xac_Nhan` | Liet_Ke_Ho_So |
 | Doc_Tab | googleSheets | read ={{ $json.tab }}; GSheets_TTQT; onError continueRegularOutput; thử lại 5 | Tinh_Dong_Xoa |
+| Xac_Nhan_Lan | code | `nodes/WF-X/Xac_Nhan_Lan.js` (4 dòng); đọc `Kiem_Xac_Nhan` | Loop_Tab |
 | Liet_Ke_Ho_So | googleDrive | fileFolder.download; GDrive_TTQT | Loc_File_Xoa |
 | Tinh_Dong_Xoa | code | `nodes/WF-X/Tinh_Dong_Xoa.js` (19 dòng); đọc `Loop_Tab` | Het_Tab |
 | Het_Tab | if |  | 0: Lam_Trong_Tab · 1: Co_Dong_Xoa |
@@ -758,6 +854,7 @@ TTQT: form gõ lại mã hồ sơ; xóa mọi dòng của dossier_id trong 11 ta
 | Lam_Trong_Tab | googleSheets | clear ={{ $json.tab }}; GSheets_TTQT; thử lại 3 | Loop_Tab |
 | Xoa_File | googleDrive | deleteFile; GDrive_TTQT | Tao_Run_Log |
 | Tao_Run_Log | code | `nodes/WF-X/Tao_Run_Log.js` (11 dòng); đọc `Tong_Ket`, `Loc_File_Xoa`, `Xoa_File` | Ghi_Run_Log |
-| Ghi_Run_Log | googleSheets | append Run_Log; GSheets_TTQT; thử lại 3 | Tom_Tat_Form |
+| Dong_Lan_Xu_Ly | httpRequest | POST http://web:8091/dong; đọc `Kiem_Xac_Nhan`, `Lay_Lan_Xu_Ly` | Tom_Tat_Form |
+| Ghi_Run_Log | googleSheets | append Run_Log; GSheets_TTQT; thử lại 3 | Dong_Lan_Xu_Ly |
 | Tom_Tat_Form | code | `nodes/WF-X/Tom_Tat_Form.js` (17 dòng); đọc `Tong_Ket`, `Kiem_Xac_Nhan`, `Loc_File_Xoa`, `Xoa_File` | Trang_Ket_Qua |
 | Trang_Ket_Qua | form |  |  |

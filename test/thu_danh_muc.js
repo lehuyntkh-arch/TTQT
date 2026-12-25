@@ -10,10 +10,10 @@ const mk = function (m) { return function (n) { const a = (m[n] || []).map(funct
 const chay = function (f, m, inp) { inp = inp || []; return new Function('$', '$input', doc(f))(mk(m), { all: function () { return inp; }, first: function () { return inp[0] || { json: {} }; } }); };
 
 const qd = function (so, ngay, loai, ty, them) { return Object.assign({ doc_group: 'PHAP_LY', loai_ho_so: loai, so_van_ban: so, ngay_van_ban: ngay, trich_yeu: ty, co_quan_ban_hanh: 'Cơ quan A' }, them || {}); };
-const lam = function (docs, nhieu) {
+const lam = function (docs, nhieu, files=[]) {
   const ex = docs.map(function (d, i) { return { dossier_id: DID, ref_id: (d._ref || 'PL-THU' + String(i).padStart(3, '0')), store_type: 'exact', chunk_no: 1, chunk_total: 1, payload_json: JSON.stringify(d), source_file: d._file || ('VB ' + i + '.pdf') }; });
   const exR = chay('nodes/WF-0/Doc_Exact_Store.js', { Doc_Exact_Store_Tho: ex }).map(function (i) { return i.json; });
-  const m = { Gop_Config: [{ dossier_id: DID }], Doc_Raw_Chi_Phi_CDT: [], Doc_TTDA_Cu: [], Gom_File: [{ dossier_id: DID, _liet_ke: [] }], Loc_Doc_Them: [], Doc_Exact_Store: exR };
+  const m = { Tra_Danh_Sach: [{files}], Gop_Config: [{ dossier_id: DID }], Doc_Raw_Chi_Phi_CDT: [], Doc_TTDA_Cu: [], Gom_File: [{ dossier_id: DID, _liet_ke: [] }], Loc_Doc_Them: [], Doc_Exact_Store: exR };
   const o1 = chay('nodes/WF-0/Tong_Hop_Thong_Tin.js', m);
   const o2 = chay('nodes/WF-0/Phan_Nhom_Ho_So.js', m, o1);
   const tt = {}; o2.forEach(function (i) { if (i.json.key) tt[i.json.key] = i.json.value; });
@@ -104,6 +104,11 @@ const docs4 = [
   { doc_group: 'HOP_DONG', loai_ho_so: 'thanh_ly', ngay_van_ban: '2025-07-28', trich_yeu: 'Biên bản thanh lý hợp đồng gói thầu số 01', thanh_ly: { hop_dong_so: '01/2022/HĐKS', goi_thau: 'Gói thầu số 01: Khảo sát địa chất và địa hình', ngay_thanh_ly: '2025-07-28' } },
   { doc_group: 'HOP_DONG', loai_ho_so: 'thanh_ly', ngay_van_ban: '2025-07-28', trich_yeu: 'Biên bản thanh lý hợp đồng gói thầu số 03', thanh_ly: { hop_dong_so: '01/2022/HĐKT', goi_thau: 'Gói thầu số 03: Lập Báo cáo nghiên cứu khả thi', ngay_thanh_ly: '2025-07-28' } }
 ];
+const originals = docs4.filter(x=>x.so_van_ban==='01A/PLHĐ').map((x,i)=>({...x,_ref:'HD-12345'+i,_file:'TEST'+i+'.pdf'}));
+const filesPL = originals.map((x,i)=>({name:x._file,id:'TEST_Drive_12345'+i}));
+const getPL = files=>tim(lam(originals,false,files).dm,/^01A/)[0].tep_pl || [];
+kiem(getPL(filesPL).length===2, 'Giữ nguồn Word và scan khi gộp');
+kiem(!getPL([filesPL[0],{...filesPL[0],id:'TEST_other_123450'}]).length, 'Bỏ nguồn khi trùng tên và đuôi mã Drive');
 const r4 = lam(docs4);
 kiem(tim(r4.dm, /^139\/NQ-/).length === 1, 'WF-0 PL01: gộp biến thể đảo chữ 139/NQ-HĐND và 139/NQ-ĐHND cùng ngày');
 kiem(tim(r4.dm, /^28\/QĐ-/).length === 1 && tim(r4.dm, /^07\/2024\//).length === 1 && tim(r4.dm, /^01\/2022\/H[ĐD]KS/).length === 1, 'WF-0 PL01: chuẩn Đ→D gộp QĐ-DD&CN/ĐD&CN, HĐ/HD thành một dòng');
@@ -115,6 +120,27 @@ kiem(r4.dm.ds.filter(function (v) { return v.loai === 'bien_ban_thuong_thao'; })
 // Kiểm tra WF-C Dung_Phu_Luc pl01 trên đầu ra r4
 const dpl = doc('nodes/WF-C/Dung_Phu_Luc.js');
 const pl01Fn = new Function(dpl.slice(0, dpl.indexOf('// Dựng lại bảng Phụ lục 02')) + '; return pl01;')();
+// Hai hợp đồng khác gói có phụ lục cùng số, ngày. Word và scan của cùng hợp đồng vẫn gộp.
+const hdTest = docs4.filter(x=>['01/2022/HĐKT','01/2022/HĐKS'].includes(x.so_van_ban));
+const plTest = docs4.filter(x=>x.so_van_ban==='01A/PLHĐ');
+const khac = structuredClone(plTest[0]);
+khac.hop_dong.hop_dong_goc_so='01/2022/HĐKS';
+khac._file='TEST-khac.pdf';
+const dauVao = [...hdTest,...plTest,khac];
+for (const input of [dauVao,dauVao.slice().reverse()]) {
+  const dm = lam(input).dm;
+  const pls = tim(dm,/^01A/);
+  kiem(pls.length===2 && hdTest.every(h=>pls.some(p=>p.hop_dong_so===h.so_van_ban && p.goi_key && p.goi_key===dm.ds.find(x=>x.so===h.so_van_ban).goi_key)), 'WF-0 tách đúng hai gói theo hợp đồng gốc');
+  kiem(!pls.some(p=>/Trùng số/.test(p.ghi_chu_so)) && !JSON.stringify(dm.canh_bao).includes('TRUNG SO KHAC VAN BAN'), 'Không cảnh báo trùng số phụ lục khác hợp đồng');
+  const sh=pl01Fn({ten:DID,dm:dm.ds,goi:dm.goi,pb:{goi:[]},thieu:[],phVB:[]});
+  let cha='';
+  const nhom=[];
+  for(const r of sh.rows) {
+    if(r?.[2]?.v==='Hợp đồng') cha=r[3]?.v;
+    if(r?.[3]?.v==='01A/PLHĐ') nhom.push(cha);
+  }
+  kiem(nhom.length===2 && hdTest.every(h=>nhom.includes(h.so_van_ban)), 'WF-C mỗi hợp đồng có đúng một phụ lục cùng số');
+}
 const sh4 = pl01Fn({ ten: 'Dự án thử', dm: r4.dm.ds, goi: r4.dm.goi, pb: { goi: [] }, thieu: [], phVB: [] });
 const secI = [], secII = [], chua4 = [];
 let mode4 = '', gCur = null;

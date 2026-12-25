@@ -1210,3 +1210,34 @@ kbd {
 .gc .nut {
   margin-top: 8px;
 }
+
+#c3[data-expanded="true"] {
+  display: block;
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+}
+#c3 .sheet-tools {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  background: var(--nuoc);
+}
+#c3 .sheet-top-scroll {
+  overflow-x: auto;
+  background: var(--giay);
+}
+#c3 .sheet-top-scroll > div { height: 1px; }
+#c3 #tom { max-height: 12dvh; overflow: auto; }
+#c3 .cuon {
+  max-height: max(12rem, calc(100dvh - 23rem));
+  overscroll-behavior-inline: contain;
+}
+#c3[data-expanded="true"] .cuon { max-height: calc(100dvh - 14rem); }
+#c3 .pt { grid-template-columns: repeat(auto-fit, minmax(min(100%, 142px),1fr)); }
+#c3 .pt strong { overflow-wrap: anywhere; }
+@media (max-width: 520px) {
+  #c3 { padding: 8px; }
+  #c3 .sheet-tools .nut { padding: 5px; font-size: 13px; }
+  #c3 #to { padding: 8px; }
+}

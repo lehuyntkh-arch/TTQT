@@ -964,7 +964,7 @@
         672
       ],
       "parameters": {
-        "jsCode": "// Kiểm lưu trữ trước khi xóa: thư mục hồ sơ trong Luu_Tru phải có đủ 3 file chép (phụ lục, báo cáo, quyết định) và file đối chiếu.\n// Thiếu file nào thì dừng (Bao_Dung ghi Run_Log), không xóa dữ liệu, không xóa Ho_So.\nconst can = $('Lap_Chep').all().map(function (i) { return i.json.ten_moi; }).concat([$('Lap_Tai_Len').first().json.ten]);\nconst co = {};\n$input.all().forEach(function (i) { const x = i.json || {}; if (x.id && x.trashed !== true) co[x.name] = x.id; });\nlet chep = 0;\ntry { chep = $('Chep_File').all().filter(function (i) { return i.json && i.json.id; }).length; } catch (e) { chep = 0; }\nconst thieu = can.filter(function (n) { return !co[n]; });\nconst k = $('Kiem_Xac_Nhan').first().json, folder = $('Lap_Chep').first().json.folder;\nif (thieu.length || chep < 3) return [{ json: { ok: false, dossier_id: k.dossier_id, loai_dung: 'loi', folder: folder, ly_do: 'Lưu trữ chưa đủ, không xóa gì: thư mục lưu trữ thiếu ' + (thieu.join(', ') || '(không)') + '; chép được ' + chep + '/3 file' } }];\nreturn [{ json: { ok: true, dossier_id: k.dossier_id, folder: folder, file: can } }];"
+        "jsCode": "// Kiểm lưu trữ trước khi xóa: thư mục hồ sơ trong Luu_Tru phải có đủ 3 file chép (phụ lục, báo cáo, quyết định) và file đối chiếu.\n// Thiếu file nào thì dừng (Bao_Dung ghi Run_Log), không xóa dữ liệu, không xóa Ho_So.\nconst can = $('Lap_Chep').all().map(function (i) { return i.json.ten_moi; }).concat([$('Lap_Tai_Len').first().json.ten]);\n// File cùng tên từ lần trước không được dùng để xác nhận lần này.\nconst ids = $('Chep_File').all().map(i=>i.json.id);\nconst chep = ids.filter(Boolean).length;\nids.push($('Tai_Len_Doi_Chieu').first().json.id);\nconst saved = $input.all().map(i=>i.json).filter(f=>f.id && !f.trashed);\nconst thieu = can.filter((name,i)=>!ids[i] || !saved.some(f=>f.id===ids[i] && f.name===name));\nif (new Set(ids).size !== 4 || ids.length!==4 || new Set(can).size!==4) thieu.push('cần đúng 4 file phân biệt');\nconst k = $('Kiem_Xac_Nhan').first().json, folder = $('Lap_Chep').first().json.folder;\nif (thieu.length || chep < 3) return [{ json: { ok: false, dossier_id: k.dossier_id, loai_dung: 'loi', folder: folder, ly_do: 'Lưu trữ chưa đủ, không xóa gì: thư mục lưu trữ thiếu ' + (thieu.join(', ') || '(không)') + '; chép được ' + chep + '/3 file' } }];\nreturn [{ json: { ok: true, dossier_id: k.dossier_id, folder: folder, file: can } }];"
       }
     },
     {
@@ -1393,6 +1393,519 @@
           "name": "GSheets_TTQT"
         }
       }
+    },
+    {
+      "id": "86a284af-68a3-4871-b5b0-97e2af143c38",
+      "name": "Lay_Lan_Xu_Ly",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        800,
+        1340
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://web:8091/lan",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ {did:$('Kiem_Xac_Nhan').first().json.dossier_id} }}",
+        "options": {
+          "timeout": 5000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          }
+        }
+      },
+      "executeOnce": true
+    },
+    {
+      "id": "c3dcf6a1-533d-4876-a1b7-f624f14bbd3a",
+      "name": "Xac_Nhan_Lan",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1050,
+        1340
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const lan=$input.first().json.lan;\nif (!Number.isSafeInteger(lan) || lan<1) throw new Error('Chưa xác định lần xử lý, không dọn.');\nconst k=$('Kiem_Luu').first().json;\nconst cfg=$('Doc_Config').all().map(i=>i.json).find(r=>r.key==='DANH_MUC_LUU_TRU_ID');\nif (!cfg || !/^[A-Za-z0-9_-]{20,}$/.test(cfg.value) || !k.ok) throw new Error('Thiếu cấu hình danh mục lưu trữ hoặc chưa kiểm xong file.');\nreturn [{json:{ma_luu:k.dossier_id+'#'+lan,dossier_id:k.dossier_id,lan,ten_du_an:$('Lap_File_Luu').first().json.ten_du_an,ngay_luu:new Date().toISOString(),thu_muc:'https://drive.google.com/drive/folders/'+k.folder}}];\n"
+      }
+    },
+    {
+      "id": "7a3fc8f8-9fb0-4745-8e57-40a7bf93c1a1",
+      "name": "Ghi_Danh_Muc",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "position": [
+        1300,
+        1340
+      ],
+      "parameters": {
+        "authentication": "oAuth2",
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "matchingColumns": [
+            "ma_luu"
+          ],
+          "schema": [],
+          "value": {}
+        },
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Doc_Config').all().find(i=>i.json.key==='DANH_MUC_LUU_TRU_ID').json.value }}"
+        },
+        "operation": "appendOrUpdate",
+        "options": {
+          "cellFormat": "RAW",
+          "handlingExtraData": "ignoreIt"
+        },
+        "resource": "sheet",
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Danh_Muc"
+        }
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "sr7OwZdBJDmop91t",
+          "name": "GSheets_TTQT"
+        }
+      },
+      "executeOnce": true,
+      "alwaysOutputData": true
+    },
+    {
+      "id": "5027a41d-eeaf-4b35-a224-d07e8dc7b7d4",
+      "name": "Doc_Danh_Muc",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "position": [
+        1550,
+        1340
+      ],
+      "parameters": {
+        "authentication": "oAuth2",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Doc_Config').all().find(i=>i.json.key==='DANH_MUC_LUU_TRU_ID').json.value }}"
+        },
+        "operation": "read",
+        "options": {},
+        "resource": "sheet",
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Danh_Muc"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "ma_luu",
+              "lookupValue": "={{ $('Xac_Nhan_Lan').first().json.ma_luu }}"
+            }
+          ]
+        }
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "sr7OwZdBJDmop91t",
+          "name": "GSheets_TTQT"
+        }
+      },
+      "executeOnce": true,
+      "alwaysOutputData": true
+    },
+    {
+      "id": "19a68ea7-1a82-4cdf-84c8-7dc33f623f9c",
+      "name": "Kiem_Danh_Muc",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1800,
+        1340
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const expected=$('Xac_Nhan_Lan').first().json;\nconst rows=$input.all();\nif (rows.length!==1 || Object.keys(expected).some(k=>String(rows[0].json[k])!==String(expected[k]))) throw new Error('Danh mục lưu trữ chưa khớp. Không xóa gì.');\nreturn rows;\n"
+      }
+    },
+    {
+      "id": "c27d2ebf-5c06-4e60-aa11-35b27e5bf6c7",
+      "name": "Dong_Lan_Xu_Ly",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2050,
+        1340
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://web:8091/dong",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ {did:$('Kiem_Xac_Nhan').first().json.dossier_id,lan:$('Lay_Lan_Xu_Ly').first().json.lan,ref:$('Kiem_Xac_Nhan').first().json.ref_id||'',execution:$execution.id} }}",
+        "options": {
+          "timeout": 5000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          }
+        }
+      },
+      "executeOnce": true
+    },
+    {
+      "id": "caff9aa5-ce35-40d7-a89c-36700110e86e",
+      "name": "Lich_Nhat_Ky",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        2000
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "daysInterval": 1,
+              "triggerAtHour": 2,
+              "triggerAtMinute": 0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "c414a98a-7805-4946-bbce-6fa6a1650f3f",
+      "name": "Cau_Hinh_Log",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        220,
+        2000
+      ],
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1Htk_KZfZyaXvKmpX4T9lSmkW3WW-eih47nNRcv_KA6Q"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Config_He_Thong"
+        },
+        "options": {},
+        "operation": "read"
+      },
+      "executeOnce": true,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "sr7OwZdBJDmop91t",
+          "name": "GSheets_TTQT"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "4331f948-9060-4c52-8757-795999c86f83",
+      "name": "Log_Nguon",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        440,
+        2000
+      ],
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1Htk_KZfZyaXvKmpX4T9lSmkW3WW-eih47nNRcv_KA6Q"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Run_Log"
+        },
+        "options": {},
+        "operation": "read"
+      },
+      "executeOnce": true,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "sr7OwZdBJDmop91t",
+          "name": "GSheets_TTQT"
+        }
+      }
+    },
+    {
+      "id": "15a312ad-7854-4d87-97c8-733df1ffbb74",
+      "name": "Chon_Nam_Log",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        2000
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const config = Object.fromEntries($('Cau_Hinh_Log').all().map(i=>[i.json.key,i.json.value]));\nconst days=Number(config.RUN_LOG_GIU_NGAY || 90);\nif (!Number.isSafeInteger(days)||days<1) throw Error('Sai RUN_LOG_GIU_NGAY');\nconst cutoff=Date.now()-days*86400000;\nconst old=[];\nfor (const {json:r} of $input.all()) {\n  const text=String(r.thoi_diem||'').trim();\n  const time=Date.parse(/^\\d{4}-\\d\\d-\\d\\d[ T]\\d\\d:\\d\\d:\\d\\d$/.test(text)?text.replace(' ','T')+'+07:00':text);\n  if (Number.isFinite(time) && time<cutoff && r.row_number>=2) old.push({year:new Date(time+25200000).getUTCFullYear(),r});\n}\nif (!old.length) return [];\nconst year=Math.min(...old.map(x=>x.year));\nconst dest=String(config['RUN_LOG_'+year+'_ID']||'').trim();\nif (!/^[\\w-]{20,}$/.test(dest) || dest===$('Log_Nguon').params.documentId.value) throw Error('Cần bảng lưu riêng RUN_LOG_'+year+'_ID');\nreturn [{json:{year,dest,rows:old.filter(x=>x.year===year).map(x=>x.r)}}];\n"
+      }
+    },
+    {
+      "id": "4f71689c-33cd-4ebd-8fce-ac5e7c6b60d7",
+      "name": "Log_Da_Luu",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        880,
+        2000
+      ],
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Chon_Nam_Log').first().json.dest }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Run_Log"
+        },
+        "options": {},
+        "operation": "read"
+      },
+      "executeOnce": true,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "sr7OwZdBJDmop91t",
+          "name": "GSheets_TTQT"
+        }
+      }
+    },
+    {
+      "id": "9c4df0ee-af34-4f74-9605-cb08696b0f58",
+      "name": "Loc_Log_Thieu",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1100,
+        2000
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const rows=$('Chon_Nam_Log').first().json.rows;\nfunction key(r) {\n  return JSON.stringify(Object.keys(r).filter(k=>k!=='row_number' && r[k]!=null && r[k]!=='').sort().map(k=>[k,String(r[k])]));\n}\nconst counts=new Map();\nfor (const {json:r} of $input.all()) counts.set(key(r),(counts.get(key(r))||0)+1);\nconst missing=rows.filter(r=>{\n  const k=key(r),n=counts.get(k)||0;\n  if (!n) return true;\n  counts.set(k,n-1);return false;\n});\nreturn missing.length ? missing.map(({row_number,...json})=>({json})) : [{json:{_da_du:true}}];\n"
+      }
+    },
+    {
+      "id": "ebb078d5-5028-47fb-941a-e09e6fc8fd0c",
+      "name": "Can_Chep_Log",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1320,
+        2000
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "eb32bd98-983f-40b2-9392-74e4ccd39df5",
+              "leftValue": "={{ $json._da_du !== true }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "7cf33668-d0c8-46f5-909a-4d439c26654a",
+      "name": "Chep_Log_Nam",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1540,
+        1880
+      ],
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Chon_Nam_Log').first().json.dest }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Run_Log"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {
+          "cellFormat": "RAW",
+          "handlingExtraData": "ignoreIt"
+        }
+      },
+      "retryOnFail": false,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "sr7OwZdBJDmop91t",
+          "name": "GSheets_TTQT"
+        }
+      },
+      "executeOnce": false,
+      "alwaysOutputData": true
+    },
+    {
+      "id": "b39f9cc1-d045-4dba-b6a0-f77049d8b6ed",
+      "name": "Doc_Lai_Log_Nam",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1760,
+        2000
+      ],
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Chon_Nam_Log').first().json.dest }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Run_Log"
+        },
+        "options": {},
+        "operation": "read"
+      },
+      "executeOnce": true,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "sr7OwZdBJDmop91t",
+          "name": "GSheets_TTQT"
+        }
+      }
+    },
+    {
+      "id": "f2440d83-2fce-4c32-963d-d93971280bf6",
+      "name": "Kiem_Log_Nam",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1980,
+        2000
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const rows=$('Chon_Nam_Log').first().json.rows;\nfunction key(r) {\n  return JSON.stringify(Object.keys(r).filter(k=>k!=='row_number' && r[k]!=null && r[k]!=='').sort().map(k=>[k,String(r[k])]));\n}\nconst counts=new Map();\nfor (const {json:r} of $input.all()) counts.set(key(r),(counts.get(key(r))||0)+1);\nconst missing=rows.filter(r=>{\n  const k=key(r),n=counts.get(k)||0;\n  if (!n) return true;\n  counts.set(k,n-1);return false;\n});\nif(missing.length) throw Error('Thiếu '+missing.length+' dòng nhật ký, không dọn nguồn');\nreturn [{json:{nam:$('Chon_Nam_Log').first().json.year,da_kiem:rows.length}}];\n"
+      }
+    },
+    {
+      "id": "fb061a64-00e2-41d5-a537-cbd8f25b1f75",
+      "name": "Bao_Cao_Luu_Log",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2200,
+        2000
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const row=$input.first().json;\nconst soMoi=$('Loc_Log_Thieu').all().filter(i=>!i.json._da_du).length;\nreturn [{json:{thoi_diem:new Date().toISOString(),workflow:'WF-LT_Luu_Tru',node:'Kiem_Log_Nam',trang_thai:'xong',\n  ghi_chu:'Run_Log '+row.nam+' đã đối chiếu '+row.da_kiem+' dòng, chép thêm '+soMoi+' dòng. Giữ nguyên nguồn, chờ duyệt dọn.'}}];\n"
+      }
+    },
+    {
+      "id": "47015191-2d45-4770-a784-3f09c644fa94",
+      "name": "Ghi_Bao_Cao_Log",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2420,
+        2000
+      ],
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1Htk_KZfZyaXvKmpX4T9lSmkW3WW-eih47nNRcv_KA6Q"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Run_Log"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {
+          "cellFormat": "RAW",
+          "handlingExtraData": "ignoreIt"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "sr7OwZdBJDmop91t",
+          "name": "GSheets_TTQT"
+        }
+      },
+      "executeOnce": true,
+      "alwaysOutputData": true
     }
   ],
   "connections": {
@@ -1795,7 +2308,7 @@
       "main": [
         [
           {
-            "node": "Lap_Tab_Xoa",
+            "node": "Lay_Lan_Xu_Ly",
             "type": "main",
             "index": 0
           }
@@ -2001,12 +2514,207 @@
           }
         ]
       ]
+    },
+    "Lay_Lan_Xu_Ly": {
+      "main": [
+        [
+          {
+            "node": "Xac_Nhan_Lan",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Xac_Nhan_Lan": {
+      "main": [
+        [
+          {
+            "node": "Ghi_Danh_Muc",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ghi_Danh_Muc": {
+      "main": [
+        [
+          {
+            "node": "Doc_Danh_Muc",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Doc_Danh_Muc": {
+      "main": [
+        [
+          {
+            "node": "Kiem_Danh_Muc",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Kiem_Danh_Muc": {
+      "main": [
+        [
+          {
+            "node": "Lap_Tab_Xoa",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ghi_Run_Log": {
+      "main": [
+        [
+          {
+            "node": "Dong_Lan_Xu_Ly",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lich_Nhat_Ky": {
+      "main": [
+        [
+          {
+            "node": "Cau_Hinh_Log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cau_Hinh_Log": {
+      "main": [
+        [
+          {
+            "node": "Log_Nguon",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log_Nguon": {
+      "main": [
+        [
+          {
+            "node": "Chon_Nam_Log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Chon_Nam_Log": {
+      "main": [
+        [
+          {
+            "node": "Log_Da_Luu",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log_Da_Luu": {
+      "main": [
+        [
+          {
+            "node": "Loc_Log_Thieu",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loc_Log_Thieu": {
+      "main": [
+        [
+          {
+            "node": "Can_Chep_Log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Can_Chep_Log": {
+      "main": [
+        [
+          {
+            "node": "Chep_Log_Nam",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Doc_Lai_Log_Nam",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Chep_Log_Nam": {
+      "main": [
+        [
+          {
+            "node": "Doc_Lai_Log_Nam",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Doc_Lai_Log_Nam": {
+      "main": [
+        [
+          {
+            "node": "Kiem_Log_Nam",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Kiem_Log_Nam": {
+      "main": [
+        [
+          {
+            "node": "Bao_Cao_Luu_Log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Bao_Cao_Luu_Log": {
+      "main": [
+        [
+          {
+            "node": "Ghi_Bao_Cao_Log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "settings": {
     "executionOrder": "v1",
     "availableInMCP": true,
-    "errorWorkflow": "baHEAAKuonVj3SNA"
+    "errorWorkflow": "baHEAAKuonVj3SNA",
+    "saveDataSuccessExecution": "none"
   },
   "versionId": "15c48ec2-7003-4cb1-bf1c-e158178bf638",
   "updatedAt": "2026-12-20T14:14:23.615Z"

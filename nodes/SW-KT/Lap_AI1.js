@@ -1,7 +1,7 @@
 // AI1 (người rà, luồng xuất 3 bước): dựng lời nhắc từ khung tham chiếu bộ hồ sơ mẫu (SW-KM), Findings chuyên viên đã quyết và nội dung file (Doc_File).
 // Vòng 2 kèm kết quả vòng trước (đã sửa, bị từ chối, ghi chú đã nêu) để AI1 kiểm lại và không nêu lại ghi chú cũ.
 // Phụ lục: bỏ sheet nội bộ (Thong_Tin_Chung, "… (nội bộ)", AI_Sua). Ô/đoạn khóa (số, công thức) có dấu # để AI biết chỉ được đọc.
-const cb = $('Chuan_Bi').first().json, d = $input.first().json, vong = $runIndex + 1;
+const cb = $('Chuan_Bi').first().json, d = $input.first().json, vong = d.con_vong === true ? 2 : 1;
 const loai = cb.loai || (d.kieu === 'xlsx' ? 'PL' : 'BC'), TEN = { PL: 'phụ lục (Excel)', BC: 'báo cáo thẩm tra (Word)', QD: 'dự thảo quyết định phê duyệt quyết toán (Word)' };
 const BO_SHEET = /^(Thong_Tin_Chung|AI_Sua)$|nội bộ|noi bo/i, TOI_DA_O = 300, TOI_DA_ND = 150000;
 const ct = function (s, n) { s = String(s == null ? '' : s).replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n) + '…' : s; };
@@ -25,7 +25,7 @@ const dsFd = fd.map(function (r) { return '- [' + r.status + '] ' + r.rule_id + 
 const khung = String((cb.khung_all || {})[loai] || '').trim();
 // Vòng trước (các lần chạy Ap_Sua đã có)
 const truoc = [];
-for (let r = 0; r < $runIndex; r++) { try { const a = $('Ap_Sua').first(0, r).json; truoc.push(a); } catch (e) { break; } }
+if (vong === 2) truoc.push($('Ap_Sua').last().json);
 const dong = function (x, kq) { return '- ' + x.ma + ': «' + ct(x.cu, 150) + '» → «' + ct(x.moi, 150) + '» (' + kq + ')'; };
 const phanTruoc = truoc.length ? ['', 'KẾT QUẢ CÁC VÒNG TRƯỚC (kiểm các chỗ đã sửa có đúng không; KHÔNG nêu lại các ghi chú đã có):',
   truoc.map(function (a) { return (a.da_sua || []).map(function (x) { return dong(x, 'đã sửa'); }).concat((a.tu_choi || []).map(function (x) { return dong(x, 'không sửa: ' + x.ly_do_tu_choi); })).concat((a.ghi_chu || []).map(function (g) { return '- ' + g.ma + ': ghi chú đã nêu: ' + ct(g.noi_dung, 200); })).join('\n'); }).join('\n')].join('\n') : '';

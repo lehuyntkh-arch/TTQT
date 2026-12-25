@@ -1,3 +1,4 @@
+import { ExportStatus } from './ExportStatus';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { apiGet, apiPost, ApiError } from '@/lib/api';
 import {
@@ -16,15 +17,19 @@ import {
   type XungDotItem,
 } from '@/lib/schemas';
 import {
+  dongLienQuan,
+  docNguon,
   gocQuyet,
   gonDong,
   groupFindings,
+  laNguon,
   lamMoiQuyet,
   luaChonCua,
   macDinhNhap,
   moTaNhom,
   NHOM,
   phuNhom,
+  quyetNguon,
   sachMsg,
   taoQuyetDinh,
   tenTrangThaiQuyet,
@@ -60,6 +65,7 @@ import { PhieuInOverlay } from './PhieuInOverlay';
 import { ConflictModal } from './ConflictModal';
 
 interface UndoEntry {
+  sources?: Record<string, QuyetDinh | null>;
   g: string;
   q: QuyetDinh | null;
   tachJson: string;
@@ -153,6 +159,7 @@ export function WorkspacePage({ dossierId }: WorkspacePageProps) {
   const [showPhieu, setShowPhieu] = useState(false);
   const [phieuLogs, setPhieuLogs] = useState<NhatKyDong[]>([]);
 
+  const [filterGroup, setFilterGroup] = useState('');
   const saveQueueRef = useRef<Promise<void>>(Promise.resolve());
   const soanRef = useRef<DangSoan>(soan);
   const quyetRef = useRef<Record<string, QuyetDinh>>(quyet);
@@ -164,7 +171,6 @@ export function WorkspacePage({ dossierId }: WorkspacePageProps) {
   const curRef = useRef<WorkerKetQua | null>(cur);
   const vsRef = useRef<'0' | '1'>(vs);
   const xemXongRef = useRef(xemXong);
-  const tabRef = useRef(tab);
   const luotRef = useRef(0);
   const nhapTimerRef = useRef<number | null>(null);
   const nhapStateRef = useRef<NhapLieu>(nhapState);
@@ -186,13 +192,13 @@ export function WorkspacePage({ dossierId }: WorkspacePageProps) {
   curRef.current = cur;
   vsRef.current = vs;
   xemXongRef.current = xemXong;
-  tabRef.current = tab;
   nhapStateRef.current = nhapState;
   rawRowsRef.current = rawRows;
 
   const getDecision = useCallback(
     (x: FindingGroup | undefined): QuyetDinh | null => {
       if (!x) return null;
+      if (laNguon(x) && hoSoRef.current) return docNguon(x, hoSoRef.current, quyetRef.current);
       const q = quyetRef.current[x.g];
       if (q) return q.status === 'Mới' ? null : q;
       const h = hoSoRef.current;
@@ -221,12 +227,13 @@ export function WorkspacePage({ dossierId }: WorkspacePageProps) {
 
       try {
         const qAll = Object.values(activeQ);
-        const hasOrig = x ? Boolean(gocQuyet(x, h, rawRowsRef.current)) : false;
+        const withoutCurrent = qAll.filter((z) => !x || (laNguon(x) ? !x.ids.includes(z.g) : z.g !== x.g));
+        const hasOrig = x && !laNguon(x) ? Boolean(gocQuyet(x, h, rawRowsRef.current)) : false;
         const qBaseForDiff =
           activeVs === '1' && x
             ? hasOrig
-              ? [...qAll.filter((z) => z.g !== x.g), lamMoiQuyet(x)]
-              : qAll.filter((z) => z.g !== x.g)
+              ? [...withoutCurrent, lamMoiQuyet(x)]
+              : withoutCurrent
             : [];
 
         const [a, n] = await Promise.all([workerCompute(qAll), workerCompute(qBaseForDiff)]);
@@ -242,6 +249,7 @@ export function WorkspacePage({ dossierId }: WorkspacePageProps) {
         const cuSet = new Set(activeList.map((z) => z.g));
         const them = moiDs.filter((z) => !cuSet.has(z.g));
         const het = activeList.filter((z) => {
+          if (laNguon(z)) return !docNguon(z, h, activeQ) && !gs.has(z.g);
           const qq = activeQ[z.g];
           const hasDec = qq ? qq.status !== 'Mới' : Boolean(gocQuyet(z, h, rawRowsRef.current));
           return !hasDec && !gs.has(z.g);
@@ -284,21 +292,14 @@ export function WorkspacePage({ dossierId }: WorkspacePageProps) {
         const nextBang = soBang(n, a);
         setBang(nextBang);
         if (kind === 'chon') {
-          if (nextBang[tabRef.current] && !nextBang[tabRef.current].n) {
-            const firstChangedIdx = nextBang.findIndex((b) => b.n > 0 && laSheetSo(b.ten));
-            if (firstChangedIdx >= 0) {
-              setTab(firstChangedIdx);
-              tabRef.current = firstChangedIdx;
-            }
-          }
           setFlashSeq((s) => s + 1);
         }
 
         if (!activeXemXong && x) {
           const g0 = await workerCompute(
             hasOrig
-              ? [...qAll.filter((z) => z.g !== x.g), lamMoiQuyet(x)]
-              : qAll.filter((z) => z.g !== x.g)
+              ? [...withoutCurrent, lamMoiQuyet(x)]
+              : withoutCurrent
           );
           if (!isCurrent()) return;
 
@@ -307,8 +308,10 @@ export function WorkspacePage({ dossierId }: WorkspacePageProps) {
           for (const opt of opts) {
             if (opt.v === 'yk') continue;
             const k = await workerCompute([
-              ...qAll.filter((z) => z.g !== x.g),
-              taoQuyetDinh(x, opt.v, toi?.ho_ten ?? '', rawRowsRef.current),
+              ...withoutCurrent,
+              ...(laNguon(x)
+                ? quyetNguon(x, opt.v, toi?.ho_ten ?? '')
+                : [taoQuyetDinh(x, opt.v, toi?.ho_ten ?? '', rawRowsRef.current)]),
             ]);
             if (!isCurrent()) return;
             nextImpacts[opt.v] = tinhTacDong(g0, k);
@@ -432,7 +435,6 @@ export function WorkspacePage({ dossierId }: WorkspacePageProps) {
         setRawRows(parsedRaw);
         setUndoStack([]);
         setTab(-1);
-        tabRef.current = -1;
         setSinhText('');
         setSoan(resp.soan);
         soanRef.current = resp.soan;
@@ -465,7 +467,6 @@ export function WorkspacePage({ dossierId }: WorkspacePageProps) {
         setBang(initBang);
         const defTab = Math.max(0, initBang.findIndex((b) => /Thẩm tra chi tiết/.test(b.ten)));
         setTab(defTab);
-        tabRef.current = defTab;
 
         if (!finalDs.length) {
           setLoading(false);
@@ -473,6 +474,7 @@ export function WorkspacePage({ dossierId }: WorkspacePageProps) {
         }
 
         const hasDec = (x: FindingGroup) => {
+          if (laNguon(x)) return Boolean(docNguon(x, h, finalQuyet));
           const qq = finalQuyet[x.g];
           return qq ? qq.status !== 'Mới' : Boolean(gocQuyet(x, h, parsedRaw));
         };
@@ -488,8 +490,10 @@ export function WorkspacePage({ dossierId }: WorkspacePageProps) {
           return;
         }
 
+        const sourceIdx = finalDs.findIndex((x) => laNguon(x) && !hasDec(x));
         const r12Idx = finalDs.findIndex((x) => x.nh === 'so' && !hasDec(x) && x.rule === 'R12');
-        if (r12Idx >= 0 && Object.keys(finalQuyet).length === 0) {
+        if (sourceIdx >= 0) startMo = sourceIdx;
+        else if (r12Idx >= 0 && Object.keys(finalQuyet).length === 0) {
           startMo = r12Idx;
         }
 
@@ -566,7 +570,7 @@ export function WorkspacePage({ dossierId }: WorkspacePageProps) {
             setQuyet(merged);
             quyetRef.current = merged;
           }
-          setNhapStatus('Đã lưu.');
+          setNhapStatus('Đã lưu nháp. Chưa ghi vào hệ thống.');
         } catch (err) {
           const msg = err instanceof Error ? err.message : 'Chưa lưu được quyết định.';
           notify(msg, 8000);
@@ -585,6 +589,7 @@ export function WorkspacePage({ dossierId }: WorkspacePageProps) {
     const entry: UndoEntry = {
       g,
       q: quyetRef.current[g] ?? null,
+      sources: active && laNguon(active) ? Object.fromEntries(active.ids.map((id) => [id, quyetRef.current[id] ?? null])) : undefined,
       tachJson: JSON.stringify(tachRef.current),
       dong: active?.g ?? g,
     };
@@ -634,7 +639,32 @@ export function WorkspacePage({ dossierId }: WorkspacePageProps) {
       const opts = luaChonCua(x);
       if (!opts.some((o) => o.v === v)) return;
       const currentQ = getDecision(x);
-      if (currentQ?.v === v) return;
+      if (currentQ?.v === v) {
+        if (v !== 'yk') setNhapOpen(false);
+        return;
+      }
+      if (nhapTimerRef.current !== null) {
+        window.clearTimeout(nhapTimerRef.current);
+        nhapTimerRef.current = null;
+      }
+      if (laNguon(x)) {
+        const ref = v.split('|').pop() ?? '';
+        if (!rawRows.some((r) => r.ref_id === ref)) {
+          notify('Nguồn đã mất hoặc thiếu dữ liệu. Hãy đối chiếu lại bảng gốc.');
+          return;
+        }
+        pushUndo(x.g);
+        const next = { ...quyetRef.current };
+        const decisions = quyetNguon(x, v, toi?.ho_ten ?? '');
+        for (const q of decisions) {
+          next[q.g] = q;
+          void queueSave(q.g, q);
+        }
+        quyetRef.current = next;
+        setQuyet(next);
+        void runCompute('chon', next);
+        return;
+      }
 
       pushUndo(x.g);
       setVuaDong(v !== 'yk');
@@ -643,8 +673,8 @@ export function WorkspacePage({ dossierId }: WorkspacePageProps) {
         setNhapOpen(true);
         const def = macDinhNhap(x, rawRows);
         setNhapState(def);
-        setNhapStatus('Ghi số tiền hoặc căn cứ để lưu quyết định này.');
-        setTimeout(() => nSoInputRef.current?.focus(), 20);
+        setNhapStatus(def.dong ? 'Ghi số tiền hoặc căn cứ.' : 'Nêu căn cứ cho kết luận của bạn.');
+        setTimeout(() => (nSoInputRef.current ?? document.getElementById('n-y'))?.focus(), 20);
         return;
       }
 
@@ -656,16 +686,15 @@ export function WorkspacePage({ dossierId }: WorkspacePageProps) {
       void queueSave(x.g, q);
       void runCompute('chon', nextQuyet);
     },
-    [getDecision, isViewer, queueSave, rawRows, runCompute, toi?.ho_ten]
+    [getDecision, isViewer, notify, queueSave, rawRows, runCompute, toi?.ho_ten]
   );
 
   const applyNhap = useCallback(
-    (nextNhap: NhapLieu) => {
-      const x = dsRef.current[moRef.current];
+    (nextNhap: NhapLieu, x = dsRef.current[moRef.current]) => {
       if (!x) return;
       const q = taoQuyetDinh(x, 'yk', toi?.ho_ten ?? '', rawRows, nextNhap);
       if (!q.y) {
-        setNhapStatus('Ghi số tiền hoặc căn cứ để lưu quyết định này.');
+        setNhapStatus(nextNhap.dong ? 'Ghi số tiền hoặc căn cứ.' : 'Hãy nhập ý kiến.');
         return;
       }
       const nextQuyet = { ...quyetRef.current, [x.g]: q };
@@ -688,9 +717,10 @@ export function WorkspacePage({ dossierId }: WorkspacePageProps) {
     if (immediate) {
       applyNhap(nextNhap);
     } else {
+      const edited = dsRef.current[moRef.current];
       nhapTimerRef.current = window.setTimeout(() => {
         nhapTimerRef.current = null;
-        applyNhap(nextNhap);
+        applyNhap(nextNhap, edited);
       }, 600);
     }
   };
@@ -699,6 +729,10 @@ export function WorkspacePage({ dossierId }: WorkspacePageProps) {
     const x = dsRef.current[moRef.current];
     if (!x || !hoSoRef.current) return;
     pushUndo(x.g);
+    if (nhapTimerRef.current !== null) {
+      window.clearTimeout(nhapTimerRef.current);
+      nhapTimerRef.current = null;
+    }
     const hasOrig = Boolean(gocQuyet(x, hoSoRef.current, rawRows));
     const nextQuyet = { ...quyetRef.current };
     if (hasOrig) {
@@ -773,12 +807,18 @@ export function WorkspacePage({ dossierId }: WorkspacePageProps) {
         }
       });
     }
-    if (entry.q) nextQuyet[entry.g] = entry.q;
+    if (entry.sources) {
+      for (const [id, q] of Object.entries(entry.sources)) {
+        if (q) nextQuyet[id] = q;
+        else delete nextQuyet[id];
+        void queueSave(id, q, prevTach);
+      }
+    } else if (entry.q) nextQuyet[entry.g] = entry.q;
     else delete nextQuyet[entry.g];
 
     setQuyet(nextQuyet);
     quyetRef.current = nextQuyet;
-    void queueSave(entry.g, entry.q, prevTach);
+    if (!entry.sources) void queueSave(entry.g, entry.q, prevTach);
 
     const rebuiltDs = groupFindings(curRef.current.findings, hoSoRef.current.findings, prevTach);
     setDs(rebuiltDs);
@@ -820,7 +860,13 @@ export function WorkspacePage({ dossierId }: WorkspacePageProps) {
       if (xemXongRef.current || showLogModal || showWriteModal || showConflictModal || showPhieu) return;
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       const target = e.target as HTMLElement | null;
-      if (target && (/^(TEXTAREA|SELECT)$/.test(target.tagName) || target.id === 'n-so')) return;
+      if (
+        e.defaultPrevented ||
+        document.querySelector('#c3[data-expanded="true"]') ||
+        target?.closest('textarea,select,input,#c3,[contenteditable]')
+      ) {
+        return;
+      }
       const x = dsRef.current[moRef.current];
       if (!x) return;
 
@@ -888,11 +934,32 @@ export function WorkspacePage({ dossierId }: WorkspacePageProps) {
     setShowPhieu(true);
   };
 
+  const kiemTruocKhiGhi = () => {
+    const byId = (map: Record<string, QuyetDinh>) => {
+      const m = new Map<string, string>();
+      Object.values(map).forEach((q) => {
+        q.ids.forEach((id) => m.set(id, `${q.status}|${q.y ?? ''}|${q.luc ?? 0}`));
+      });
+      return m;
+    };
+    const latestFlat = traiQuyet(soanRef.current.quyet, dsRef.current);
+    const a = byId(latestFlat);
+    const b = byId(quyetRef.current);
+    const synced = a.size === b.size && [...a.entries()].every(([k, v]) => b.get(k) === v);
+    if (!synced) {
+      throw new Error('Bản nháp chưa đồng bộ. Hãy kiểm tra các quyết định và tải lại trước khi ghi.');
+    }
+    if (dsRef.current.some((x) => laNguon(x) && x.ids.some((id) => latestFlat[id]) && !getDecision(x))) {
+      throw new Error('Hãy chọn đúng một nguồn chi phí còn trong hồ sơ trước khi ghi.');
+    }
+  };
+
   const handleWriteSystem = async () => {
     setWriteBusy(true);
     setWriteError('');
     try {
       await saveQueueRef.current;
+      kiemTruocKhiGhi();
       const r = await apiPost('ho-so/ghi', { id: dossierId }, GhiRespSchema);
       setShowWriteModal(false);
 
@@ -956,6 +1023,7 @@ export function WorkspacePage({ dossierId }: WorkspacePageProps) {
       await saveQueueRef.current;
       // Tải lại hồ sơ moi=1 để cập nhật cu_status/cu_y mới nhất rồi ghi đè
       await apiGet(`ho-so/doc?id=${encodeURIComponent(dossierId)}&moi=1`, HoSoDocRespSchema);
+      kiemTruocKhiGhi();
       const r = await apiPost('ho-so/ghi', { id: dossierId }, GhiRespSchema);
       setConflictItems([]);
       setShowConflictModal(false);
@@ -990,6 +1058,7 @@ export function WorkspacePage({ dossierId }: WorkspacePageProps) {
 
   const activeGroup = ds[mo];
   const activeDecision = getDecision(activeGroup);
+  const relatedRows = activeGroup ? dongLienQuan(activeGroup, rawRows) : [];
   const remainCount = ds.filter((x) => !getDecision(x)).length;
   const pendingWriteCount = Object.keys(quyet).length;
   const totalSheetDiffCount = bang
@@ -1020,7 +1089,9 @@ export function WorkspacePage({ dossierId }: WorkspacePageProps) {
     return (
       <div>
         <h2 tabIndex={-1} id="h2">
-          Đã quyết hết {ds.length} phát hiện
+          {pendingWriteCount
+            ? `Đã chọn cách xử lý · ${pendingWriteCount} thay đổi chờ ghi`
+            : `Đã quyết hết ${ds.length} phát hiện`}
         </h2>
         <p className="text-sm text-ink-muted">
           So với số đang có trong hệ thống, sheet Thẩm tra chi tiết đổi {lines.length} số.
@@ -1040,13 +1111,7 @@ export function WorkspacePage({ dossierId }: WorkspacePageProps) {
             <li className="mo">Không số nào đổi.</li>
           )}
         </ul>
-        <p className="mt-3 text-sm">
-          {pendingWriteCount > 0
-            ? 'Ghi vào hệ thống thì các quyết định chép sang bảng Findings, n8n tính lại rồi tự xuất phụ lục chính thức.'
-            : hoSo?.xuat?.trang_thai === 'xong'
-              ? `Phụ lục chính thức đã xuất: ${String(hoSo.xuat.file ?? '').replace(/\s*\[[^\]]*\]/g, '')}.`
-              : 'Mọi quyết định đã ghi. n8n tự xuất phụ lục chính thức sau vài phút.'}
-        </p>
+        <ExportStatus hoSo={hoSo} pending={pendingWriteCount} />
         <div className="di">
           <button type="button" className="nut" id="xemlai" onClick={() => openFinding(0)}>
             Xem lại từ đầu
@@ -1132,7 +1197,27 @@ export function WorkspacePage({ dossierId }: WorkspacePageProps) {
           aria-label="Danh sách phát hiện"
         >
           <div className="tien">
-            <b>{remainCount ? `Còn ${remainCount} phát hiện` : 'Đã quyết hết'}</b>
+            <b>
+              {remainCount
+                ? `Còn ${remainCount} phát hiện`
+                : pendingWriteCount
+                  ? 'Đã chọn hết trên bản nháp'
+                  : 'Đã quyết hết'}
+            </b>
+            {pendingWriteCount > 0 ? <p role="status">{pendingWriteCount} thay đổi chờ ghi</p> : null}
+            <select
+              aria-label="Lọc nhóm phát hiện"
+              value={filterGroup}
+              onChange={(e) => setFilterGroup(e.target.value)}
+              className="mt-2 w-full rounded bg-surface p-2 text-sm text-ink"
+            >
+              <option value="">Tất cả nhóm</option>
+              {NHOM.map(([key, label]) => (
+                <option key={key} value={key}>
+                  {label}
+                </option>
+              ))}
+            </select>
             <div
               className="thanh mt-2"
               role="progressbar"
@@ -1150,6 +1235,7 @@ export function WorkspacePage({ dossierId }: WorkspacePageProps) {
           </div>
 
           {NHOM.map(([nhKey, nhLabel]) => {
+            if (filterGroup && filterGroup !== nhKey) return null;
             const list = ds.filter((x) => x.nh === nhKey);
             if (!list.length) return null;
             return (
@@ -1283,7 +1369,7 @@ export function WorkspacePage({ dossierId }: WorkspacePageProps) {
                           ))}
                         </div>
                       ) : null}
-                      {activeGroup.dong.length > 1 && activeGroup.rule !== 'R12' ? (
+                      {!laNguon(activeGroup) && activeGroup.dong.length > 1 && activeGroup.rule !== 'R12' ? (
                         <>
                           <ul className="mt-2.5 divide-y divide-line border-t border-line">
                             {activeGroup.dong.map((f) => {
@@ -1334,7 +1420,7 @@ export function WorkspacePage({ dossierId }: WorkspacePageProps) {
                         onChange={() => chooseOption(opt.v)}
                       />
                       <span>
-                        <strong>{opt.ten}</strong>
+                        <strong>{opt.v === 'yk' && !relatedRows.length ? 'Ý kiến riêng' : opt.ten}</strong>
                         <p>{opt.mo}</p>
                         {opt.v !== 'yk' ? (
                           <TacDongBlock id={`td-${opt.v}`} summary={impactMap[opt.v] ?? 'loading'} />
@@ -1347,59 +1433,63 @@ export function WorkspacePage({ dossierId }: WorkspacePageProps) {
                 {nhapOpen && activeGroup.rule !== 'R15' ? (
                   <div id="nhapv">
                     <fieldset id="nhap" disabled={isViewer}>
+                      {relatedRows.length > 0 ? (
+                        <>
+                          <label className="o r">
+                            Khoản mục
+                            <select
+                              id="n-dong"
+                              value={nhapState.dong}
+                              onChange={(e) => handleNhapChange({ dong: e.target.value }, true)}
+                            >
+                              {relatedRows.map((r) => (
+                                <option key={r.row_number} value={String(r.row_number)}>
+                                  {r.name}
+                                </option>
+                              ))}
+                            </select>
+                          </label>
+                          <label className="o">
+                            Loại số
+                            <select
+                              id="n-loai"
+                              value={nhapState.loai}
+                              onChange={(e) =>
+                                handleNhapChange(
+                                  {
+                                    loai: e.target.value as 'verified_settlement_vnd' | 'paid_amount_vnd',
+                                  },
+                                  true
+                                )
+                              }
+                            >
+                              <option value="verified_settlement_vnd">Giá trị thẩm tra</option>
+                              <option value="paid_amount_vnd">Đã thanh toán</option>
+                            </select>
+                          </label>
+                          <label className="o">
+                            Số tiền (đồng)
+                            <input
+                              ref={nSoInputRef}
+                              id="n-so"
+                              inputMode="numeric"
+                              autoComplete="off"
+                              placeholder="Để trống nếu chỉ ghi ý kiến"
+                              value={
+                                nhapState.so === '' || nhapState.so === null || nhapState.so === undefined
+                                  ? ''
+                                  : fmtVnd(parseVndDigits(String(nhapState.so).replace(/\D/g, '')))
+                              }
+                              onChange={(e) => {
+                                const digits = e.target.value.replace(/\D/g, '').slice(0, 15);
+                                handleNhapChange({ so: digits });
+                              }}
+                            />
+                          </label>
+                        </>
+                      ) : null}
                       <label className="o r">
-                        Khoản mục
-                        <select
-                          id="n-dong"
-                          value={nhapState.dong}
-                          onChange={(e) => handleNhapChange({ dong: e.target.value }, true)}
-                        >
-                          {rawRows.map((r) => (
-                            <option key={r.row_number} value={String(r.row_number)}>
-                              {r.name}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                      <label className="o">
-                        Loại số
-                        <select
-                          id="n-loai"
-                          value={nhapState.loai}
-                          onChange={(e) =>
-                            handleNhapChange(
-                              {
-                                loai: e.target.value as 'verified_settlement_vnd' | 'paid_amount_vnd',
-                              },
-                              true
-                            )
-                          }
-                        >
-                          <option value="verified_settlement_vnd">Giá trị thẩm tra</option>
-                          <option value="paid_amount_vnd">Đã thanh toán</option>
-                        </select>
-                      </label>
-                      <label className="o">
-                        Số tiền (đồng)
-                        <input
-                          ref={nSoInputRef}
-                          id="n-so"
-                          inputMode="numeric"
-                          autoComplete="off"
-                          placeholder="Để trống nếu chỉ ghi ý kiến"
-                          value={
-                            nhapState.so === '' || nhapState.so === null || nhapState.so === undefined
-                              ? ''
-                              : fmtVnd(parseVndDigits(String(nhapState.so).replace(/\D/g, '')))
-                          }
-                          onChange={(e) => {
-                            const digits = e.target.value.replace(/\D/g, '').slice(0, 15);
-                            handleNhapChange({ so: digits });
-                          }}
-                        />
-                      </label>
-                      <label className="o r">
-                        Căn cứ, đưa vào báo cáo
+                        {relatedRows.length ? 'Căn cứ, đưa vào báo cáo' : 'Ý kiến và căn cứ, đưa vào báo cáo'}
                         <textarea
                           id="n-y"
                           rows={2}
@@ -1527,7 +1617,7 @@ export function WorkspacePage({ dossierId }: WorkspacePageProps) {
                   >
                     Trước
                   </button>
-                  {activeDecision && !isViewer ? (
+                  {activeDecision && !isViewer && !laNguon(activeGroup) ? (
                     <button type="button" className="nut" id="boc" onClick={handleClearChoice}>
                       Bỏ chọn
                     </button>
@@ -1546,6 +1636,7 @@ export function WorkspacePage({ dossierId }: WorkspacePageProps) {
         {/* Cột 3: Phụ lục đa sheet */}
         {cur && nen ? (
           <SheetPreviewPane
+            key={dossierId}
             nen={nen}
             cur={cur}
             bang={bang}
@@ -1640,7 +1731,12 @@ export function WorkspacePage({ dossierId }: WorkspacePageProps) {
                           </>
                         ) : (
                           <>
-                            {o.tieu_de || o.g}: <b>{o.sang}</b>
+                            {o.tieu_de || (o.viec === 'truoc_doi_nguon' ? 'Đổi nguồn bảng chi phí' : o.g)}
+                            {o.sang ? (
+                              <>
+                                : <b>{o.sang}</b>
+                              </>
+                            ) : null}
                             {o.y ? (
                               <>
                                 <br />
@@ -1686,7 +1782,7 @@ export function WorkspacePage({ dossierId }: WorkspacePageProps) {
           <p className="text-sm">
             {remainCount > 0
               ? `Còn ${remainCount} phát hiện chưa quyết nên phụ lục chính thức chưa xuất.`
-              : 'Không còn phát hiện nào chưa quyết, nên n8n sẽ tự xuất phụ lục chính thức sau vài phút.'}
+              : 'Sau khi ghi, hệ thống tính lại và kiểm tra điều kiện xuất phụ lục.'}
           </p>
           <p className="loi mt-2" role="alert" id="gl">
             {writeError}

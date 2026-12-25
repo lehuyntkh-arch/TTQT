@@ -1,4 +1,4 @@
-// Baseline audit B3: chạy riêng, chưa ghép npm run kiem. Exit 1 nếu còn lỗi cần sửa.
+// Ca hồi quy B3 chạy trong npm run kiem.
 // Chỉ dữ liệu TEST tự dựng; không kết nối n8n, Sheets, Drive.
 const fs = require('node:fs'), path = require('node:path');
 const read = p => fs.readFileSync(path.join(__dirname, '..', p), 'utf8');
@@ -8,17 +8,49 @@ const wrap = x => ({json:x});
 function run(code, nodes, input = []) {
   return new Function('$', '$input', 'Date', code)(
     n => ({first: () => wrap((nodes[n] || [{}])[0]), all: () => (nodes[n] || []).map(wrap)}),
-    {all: () => input.map(wrap)}, FixedDate).map(x => x.json);
+    {first: () => wrap(input[0]), all: () => input.map(wrap)}, FixedDate).map(x => x.json);
 }
 let fail = 0;
 function check(ok, msg) { console.log((ok ? 'OK ' : 'FAIL ') + msg); if (!ok) fail++; }
+const ghiKT = JSON.parse(read('workflows/WF-C1_Xuat_Phu_Luc.json')).nodes.find(n=>n.name==='Ghi_KT').parameters;
+const traKT = id => run(read('nodes/WF-C1/Ket_KT.js'), {Ket_Qua:[{dossier_id:'TEST-A',file_id:id,file_phu_luc:'PhuLuc_TEST.xlsx [TEST-cu]',ghi_chu:'TEST'}]},[{tom_tat:'OK'}]);
+check(ghiKT.operation==='update' && ghiKT.columns.matchingColumns.join()==='file_phu_luc' &&
+  traKT('TEST-cu')[0].file_phu_luc==='PhuLuc_TEST.xlsx [TEST-cu]' && !traKT('TEST-moi').length && !traKT('').length,
+  'WF-C1 kết quả AI chỉ cập nhật tệp đã rà, không thêm dòng sau dọn');
 const gate = read('nodes/WF-R/Kiem_Xuat.js'), queue = read('nodes/WF-R/Quyet_Xuat.js');
 const finding = d => ({finding_id:d+'|R09|x', dossier_id:d, status:'Chấp nhận', message:'TEST'});
-const candidates = run(gate, {Lay_Gio_File:[{modifiedTime:new Date(now-360000).toISOString()}], Doc_Findings_Nhanh:[finding('TEST-A'),finding('TEST-B')]});
+const choXuat = (status, versions=['v1-ab-c','v1-ab-c']) => run(gate, {
+  Lay_Gio_File:[{modifiedTime:new Date(now-360000).toISOString()}],
+  Doc_Findings_Nhanh:status.map((s,i)=>({...finding('TEST-A'),status:s,
+    finding_id:'TEST-A|R09|bang-chi-phi|'+versions[i]+'|'+i}))
+}).length;
+check(!choXuat(['Bỏ qua','Bỏ qua']) && !choXuat(['Chấp nhận','Chấp nhận']), 'R09 không xếp hàng khi chọn sai số nguồn');
+check(choXuat(['Chấp nhận','Bỏ qua'])===1 && !choXuat(['Chấp nhận','Bỏ qua'],['v1-ab-c','v1-de-f']), 'R09 chỉ xếp hàng cùng phiên bản');
+const passed = run(gate, {Lay_Gio_File:[{modifiedTime:new Date(now-360000).toISOString()}], Doc_Findings_Nhanh:[finding('TEST-A'),finding('TEST-B')]});
+const tabs=['Thong_Tin_Du_An','Raw_Chi_Phi_CDT','Nguon_Von','Von_Theo_Nam','Raw_Phap_Ly','Raw_Hop_Dong','Locked_Numbers','Nghiem_Thu'];
+function stamp(amount) {
+  const valueRanges=tabs.map(t=>({range:t+'!A1:C99',values:[['dossier_id','value'],['TEST-A',t==='Raw_Chi_Phi_CDT'?amount:1],['TEST-B',2]]}));
+  return run(read('nodes/WF-R/Dau_Nguon_Xuat.js'),{Kiem_Xuat:passed},[{valueRanges}]);
+}
+const candidates=stamp(1000);
+const select=(list,history)=>run(queue,{Dau_Nguon_Xuat:list},history);
+const old={dossier_id:'TEST-A',trang_thai:'xong',dau_findings:'old'};
+check(select(candidates,[old])[0]?.dossier_id==='TEST-B','Hồ sơ cũ không cản hồ sơ mới');
+check(!select(candidates.slice(0,1),[{...old,dau_findings:''}]).length,'Xuất tay thiếu dấu cũng chờ duyệt');
+check(select(candidates,[{...old,ghi_chu:'XAC_NHAN_XUAT_LAI TEST-A'}])[0]?.dossier_id==='TEST-A','Đúng mã mới nhận xác nhận');
+const history=candidates.map(x=>({...x,trang_thai:'xong'}));
+check(!select(candidates,history).length,'Không xuất lại cùng dấu');
+check(select(stamp(900),history)[0]?.dossier_id==='TEST-A' && stamp(900)[1].dau_findings===candidates[1].dau_findings,'Chỉ xuất lại hồ sơ đổi Raw');
 check(candidates.some(x=>x.dossier_id==='TEST-B'), 'Hàng đợi không loại hồ sơ thứ hai trước khi xét lịch sử xuất');
 const first = candidates.find(x=>x.dossier_id==='TEST-A');
 if (first) {
-  const picked = run(queue,{Kiem_Xuat:candidates},[{...first,trang_thai:'xong',so_lan:1}]);
+  const fresh = run(queue,{Dau_Nguon_Xuat:candidates});
+  check(fresh.length===1 && fresh[0].dossier_id==="TEST-A", "Mỗi lượt chỉ chọn một hồ sơ theo thứ tự");
+  for (const trang_thai of ["loi","dang_xuat"]) {
+    const next = run(queue,{Dau_Nguon_Xuat:candidates},[{...first,trang_thai,luc_goi:new Date(now).toISOString(),so_lan:1}]);
+    check(next.length===1 && next[0].dossier_id==="TEST-B", "Bỏ qua hồ sơ " + trang_thai);
+  }
+  const picked = run(queue,{Dau_Nguon_Xuat:candidates},[{...first,trang_thai:'xong',so_lan:1}]);
   check(picked.some(x=>x.dossier_id==='TEST-B'), 'Hồ sơ đầu đã xuất không chặn hồ sơ đủ điều kiện phía sau');
 }
 const did='TEST-THU';

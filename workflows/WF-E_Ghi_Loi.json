@@ -333,7 +333,7 @@
         420
       ],
       "parameters": {
-        "jsCode": "// Lịch 30 phút: quét lỗi mềm (workflow không dừng) trong các tab, mỗi dòng nguồn một sự kiện; Gom_Loi gom theo dấu vân tay và ĐẾM LẠI\n// (che_do dem_lai: so_lan = số dòng hiện có trong tab, quét lại nhiều lần không cộng dồn; dòng bị xóa thì giữ số lớn nhất).\n// Nguồn (người dùng chốt 20/12/2026, C4):\n//  - Run_Log: trang_thai loi, co_loi, can_xem, loi_* → run_log; ghi_chu cho thấy đã chuyển sang khóa Gemini trả phí → tu_xu_ly (chỉ để đếm, không cần sửa)\n//  - Review_Flags: mọi loai_co trừ ghi chú, cập nhật hồ sơ (GHI_CHU, CAP_NHAT, TTC) → review_flag\n//  - Xuat_Tu_Dong: trang_thai loi → xuat_tu_dong\n//  - Findings: status \"Bỏ qua\" (chuyên viên bác phát hiện của quy tắc) → cv_bac\nconst T = function (v) { return String(v === undefined || v === null ? '' : v).trim(); };\nconst tat = function (n) { try { return $(n).all().map(function (i) { return i.json || {}; }); } catch (e) { return []; } };\nconst out = [];\nconst them = function (o) { o.che_do = 'dem_lai'; out.push({ json: o }); };\ntat('Doc_Run_Log').forEach(function (r) {\n  const tt = T(r.trang_thai), gc = T(r.ghi_chu), nd = T(r.node).replace(/\\s*\\(.*\\)\\s*$/, '');\n  if (/^(loi|co_loi|can_xem|loi_\\w+)$/.test(tt)) them({ nguon: 'run_log', workflow: T(r.workflow), node: nd, dossier_id: T(r.dossier_id), loai: 'loi_mem', muc_do: 'Trung bình', thong_diep: gc, lan: T(r.thoi_diem) });\n  else if (/khoa tra_phi|tra_phi vao|khoa mien phi:/i.test(gc)) them({ nguon: 'tu_xu_ly', workflow: T(r.workflow), node: nd, dossier_id: T(r.dossier_id), loai: 'chuyen_khoa_tra_phi', muc_do: 'Thấp', thong_diep: 'Khóa Gemini miễn phí lỗi, đã tự chuyển sang khóa trả phí', lan: T(r.thoi_diem) });\n});\ntat('Doc_Review_Flags').forEach(function (r) {\n  const lc = T(r.loai_co);\n  if (!lc || /^(GHI_CHU|CAP_NHAT|TTC)$/.test(lc)) return;\n  them({ nguon: 'review_flag', workflow: '', node: lc, dossier_id: T(r.dossier_id), loai: 'du_lieu', muc_do: T(r.muc_do) || 'Trung bình', thong_diep: T(r.mo_ta).slice(0, 300), lan: '' });\n});\ntat('Doc_Xuat_Tu_Dong').forEach(function (r) {\n  if (T(r.trang_thai) !== 'loi') return;\n  them({ nguon: 'xuat_tu_dong', workflow: 'WF-C1_Xuat_Phu_Luc', node: 'Ket_Qua', dossier_id: T(r.dossier_id), loai: 'loi_mem', muc_do: 'Cao', thong_diep: T(r.ghi_chu), lan: T(r.luc_xong) || T(r.luc_goi) });\n});\ntat('Doc_Findings').forEach(function (r) {\n  if (T(r.status) !== 'Bỏ qua') return;\n  them({ nguon: 'cv_bac', workflow: 'WF-B_Quy_Tac_Doi_Chieu', node: T(r.rule_id), dossier_id: T(r.dossier_id), loai: 'quy_tac', muc_do: T(r.severity) || 'Trung bình', thong_diep: T(r.message).slice(0, 300) + (T(r.y_kien_cv) ? ' | ý kiến chuyên viên: ' + T(r.y_kien_cv).slice(0, 200) : ''), lan: '' });\n});\nreturn out;\n"
+        "jsCode": "// Lịch 30 phút: quét lỗi mềm (workflow không dừng) trong các tab, mỗi dòng nguồn một sự kiện; Gom_Loi gom theo dấu vân tay và ĐẾM LẠI\n// (che_do dem_lai: so_lan = số dòng hiện có trong tab, quét lại nhiều lần không cộng dồn; dòng bị xóa thì giữ số lớn nhất).\n// Nguồn (người dùng chốt 20/12/2026, C4):\n//  - Run_Log: trang_thai loi, co_loi, can_xem, loi_* → run_log; ghi_chu cho thấy đã chuyển sang khóa Gemini trả phí → tu_xu_ly (chỉ để đếm, không cần sửa)\n//  - Review_Flags: mọi loai_co trừ ghi chú, cập nhật hồ sơ (GHI_CHU, CAP_NHAT, TTC) → review_flag\n//  - Xuat_Tu_Dong: trang_thai loi → xuat_tu_dong\n//  - Findings: status \"Bỏ qua\" (chuyên viên bác phát hiện của quy tắc) → cv_bac\nconst T = function (v) { return String(v === undefined || v === null ? '' : v).trim(); };\nconst tat = function (n) { try { return $(n).all().map(function (i) { return i.json || {}; }); } catch (e) { return []; } };\nconst out = [];\nconst them = function (o) { o.che_do = 'dem_lai'; out.push({ json: o }); };\nconst giu = tat('Cau_Hinh_Log').find(r=>r.key==='RUN_LOG_GIU_NGAY');\nconst days = Number(giu?.value || 90);\nif (!Number.isSafeInteger(days) || days<1) throw new Error('Sai RUN_LOG_GIU_NGAY');\nconst cutoff = Date.now()-days*86400000;\ntat('Doc_Run_Log').forEach(function (r) {\n  const stamp=T(r.thoi_diem);\n  const time=Date.parse(/^\\d{4}-\\d\\d-\\d\\d[ T]\\d\\d:\\d\\d:\\d\\d$/.test(stamp)?stamp.replace(' ','T')+'+07:00':stamp);\n  if (Number.isFinite(time) && time<cutoff) return;\n  const tt = T(r.trang_thai), gc = T(r.ghi_chu), nd = T(r.node).replace(/\\s*\\(.*\\)\\s*$/, '');\n  if (/^(loi|co_loi|can_xem|loi_\\w+)$/.test(tt)) them({ nguon: 'run_log', workflow: T(r.workflow), node: nd, dossier_id: T(r.dossier_id), loai: 'loi_mem', muc_do: 'Trung bình', thong_diep: gc, lan: T(r.thoi_diem) });\n  else if (/khoa tra_phi|tra_phi vao|khoa mien phi:/i.test(gc)) them({ nguon: 'tu_xu_ly', workflow: T(r.workflow), node: nd, dossier_id: T(r.dossier_id), loai: 'chuyen_khoa_tra_phi', muc_do: 'Thấp', thong_diep: 'Khóa Gemini miễn phí lỗi, đã tự chuyển sang khóa trả phí', lan: T(r.thoi_diem) });\n});\ntat('Doc_Review_Flags').forEach(function (r) {\n  const lc = T(r.loai_co);\n  if (!lc || /^(GHI_CHU|CAP_NHAT|TTC)$/.test(lc)) return;\n  them({ nguon: 'review_flag', workflow: '', node: lc, dossier_id: T(r.dossier_id), loai: 'du_lieu', muc_do: T(r.muc_do) || 'Trung bình', thong_diep: T(r.mo_ta).slice(0, 300), lan: '' });\n});\ntat('Doc_Xuat_Tu_Dong').forEach(function (r) {\n  if (T(r.trang_thai) !== 'loi') return;\n  them({ nguon: 'xuat_tu_dong', workflow: 'WF-C1_Xuat_Phu_Luc', node: 'Ket_Qua', dossier_id: T(r.dossier_id), loai: 'loi_mem', muc_do: 'Cao', thong_diep: T(r.ghi_chu), lan: T(r.luc_xong) || T(r.luc_goi) });\n});\ntat('Doc_Findings').forEach(function (r) {\n  if (T(r.status) !== 'Bỏ qua') return;\n  them({ nguon: 'cv_bac', workflow: 'WF-B_Quy_Tac_Doi_Chieu', node: T(r.rule_id), dossier_id: T(r.dossier_id), loai: 'quy_tac', muc_do: T(r.severity) || 'Trung bình', thong_diep: T(r.message).slice(0, 300) + (T(r.y_kien_cv) ? ' | ý kiến chuyên viên: ' + T(r.y_kien_cv).slice(0, 200) : ''), lan: '' });\n});\nreturn out;\n"
       },
       "executeOnce": true
     },
@@ -698,6 +698,41 @@
         "respondWith": "text"
       },
       "webhookId": "2798ed76-8c41-44a1-b9b8-c17808e2b4c7"
+    },
+    {
+      "id": "69d1ec47-9d55-4232-b412-7883232e89b9",
+      "name": "Cau_Hinh_Log",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        220,
+        -360
+      ],
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1Htk_KZfZyaXvKmpX4T9lSmkW3WW-eih47nNRcv_KA6Q"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Config_He_Thong"
+        },
+        "options": {},
+        "operation": "read"
+      },
+      "executeOnce": true,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "sr7OwZdBJDmop91t",
+          "name": "GSheets_TTQT"
+        }
+      },
+      "alwaysOutputData": true
     }
   ],
   "connections": {
@@ -760,7 +795,7 @@
       "main": [
         [
           {
-            "node": "Doc_Run_Log",
+            "node": "Cau_Hinh_Log",
             "type": "main",
             "index": 0
           }
@@ -926,6 +961,17 @@
         [
           {
             "node": "Trang_Ket_Qua",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cau_Hinh_Log": {
+      "main": [
+        [
+          {
+            "node": "Doc_Run_Log",
             "type": "main",
             "index": 0
           }

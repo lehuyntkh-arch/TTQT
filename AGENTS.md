@@ -6,7 +6,7 @@ Người dùng không viết code, đã quen n8n. Luôn trả lời bằng tiế
 ## Đọc trước khi làm
 
 0. **Sổ điều phối `docs/ke_hoach/README.md`** và file kế hoạch của việc liên quan (đọc đầu mỗi phiên).
-1. `CLAUDE.md`: bản đồ kiến trúc gọn (workflow, ID, luồng, "sửa X mở file Y", hàm chép ở nhiều node).
+1. Chạy `node scripts/tra.js` để liệt kê việc mở, thêm từ khóa như `SW-KT`, `R12` hoặc `Chay_Quy_Tac` để lấy đường dẫn và số dòng. Chỉ đọc mục liên quan trong `KIEN_TRUC.md`. Không đọc lại hướng dẫn đã nạp.
 2. `README.md` (cấu trúc, kiểm thử); máy mới: `docs/cai_dat_may_moi.md`. Lệnh từ `lenh/`: `/sua-node`, `/them-quy-tac`, `/dong-bo`, `/xu-ly-loi`.
 3. `docs/thiet_ke_quy_trinh.md`: **nguồn sự thật** (chỉ đọc đúng mục cần).
 4. Tài liệu khác theo người đọc (`ai_skill_ttqt.md`, `huong_dan_van_hanh.md`, `bat_dau.md`, `thuat_ngu.md`): tra `docs/README.md` (thêm file vào `docs/` phải thêm dòng ở đây).
@@ -18,7 +18,7 @@ Người dùng không viết code, đã quen n8n. Luôn trả lời bằng tiế
 - `docs/thiet_ke_quy_trinh.md`: chỉ đọc đúng mục (1 quy tắc · 2 ID/Config · 3 luồng/10 nhóm · 4 workflow/TTDA · 5 quy tắc WF-B · 6 cách lấy số · 7 sửa/bẫy · 8 việc mở/10 dòng nhật ký). Nhật ký cũ: `docs/nhat_ky.md`.
 - Chỉ đọc/sửa node liên quan; không dọn dẹp node khác (ghi vào Việc mở mục 8); không dựng lại workflow.
 - Node lớn: gom chỉnh sửa vào 1 lượt; chỉ đổi đầu ra thì thêm node Code nhỏ sau.
-- Sửa mẫu code chép ở nhiều node (`CLAUDE.md`): sửa đủ mọi bản trong 1 lượt (`npm run kiem` kiểm một phần).
+- Sửa mẫu code chép ở nhiều node (`KIEN_TRUC.md`): sửa đủ mọi bản trong 1 lượt (`npm run kiem` kiểm một phần).
 - Kiểm bằng `test_workflow` pinData nhỏ, `get_workflow_execution` chỉ node đã sửa.
 
 
@@ -56,33 +56,18 @@ Người dùng không viết code, đã quen n8n. Luôn trả lời bằng tiế
 - Mọi phép tính số tiền làm trong Code node; Gemini chỉ phân loại, bóc tách. Model, Folder ID đọc từ `Config_He_Thong`.
 - Khung pháp lý cố định: NĐ 193/2026/NĐ-CP và TT 73/2026/TT-BTC.
 - Chỉ sửa node liên quan. Không publish workflow, không chạy hồ sơ thật (chỉ `TEST-…`) khi chưa được đồng ý.
-- Trước khi sửa node: so `updatedAt` trên n8n với `workflows/`; khác thì đồng bộ về trước.
+- Trước khi sửa node: so `updatedAt` trên n8n với `workflows/`; khác thì so từng node với bản nền và đồng bộ có chọn lọc. Giữ cấu hình riêng trên máy và thay đổi chưa triển khai.
 - Sau khi sửa trên n8n: `npm run dong-bo -- <kết quả get_workflow_details>`, `npm run kiem`, commit. Thêm quy tắc WF-B → thêm ca `test/thu_quy_tac.js`; ghép gói WF-0 → `test/thu_ghep_goi.js` (dữ liệu tự dựng).
-- Giao diện `giao_dien/`: thêm quy tắc WF-B thì thêm dòng ở mảng `LOAI` (`web/ban.js`) để chuyên viên thấy tên dễ hiểu; không chép tay công thức vào trang, bản nháp phải chạy mã trong `nodes/`. Mật khẩu, khóa chỉ nằm trên máy cài. Đổi hành vi người dùng thấy được thì tăng version ở `giao_dien/package.json` (và package-lock.json) và ghi `CHANGELOG.md`; đổi WF-W thì ghi rõ phải nhập lại.
+- Giao diện `giao_dien/`: thêm quy tắc WF-B thì thêm dòng ở mảng `LOAI` (`nguon/src/lib/findings-logic.ts`) để chuyên viên thấy tên dễ hiểu; không chép tay công thức vào trang, bản nháp phải chạy mã trong `nodes/`. Mật khẩu, khóa chỉ nằm trên máy cài. Đổi hành vi người dùng thấy được thì tăng version ở `giao_dien/package.json` (và package-lock.json) và ghi `CHANGELOG.md`; đổi WF-W thì ghi rõ phải nhập lại.
 - Node dùng thư viện ngoài (`README.md`, mục "Phụ thuộc image ttqt-n8n") cần image `ttqt-n8n` (`docker/`). Hỏi trước khi sửa `docker/Dockerfile` hoặc `dung_image.yml`.
 - Credentials chỉ dùng: `GSheets_TTQT`, `GDrive_TTQT`, `Gemini_TTQT`, `Gemini_TTQT_Free`. Không ghi khóa/mật khẩu vào kho.
-- Khóa Gemini (16/12/2026): luôn gọi `Gemini_TTQT_Free` trước; lỗi/rỗng/hết hạn mức mới gọi `Gemini_TTQT` (cặp `X_Free → Kiem → X`; `npm run kiem` bắt sót).
-- Sau mỗi thay đổi: sửa mục liên quan trong `docs/thiet_ke_quy_trinh.md`, thêm 1 dòng Nhật ký mục 8 (giữ 10 dòng, dòng cũ sang `docs/nhat_ky.md`), commit cùng code. Đổi vai trò workflow/node quan trọng thì sửa `CLAUDE.md`.
+- Gemini dùng `Gemini_TTQT_Free` trước. Giữ model, chờ quota, lỗi cấu hình báo ngay. Chỉ gọi `Gemini_TTQT` khi được cấp lượt trong trần đã duyệt theo hồ sơ. SW-KT rà lại khi ETag đổi chỉ dùng miễn phí. Giữ WF-L tắt.
+- Sau mỗi thay đổi: sửa mục liên quan trong `docs/thiet_ke_quy_trinh.md`, thêm 1 dòng Nhật ký mục 8 (giữ 10 dòng, dòng cũ sang `docs/nhat_ky.md`), commit cùng code. Đổi vai trò workflow/node quan trọng thì sửa `KIEN_TRUC.md`.
 
 ## Kết nối cần có
 
 - n8n MCP (đọc/sửa workflow); Google Sheets/Drive (`TTQT_BoNho`, `Ho_So`, `Ket_Qua`, `Phap_Luat` — ID xem mục 2 `docs/thiet_ke_quy_trinh.md`).
 
-## Tối ưu Model, Token và Ngữ cảnh (Antigravity Remote Agents)
+## Chỉ dẫn riêng cho Antigravity Remote Agents
 
-### 1. Phân vai Reviewer–Worker & phân tầng model (mặc định; cập nhật 25/12/2026)
-Người dùng **ủy quyền và yêu cầu rõ** chọn `Model` khi gọi `invoke_subagent` theo đúng tác vụ (không mặc định giữ `inherit`; công cụ chỉ nhận `flash_lite`/`flash`/`pro`/`inherit`, còn tên model + thinking level chọn ở giao diện hoặc `Orchestrator`):
-- **Tầng 0 (0 token):** Chờ tiến trình dài, poll trạng thái, lọc/đếm log hoặc JSON > 80 dòng / > 8 KB → gom vào **1 script** (Node/Python/Bash), chỉ in tóm tắt ≤ 40 dòng. **Cấm vòng lặp `sleep` trên LLM.**
-- **Coordinator / Reviewer (`Gemini Neon (High)` — phiên chính):** Lên plan, chia việc, kiểm duyệt độc lập (diff, test, tiêu chí), tổng hợp và xuất kết quả.
-- **Worker (`Gemini Helium (High)` | `invoke_subagent` `Model: "flash"`, hoặc `"flash_lite"` cho tra cứu/đọc 1 bước):** Thực thi gói việc đúng phạm vi đã chốt (đọc/sửa file, chạy kiểm thử).
-- **Vòng kiểm duyệt tối đa 2 loop:** Sau mỗi lượt `Helium High` trả bài, `Neon High` bắt buộc kiểm tra. Không đạt → `send_message` bắt làm lại (tối đa **2 vòng**). **Quá 2 vòng vẫn không đạt → `Neon High` trực tiếp xử lý** (tự sửa ở phiên chính hoặc gọi `pro`).
-- **Tác vụ chuyên sâu khác:** Lập kế hoạch/khảo sát kiến trúc đặc biệt nặng dùng `Claude Opus 5.5 (High)` / `Gemini Carbon (High)`; refactor/sửa lỗi rất khó dùng `Gemini Neon (Extra)` hoặc subagent `pro`.
-- **An toàn 2 chiều:** Không gọi `pro` hoặc dùng model nặng cho việc đọc/kiểm/hỏi đáp đơn giản; không dùng `flash_lite`/`flash` tự ý sửa ngoài phạm vi đã chốt hoặc bỏ qua vòng kiểm duyệt của `Neon High`.
-
-### 2. Hợp đồng giữ ngữ cảnh & vệ sinh phiên
-- Remote Agents: luôn gọi subagent với `Workspace: "inherit"`; chạy song song thì tách rõ quyền đọc/ghi và phạm vi file.
-- Mọi lệnh `invoke_subagent` truyền đủ **6 mục** trong `Prompt`: (1) Mục tiêu & điều kiện xong; (2) Quyết định đã chốt; (3) Đường dẫn/khoảng dòng; (4) Ràng buộc cứng; (5) Quyền đọc/ghi; (6) Đầu ra gọn có `file:dòng` và mục *"Chưa chắc chắn"*.
-- Việc nối tiếp cùng mạch: dùng `send_message` tới subagent `idle` hiện có thay vì tạo mới.
-- Dữ liệu/log lớn lưu tạm `scratch/`, chỉ giữ tóm tắt. Chi tiết quy trình ở `.agents/skills/`: `model-routing`, `zero-token-watch`, `context-hygiene`.
-- Chờ > 90s: chạy script watcher 0-token hoặc gợi ý `/automation` (tier `Flash Lite`/`Flash`). Câu hỏi phụ: gợi ý `/btw`. Xong chặng khảo sát: gợi ý `/compact <trọng tâm>`.
-
+Áp dụng [.agents/skills/model-routing/TTQT.md](.agents/skills/model-routing/TTQT.md) cho phân tầng model, giao việc, chờ và giữ ngữ cảnh. Các công cụ khác dùng cơ chế sẵn có của mình.

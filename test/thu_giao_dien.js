@@ -13,6 +13,21 @@ async function banNhap() {
   vm.runInContext(require('../giao_dien/dung.js').maNode(), c); vm.runInContext(doc('giao_dien/web/may.js'), c);
   const M = c.TTQT_MAY; M.dat(H);
   const o = function (k, ten, cot) { const s = k.sheets.find(function (x) { return /Thẩm tra chi tiết/.test(x.ten); }); const h = s.hang.find(function (x) { return x.o.some(function (e) { return e.t === ten; }); }); return h && (h.o.find(function (e) { return e.c === cot; }) || {}).n; };
+  const demo = structuredClone(H);
+  const dmRow = demo.ttda.find(r=>r.key==='danh_muc_vb_json');
+  const dm = JSON.parse(dmRow.value);
+  const goc = dm.ds.find(v=>v.ban_goc && v.loai==='hop_dong');
+  goc.tep_pl = ['TEST_Drive_123456', 'https://example.org'];
+  dm.ds.filter(v=>!v.ban_goc).forEach(v=>v.tep_pl=['TEST_khong_co_goc']);
+  dmRow.value = JSON.stringify(dm);
+  M.dat(demo);
+  const preview = await M.tinh([]);
+  const linked = preview.sheets.flatMap(s=>s.hang).filter(r=>r.o.some(e=>e.tep?.length));
+  xem('PL01 chỉ gắn đúng nguồn vào dòng hợp đồng', linked.length===1 && linked[0].o.some(e=>e.t===goc.so) &&
+    linked[0].o.find(e=>e.tep?.length).tep.join(',')==='TEST_Drive_123456', [preview.loi, linked.length]);
+  const z = new PizZip(preview.buf);
+  xem('Không nhúng ID hoặc liên kết Drive vào XLSX', !Object.values(z.files).some(f=>!f.dir && /TEST_Drive_123456|drive.google.com/.test(f.asText())));
+  M.dat(H);
   const a = await M.tinh([]);
   xem('Bản nháp dựng được khi chưa quyết gì', !a.loi && a.sheets.length >= 6 && a.findings.length === H.findings.length, a.loi || a.findings.length);
   xem('Dòng tổng trên sheet khớp Locked_Numbers (đề nghị, thẩm tra, thanh toán)', o(a, 'Tổng cộng (làm tròn)', 5) === a.lock.cdt_total && o(a, 'Tổng cộng (làm tròn)', 6) === a.lock.verified_total && o(a, 'Tổng cộng (làm tròn)', 9) === a.lock.paid_total, a.lock);
@@ -92,7 +107,7 @@ async function mayChu() {
   // kiểm GET /api/thuong-hieu mặc định (chưa đăng nhập không lộ n8n_url)
   r = await goi('/api/thuong-hieu');
   xem('Thương hiệu mặc định: màu #0b4a58, ẩn n8n_url khi chưa đăng nhập', r.ma === 200 && r.j.mau === '#0b4a58' && r.j.n8n_url === '' && r.j.ban === require('../giao_dien/package.json').version, r.j);
-  m.may.closeAllConnections(); m.may.close();
+  await new Promise(resolve => { m.may.close(resolve); m.may.closeAllConnections(); });
   // kiểm GET /api/thuong-hieu với biến môi trường tùy chỉnh & fallback màu sai
   const m2 = tao({ TTQT_DU_LIEU: goc, TTQT_MA_CAI_DAT: 'aaaa-bbbb', TTQT_KIEM_BAN_MOI: '0', TTQT_TEN_SO: 'Sở Tài chính', TTQT_TEN_PHONG: 'Phòng Đầu tư', TTQT_MAU: '#1e3a5f', N8N_DIA_CHI: 'https://n8n.example.vn/' }, { gio: function () { return gio; } });
   await new Promise(function (rs) { m2.may.listen(0, '127.0.0.1', rs); });
@@ -102,13 +117,13 @@ async function mayChu() {
   const dn2 = await goi2('/api/dang-nhap', { ten: 'qt', mat_khau: 'mot hai ba bon' });
   const th2 = await goi2('/api/thuong-hieu', undefined, dn2.ck);
   xem('Thương hiệu tùy chỉnh: đọc TTQT_TEN_SO, TTQT_TEN_PHONG, TTQT_MAU, hiện n8n_url khi đã đăng nhập', th1.j.ten_so === 'Sở Tài chính' && th1.j.ten_phong === 'Phòng Đầu tư' && th1.j.mau === '#1e3a5f' && th1.j.n8n_url === '' && th2.j.n8n_url === 'https://n8n.example.vn', [th1.j, th2.j]);
-  m2.may.closeAllConnections(); m2.may.close();
+  await new Promise(resolve => { m2.may.close(resolve); m2.may.closeAllConnections(); });
   const m3 = tao({ TTQT_DU_LIEU: goc, TTQT_MA_CAI_DAT: 'aaaa-bbbb', TTQT_KIEM_BAN_MOI: '0', TTQT_MAU: 'mau-khong-hop-le' }, { gio: function () { return gio; } });
   await new Promise(function (rs) { m3.may.listen(0, '127.0.0.1', rs); });
   const th3 = await (await fetch('http://127.0.0.1:' + m3.may.address().port + '/api/thuong-hieu')).json();
   xem('Thương hiệu màu không hợp lệ thì quay về #0b4a58', th3.mau === '#0b4a58', th3);
-  m3.may.closeAllConnections(); m3.may.close();
-  n8n.closeAllConnections(); n8n.close(); fs.rmSync(goc, { recursive: true, force: true });
+  await new Promise(resolve => { m3.may.close(resolve); m3.may.closeAllConnections(); });
+  await new Promise(resolve => { n8n.close(resolve); n8n.closeAllConnections(); }); fs.rmSync(goc, { recursive: true, force: true });
 }
 
 function wfW() {

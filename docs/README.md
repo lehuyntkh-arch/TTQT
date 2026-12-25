@@ -13,7 +13,7 @@ Tìm tài liệu theo người đọc. Mọi file trong `docs/` đều có tên 
 
 ## Trợ lý AI (Claude Code, Antigravity, Codex…)
 
-Bắt đầu ở [../AGENTS.md](../AGENTS.md) (quy tắc chung, thứ tự đọc), rồi [../CLAUDE.md](../CLAUDE.md) (bản đồ kiến trúc).
+Bắt đầu ở [../AGENTS.md](../AGENTS.md) (quy tắc chung, thứ tự đọc), rồi [../KIEN_TRUC.md](../KIEN_TRUC.md) (bản đồ kiến trúc).
 
 | Tài liệu | Đọc khi |
 | --- | --- |

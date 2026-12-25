@@ -296,6 +296,8 @@ function pl01(ctx) {
     dmSach.push(o);
   });
   // Gộp văn bản trùng số hiệu chuẩn hóa (Đ→D) và biên bản không số trùng (cùng loại, cùng ngày, cùng nội dung)
+  var gocPL = function (v) { return v.loai === 'phu_luc_hop_dong' && has(v.hop_dong_so) ? khongGach(tachSo(v.hop_dong_so).so) : ''; };
+  var khacGoc = function (a, b) { return a.some(x => gocPL(x) && b.some(y => gocPL(y) && gocPL(x) !== gocPL(y))); };
   var theoSo = {}, ds = [];
   dmSach.forEach(function (v) {
     var k = chuanSo(tachSo(v.so).so);
@@ -303,6 +305,7 @@ function pl01(ctx) {
     if (k.length >= 2 && theoSo[k]) {
       var nhomT = theoSo[k];
       var hop = nhomT.filter(function (m) {
+        if (khacGoc(m.ds, [v])) return false;
         var m0 = m.ds[0], lA = NHOM_L[m0.loai] || m0.loai, lB = NHOM_L[v.loai] || v.loai;
         if (lA !== lB && !(m0.loai === 'khac' || v.loai === 'khac')) return false;
         var mNg = m.ds.map(function (x) { return ngayHL(x.ngay) || ngayChu(tachSo(x.so).ngay); }).filter(Boolean)[0] || '';
@@ -358,7 +361,7 @@ function pl01(ctx) {
     for (var jj = ii + 1; jj < ds.length; jj++) {
       var b = ds[jj]; if (b.gop || !b._so) continue;
       var lA = NHOM_L[a._lo] || a._lo, lB = NHOM_L[b._lo] || b._lo;
-      if (lA !== lB) continue;
+      if (lA !== lB || khacGoc(a.ds, b.ds)) continue;
       var cungNg = !!(a._ng && b._ng && a._ng === b._ng);
       var laGop = false;
       // 1. Khác mỗi dấu '/' ↔ '.' ↔ khoảng trắng (vd 02/2023/KAVC-QH và 02.2023/KAVC-QH)
@@ -444,7 +447,13 @@ function pl01(ctx) {
   });
   var tenVB = function (m) { return (m.so ? 'văn bản số ' + m.so : '"' + m.ty.slice(0, 80) + '"') + (m.ngay ? ' ngày ' + ngayVN(m.ngay) : ''); };
   var ghiChu = function (m) { if (m.gc.length) ghiPH.push(tenVB(m) + ': ' + m.gc.join('; ')); };
-  var dong = function (stt, nd, m, cq, gia) { ghiChu(m); return [null, T(stt, 9), T(nd), T(m.so || ''), D(m.ngay), T(cq === undefined ? m.cq : cq), gia === null ? T('') : N(gia === undefined ? m.gia : gia), T('')]; };
+  var dong = function (stt, nd, m, cq, gia) { ghiChu(m); var row = [null, T(stt, 9), T(nd), T(m.so || ''), D(m.ngay), T(cq === undefined ? m.cq : cq), gia === null ? T('') : N(gia === undefined ? m.gia : gia), T('')];
+    // Chỉ máy xem nháp nhận metadata. Không ghi URL hoặc relationship vào XLSX.
+    if (typeof $ !== 'undefined' && typeof $.nguonPL === 'function') {
+      row.tep = [...new Set(m.ds.flatMap(v => v.ban_goc && Array.isArray(v.tep_pl) ? v.tep_pl : []))];
+    }
+    return row;
+  };
   var r = [[null, { v: 'Phụ lục 01', s: 11 }], [null, { v: 'VĂN BẢN PHÁP LÝ', s: 10 }], [null, { v: 'Dự án: ' + ten, s: 11 }], [],
     [null, { v: 'STT', s: 1 }, { v: 'Tên văn bản', s: 1 }, { v: 'Số, ngày, tháng, năm ban hành', s: 1 }, { v: '', s: 1 }, { v: 'Cơ quan ban hành', s: 1 }, { v: 'Số tiền', s: 1 }, { v: 'Ghi chú', s: 1 }],
     [null, { v: '', s: 1 }, { v: '', s: 1 }, { v: 'Số', s: 1 }, { v: 'Ngày', s: 1 }, { v: '', s: 1 }, { v: '', s: 1 }, { v: '', s: 1 }]];
@@ -602,6 +611,11 @@ function pl01(ctx) {
   con.forEach(function (c) {
     // Bỏ mã đăng tải cổng đấu thầu điện tử (KQ25...) nếu đã có QĐ KQLCNT thật cùng ngày/cùng gói
     if (c.loai === 'ket_qua_lcnt' && /^KQ\d{10,}_\d+/i.test(String(c.so || '')) && con.some(function (o) { return o !== c && o.loai === 'ket_qua_lcnt' && !/^KQ\d{10,}_\d+/i.test(String(o.so || '')) && ((c.ngay && o.ngay && lechNgay(c.ngay, o.ngay) <= 2) || (soGoiChinh(c) && soGoiChinh(c) === soGoiChinh(o))); })) return;
+    var goc = c.ds.map(gocPL).find(Boolean);
+    if (goc) {
+      var cha = hd.filter(h => tatCaSoHD(h)[goc]);
+      if (cha.length === 1) { cha[0].con.push(c); return; }
+    }
     var best = 0, ai = [];
     hd.forEach(function (h) { var d = diem(c, h); if (d > best) { best = d; ai = [h]; } else if (d && d === best) ai.push(h); });
     if (best && ai.length === 1) ai[0].con.push(c);
@@ -1410,7 +1424,7 @@ function dienSheet(m, sh, K, ten) {
   x = x.replace(/<mergeCells\b[^>]*>[\s\S]*?<\/mergeCells>/, '');
   if (mg.length) x = x.replace(/(<\/sheetData>)/, '$1<mergeCells count="' + mg.length + '">' + mg.map(function (g) { return '<mergeCell ref="' + g + '"/>'; }).join('') + '</mergeCells>');
   x = x.replace(/<conditionalFormatting\b[\s\S]*?<\/conditionalFormatting>/g, '').replace(/<autoFilter\b[^>]*?(?:\/>|>[\s\S]*?<\/autoFilter>)/g, '');
-  return { x: x, cuoi: hang, cotCuoi: maxC };
+  return { x: x, cuoi: hang, cotCuoi: maxC, tep: br.slice(bd, bk).map((r, i) => [hb + 1 + i, 3 + dc, r.tep]) };
 }
 // sheet không có trong mẫu (Phát hiện nội bộ; 01b, 01c của bộ mẫu không có): ghi theo kiểu nghĩa trên kiểu mặc định của mẫu
 // Dấu hồ sơ ẩn trong file (thuộc tính tùy chỉnh TTQT_ma_ho_so, docProps/custom.xml), người dùng chốt 17/12/2026: WF-C2/WF-C3 nhận
@@ -1482,6 +1496,7 @@ function vaoMau(files, bang, them, ten) {
     daDung[loai] = true;
     if (!sh || sh.trong) return; // 01b, 01c không có số liệu: giữ nguyên mẫu (đang ẩn)
     var kq = dienSheet(m, sh, K, ten); if (!kq) return;
+    if (loai === 'VB' && typeof $.nguonPL === 'function') $.nguonPL(s.ten, kq.tep);
     ghi(p, kq.x); vung[idx] = kq;
     if (/state="hidden"/.test(s.tag)) wb = wb.replace(s.tag, s.tag.replace(/\s*state="hidden"/, ''));
   });
@@ -1565,9 +1580,13 @@ for (let i = 0; i < items.length; i++) {
       const kq = vaoMau(mau, { VB: sh[0], TT: pl02Mau(p2, ctx), PB: p3[3], CN: cn.bc, CNQ: cn.qd, NH: p3[1], CP: p3[2] }, [ttc, sh[sh.length - 1]], ctx.ten);
       buf = zipStore(ganDauHoSo(kq.files, did));
       ['VB', 'TT', 'PB', 'CN'].forEach(function (k) { if (!kq.daDung[k]) canh.push('Mau phu luc khong co sheet ' + k + ': khong dien'); });
-    } else buf = zipStore(ganDauHoSo(unzipStore(xlsx(sh.concat([cn], ttc ? [ttc] : []))), did));
+    } else {
+      buf = zipStore(ganDauHoSo(unzipStore(xlsx(sh.concat([cn], ttc ? [ttc] : []))), did));
+      if (typeof $.nguonPL === 'function') $.nguonPL(sh[0].name, sh[0].rows.map((r, i) => [i + 1, 3, r.tep]));
+    }
     if (ctx.thieu.length) canh.push('Phu luc 01: thieu ' + ctx.thieu.length + ' thanh phan ho so hop dong (xem sheet Phat hien)');
   } catch (e) {
+    if (typeof $.nguonPL === 'function') $.nguonPL('', []);
     buf = zipStore(ganDauHoSo(suaCu(files), did));
     canh.push('Dung_Phu_Luc loi (' + String(e.message || e).slice(0, 150) + '): giu phu luc cua Soan_File');
   }

@@ -15,7 +15,7 @@ else if (!o && j.error) loi = 'AI1 loi Gemini: ' + String(j.error.message || JSO
 const theoMa = {}; (df.json.o || []).forEach(function (e) { theoMa[e.ma] = e; });
 const gon = function (s) { return String(s == null ? '' : s).replace(/\s+/g, ' ').trim(); };
 const daNeu = {};
-for (let r = 0; r < $runIndex; r++) { try { ($('Doc_AI1').first(0, r).json.ghi_chu || []).forEach(function (g) { daNeu[g.ma + '|' + gon(g.noi_dung)] = 1; }); } catch (e) { break; } }
+for (let r = $runIndex - lap.vong + 1; r < $runIndex; r++) { try { ($('Doc_AI1').first(0, r).json.ghi_chu || []).forEach(function (g) { daNeu[g.ma + '|' + gon(g.noi_dung)] = 1; }); } catch (e) { break; } }
 const chu = [], ghiChu = [];
 (o && Array.isArray(o.van_de) ? o.van_de : []).slice(0, 60).forEach(function (v) {
   if (!v || !v.mo_ta) return;

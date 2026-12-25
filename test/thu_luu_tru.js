@@ -121,10 +121,11 @@ const tim = function (ra, loai, kieu) { return ra.map(function (x) { return x.js
   kiem(c1.tao && c1.ten === 'Dự án A' && c1.luu_tru === 'LT' && c2.tao && c2.ten === 'Dự án A - TEST-LT' && !c3.tao && c3.id === 'f2', 'Thư mục: theo tên dự án; trùng tên thì thêm mã hồ sơ; đã có thư mục kèm mã thì dùng lại');
   // ---- Kiểm đủ file trước khi xóa ----
   const LC = [{ ten_moi: 'PhuLuc_TEST-LT.xlsx', folder: 'F' }, { ten_moi: 'BaoCao_TEST-LT.docx', folder: 'F' }, { ten_moi: 'QuyetDinh_TEST-LT.docx', folder: 'F' }];
-  const kl = function (ds, chep) { return chayN('Kiem_Luu', { Kiem_Xac_Nhan: [K], Lap_Chep: LC, Lap_Tai_Len: [{ ten: 'DoiChieu_TEST-LT.xlsx' }], Chep_File: chep }, ds).then(function (r) { return r[0].json; }); };
+  const kl = function (ds, chep) { return chayN('Kiem_Luu', { Kiem_Xac_Nhan: [K], Lap_Chep: LC, Lap_Tai_Len: [{ ten: 'DoiChieu_TEST-LT.xlsx' }], Chep_File: chep, Tai_Len_Doi_Chieu: [{id:'i3'}] }, ds).then(function (r) { return r[0].json; }); };
   const du = ['PhuLuc_TEST-LT.xlsx', 'BaoCao_TEST-LT.docx', 'QuyetDinh_TEST-LT.docx', 'DoiChieu_TEST-LT.xlsx'].map(function (n, i) { return { id: 'i' + i, name: n }; });
-  const k1 = await kl(du, [{ id: 1 }, { id: 2 }, { id: 3 }]), k2 = await kl(du.slice(1), [{ id: 1 }, { id: 2 }, { id: 3 }]);
+  const k1 = await kl(du, du.slice(0,3)), k2 = await kl(du.slice(1), du.slice(0,3));
   kiem(k1.ok === true && k2.ok === false && /PhuLuc_TEST-LT\.xlsx/.test(k2.ly_do), 'Kiểm lưu trữ: đủ 4 file mới cho xóa; thiếu file thì dừng');
+  kiem(!(await kl(du, [{id:'khac'},du[1],du[2]])).ok, 'File cũ trùng tên nhưng khác ID phải dừng trước khi dọn');
   // ---- Tên file chép ----
   const lp = (await chayN('Lap_Chep', { Kiem_Xac_Nhan: [K], Chon_Ban_Chot: cb }, [{ id: 'FOLDER' }])).map(function (x) { return x.json; });
   kiem(lp.length === 3 && lp.map(function (x) { return x.ten_moi; }).join() === 'PhuLuc_TEST-LT.xlsx,BaoCao_TEST-LT.docx,QuyetDinh_TEST-LT.docx' && lp.every(function (x) { return x.folder === 'FOLDER'; }), 'Chép: 3 bản chốt, tên thống nhất theo loại và mã hồ sơ');

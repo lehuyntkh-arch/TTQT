@@ -2,7 +2,10 @@
 // co_doi: có vòng ghi được vào file (sửa hoặc ghi chú, không lỗi cấu trúc) → Cap_Nhat_File ghi đè đúng file đã xuất (giữ ID, tên).
 // File cuối = file của vòng cuối (Ap_Sua giữ file cũ khi một vòng lỗi). Mỗi lần gọi Gemini một dòng Run_Log, thêm một dòng tổng.
 const cb = $('Chuan_Bi').first().json, it = $input.first(), luc = new Date().toISOString();
-const chay = function (ten) { const kq = []; for (let r = 0; r < 6; r++) { try { const a = $(ten).all(0, r); if (!a || !a.length) break; kq.push(a[0].json); } catch (e) { break; } } return kq; };
+// Mỗi lần đổi phiên bản bắt đầu lại từ vòng 1, bỏ kết quả cũ.
+const truoc = $runIndex > 0 ? $('Ket_Thuc').first(0, $runIndex - 1).json.moc : {};
+const moc = {};
+const chay = function (ten) { const kq = []; const dau = truoc[ten] || 0; for (let r = dau; r < dau + 2; r++) { try { const a = $(ten).all(0, r); if (!a || !a.length) break; kq.push(a[0].json); } catch (e) { break; } } moc[ten] = dau + kq.length; return kq; };
 const ai1 = chay('Doc_AI1'), ai2 = chay('Doc_AI2'), ap = chay('Ap_Sua');
 const cong = function (ds, k) { return ds.reduce(function (s, x) { return s + (+((x[k] || {}).vao) || 0); }, 0); };
 const congRa = function (ds, k) { return ds.reduce(function (s, x) { return s + (+((x[k] || {}).ra) || 0); }, 0); };
@@ -23,4 +26,4 @@ const dongLog = function (x, tk, node, ghi) { log.push({ thoi_diem: luc, workflo
 ai1.forEach(function (x) { dongLog(x, x.tk || {}, 'Gemini_AI1', { ghi: (x.dat ? 'đạt' : (x.van_de_chu || []).length + ' vấn đề chữ') + ', ' + (x.ghi_chu || []).length + ' ghi chú', loi: x.loi }); });
 ai2.forEach(function (x) { dongLog(x, x.tk2 || {}, 'Gemini_AI2', { ghi: (x.sua || []).length + ' đề xuất sửa', loi: x.loi2 }); });
 log.push({ thoi_diem: luc, workflow: 'SW-KT_Kiem_Tra_AI', node: 'Ket_Thuc', dossier_id: cb.dossier_id, trang_thai: loiAI.length || loiCT.length ? 'loi' : 'xong', token_vao: tokVao, token_ra: tokRa, ghi_chu: tom_tat + ' | file ' + cb.file_id });
-return [{ json: { dossier_id: cb.dossier_id, file_id: cb.file_id, loai: cb.loai, dat: dat, so_vong: ai1.length, so_da_sua: sum('so_da_sua'), so_tu_choi: sum('so_tu_choi'), so_ghi_chu: sum('so_ghi_chu'), con_ton: ton, token_vao: tokVao, token_ra: tokRa, co_doi: co_doi, tom_tat: tom_tat, log: log }, binary: it.binary }];
+return [{ json: { moc, lan_ra: $runIndex, dossier_id: cb.dossier_id, file_id: cb.file_id, loai: cb.loai, dat: dat, so_vong: ai1.length, so_da_sua: sum('so_da_sua'), so_tu_choi: sum('so_tu_choi'), so_ghi_chu: sum('so_ghi_chu'), con_ton: ton, token_vao: tokVao, token_ra: tokRa, co_doi: co_doi, tom_tat: tom_tat, log: log }, binary: it.binary }];

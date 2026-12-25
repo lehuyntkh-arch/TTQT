@@ -1,10 +1,10 @@
-// Chọn khóa và mô hình Gemini cho việc hiện tại (người dùng chốt 07/12/2026): khóa miễn phí mô hình rẻ (MODEL_RE) trước, hết hạn mức ngày thì khóa miễn phí mô hình mạnh (MODEL_MANH),
-// hết nốt thì khóa trả phí. Hạn mức theo phút: đợi rồi gọi lại cùng bậc (Danh_Gia quyết định). Dựng lời nhắc theo loại việc.
+// D5: giữ model miễn phí đã chọn khi hết quota. Chỉ đi nhánh trả phí qua bộ đếm của hồ sơ.
 const it = $input.first();
 const S = JSON.parse(JSON.stringify(it.json || {}));
 const job = S._job, cfg = S.cfg || {};
 const BAC = [{ id: 'free_re', khoa: 'free', model: cfg.MODEL_RE }, { id: 'free_manh', khoa: 'free', model: cfg.MODEL_MANH }, { id: 'tp', khoa: 'paid', model: job.loai === 'tim' ? cfg.MODEL_RE : cfg.MODEL_MANH }];
 const bac = BAC.filter(function (b) { return !S.het[b.id] && !job.bac.bo[b.id]; })[0];
+if (bac && bac.khoa === 'paid') throw new Error('Gemini: chưa có phê duyệt trả phí.');
 if (!bac) { S._khoa = 'bo'; S._kq = { trang_thai: 'bo', loi: 'het moi bac khoa/mo hinh: ' + (job.bac.ly_do || '') }; return [{ json: S }]; }
 S._bac = bac.id; S._khoa = bac.khoa; S._model = bac.model;
 const n = S._so_trang_pdf || (job.trang ? job.trang.length : 0);

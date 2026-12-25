@@ -188,7 +188,7 @@
       "name": "Gemini_Nhan_Dien_Cot",
       "type": "@n8n/n8n-nodes-langchain.googleGemini",
       "typeVersion": 1.2,
-      "retryOnFail": true,
+      "retryOnFail": false,
       "maxTries": 5,
       "waitBetweenTries": 5000,
       "onError": "continueRegularOutput",
@@ -469,7 +469,8 @@
           "id": "sr7OwZdBJDmop91t",
           "name": "GSheets_TTQT"
         }
-      }
+      },
+      "onError": "continueErrorOutput"
     },
     {
       "id": "3cb05fb6-f590-48bf-b373-c5b2efff58e6",
@@ -512,7 +513,8 @@
           "id": "sr7OwZdBJDmop91t",
           "name": "GSheets_TTQT"
         }
-      }
+      },
+      "onError": "continueErrorOutput"
     },
     {
       "id": "bb7b23d7-9acf-48ce-9b55-2d9135724099",
@@ -734,7 +736,7 @@
       "name": "Gemini_Boc_Tach",
       "type": "@n8n/n8n-nodes-langchain.googleGemini",
       "typeVersion": 1.2,
-      "retryOnFail": true,
+      "retryOnFail": false,
       "maxTries": 3,
       "waitBetweenTries": 5000,
       "onError": "continueRegularOutput",
@@ -936,7 +938,7 @@
         432
       ],
       "parameters": {
-        "jsCode": "// Khóa miễn phí trước (người dùng chốt 16/12/2026): Gemini_Boc_Tach_Free có nội dung thì dùng luôn (_free_kq ok).\n// Hạn mức theo phút hoặc quá tải, lần đầu: Cho_Free_Tach chờ CHO_FREE_GIAY giây (Config, mặc định 60) rồi gọi lại khóa miễn phí (_free_kq cho).\n// Hết hạn mức ngày, mô hình không có ở gói miễn phí, lỗi khác, hoặc đã chờ một lần: Gemini_Boc_Tach (khóa trả phí) đọc với cùng đầu vào (_free_kq tra_phi).\nconst j = $input.first().json || {};\nconst c = (j.candidates && j.candidates[0]) ? j.candidates[0] : {};\nconst coNoiDung = !j.error && ((typeof j.text === 'string' && j.text.length > 0) || (c.content && Array.isArray(c.content.parts) && c.content.parts.length > 0));\nif (coNoiDung) { return [{ json: Object.assign({}, j, { _nhanh: 'mien_phi', _free_kq: 'ok' }) }]; }\nconst loi = j.error ? (typeof j.error === 'string' ? j.error : JSON.stringify(j.error)) : 'khong tra ve noi dung' + (c.finishReason ? ' (' + c.finishReason + ')' : '');\nconst ngay = /per\\s*day|perday|daily|requests_?per_?day|RPD/i.test(loi);\nconst khongCo = /limit:\\s*0\\b|not found|not supported|unsupported/i.test(loi);\nconst phut = /429|resource.?exhausted|too many requests|quota|rate.?limit|per\\s*minute|perminute/i.test(loi);\nconst tam = /50[023]|overloaded|unavailable|internal error|timed? ?out|ECONNRESET|socket hang up|deadline/i.test(loi);\nlet daCho = false; try { daCho = $('Cho_Free_Tach').isExecuted === true; } catch (e) { }\nconst cho = (phut || tam) && !ngay && !khongCo && !daCho;\nconst goc = ($('Ghep_PDF_Trang_Dau').isExecuted ? $('Ghep_PDF_Trang_Dau') : $('Tai_File')).first();\nreturn [{ json: Object.assign({}, goc.json || {}, { _free_kq: cho ? 'cho' : 'tra_phi', _free_loi: loi.replace(/\\s+/g, ' ').slice(0, 300) }), binary: goc.binary }];\n",
+        "jsCode": "const j = $input.first().json || {};\nconst c = (j.candidates && j.candidates[0]) ? j.candidates[0] : {};\nconst coNoiDung = !j.error && ((typeof j.text === 'string' && j.text.length > 0) || (c.content && Array.isArray(c.content.parts) && c.content.parts.length > 0));\nif (coNoiDung) { return [{ json: Object.assign({}, j, { _nhanh: 'mien_phi', _free_kq: 'ok' }) }]; }\nconst loi = j.error ? (typeof j.error === 'string' ? j.error : JSON.stringify(j.error)) : 'khong tra ve noi dung' + (c.finishReason ? ' (' + c.finishReason + ')' : '');\n// Hết quota thì giữ nguyên model và đầu vào. Không tự chuyển sang trả phí.\nconst giayCho = function (loi, lan) {\n  if (/limit[\"']?\\s*:\\s*[\"']?0\\b|invalid.api.key|api.key.not.valid|unauthenticated|permission.denied|not found|not supported|unsupported|\\b(401|403|404)\\b/i.test(loi))\n    throw new Error('Gemini: kiểm tra khóa, quyền, model hoặc hạn mức bằng 0. Không gọi trả phí.');\n  const ngay = /per\\s*day|daily|requests_?per_?day|\\bRPD\\b/i.test(loi);\n  if (!ngay && !/\\b(429|500|502|503|504)\\b|resource.?exhausted|too many requests|quota|rate.?limit|overloaded|unavailable|timed? ?out|ECONNRESET|socket hang up|deadline/i.test(loi))\n    throw new Error('Gemini: kết quả trống hoặc lỗi không thể tự thử lại. Kiểm tra đầu vào. Không gọi trả phí.');\n  const delay = loi.match(/(?:retryDelay|retry in|retry-after)[\"':\\s]+(\\d+(?:\\.\\d+)?)\\s*(ms|s)?/i);\n  const wait = delay ? Math.ceil(Number(delay[1]) / (delay[2]==='ms'?1000:1)) : 0;\n  // Quota ngày Gemini đặt lại lúc nửa đêm giờ Pacific, có chuyển giờ mùa hè.\n  if (ngay) {\n    const zone = new Intl.DateTimeFormat('en-US',{timeZone:'America/Los_Angeles',day:'2-digit'});\n    const now = Date.now(), day = zone.format(now);\n    let min = 1;\n    while (min < 1501 && zone.format(now+min*60000) === day) min++;\n    return Math.max(wait, min*60+60);\n  }\n  return Math.max(wait, 70 * 2 ** Math.min(5,lan));\n};\nconst choGiay = giayCho(loi, typeof $runIndex === 'number' ? $runIndex : 0);\nconst goc = ($('Ghep_PDF_Trang_Dau').isExecuted ? $('Ghep_PDF_Trang_Dau') : $('Tai_File')).first();\nreturn [{ json: Object.assign({}, goc.json || {}, { _free_kq: 'cho', _cho_giay: choGiay, _free_loi: loi.replace(/\\s+/g, ' ').slice(0, 300) }), binary: goc.binary }];\n",
         "language": "javaScript",
         "mode": "runOnceForAllItems"
       }
@@ -1059,7 +1061,7 @@
       "name": "Gemini_Boc_Mau",
       "type": "@n8n/n8n-nodes-langchain.googleGemini",
       "typeVersion": 1.2,
-      "retryOnFail": true,
+      "retryOnFail": false,
       "maxTries": 3,
       "waitBetweenTries": 5000,
       "onError": "continueRegularOutput",
@@ -1255,7 +1257,7 @@
       "name": "Gemini_Boc_KL",
       "type": "@n8n/n8n-nodes-langchain.googleGemini",
       "typeVersion": 1.2,
-      "retryOnFail": true,
+      "retryOnFail": false,
       "maxTries": 3,
       "waitBetweenTries": 5000,
       "onError": "continueRegularOutput",
@@ -1641,7 +1643,7 @@
       "name": "Gemini_Boc_KT",
       "type": "@n8n/n8n-nodes-langchain.googleGemini",
       "typeVersion": 1.2,
-      "retryOnFail": true,
+      "retryOnFail": false,
       "maxTries": 3,
       "waitBetweenTries": 5000,
       "onError": "continueRegularOutput",
@@ -1699,7 +1701,7 @@
       ],
       "parameters": {
         "resume": "timeInterval",
-        "amount": "={{ Number($('Gop_Config').first().json.cfg.CHO_FREE_GIAY) || 60 }}",
+        "amount": "={{ Math.max($json._cho_giay, Number($('Gop_Config').first().json.cfg.CHO_FREE_GIAY) || 60) }}",
         "unit": "seconds"
       }
     },
@@ -1734,7 +1736,8 @@
           "id": "UnRKo3IVM9Wka4rQ",
           "name": "Gemini_TTQT_Free"
         }
-      }
+      },
+      "retryOnFail": false
     },
     {
       "id": "free-kiem-free-mau-4",
@@ -1746,7 +1749,7 @@
         640
       ],
       "parameters": {
-        "jsCode": "// Khóa miễn phí trước (người dùng chốt 16/12/2026): Gemini_Boc_Mau_Free có nội dung thì dùng luôn (_free_kq ok).\n// Hạn mức theo phút hoặc quá tải, lần đầu: Cho_Free_Mau chờ CHO_FREE_GIAY giây (Config, mặc định 60) rồi gọi lại khóa miễn phí (_free_kq cho).\n// Hết hạn mức ngày, mô hình không có ở gói miễn phí, lỗi khác, hoặc đã chờ một lần: Gemini_Boc_Mau (khóa trả phí) đọc với cùng đầu vào (_free_kq tra_phi).\nconst j = $input.first().json || {};\nconst c = (j.candidates && j.candidates[0]) ? j.candidates[0] : {};\nconst coNoiDung = !j.error && ((typeof j.text === 'string' && j.text.length > 0) || (c.content && Array.isArray(c.content.parts) && c.content.parts.length > 0));\nif (coNoiDung) { return [{ json: Object.assign({}, j, { _nhanh: 'mien_phi', _free_kq: 'ok' }) }]; }\nconst loi = j.error ? (typeof j.error === 'string' ? j.error : JSON.stringify(j.error)) : 'khong tra ve noi dung' + (c.finishReason ? ' (' + c.finishReason + ')' : '');\nconst ngay = /per\\s*day|perday|daily|requests_?per_?day|RPD/i.test(loi);\nconst khongCo = /limit:\\s*0\\b|not found|not supported|unsupported/i.test(loi);\nconst phut = /429|resource.?exhausted|too many requests|quota|rate.?limit|per\\s*minute|perminute/i.test(loi);\nconst tam = /50[023]|overloaded|unavailable|internal error|timed? ?out|ECONNRESET|socket hang up|deadline/i.test(loi);\nlet daCho = false; try { daCho = $('Cho_Free_Mau').isExecuted === true; } catch (e) { }\nconst cho = (phut || tam) && !ngay && !khongCo && !daCho;\nconst goc = $('Gan_File_Mau').first();\nreturn [{ json: Object.assign({}, goc.json || {}, { _free_kq: cho ? 'cho' : 'tra_phi', _free_loi: loi.replace(/\\s+/g, ' ').slice(0, 300) }), binary: goc.binary }];\n"
+        "jsCode": "const j = $input.first().json || {};\nconst c = (j.candidates && j.candidates[0]) ? j.candidates[0] : {};\nconst coNoiDung = !j.error && ((typeof j.text === 'string' && j.text.length > 0) || (c.content && Array.isArray(c.content.parts) && c.content.parts.length > 0));\nif (coNoiDung) { return [{ json: Object.assign({}, j, { _nhanh: 'mien_phi', _free_kq: 'ok' }) }]; }\nconst loi = j.error ? (typeof j.error === 'string' ? j.error : JSON.stringify(j.error)) : 'khong tra ve noi dung' + (c.finishReason ? ' (' + c.finishReason + ')' : '');\n// Hết quota thì giữ nguyên model và đầu vào. Không tự chuyển sang trả phí.\nconst giayCho = function (loi, lan) {\n  if (/limit[\"']?\\s*:\\s*[\"']?0\\b|invalid.api.key|api.key.not.valid|unauthenticated|permission.denied|not found|not supported|unsupported|\\b(401|403|404)\\b/i.test(loi))\n    throw new Error('Gemini: kiểm tra khóa, quyền, model hoặc hạn mức bằng 0. Không gọi trả phí.');\n  const ngay = /per\\s*day|daily|requests_?per_?day|\\bRPD\\b/i.test(loi);\n  if (!ngay && !/\\b(429|500|502|503|504)\\b|resource.?exhausted|too many requests|quota|rate.?limit|overloaded|unavailable|timed? ?out|ECONNRESET|socket hang up|deadline/i.test(loi))\n    throw new Error('Gemini: kết quả trống hoặc lỗi không thể tự thử lại. Kiểm tra đầu vào. Không gọi trả phí.');\n  const delay = loi.match(/(?:retryDelay|retry in|retry-after)[\"':\\s]+(\\d+(?:\\.\\d+)?)\\s*(ms|s)?/i);\n  const wait = delay ? Math.ceil(Number(delay[1]) / (delay[2]==='ms'?1000:1)) : 0;\n  // Quota ngày Gemini đặt lại lúc nửa đêm giờ Pacific, có chuyển giờ mùa hè.\n  if (ngay) {\n    const zone = new Intl.DateTimeFormat('en-US',{timeZone:'America/Los_Angeles',day:'2-digit'});\n    const now = Date.now(), day = zone.format(now);\n    let min = 1;\n    while (min < 1501 && zone.format(now+min*60000) === day) min++;\n    return Math.max(wait, min*60+60);\n  }\n  return Math.max(wait, 70 * 2 ** Math.min(5,lan));\n};\nconst choGiay = giayCho(loi, typeof $runIndex === 'number' ? $runIndex : 0);\nconst goc = $('Gan_File_Mau').first();\nreturn [{ json: Object.assign({}, goc.json || {}, { _free_kq: 'cho', _cho_giay: choGiay, _free_loi: loi.replace(/\\s+/g, ' ').slice(0, 300) }), binary: goc.binary }];\n"
       }
     },
     {
@@ -1825,7 +1828,7 @@
       ],
       "parameters": {
         "resume": "timeInterval",
-        "amount": "={{ Number($('Gop_Config').first().json.cfg.CHO_FREE_GIAY) || 60 }}",
+        "amount": "={{ Math.max($json._cho_giay, Number($('Gop_Config').first().json.cfg.CHO_FREE_GIAY) || 60) }}",
         "unit": "seconds"
       }
     },
@@ -1860,7 +1863,8 @@
           "id": "UnRKo3IVM9Wka4rQ",
           "name": "Gemini_TTQT_Free"
         }
-      }
+      },
+      "retryOnFail": false
     },
     {
       "id": "free-kiem-free-kl-8",
@@ -1872,7 +1876,7 @@
         760
       ],
       "parameters": {
-        "jsCode": "// Khóa miễn phí trước (người dùng chốt 16/12/2026): Gemini_Boc_KL_Free có nội dung thì dùng luôn (_free_kq ok).\n// Hạn mức theo phút hoặc quá tải, lần đầu: Cho_Free_KL chờ CHO_FREE_GIAY giây (Config, mặc định 60) rồi gọi lại khóa miễn phí (_free_kq cho).\n// Hết hạn mức ngày, mô hình không có ở gói miễn phí, lỗi khác, hoặc đã chờ một lần: Gemini_Boc_KL (khóa trả phí) đọc với cùng đầu vào (_free_kq tra_phi).\nconst j = $input.first().json || {};\nconst c = (j.candidates && j.candidates[0]) ? j.candidates[0] : {};\nconst coNoiDung = !j.error && ((typeof j.text === 'string' && j.text.length > 0) || (c.content && Array.isArray(c.content.parts) && c.content.parts.length > 0));\nif (coNoiDung) { return [{ json: Object.assign({}, j, { _nhanh: 'mien_phi', _free_kq: 'ok' }) }]; }\nconst loi = j.error ? (typeof j.error === 'string' ? j.error : JSON.stringify(j.error)) : 'khong tra ve noi dung' + (c.finishReason ? ' (' + c.finishReason + ')' : '');\nconst ngay = /per\\s*day|perday|daily|requests_?per_?day|RPD/i.test(loi);\nconst khongCo = /limit:\\s*0\\b|not found|not supported|unsupported/i.test(loi);\nconst phut = /429|resource.?exhausted|too many requests|quota|rate.?limit|per\\s*minute|perminute/i.test(loi);\nconst tam = /50[023]|overloaded|unavailable|internal error|timed? ?out|ECONNRESET|socket hang up|deadline/i.test(loi);\nlet daCho = false; try { daCho = $('Cho_Free_KL').isExecuted === true; } catch (e) { }\nconst cho = (phut || tam) && !ngay && !khongCo && !daCho;\nconst goc = $('Can_Boc_KL').first();\nreturn [{ json: Object.assign({}, goc.json || {}, { _free_kq: cho ? 'cho' : 'tra_phi', _free_loi: loi.replace(/\\s+/g, ' ').slice(0, 300) }), binary: goc.binary }];\n"
+        "jsCode": "const j = $input.first().json || {};\nconst c = (j.candidates && j.candidates[0]) ? j.candidates[0] : {};\nconst coNoiDung = !j.error && ((typeof j.text === 'string' && j.text.length > 0) || (c.content && Array.isArray(c.content.parts) && c.content.parts.length > 0));\nif (coNoiDung) { return [{ json: Object.assign({}, j, { _nhanh: 'mien_phi', _free_kq: 'ok' }) }]; }\nconst loi = j.error ? (typeof j.error === 'string' ? j.error : JSON.stringify(j.error)) : 'khong tra ve noi dung' + (c.finishReason ? ' (' + c.finishReason + ')' : '');\n// Hết quota thì giữ nguyên model và đầu vào. Không tự chuyển sang trả phí.\nconst giayCho = function (loi, lan) {\n  if (/limit[\"']?\\s*:\\s*[\"']?0\\b|invalid.api.key|api.key.not.valid|unauthenticated|permission.denied|not found|not supported|unsupported|\\b(401|403|404)\\b/i.test(loi))\n    throw new Error('Gemini: kiểm tra khóa, quyền, model hoặc hạn mức bằng 0. Không gọi trả phí.');\n  const ngay = /per\\s*day|daily|requests_?per_?day|\\bRPD\\b/i.test(loi);\n  if (!ngay && !/\\b(429|500|502|503|504)\\b|resource.?exhausted|too many requests|quota|rate.?limit|overloaded|unavailable|timed? ?out|ECONNRESET|socket hang up|deadline/i.test(loi))\n    throw new Error('Gemini: kết quả trống hoặc lỗi không thể tự thử lại. Kiểm tra đầu vào. Không gọi trả phí.');\n  const delay = loi.match(/(?:retryDelay|retry in|retry-after)[\"':\\s]+(\\d+(?:\\.\\d+)?)\\s*(ms|s)?/i);\n  const wait = delay ? Math.ceil(Number(delay[1]) / (delay[2]==='ms'?1000:1)) : 0;\n  // Quota ngày Gemini đặt lại lúc nửa đêm giờ Pacific, có chuyển giờ mùa hè.\n  if (ngay) {\n    const zone = new Intl.DateTimeFormat('en-US',{timeZone:'America/Los_Angeles',day:'2-digit'});\n    const now = Date.now(), day = zone.format(now);\n    let min = 1;\n    while (min < 1501 && zone.format(now+min*60000) === day) min++;\n    return Math.max(wait, min*60+60);\n  }\n  return Math.max(wait, 70 * 2 ** Math.min(5,lan));\n};\nconst choGiay = giayCho(loi, typeof $runIndex === 'number' ? $runIndex : 0);\nconst goc = $('Can_Boc_KL').first();\nreturn [{ json: Object.assign({}, goc.json || {}, { _free_kq: 'cho', _cho_giay: choGiay, _free_loi: loi.replace(/\\s+/g, ' ').slice(0, 300) }), binary: goc.binary }];\n"
       }
     },
     {
@@ -1951,7 +1955,7 @@
       ],
       "parameters": {
         "resume": "timeInterval",
-        "amount": "={{ Number($('Gop_Config').first().json.cfg.CHO_FREE_GIAY) || 60 }}",
+        "amount": "={{ Math.max($json._cho_giay, Number($('Gop_Config').first().json.cfg.CHO_FREE_GIAY) || 60) }}",
         "unit": "seconds"
       }
     },
@@ -1986,7 +1990,8 @@
           "id": "UnRKo3IVM9Wka4rQ",
           "name": "Gemini_TTQT_Free"
         }
-      }
+      },
+      "retryOnFail": false
     },
     {
       "id": "free-kiem-free-kt-12",
@@ -1998,7 +2003,7 @@
         960
       ],
       "parameters": {
-        "jsCode": "// Khóa miễn phí trước (người dùng chốt 16/12/2026): Gemini_Boc_KT_Free có nội dung thì dùng luôn (_free_kq ok).\n// Hạn mức theo phút hoặc quá tải, lần đầu: Cho_Free_KT chờ CHO_FREE_GIAY giây (Config, mặc định 60) rồi gọi lại khóa miễn phí (_free_kq cho).\n// Hết hạn mức ngày, mô hình không có ở gói miễn phí, lỗi khác, hoặc đã chờ một lần: Gemini_Boc_KT (khóa trả phí) đọc với cùng đầu vào (_free_kq tra_phi).\nconst j = $input.first().json || {};\nconst c = (j.candidates && j.candidates[0]) ? j.candidates[0] : {};\nconst coNoiDung = !j.error && ((typeof j.text === 'string' && j.text.length > 0) || (c.content && Array.isArray(c.content.parts) && c.content.parts.length > 0));\nif (coNoiDung) { return [{ json: Object.assign({}, j, { _nhanh: 'mien_phi', _free_kq: 'ok' }) }]; }\nconst loi = j.error ? (typeof j.error === 'string' ? j.error : JSON.stringify(j.error)) : 'khong tra ve noi dung' + (c.finishReason ? ' (' + c.finishReason + ')' : '');\nconst ngay = /per\\s*day|perday|daily|requests_?per_?day|RPD/i.test(loi);\nconst khongCo = /limit:\\s*0\\b|not found|not supported|unsupported/i.test(loi);\nconst phut = /429|resource.?exhausted|too many requests|quota|rate.?limit|per\\s*minute|perminute/i.test(loi);\nconst tam = /50[023]|overloaded|unavailable|internal error|timed? ?out|ECONNRESET|socket hang up|deadline/i.test(loi);\nlet daCho = false; try { daCho = $('Cho_Free_KT').isExecuted === true; } catch (e) { }\nconst cho = (phut || tam) && !ngay && !khongCo && !daCho;\nconst goc = $('Can_Boc_KT').first();\nreturn [{ json: Object.assign({}, goc.json || {}, { _free_kq: cho ? 'cho' : 'tra_phi', _free_loi: loi.replace(/\\s+/g, ' ').slice(0, 300) }), binary: goc.binary }];\n"
+        "jsCode": "const j = $input.first().json || {};\nconst c = (j.candidates && j.candidates[0]) ? j.candidates[0] : {};\nconst coNoiDung = !j.error && ((typeof j.text === 'string' && j.text.length > 0) || (c.content && Array.isArray(c.content.parts) && c.content.parts.length > 0));\nif (coNoiDung) { return [{ json: Object.assign({}, j, { _nhanh: 'mien_phi', _free_kq: 'ok' }) }]; }\nconst loi = j.error ? (typeof j.error === 'string' ? j.error : JSON.stringify(j.error)) : 'khong tra ve noi dung' + (c.finishReason ? ' (' + c.finishReason + ')' : '');\n// Hết quota thì giữ nguyên model và đầu vào. Không tự chuyển sang trả phí.\nconst giayCho = function (loi, lan) {\n  if (/limit[\"']?\\s*:\\s*[\"']?0\\b|invalid.api.key|api.key.not.valid|unauthenticated|permission.denied|not found|not supported|unsupported|\\b(401|403|404)\\b/i.test(loi))\n    throw new Error('Gemini: kiểm tra khóa, quyền, model hoặc hạn mức bằng 0. Không gọi trả phí.');\n  const ngay = /per\\s*day|daily|requests_?per_?day|\\bRPD\\b/i.test(loi);\n  if (!ngay && !/\\b(429|500|502|503|504)\\b|resource.?exhausted|too many requests|quota|rate.?limit|overloaded|unavailable|timed? ?out|ECONNRESET|socket hang up|deadline/i.test(loi))\n    throw new Error('Gemini: kết quả trống hoặc lỗi không thể tự thử lại. Kiểm tra đầu vào. Không gọi trả phí.');\n  const delay = loi.match(/(?:retryDelay|retry in|retry-after)[\"':\\s]+(\\d+(?:\\.\\d+)?)\\s*(ms|s)?/i);\n  const wait = delay ? Math.ceil(Number(delay[1]) / (delay[2]==='ms'?1000:1)) : 0;\n  // Quota ngày Gemini đặt lại lúc nửa đêm giờ Pacific, có chuyển giờ mùa hè.\n  if (ngay) {\n    const zone = new Intl.DateTimeFormat('en-US',{timeZone:'America/Los_Angeles',day:'2-digit'});\n    const now = Date.now(), day = zone.format(now);\n    let min = 1;\n    while (min < 1501 && zone.format(now+min*60000) === day) min++;\n    return Math.max(wait, min*60+60);\n  }\n  return Math.max(wait, 70 * 2 ** Math.min(5,lan));\n};\nconst choGiay = giayCho(loi, typeof $runIndex === 'number' ? $runIndex : 0);\nconst goc = $('Can_Boc_KT').first();\nreturn [{ json: Object.assign({}, goc.json || {}, { _free_kq: 'cho', _cho_giay: choGiay, _free_loi: loi.replace(/\\s+/g, ' ').slice(0, 300) }), binary: goc.binary }];\n"
       }
     },
     {
@@ -2077,7 +2082,7 @@
       ],
       "parameters": {
         "resume": "timeInterval",
-        "amount": "={{ Number($('Gop_Config').first().json.cfg.CHO_FREE_GIAY) || 60 }}",
+        "amount": "={{ Math.max($json._cho_giay, Number($('Gop_Config').first().json.cfg.CHO_FREE_GIAY) || 60) }}",
         "unit": "seconds"
       }
     },
@@ -2120,7 +2125,8 @@
           "id": "UnRKo3IVM9Wka4rQ",
           "name": "Gemini_TTQT_Free"
         }
-      }
+      },
+      "retryOnFail": false
     },
     {
       "id": "free-kiem-free-cot-16",
@@ -2132,7 +2138,7 @@
         260
       ],
       "parameters": {
-        "jsCode": "// Khóa miễn phí trước (người dùng chốt 16/12/2026): Gemini_Nhan_Dien_Cot_Free có nội dung thì dùng luôn (_free_kq ok).\n// Hạn mức theo phút hoặc quá tải, lần đầu: Cho_Free_Cot chờ CHO_FREE_GIAY giây (Config, mặc định 60) rồi gọi lại khóa miễn phí (_free_kq cho).\n// Hết hạn mức ngày, mô hình không có ở gói miễn phí, lỗi khác, hoặc đã chờ một lần: Gemini_Nhan_Dien_Cot (khóa trả phí) đọc với cùng đầu vào (_free_kq tra_phi).\nconst j = $input.first().json || {};\nconst c = (j.candidates && j.candidates[0]) ? j.candidates[0] : {};\nconst coNoiDung = !j.error && ((typeof j.text === 'string' && j.text.length > 0) || (c.content && Array.isArray(c.content.parts) && c.content.parts.length > 0));\nif (coNoiDung) { return [{ json: Object.assign({}, j, { _nhanh: 'mien_phi', _free_kq: 'ok' }) }]; }\nconst loi = j.error ? (typeof j.error === 'string' ? j.error : JSON.stringify(j.error)) : 'khong tra ve noi dung' + (c.finishReason ? ' (' + c.finishReason + ')' : '');\nconst ngay = /per\\s*day|perday|daily|requests_?per_?day|RPD/i.test(loi);\nconst khongCo = /limit:\\s*0\\b|not found|not supported|unsupported/i.test(loi);\nconst phut = /429|resource.?exhausted|too many requests|quota|rate.?limit|per\\s*minute|perminute/i.test(loi);\nconst tam = /50[023]|overloaded|unavailable|internal error|timed? ?out|ECONNRESET|socket hang up|deadline/i.test(loi);\nlet daCho = false; try { daCho = $('Cho_Free_Cot').isExecuted === true; } catch (e) { }\nconst cho = (phut || tam) && !ngay && !khongCo && !daCho;\nconst goc = $('Mau_Bang').first();\nreturn [{ json: Object.assign({}, goc.json || {}, { _free_kq: cho ? 'cho' : 'tra_phi', _free_loi: loi.replace(/\\s+/g, ' ').slice(0, 300) }), binary: goc.binary }];\n"
+        "jsCode": "const j = $input.first().json || {};\nconst c = (j.candidates && j.candidates[0]) ? j.candidates[0] : {};\nconst coNoiDung = !j.error && ((typeof j.text === 'string' && j.text.length > 0) || (c.content && Array.isArray(c.content.parts) && c.content.parts.length > 0));\nif (coNoiDung) { return [{ json: Object.assign({}, j, { _nhanh: 'mien_phi', _free_kq: 'ok' }) }]; }\nconst loi = j.error ? (typeof j.error === 'string' ? j.error : JSON.stringify(j.error)) : 'khong tra ve noi dung' + (c.finishReason ? ' (' + c.finishReason + ')' : '');\n// Hết quota thì giữ nguyên model và đầu vào. Không tự chuyển sang trả phí.\nconst giayCho = function (loi, lan) {\n  if (/limit[\"']?\\s*:\\s*[\"']?0\\b|invalid.api.key|api.key.not.valid|unauthenticated|permission.denied|not found|not supported|unsupported|\\b(401|403|404)\\b/i.test(loi))\n    throw new Error('Gemini: kiểm tra khóa, quyền, model hoặc hạn mức bằng 0. Không gọi trả phí.');\n  const ngay = /per\\s*day|daily|requests_?per_?day|\\bRPD\\b/i.test(loi);\n  if (!ngay && !/\\b(429|500|502|503|504)\\b|resource.?exhausted|too many requests|quota|rate.?limit|overloaded|unavailable|timed? ?out|ECONNRESET|socket hang up|deadline/i.test(loi))\n    throw new Error('Gemini: kết quả trống hoặc lỗi không thể tự thử lại. Kiểm tra đầu vào. Không gọi trả phí.');\n  const delay = loi.match(/(?:retryDelay|retry in|retry-after)[\"':\\s]+(\\d+(?:\\.\\d+)?)\\s*(ms|s)?/i);\n  const wait = delay ? Math.ceil(Number(delay[1]) / (delay[2]==='ms'?1000:1)) : 0;\n  // Quota ngày Gemini đặt lại lúc nửa đêm giờ Pacific, có chuyển giờ mùa hè.\n  if (ngay) {\n    const zone = new Intl.DateTimeFormat('en-US',{timeZone:'America/Los_Angeles',day:'2-digit'});\n    const now = Date.now(), day = zone.format(now);\n    let min = 1;\n    while (min < 1501 && zone.format(now+min*60000) === day) min++;\n    return Math.max(wait, min*60+60);\n  }\n  return Math.max(wait, 70 * 2 ** Math.min(5,lan));\n};\nconst choGiay = giayCho(loi, typeof $runIndex === 'number' ? $runIndex : 0);\nconst goc = $('Mau_Bang').first();\nreturn [{ json: Object.assign({}, goc.json || {}, { _free_kq: 'cho', _cho_giay: choGiay, _free_loi: loi.replace(/\\s+/g, ' ').slice(0, 300) }), binary: goc.binary }];\n"
       }
     },
     {
@@ -2211,8 +2217,563 @@
       ],
       "parameters": {
         "resume": "timeInterval",
-        "amount": "={{ Number($('Gop_Config').first().json.cfg.CHO_FREE_GIAY) || 60 }}",
+        "amount": "={{ Math.max($json._cho_giay, Number($('Gop_Config').first().json.cfg.CHO_FREE_GIAY) || 60) }}",
         "unit": "seconds"
+      }
+    },
+    {
+      "id": "0416dceb-99a2-440d-996a-da56ed521c89",
+      "name": "Xin_Luot_Nhan_Dien_Cot",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2008,
+        680
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://web:8091/cap",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ {did:$('Gop_Config').first().json.dossier_id, tac_vu:$execution.id + ':Nhan_Dien_Cot:' + $runIndex + ':' + $itemIndex} }}",
+        "options": {
+          "timeout": 5000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          }
+        }
+      },
+      "onError": "continueRegularOutput",
+      "retryOnFail": false
+    },
+    {
+      "id": "0d33b5b8-dba7-4c9d-8ecc-9a7722ff35aa",
+      "name": "Lay_Lai_Nhan_Dien_Cot",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2228,
+        680
+      ],
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Chỉ chấp nhận phản hồi khớp tác vụ. Mất kết nối thì vẫn dùng miễn phí.\nconst src = $('Re_Free_Cot').item;\nconst granted = $input.item.json;\nconst ok = granted.paid === true && granted.tac_vu === ($execution.id + ':Nhan_Dien_Cot:' + $runIndex + ':' + $itemIndex);\nconst json = Object.assign({},src.json,{_da_duyet:ok});\nif (ok) json._free_kq='tra_phi';\nreturn {json,binary:src.binary};\n"
+      }
+    },
+    {
+      "id": "5810daf5-7cac-41aa-a268-84f84a174761",
+      "name": "Free_Loi_Duyet_Nhan_Dien_Cot",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2448,
+        680
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "607a6ae6-6a6d-449e-bdb4-c57e2c51c616",
+              "leftValue": "={{ $json._da_duyet === true }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "e01ce692-3d61-4730-ae8b-96672d4e2e2e",
+      "name": "Xin_Luot_Boc_Tach",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2072,
+        852
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://web:8091/cap",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ {did:$('Gop_Config').first().json.dossier_id, tac_vu:$execution.id + ':Boc_Tach:' + $runIndex + ':' + $itemIndex} }}",
+        "options": {
+          "timeout": 5000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          }
+        }
+      },
+      "onError": "continueRegularOutput",
+      "retryOnFail": false
+    },
+    {
+      "id": "bb7ea7c3-67ba-463f-aa1e-f42484af14c8",
+      "name": "Lay_Lai_Boc_Tach",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2292,
+        852
+      ],
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Chỉ chấp nhận phản hồi khớp tác vụ. Mất kết nối thì vẫn dùng miễn phí.\nconst src = $('Free_Loi').item;\nconst granted = $input.item.json;\nconst ok = granted.paid === true && granted.tac_vu === ($execution.id + ':Boc_Tach:' + $runIndex + ':' + $itemIndex);\nconst json = Object.assign({},src.json,{_da_duyet:ok});\nif (ok) json._free_kq='tra_phi';\nreturn {json,binary:src.binary};\n"
+      }
+    },
+    {
+      "id": "30eb8d1d-1ccf-4405-9abf-c9417e621f92",
+      "name": "Free_Loi_Duyet_Boc_Tach",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2512,
+        852
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "3d469b84-0c2a-4b11-88b0-8b5510136dca",
+              "leftValue": "={{ $json._da_duyet === true }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "cf73dd5f-73f3-47c3-bceb-00a1c7f1eabb",
+      "name": "Xin_Luot_Boc_Mau",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3172,
+        1060
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://web:8091/cap",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ {did:$('Gop_Config').first().json.dossier_id, tac_vu:$execution.id + ':Boc_Mau:' + $runIndex + ':' + $itemIndex} }}",
+        "options": {
+          "timeout": 5000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          }
+        }
+      },
+      "onError": "continueRegularOutput",
+      "retryOnFail": false
+    },
+    {
+      "id": "50dd2b42-9bd7-47b5-8fb8-31f01d623535",
+      "name": "Lay_Lai_Boc_Mau",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3392,
+        1060
+      ],
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Chỉ chấp nhận phản hồi khớp tác vụ. Mất kết nối thì vẫn dùng miễn phí.\nconst src = $('Re_Free_Mau').item;\nconst granted = $input.item.json;\nconst ok = granted.paid === true && granted.tac_vu === ($execution.id + ':Boc_Mau:' + $runIndex + ':' + $itemIndex);\nconst json = Object.assign({},src.json,{_da_duyet:ok});\nif (ok) json._free_kq='tra_phi';\nreturn {json,binary:src.binary};\n"
+      }
+    },
+    {
+      "id": "fe6e8283-0601-4514-92c6-a78add060ed9",
+      "name": "Free_Loi_Duyet_Boc_Mau",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        3612,
+        1060
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "85ed71ea-5973-4273-9d1d-0df14a9da9c3",
+              "leftValue": "={{ $json._da_duyet === true }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "94cc0ff7-eb5f-4163-a997-f59fae0de43b",
+      "name": "Xin_Luot_Boc_KL",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        4052,
+        1180
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://web:8091/cap",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ {did:$('Gop_Config').first().json.dossier_id, tac_vu:$execution.id + ':Boc_KL:' + $runIndex + ':' + $itemIndex} }}",
+        "options": {
+          "timeout": 5000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          }
+        }
+      },
+      "onError": "continueRegularOutput",
+      "retryOnFail": false
+    },
+    {
+      "id": "30e65b83-f209-4791-bca6-52f1d4d3781e",
+      "name": "Lay_Lai_Boc_KL",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4272,
+        1180
+      ],
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Chỉ chấp nhận phản hồi khớp tác vụ. Mất kết nối thì vẫn dùng miễn phí.\nconst src = $('Re_Free_KL').item;\nconst granted = $input.item.json;\nconst ok = granted.paid === true && granted.tac_vu === ($execution.id + ':Boc_KL:' + $runIndex + ':' + $itemIndex);\nconst json = Object.assign({},src.json,{_da_duyet:ok});\nif (ok) json._free_kq='tra_phi';\nreturn {json,binary:src.binary};\n"
+      }
+    },
+    {
+      "id": "f1e48ad8-53bd-4168-8576-9012a886c256",
+      "name": "Free_Loi_Duyet_Boc_KL",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        4492,
+        1180
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "86bf6858-37fc-4ce6-becc-678ccf1092cc",
+              "leftValue": "={{ $json._da_duyet === true }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "b8ce69f6-b428-4b35-a75a-803ee775fbc8",
+      "name": "Xin_Luot_Boc_KT",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        4492,
+        1380
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://web:8091/cap",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ {did:$('Gop_Config').first().json.dossier_id, tac_vu:$execution.id + ':Boc_KT:' + $runIndex + ':' + $itemIndex} }}",
+        "options": {
+          "timeout": 5000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          }
+        }
+      },
+      "onError": "continueRegularOutput",
+      "retryOnFail": false
+    },
+    {
+      "id": "8d39f7a6-0918-4398-8161-929f569f8822",
+      "name": "Lay_Lai_Boc_KT",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4712,
+        1380
+      ],
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Chỉ chấp nhận phản hồi khớp tác vụ. Mất kết nối thì vẫn dùng miễn phí.\nconst src = $('Re_Free_KT').item;\nconst granted = $input.item.json;\nconst ok = granted.paid === true && granted.tac_vu === ($execution.id + ':Boc_KT:' + $runIndex + ':' + $itemIndex);\nconst json = Object.assign({},src.json,{_da_duyet:ok});\nif (ok) json._free_kq='tra_phi';\nreturn {json,binary:src.binary};\n"
+      }
+    },
+    {
+      "id": "0471574d-0cef-423e-8075-a6cf8d6f3787",
+      "name": "Free_Loi_Duyet_Boc_KT",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        4932,
+        1380
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "7105a626-25c7-48a8-bf6e-495e0c90507e",
+              "leftValue": "={{ $json._da_duyet === true }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "f4975fea-bebb-4ccb-9781-5b80a764f2ba",
+      "name": "Loi_manifest",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2880,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const errors=$input.all().map(i=>i.json.error);\nif (!errors.length || !errors.every(e=>e && /\\b429\\b|RESOURCE_EXHAUSTED|too many requests/i.test(JSON.stringify(e)))) {\n  throw new Error('Sheets: lỗi ngoài hạn mức, dừng ghi bù Index_Manifest');\n}\nif ($runIndex >= 3) throw new Error('Index_Manifest: đã hết 3 lần ghi bù, cần đối soát.');\nreturn [{json:{seconds:60 * 2 ** $runIndex}}];\n"
+      }
+    },
+    {
+      "id": "b81cbf47-07df-49dd-88b8-414c5036cdab",
+      "name": "Cho_manifest",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        3100,
+        0
+      ],
+      "parameters": {
+        "resume": "timeInterval",
+        "amount": "={{ $json.seconds }}",
+        "unit": "seconds"
+      },
+      "webhookId": "2f263f71-ff46-4ade-b9bb-b2666d3ccb2b"
+    },
+    {
+      "id": "7ad81e78-313d-476f-bcdc-f6d82b52c1a6",
+      "name": "Doc_Lai_manifest",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "position": [
+        3320,
+        0
+      ],
+      "parameters": {
+        "resource": "sheet",
+        "operation": "read",
+        "authentication": "oAuth2",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1Htk_KZfZyaXvKmpX4T9lSmkW3WW-eih47nNRcv_KA6Q"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Index_Manifest"
+        },
+        "options": {},
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "dossier_id",
+              "lookupValue": "={{ $('Gop_Config').first().json.dossier_id }}"
+            }
+          ]
+        }
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "sr7OwZdBJDmop91t",
+          "name": "GSheets_TTQT"
+        }
+      },
+      "onError": "continueErrorOutput",
+      "executeOnce": true,
+      "alwaysOutputData": true
+    },
+    {
+      "id": "d7b2b4ae-1205-4e17-97d3-6b3818b3e5dc",
+      "name": "Bu_manifest",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3540,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Đọc lại sau 429. Giữ nguyên gói đã bóc, không đi lại qua Gemini.\nconst source = $('Chuan_Hoa').all().map(i=>i.json).filter(r=>r._dich==='manifest');\nif (!source.length) throw new Error('Không tìm được dữ liệu gốc để đối soát');\nconst previous = $input.all().map(i=>i.json).filter(r=>r.dossier_id);\nconst norm = v=>String(v ?? '').trim();\nconst exact = source[0]._dich==='exact';\nconst cols = exact ? ['package_id','store_type','chunk_total','checksum','source_file'] :\n  ['package_id','tier','doc_group','doc_no','doc_date','title','headline_amount_vnd','risk_hint','source_file'];\nconst missing = [];\nfor (const row of source) {\n  if (!row.ref_id || !row.dossier_id) throw new Error('Thiếu mã hồ sơ hoặc mã tài liệu');\n  const found = previous.filter(r=>norm(r.dossier_id)===norm(row.dossier_id) && norm(r.ref_id)===norm(row.ref_id)\n      && (!exact || norm(r.chunk_no)===norm(row.chunk_no)));\n  if (!found.length) { missing.push({json:row}); continue; }\n  if (found.length!==1 || cols.some(k=>norm(found[0][k])!==norm(row[k]))\n      || (exact && found[0].payload_json!==row.payload_json)) {\n    throw new Error('Đối soát phát hiện trùng hoặc mâu thuẫn ở '+row.ref_id+'. Dừng ghi bù.');\n  }\n}\nreturn missing;\n"
+      }
+    },
+    {
+      "id": "1ae2225f-756b-4064-a57c-96e63a1922ba",
+      "name": "Loi_exact",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2880,
+        240
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const errors=$input.all().map(i=>i.json.error);\nif (!errors.length || !errors.every(e=>e && /\\b429\\b|RESOURCE_EXHAUSTED|too many requests/i.test(JSON.stringify(e)))) {\n  throw new Error('Sheets: lỗi ngoài hạn mức, dừng ghi bù Exact_Store');\n}\nif ($runIndex >= 3) throw new Error('Exact_Store: đã hết 3 lần ghi bù, cần đối soát.');\nreturn [{json:{seconds:60 * 2 ** $runIndex}}];\n"
+      }
+    },
+    {
+      "id": "dcde51f2-6b87-472b-ac4f-dceff15c4011",
+      "name": "Cho_exact",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        3100,
+        240
+      ],
+      "parameters": {
+        "resume": "timeInterval",
+        "amount": "={{ $json.seconds }}",
+        "unit": "seconds"
+      },
+      "webhookId": "fa487b75-dedf-495b-9bc3-b74dc85f0f08"
+    },
+    {
+      "id": "21b53d11-9001-46fb-87da-7c9fe9e78dba",
+      "name": "Doc_Lai_exact",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "position": [
+        3320,
+        240
+      ],
+      "parameters": {
+        "resource": "sheet",
+        "operation": "read",
+        "authentication": "oAuth2",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1Htk_KZfZyaXvKmpX4T9lSmkW3WW-eih47nNRcv_KA6Q"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Exact_Store"
+        },
+        "options": {},
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "dossier_id",
+              "lookupValue": "={{ $('Gop_Config').first().json.dossier_id }}"
+            }
+          ]
+        }
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "sr7OwZdBJDmop91t",
+          "name": "GSheets_TTQT"
+        }
+      },
+      "onError": "continueErrorOutput",
+      "executeOnce": true,
+      "alwaysOutputData": true
+    },
+    {
+      "id": "b6ea61cb-aa8e-4501-a85d-60b99dfe5df2",
+      "name": "Bu_exact",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3540,
+        240
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Đọc lại sau 429. Giữ nguyên gói đã bóc, không đi lại qua Gemini.\nconst source = $('Chuan_Hoa').all().map(i=>i.json).filter(r=>r._dich==='exact');\nif (!source.length) throw new Error('Không tìm được dữ liệu gốc để đối soát');\nconst previous = $input.all().map(i=>i.json).filter(r=>r.dossier_id);\nconst norm = v=>String(v ?? '').trim();\nconst exact = source[0]._dich==='exact';\nconst cols = exact ? ['package_id','store_type','chunk_total','checksum','source_file'] :\n  ['package_id','tier','doc_group','doc_no','doc_date','title','headline_amount_vnd','risk_hint','source_file'];\nconst missing = [];\nfor (const row of source) {\n  if (!row.ref_id || !row.dossier_id) throw new Error('Thiếu mã hồ sơ hoặc mã tài liệu');\n  const found = previous.filter(r=>norm(r.dossier_id)===norm(row.dossier_id) && norm(r.ref_id)===norm(row.ref_id)\n      && (!exact || norm(r.chunk_no)===norm(row.chunk_no)));\n  if (!found.length) { missing.push({json:row}); continue; }\n  if (found.length!==1 || cols.some(k=>norm(found[0][k])!==norm(row[k]))\n      || (exact && found[0].payload_json!==row.payload_json)) {\n    throw new Error('Đối soát phát hiện trùng hoặc mâu thuẫn ở '+row.ref_id+'. Dừng ghi bù.');\n  }\n}\nreturn missing;\n"
       }
     }
   ],
@@ -2445,14 +3006,14 @@
         ],
         [
           {
-            "node": "Cho_Free_Tach",
+            "node": "Xin_Luot_Boc_Tach",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "Gemini_Boc_Tach",
+            "node": "Xin_Luot_Boc_Tach",
             "type": "main",
             "index": 0
           }
@@ -2857,14 +3418,14 @@
         ],
         [
           {
-            "node": "Cho_Free_Mau",
+            "node": "Xin_Luot_Boc_Mau",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "Gemini_Boc_Mau",
+            "node": "Xin_Luot_Boc_Mau",
             "type": "main",
             "index": 0
           }
@@ -2915,14 +3476,14 @@
         ],
         [
           {
-            "node": "Cho_Free_KL",
+            "node": "Xin_Luot_Boc_KL",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "Gemini_Boc_KL",
+            "node": "Xin_Luot_Boc_KL",
             "type": "main",
             "index": 0
           }
@@ -2973,14 +3534,14 @@
         ],
         [
           {
-            "node": "Cho_Free_KT",
+            "node": "Xin_Luot_Boc_KT",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "Gemini_Boc_KT",
+            "node": "Xin_Luot_Boc_KT",
             "type": "main",
             "index": 0
           }
@@ -3031,14 +3592,14 @@
         ],
         [
           {
-            "node": "Cho_Free_Cot",
+            "node": "Xin_Luot_Nhan_Dien_Cot",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "Gemini_Nhan_Dien_Cot",
+            "node": "Xin_Luot_Nhan_Dien_Cot",
             "type": "main",
             "index": 0
           }
@@ -3050,6 +3611,318 @@
         [
           {
             "node": "Gemini_Nhan_Dien_Cot_Free",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Xin_Luot_Nhan_Dien_Cot": {
+      "main": [
+        [
+          {
+            "node": "Lay_Lai_Nhan_Dien_Cot",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lay_Lai_Nhan_Dien_Cot": {
+      "main": [
+        [
+          {
+            "node": "Free_Loi_Duyet_Nhan_Dien_Cot",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Free_Loi_Duyet_Nhan_Dien_Cot": {
+      "main": [
+        [
+          {
+            "node": "Gemini_Nhan_Dien_Cot",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Cho_Free_Cot",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Xin_Luot_Boc_Tach": {
+      "main": [
+        [
+          {
+            "node": "Lay_Lai_Boc_Tach",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lay_Lai_Boc_Tach": {
+      "main": [
+        [
+          {
+            "node": "Free_Loi_Duyet_Boc_Tach",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Free_Loi_Duyet_Boc_Tach": {
+      "main": [
+        [
+          {
+            "node": "Gemini_Boc_Tach",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Cho_Free_Tach",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Xin_Luot_Boc_Mau": {
+      "main": [
+        [
+          {
+            "node": "Lay_Lai_Boc_Mau",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lay_Lai_Boc_Mau": {
+      "main": [
+        [
+          {
+            "node": "Free_Loi_Duyet_Boc_Mau",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Free_Loi_Duyet_Boc_Mau": {
+      "main": [
+        [
+          {
+            "node": "Gemini_Boc_Mau",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Cho_Free_Mau",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Xin_Luot_Boc_KL": {
+      "main": [
+        [
+          {
+            "node": "Lay_Lai_Boc_KL",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lay_Lai_Boc_KL": {
+      "main": [
+        [
+          {
+            "node": "Free_Loi_Duyet_Boc_KL",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Free_Loi_Duyet_Boc_KL": {
+      "main": [
+        [
+          {
+            "node": "Gemini_Boc_KL",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Cho_Free_KL",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Xin_Luot_Boc_KT": {
+      "main": [
+        [
+          {
+            "node": "Lay_Lai_Boc_KT",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lay_Lai_Boc_KT": {
+      "main": [
+        [
+          {
+            "node": "Free_Loi_Duyet_Boc_KT",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Free_Loi_Duyet_Boc_KT": {
+      "main": [
+        [
+          {
+            "node": "Gemini_Boc_KT",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Cho_Free_KT",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ghi_Index_Manifest": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Loi_manifest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loi_manifest": {
+      "main": [
+        [
+          {
+            "node": "Cho_manifest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cho_manifest": {
+      "main": [
+        [
+          {
+            "node": "Doc_Lai_manifest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Doc_Lai_manifest": {
+      "main": [
+        [
+          {
+            "node": "Bu_manifest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Bu_manifest": {
+      "main": [
+        [
+          {
+            "node": "Ghi_Index_Manifest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ghi_Exact_Store": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Loi_exact",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loi_exact": {
+      "main": [
+        [
+          {
+            "node": "Cho_exact",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cho_exact": {
+      "main": [
+        [
+          {
+            "node": "Doc_Lai_exact",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Doc_Lai_exact": {
+      "main": [
+        [
+          {
+            "node": "Bu_exact",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Bu_exact": {
+      "main": [
+        [
+          {
+            "node": "Ghi_Exact_Store",
             "type": "main",
             "index": 0
           }

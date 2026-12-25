@@ -2,6 +2,67 @@
 
 Số phiên bản nằm ở `giao_dien/package.json`. Trang Hệ thống báo khi có bản mới. Cập nhật bằng cách chạy lại lệnh cài.
 
+## 2.1.11 - 25/12/2026
+
+- Giao diện xử lý phát hiện: thêm thanh công cụ bảng phụ lục (chuyển bảng, thu phóng 75%–150%, toàn màn hình phím `Esc`, lọc nhóm phát hiện), thanh cuộn ngang đồng bộ trên/dưới, nhớ vị trí cuộn theo tab và bổ sung `ExportStatus` phân biệt rõ bản nháp chưa ghi / đã xuất / đang chạy / lỗi / cảnh báo kiểm tra AI (giữ nguyên liên kết đa nguồn PL01; ẩn lựa chọn `Ý kiến riêng` nhập số một phía cho R12 trên giao diện web để bảo toàn tổng tiền).
+- Máy chủ & bản nháp: kiểm tra đủ thành viên và đồng nhất trạng thái nhóm R09/R12 trước khi ghi (`kiem_nhom.js`), chặn ghi trùng hai phiên đồng thời, bắt lỗi `R12:` ở bản nháp (`may.js`) và ghi nhật ký đổi nguồn có tiêu đề rõ ràng.
+- Bộ cài thử: `thu_that.js` tiếp tục chờ outbox bất đồng bộ của n8n 3.7.4 khi kiểm `wfw`, `cai.ps1` kiểm tra tồn tại `.da_nap` trước khi đọc, và bổ sung hướng dẫn kiểm tra lỗi `ENOTFOUND web:8091` (`POST /lan`) trong `cai_dat/VM_VA_HOMESERVER.md`.
+
+## 2.1.10 (bản thử)
+
+- Khi cài trọn bộ lần đầu, Bash và PowerShell chờ n8n khởi tạo cơ sở dữ liệu trước khi nhập thông tin kết nối. Bỏ qua khởi tạo nếu đã có cơ sở dữ liệu.
+- Bộ thử Windows chờ máy chủ đóng SQLite trước khi xóa thư mục thử.
+
+## 2.1.9 (bản thử)
+
+- SW-KT chỉ rà lại miễn phí khi ETag đổi. Nếu Drive chỉ tăng số phiên bản, hệ thống tiếp tục lượt đang chạy. Điều kiện If-Match vẫn bảo vệ tệp khi ghi.
+
+## 2.1.8 (bản thử)
+
+- Sửa cách ghi có điều kiện của SW-KT theo kết quả chạy thử Drive v2. Dùng PUT và kiểm tra ID tệp trong trường data của phản hồi n8n. Bản 2.1.7 dùng PATCH bị Drive từ chối.
+
+## 2.1.7 (bản thử)
+
+- SW-KT kiểm tra phiên bản Drive sau khi chờ quota và trước khi ghi. Nếu tệp thay đổi, hệ thống bỏ đề xuất cũ, tải lại và chỉ dùng Gemini miễn phí để rà bản mới. Cần cập nhật SW-KT và kiểm thử quyền Drive trên tệp TEST trước khi dùng thực tế.
+
+## 2.1.6 (bản thử)
+
+- Mở nguồn Drive từ bản nháp PL01 khi WF-0 đã đối chiếu được tệp của hồ sơ. Các bản Word và scan đã gộp có liên kết riêng. Liên kết không ghi vào XLSX.
+- WF-R chỉ xếp hàng xuất khi các lựa chọn nguồn R09 cùng phiên bản và đã chấp nhận đúng một bảng. WF-C1 ghi kết quả rà theo tệp đã xuất để tránh ghi nhầm sang lượt sau. Cần cập nhật WF-0, WF-C, WF-C1, WF-R và giao diện cùng đợt.
+
+## 2.1.5 (bản thử)
+
+- PL01 giữ riêng phụ lục cùng số, cùng ngày nhưng khác hợp đồng gốc và xếp theo đúng hợp đồng, không báo trùng. Cập nhật WF-0 và WF-C cùng đợt.
+
+## 2.1.4 (bản thử)
+
+- R09 yêu cầu xác nhận lại khi số tiền ở một trong các bảng thay đổi. Quyết định cũ chưa có dấu phiên bản cũng cần xác nhận lại nếu các bảng còn khác nhau. Các bản trùng toàn bộ nội dung nghiệp vụ chỉ tính một lần.
+- Cập nhật cả WF-B, WF-C và máy tính bản nháp cùng đợt. WF-B ghi lịch sử trước khi thay các dòng quyết định.
+
+## 2.1.3 (bản thử)
+
+- R09 hiển thị số đề nghị quyết toán theo từng nguồn khi các khoản lệch nhau dù tổng bằng nhau. Khi có mâu thuẫn, hãy chọn đúng một bảng và chạy lại WF-B để khóa nguồn trước khi xuất.
+
+## 2.1.2 (bản thử)
+
+WF-LT báo số dòng sao lưu, giữ nguyên nhật ký. WF-R xét dữ liệu nguồn từng hồ sơ. Hồ sơ đã xuất theo dấu cũ cần xác nhận riêng.
+
+## 2.1.1 (bản thử, chưa triển khai)
+
+- Ghi bù hai tab sau lỗi 429, đối chiếu danh mục trước khi dọn và đóng hạn mức sau khi hoàn tất.
+- Bổ sung nhánh sao lưu Run_Log theo năm và giới hạn quét nhật ký ở WF-E. Xem cai_dat/VM_VA_HOMESERVER.md.
+
+## 2.1.0 (bản thử, chưa triển khai)
+
+- Cảnh báo bản nháp lệch R12. Kiểm tra cả nhóm trước khi ghi quyết định và chặn xuất khi tổng không khớp.
+- Mục Hệ thống cho phép quản trị đặt trần lượt Gemini theo hồ sơ. Khi hết quota, giữ nguyên model miễn phí nếu chưa được cấp lượt.
+- Có hai cấu hình Docker Compose cho VM và homeserver. Xem cai_dat/VM_VA_HOMESERVER.md.
+- Cần cập nhật đồng bộ giao diện và các workflow, gồm nhập lại WF-W với thông tin riêng của máy sau khi được duyệt. Không bật WF-L.
+
+## 2.0.1 (24/12/2026)
+
+WF-B chặn chấp nhận lẻ R12. WF-R bỏ qua hồ sơ đã xuất để xét hồ sơ tiếp theo. Cần cập nhật cả hai workflow khi triển khai.
+
 ## 2.0.0 (24/12/2026)
 
 - Nâng cấp toàn diện giao diện web lên `giao_dien/nguon/` (Vite + React 19 + TypeScript strict + Tailwind CSS + shadcn/ui + Lucide + TanStack Query + TanStack Table + Zod + Recharts), biên dịch ra `giao_dien/web/` và giữ nguyên font cục bộ `Be Vietnam Pro` + `Tinos` (không CDN ngoài) cùng CSP chặn `unsafe-eval`.

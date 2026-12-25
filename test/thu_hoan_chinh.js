@@ -51,6 +51,7 @@ const docx = function (dau) {
   ];
   const rl = [{ workflow: 'WF-H_Theo_Doi_Hoan_Chinh', ghi_chu: 'file f5@' + cu + ' | da xu ly.xlsx | gọi WF-C2' }, { workflow: 'WF-C2_Xuat_Bao_Cao', ghi_chu: 'file f1@' + cu }];
   const m = { Lap_Tim_Thu_Muc: [{ cho_phut: 10 }], Doc_Run_Log: rl, Tim_File: tim };
+  kiem((await chay("Chon_File.js", { ...m, Tim_File: [{id:"old",name:"cu.xlsx",modifiedTime:new Date(Date.now()-91*86400000).toISOString()}] })).length === 0, "Không gọi lại bản cũ sau dọn nhật ký 90 ngày");
   const cf = await chay('Chon_File.js', m);
   kiem(cf.map(function (x) { return x.id; }).sort().join(',') === 'f1,f2', 'Chọn f1, f2; bỏ file vừa sửa, file tạm, file đã xử lý, file không phải xlsx/docx (có ' + cf.map(function (x) { return x.id; }).join(',') + ')');
   kiem(cf.filter(function (x) { return x.id === 'f2'; })[0].loai === 'BC' && cf.filter(function (x) { return x.id === 'f1'; })[0].loai === 'PL', 'Loại theo đuôi file: docx = BC, xlsx = PL');

@@ -7,7 +7,7 @@ let loi = 0;
 const kiem = function (dk, ten) { console.log((dk ? 'OK   ' : 'LỖI  ') + ten); if (!dk) loi++; };
 const goi = function (a) { const x = (a || []).map(function (j) { return { json: j }; }); return { all: function () { return x; }, first: function () { return x[0] || { json: {} }; } }; };
 const chay = function (f, m, vao) {
-  return new Function('$', '$input', doc(f))(function (n) { if (!(n in m)) throw new Error('chưa chạy ' + n); return goi(m[n]); }, goi(vao))
+  return new Function('$', '$input','Date', doc(f))(function (n) { if (!(n in m)) throw new Error('chưa chạy ' + n); return goi(m[n]); }, goi(vao),class extends Date { static now() {return Date.parse('2026-12-24T00:00:00Z');} })
     .map(function (i) { return i.json; });
 };
 
@@ -23,6 +23,7 @@ const xtd = [{ dossier_id: 'TEST-A', trang_thai: 'loi', ghi_chu: 'WF-C lỗi: c�
 const fd = [{ dossier_id: 'TEST-A', rule_id: 'R05', status: 'Bỏ qua', severity: 'Cao', message: 'Thanh toán thừa 2.000.000 đồng', y_kien_cv: 'đúng hợp đồng' }, { dossier_id: 'TEST-A', rule_id: 'R06', status: 'Chấp nhận', message: 'x' }];
 const m = { Doc_Run_Log: runLog, Doc_Review_Flags: rf, Doc_Xuat_Tu_Dong: xtd, Doc_Findings: fd };
 const ev = chay('Quet_Loi_Mem.js', m);
+kiem(chay('Quet_Loi_Mem.js',{Doc_Run_Log:[{...runLog[0],thoi_diem:'2020-01-01 00:00:00'}]}).length===0,'Không quét lại nhật ký quá 90 ngày');
 kiem(ev.length === 7, 'Quét lỗi mềm: 2 Run_Log lỗi, 1 tự chuyển khóa, 2 Review_Flags (bỏ GHI_CHU), 1 Xuat_Tu_Dong lỗi, 1 Findings Bỏ qua (có ' + ev.length + ')');
 kiem(ev.every(function (e) { return e.che_do === 'dem_lai'; }), 'Quét: mọi sự kiện ở chế độ đếm lại');
 

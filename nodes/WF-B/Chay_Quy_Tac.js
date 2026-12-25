@@ -12,13 +12,13 @@ rows('Doc_Thong_Tin_Du_An').forEach(function (r) { if (r.key) { da[String(r.key)
 const nv = rows('Doc_Nguon_Von');
 const vn = rows('Doc_Von_Theo_Nam');
 // Raw_Chi_Phi_CDT có thể có nhiều bảng chi phí (Mẫu 04 Excel lập chung, Mẫu 04 trong PDF tờ trình, bảng chi phí gói/giai đoạn đọc nhầm):
-// chỉ dùng MỘT ref_id (người dùng chốt 06/12/2026). Chuyên viên chọn ở Findings (mỗi bảng một dòng R09 bang-chi-phi|<ref_id>: Chấp nhận = dùng bảng này);
+// chỉ dùng MỘT ref_id (người dùng chốt 06/12/2026). Chuyên viên chọn ở Findings (mỗi bảng một dòng R09 bang-chi-phi|<phiên>|<ref_id>: Chấp nhận = dùng bảng này);
 // chưa chọn thì tự chọn: tổng lớn nhất; tổng xấp xỉ nhau (±1%) thì bảng nhiều dòng hơn, rồi tiền tố CP-
 // <chon-bang> khối này giống hệt ở WF-C Doc_Raw_Chi_Phi_CDT (test/kiem_cau_truc.js so hai bản)
 const chonBangCP = function (cpTat, chon) {
   const nSo = function (v) { if (v === null || v === undefined || v === '') { return 0; } const n = Number(String(v).split(',').join('')); return isNaN(n) ? 0 : Math.round(n); };
   const laTong = function (r) { const t = String(r.name || '').toLowerCase(); return r.code === 'TONG' || t.indexOf('tổng') === 0 || t.indexOf('tong') === 0; };
-  const theoRef = {};
+  const theoRef = Object.create(null);
   cpTat.forEach(function (r) { const k = String(r.ref_id || ''); (theoRef[k] = theoRef[k] || []).push(r); });
   const bang = Object.keys(theoRef).map(function (k) {
     const rs = theoRef[k];
@@ -33,7 +33,57 @@ const chonBangCP = function (cpTat, chon) {
     if (b.so !== a.so) { return b.so - a.so; }
     return (a.ref.indexOf('CP-') === 0 ? -1 : 0) - (b.ref.indexOf('CP-') === 0 ? -1 : 0);
   });
-  const daChon = Object.keys(chon || {}).filter(function (k) { return theoRef[k]; });
+  // Đối chiếu cả dòng con và các mã lặp, không bù trừ giữa các khoản.
+  const lech = [];
+  if (bang.length > 1) {
+    const ten = new Map();
+    const cot = bang.map(function (b) {
+      const m = new Map();
+      b.rs.forEach(function (r) {
+        if (laTong(r)) { return; }
+        const ma = String(r.code || '').trim();
+        const k = JSON.stringify([String(r.parent_code || '').trim(), ma || String(r.name || '').trim().toLowerCase()]);
+        ten.set(k, String(r.name || ma).slice(0, 80));
+        if (!m.has(k)) { m.set(k, []); }
+        const v = String(r.cdt_settlement_vnd ?? '').trim().replace(/,/g, '');
+        m.get(k).push(v && Number.isFinite(Number(v)) ? Math.round(Number(v)).toLocaleString('vi-VN') : 'chưa rõ');
+      });
+      return m;
+    });
+    ten.forEach(function (t, k) {
+      const so = cot.map(m => m.has(k) ? m.get(k).sort().join(' + ') : 'thiếu dòng');
+      if (new Set(so).size > 1) {
+        lech.push(t + ' (' + so.map((v, i) => bang[i].ref + ' = ' + v).join(', ') + ')');
+      }
+    });
+  }
+  const canhBao = lech.length ? 'Mâu thuẫn số đề nghị quyết toán ở ' + lech.length + ' khoản mục. ' +
+    lech.slice(0, 6).join('; ').slice(0, 1800) + (lech.length > 6 ? '…' : '.') + ' Chỉ Chấp nhận một nguồn trước khi xuất. ' : '';
+  // Dấu phiên bản dùng chung với Web Worker. Không phụ thuộc thứ tự dòng hay cách ghi dấu phẩy.
+  let phien = '';
+  let trungKhop = false;
+  if (bang.length > 1) {
+    const cotTien = ['cdt_settlement_vnd', 'approved_budget_vnd', 'tmdt_vnd', 'winning_bid_or_contract_vnd', 'verified_settlement_vnd', 'paid_amount_vnd'];
+    // Chỉ tự gộp khi toàn bộ nội dung nghiệp vụ khớp, kể cả dòng lặp và thông tin ghép gói.
+    const noiDung = r => JSON.stringify(Object.keys(r).sort()
+      .filter(k => !['dossier_id', 'row_number', 'ref_id', 'file_id', '_dich'].includes(k))
+      .map(k => [k, String(r[k] ?? '').trim()]));
+    trungKhop = bang.every(x => x.ref) && new Set(bang.map(x => JSON.stringify(x.rs.map(noiDung).sort()))).size === 1;
+    if (trungKhop) { bang.sort((x, y) => x.ref < y.ref ? -1 : 1); }
+    const duLieu = cpTat.map(r => JSON.stringify([r.ref_id, r.parent_code, r.code, r.name]
+      .map(v => String(v ?? '').trim()).concat(cotTien.map(k => {
+        const v = String(r[k] ?? '').trim().replace(/,/g, '');
+        return v && Number.isFinite(Number(v)) ? Math.round(Number(v)) : v;
+      })))).sort().join('\n');
+    let a = 2166136261, b = 5381;
+    for (let i = 0; i < duLieu.length; i++) {
+      const c = duLieu.charCodeAt(i);
+      a = Math.imul(a ^ c, 16777619);
+      b = Math.imul(b, 33) ^ c;
+    }
+    phien = 'v1-' + (a >>> 0).toString(36) + '-' + (b >>> 0).toString(36) + '|';
+  }
+  const daChon = trungKhop ? [] : bang.filter(x => chon[phien + x.ref] === true).map(x => x.ref);
   let loi = null;
   if (daChon.length === 1) { const t = bang.filter(function (x) { return x.ref === daChon[0]; }); bang.splice(bang.indexOf(t[0]), 1); bang.unshift(t[0]); }
   else if (daChon.length > 1) { loi = 'Chuyen vien chon ' + daChon.length + ' bang chi phi (' + daChon.join(', ') + '): chi duoc Chap nhan mot dong bang-chi-phi'; }
@@ -42,13 +92,18 @@ const chonBangCP = function (cpTat, chon) {
   const laCha = {};
   cp.forEach(function (r) { const p = String(r.parent_code || '').trim(); if (p) { laCha[p] = true; } });
   cp.forEach(function (r) { if (!String(r.parent_code || '').trim() && laCha[String(r.code || '').trim()] && String(r.is_summary_group).toLowerCase() !== 'true') { r.is_summary_group = true; } });
-  return { bang: bang, cp: cp, chon: daChon.length === 1 ? daChon[0] : null, loi: loi };
+  return { trungKhop: trungKhop, phien: phien, canhBao: canhBao, bang: bang, cp: cp, chon: daChon.length === 1 ? daChon[0] : null, loi: loi };
 };
 // </chon-bang>
-const chonCP = {};
+const chonCP = Object.create(null);
 rows('Doc_Findings_Cu').forEach(function (r) { const id = String(r.finding_id || ''); if (id.indexOf(did + '|R09|bang-chi-phi|') === 0 && r.status === 'Chấp nhận') { chonCP[id.slice((did + '|R09|bang-chi-phi|').length)] = true; } });
 const kqCP = chonBangCP(rows('Doc_Raw_Chi_Phi_CDT'), chonCP);
 const bangCP = kqCP.bang;
+const prefixCP = did + '|R09|bang-chi-phi|';
+const idCP = new Set(bangCP.map(x => prefixCP + kqCP.phien + x.ref));
+const lichSuCP = rows('Doc_Findings_Cu').filter(r => String(r.finding_id).startsWith(prefixCP) &&
+  !idCP.has(r.finding_id) && ['Chấp nhận', 'Bỏ qua', 'Ý kiến riêng'].includes(r.status));
+const doiCP = lichSuCP.length ? 'Số liệu đã đổi hoặc quyết định cũ chưa có dấu phiên bản. Hãy xác nhận lại nguồn. ' : '';
 const cp = kqCP.cp;
 const isTong = function (r) { const t = String(r.name || '').toLowerCase(); return r.code === 'TONG' || t.indexOf('tổng') === 0 || t.indexOf('tong') === 0; };
 const isSum = function (r) { return String(r.is_summary_group).toLowerCase() === 'true'; };
@@ -90,20 +145,42 @@ const chiaTL = function (rs, tong) { let w = rs.map(function (r) { return z(r.cd
   rx.forEach(function (r, i) { deXuatR12[khoaKM(r)] = vx[i]; }); rt.forEach(function (r, i) { deXuatR12[khoaKM(r)] = vt[i]; });
   nhomR12.push({ g: g, rows: rx.concat(rt), T: T });
 });
-const daApR12 = {};
-Object.keys(cuFl).forEach(function (id) {
-  const o = cuFl[id]; let v = null;
-  const p = id.split('|'), rule = p[1], kk = p.slice(2).join('|');
-  // R12 Chấp nhận mà không điền số: dùng số đề xuất
-  if (v === null && rule === 'R12' && o.status === 'Chấp nhận' && deXuatR12[kk] !== undefined) { v = deXuatR12[kk]; }
-  if (v === null) { return; }
-  daApR12[kk] = true;
-  const truong = 'verified_settlement_vnd';
-  if (!truong) { return; }
-  const r = detail.filter(function (x) { return khoaKM(x) === kk; })[0];
-  if (!r) { return; }
-  if (num(r[truong]) !== v || truong === 'paid_amount_vnd') { const u = { row_number: r.row_number }; u[truong] = v; if (r.row_number) { capNhatRaw.push(u); } }
-  r[truong] = v;
+const daApR12 = {}, goiR12 = new Map();
+for (const {g, rows} of nhomR12) {
+  const group = JSON.stringify([g.goi || '', g.hop_dong || '', rows.map(khoaDong).sort()]);
+  for (const row of rows) {
+    if (goiR12.has(khoaKM(row))) throw new Error('R12: Trùng khóa khoản mục, cần xác minh gói trước khi phân bổ.');
+    goiR12.set(khoaKM(row), group);
+  }
+}
+// Kiểm cả gói trước khi tạo lệnh ghi Raw, kể cả khi đã có số thẩm tra cũ.
+nhomR12.forEach(function (n) {
+  const doi = n.rows.filter(function (r) {
+    const f = cuFl[did + '|R12|' + khoaKM(r)];
+    return f && f.status === 'Chấp nhận';
+  });
+  if (!doi.length) return;
+  let tong = 0;
+  n.rows.forEach(function (r) {
+    const dx = deXuatR12[khoaKM(r)], cu = num(r.verified_settlement_vnd);
+    const hienTai = cu === null ? z(r.cdt_settlement_vnd) : cu;
+    const ap = doi.includes(r);
+    if (!ap && Math.abs(dx - hienTai) > 1000) {
+      throw new Error('R12: Cần chấp nhận đủ các dòng thay đổi của gói ' + n.g.goi);
+    }
+    tong += ap ? dx : hienTai;
+  });
+  if (tong !== n.T || n.rows.some(function (r) { return !r.row_number; })) {
+    throw new Error('R12: Tổng gói không khớp hoặc thiếu dòng Raw của gói ' + n.g.goi);
+  }
+  doi.forEach(function (r) {
+    const kk = khoaKM(r), v = deXuatR12[kk];
+    daApR12[kk] = true;
+    if (num(r.verified_settlement_vnd) !== v) {
+      capNhatRaw.push({ row_number: r.row_number, verified_settlement_vnd: v });
+      r.verified_settlement_vnd = v;
+    }
+  });
 });
 // Gói R12 đã được chấp nhận phân bổ lại: số đã thanh toán (Mẫu 07 ghi một dòng cho cả hợp đồng) chia theo giá trị thẩm tra của các dòng
 nhomR12.forEach(function (n) {
@@ -148,11 +225,11 @@ const fl = [];
 const add = function (rule, sev, key, msg, amt, refs) {
   // Ô Google Sheets tối đa 50.000 ký tự: nội dung dài cắt bớt để ghi Findings không lỗi
   msg = String(msg === null || msg === undefined ? '' : msg); if (msg.length > 45000) { msg = msg.slice(0, 45000) + ' …(cắt bớt)'; }
-  fl.push({ finding_id: did + '|' + rule + '|' + key, dossier_id: did, package_id: 'CHUNG', rule_id: rule, severity: sev, message: msg, evidence_refs: refs || '', amount_vnd: amt === null || amt === undefined ? '' : amt, status: 'Mới' });
+  fl.push({ finding_id: did + '|' + rule + '|' + key, dossier_id: did, package_id: rule === 'R12' ? goiR12.get(key) : 'CHUNG', rule_id: rule, severity: sev, message: msg, evidence_refs: refs || '', amount_vnd: amt === null || amt === undefined ? '' : amt, status: 'Mới' });
 };
 // Nhiều bảng chi phí: mỗi bảng một dòng Findings để chuyên viên chọn (▼ Chấp nhận đúng một dòng = dùng bảng đó, Bỏ qua = không dùng)
-if (bangCP.length > 1) {
-  bangCP.forEach(function (x, i) { add('R09', 'Trung bình', 'bang-chi-phi|' + x.ref, 'Raw_Chi_Phi_CDT có ' + bangCP.length + ' bảng chi phí. Bảng ' + x.ref + ': ' + x.so + ' dòng, tổng ' + fmt(x.tong) + (x.mo_ta ? ', các dòng đầu: ' + x.mo_ta : '') + '. ' + (i === 0 ? (kqCP.chon ? 'ĐANG DÙNG (chuyên viên chọn).' : 'ĐANG DÙNG (hệ thống tự chọn: tổng lớn nhất, nhiều dòng nhất).') : 'Không dùng.'), null, x.ref); });
+if (bangCP.length > 1 && !kqCP.trungKhop) {
+  bangCP.forEach(function (x, i) { add('R09', kqCP.canhBao ? 'Cao' : 'Trung bình', 'bang-chi-phi|' + kqCP.phien + x.ref, doiCP + kqCP.canhBao + 'Raw_Chi_Phi_CDT có ' + bangCP.length + ' bảng chi phí. Bảng ' + x.ref + ': ' + x.so + ' dòng, tổng ' + fmt(x.tong) + (x.mo_ta ? ', các dòng đầu: ' + x.mo_ta : '') + '. ' + (i === 0 ? (kqCP.chon ? 'ĐANG DÙNG (chuyên viên chọn).' : 'Tạm tính cho bản nháp, chưa xác nhận nguồn.') : 'Không dùng.'), null, x.ref); });
   if (kqCP.loi) { add('R09', 'Cao', 'chon-nhieu-bang-chi-phi', 'Chuyên viên chọn Chấp nhận ở nhiều hơn một dòng bảng chi phí; hệ thống tạm dùng bảng ' + bangCP[0].ref + '. Chỉ Chấp nhận một bảng, các bảng khác chọn Bỏ qua, rồi chạy lại WF-B.', null, ''); }
 }
 if (cp.length === 0) { add('R09', 'Cao', 'khong-co-chi-phi', 'Chưa có dữ liệu bảng chi phí trong Raw_Chi_Phi_CDT cho hồ sơ này.', null, ''); }
@@ -489,12 +566,13 @@ canQuyet.forEach(function (f) {
 });
 Object.keys(cuFl).forEach(function (id) {
   if (moi[id]) { return; }
+  if (id.startsWith(prefixCP)) { return; } // Đã chuyển quyết định hết hiệu lực vào Run_Log.
   const o = cuFl[id];
   // Phát hiện không còn: chỉ giữ dòng có ý kiến chuyên viên (WF-C đưa đoạn AI soạn vào báo cáo) hoặc R12 đã áp dụng
   const apR12 = daApR12[id.split('|').slice(2).join('|')] && o.rule_id === 'R12';
   if (!String(o.y_kien_cv || '').trim() && !apR12) { return; }
   const cotAI = {}; COT_AI.forEach(function (k) { cotAI[k] = o[k] === undefined || o[k] === null ? '' : o[k]; });
-  canQuyet.push(Object.assign(cotAI, { finding_id: id, dossier_id: did, package_id: o.package_id || 'CHUNG', rule_id: o.rule_id || '', severity: o.severity || '', message: o.message || '', evidence_refs: o.evidence_refs || '', amount_vnd: o.amount_vnd === undefined ? '' : o.amount_vnd, status: apR12 ? o.status : 'Ý kiến riêng', can_quyet: apR12 ? 'Đã áp dụng: giá trị thẩm tra khoản mục thiết bị theo phần thiết bị của giá hợp đồng, xây dựng là phần còn lại; số đã thanh toán chuyển theo (ghi vào Raw_Chi_Phi_CDT).' : 'Phát hiện không còn sau khi áp ý kiến chuyên viên (số liệu đã đổi); giữ lại để đưa nội dung ai_noi_dung_bc vào báo cáo.' }));
+  canQuyet.push(Object.assign(cotAI, { finding_id: id, dossier_id: did, package_id: (apR12 && goiR12.get(id.split('|').slice(2).join('|'))) || o.package_id || 'CHUNG', rule_id: o.rule_id || '', severity: o.severity || '', message: o.message || '', evidence_refs: o.evidence_refs || '', amount_vnd: o.amount_vnd === undefined ? '' : o.amount_vnd, status: apR12 ? o.status : 'Ý kiến riêng', can_quyet: apR12 ? 'Đã áp dụng: giá trị thẩm tra khoản mục thiết bị theo phần thiết bị của giá hợp đồng, xây dựng là phần còn lại; số đã thanh toán chuyển theo (ghi vào Raw_Chi_Phi_CDT).' : 'Phát hiện không còn sau khi áp ý kiến chuyên viên (số liệu đã đổi); giữ lại để đưa nội dung ai_noi_dung_bc vào báo cáo.' }));
 });
 // Thứ tự hiển thị: mức Cao trước
 const BAC = { 'Cao': 0, 'Trung bình': 1, 'Thấp': 2 };
@@ -503,6 +581,17 @@ canQuyet.forEach(function (f) { out.push({ json: Object.assign({ _dich: 'finding
 capNhatRaw.forEach(function (u) { out.push({ json: Object.assign({ _dich: 'raw' }, u) }); });
 // Ghi chú kỹ thuật vào Run_Log (một dòng, ô tối đa 45.000 ký tự)
 (function () {
+  // Ghi trước khi thay Findings. Giữ mã phiên bản, nguồn, quyết định và ý kiến.
+  if (lichSuCP.length) {
+    const cu = lichSuCP.map(r => [r.finding_id, r.evidence_refs, r.status, r.y_kien_cv || '', r.message || '']);
+    const noiDung = JSON.stringify(cu);
+    // Phan_Loai_Ghi kiểm tra item đầu tiên để chỉ cho thay Findings sau khi ghi lịch sử thành công.
+    for (let i = Math.floor((noiDung.length - 1) / 44000) * 44000; i >= 0; i -= 44000) {
+      out.unshift({ json: { _dich: 'lich_su', thoi_diem: new Date().toISOString(), workflow: 'WF-B_Quy_Tac_Doi_Chieu',
+        node: 'Chay_Quy_Tac', dossier_id: did, trang_thai: 'lịch sử R09',
+        token_vao: 0, token_ra: 0, ghi_chu: 'R09 ' + (1 + i / 44000) + '/' + Math.ceil(noiDung.length / 44000) + ' ' + noiDung.slice(i, i + 44000) } });
+    }
+  }
   let g = 'Findings can quyet: ' + canQuyet.length + ' dong; ghi chu ky thuat: ' + kyThuat.length + (capNhatRaw.length ? '; da ghi ' + capNhatRaw.length + ' so thay the vao Raw_Chi_Phi_CDT' : '') + '. ' + kyThuat.map(function (f) { return '[' + f.rule_id + '] ' + String(f.message || ''); }).concat(ghiChuGT).join(' | ');
   if (g.length > 45000) { g = g.slice(0, 45000) + '...[cat bot ' + (g.length - 45000) + ' ky tu]'; }
   out.push({ json: { _dich: 'log', thoi_diem: new Date().toISOString(), workflow: 'WF-B_Quy_Tac_Doi_Chieu', node: 'Chay_Quy_Tac', dossier_id: did, trang_thai: 'xong', token_vao: 0, token_ra: 0, ghi_chu: g } });
