@@ -561,7 +561,7 @@ function HanMucGemini() {
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-end gap-3">
           <label className="o">Mã hồ sơ
             <input list="goi-y-ho-so" placeholder="Chọn hoặc nhập mã" value={id} disabled={busy}
               onChange={e => { setId(e.target.value); setCur(null); clearFeedback(); }} />

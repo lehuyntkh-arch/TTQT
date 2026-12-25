@@ -1,6 +1,6 @@
 {
   "name": "ttqt-giao-dien",
-  "version": "2.2.0",
+  "version": "2.2.1",
   "private": true,
   "description": "Giao diện xử lý phát hiện TTQT. Các gói dưới đây chỉ dùng lúc dựng trang; máy chủ khi chạy không cần gói ngoài.",
   "engines": { "node": ">=22" },

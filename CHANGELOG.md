@@ -2,6 +2,10 @@
 
 Số phiên bản nằm ở `giao_dien/package.json`. Trang Hệ thống báo khi có bản mới. Cập nhật bằng cách chạy lại lệnh cài.
 
+## 2.2.1 - 25/12/2026
+
+- Vá hiển thị sau kiểm tra thực tế bản `2.2.0`: bảng so sánh nguồn R09 (`.so-sanh-nguon`) không gãy chữ số tiền, tiêu đề cột và khoảng cách gọn hơn để hiện rõ khu vực chọn phương án; thêm dấu chấm câu còn thiếu trong mô tả bảng R09; căn đáy nút **Xem hạn mức** ngang với ô nhập **Mã hồ sơ** ở trang **Hệ thống**. Không đổi workflow n8n.
+
 ## 2.2.0 - 25/12/2026
 
 - **Đợt 1 (P0 — Bàn làm việc & R09):**

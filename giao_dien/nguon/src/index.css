@@ -1255,12 +1255,12 @@ kbd {
 #tabs { overflow-x: hidden; scrollbar-width: none; }
 .so-sanh-nguon {
   width: 100%;
-  table-layout: fixed;
-  font-size: 0.85rem;
+  table-layout: auto;
+  font-size: 0.82rem;
   font-variant-numeric: tabular-nums;
-  overflow-wrap: anywhere;
 }
-.so-sanh-nguon caption { text-align: left; padding: 8px 0; }
-.so-sanh-nguon :is(th, td) { text-align: right; padding: 6px 3px; border-bottom: 1px solid #cedbd8; }
-.so-sanh-nguon th:first-child { text-align: left; width: 33%; }
-.so-sanh-nguon th:nth-child(2) { width: 12%; }
+.so-sanh-nguon caption { text-align: left; padding: 6px 0; font-size: 0.85rem; }
+.so-sanh-nguon :is(th, td) { text-align: right; padding: 5px 4px; border-bottom: 1px solid #cedbd8; vertical-align: top; }
+.so-sanh-nguon thead th { white-space: nowrap; }
+.so-sanh-nguon td { white-space: nowrap; }
+.so-sanh-nguon th:first-child { text-align: left; overflow-wrap: anywhere; white-space: normal; }
