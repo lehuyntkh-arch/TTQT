@@ -113,7 +113,7 @@ function tao(mt, tc) {
       tra(rq, rs, 200, fs.readFileSync(f), d);
     } catch (e) {
       const ma = e.ma || (e instanceof URIError ? 400 : 500); if (ma === 500) console.error(new Date().toISOString(), rq.method, u.pathname, e);
-      if (!rs.headersSent) tra(rq, rs, ma, { loi: ma === 500 ? 'Máy chủ gặp lỗi. Xem nhật ký container ttqt-web.' : e.message });
+      if (!rs.headersSent) tra(rq, rs, ma, Object.assign({ loi: ma === 500 ? 'Máy chủ gặp lỗi. Xem nhật ký container ttqt-web.' : e.message }, e.khoa_ghi ? { khoa_ghi: e.khoa_ghi } : null));
     }
   });
   // Chỉ bật trong mạng Compose riêng. Không xuất cổng nội bộ qua proxy.

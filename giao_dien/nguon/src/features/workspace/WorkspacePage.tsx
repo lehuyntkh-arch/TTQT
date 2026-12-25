@@ -9,6 +9,7 @@ import {
   type DangSoan,
   type GhiChuItem,
   type HoSoChiTiet,
+  type KhoaGhi,
   type NhatKyDong,
   type NhapLieu,
   type QuyetDinh,
@@ -153,6 +154,26 @@ export function WorkspacePage({ dossierId }: WorkspacePageProps) {
   const [showWriteModal, setShowWriteModal] = useState(false);
   const [writeBusy, setWriteBusy] = useState(false);
   const [writeError, setWriteError] = useState('');
+  const [khoaGhi, setKhoaGhi] = useState<KhoaGhi | null>(null);
+  const [nowMs, setNowMs] = useState(() => Date.now());
+  const conLaiGhi = khoaGhi ? Math.max(0, Math.ceil((khoaGhi.cho_den - nowMs) / 1000)) : 0;
+  const nhanDemNguoc = `${String(Math.floor(conLaiGhi / 60)).padStart(2, '0')}:${String(conLaiGhi % 60).padStart(2, '0')}`;
+  useEffect(() => {
+    if (!khoaGhi) return;
+    if (khoaGhi.cho_den <= Date.now()) {
+      setKhoaGhi(null);
+      return;
+    }
+    const timer = window.setInterval(() => {
+      const now = Date.now();
+      setNowMs(now);
+      if (khoaGhi.cho_den <= now) {
+        setKhoaGhi(null);
+        setWriteError('');
+      }
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [khoaGhi]);
 
   const [conflictItems, setConflictItems] = useState<XungDotItem[]>([]);
   const [showConflictModal, setShowConflictModal] = useState(false);
@@ -439,6 +460,8 @@ export function WorkspacePage({ dossierId }: WorkspacePageProps) {
 
         setHoSo(h);
         hoSoRef.current = h;
+        setNowMs(Date.now());
+        setKhoaGhi(h.khoa_ghi ?? null);
         rawRowsRef.current = parsedRaw;
         setRawRows(parsedRaw);
         setUndoStack([]);
@@ -969,6 +992,10 @@ export function WorkspacePage({ dossierId }: WorkspacePageProps) {
       await saveQueueRef.current;
       kiemTruocKhiGhi();
       const r = await apiPost('ho-so/ghi', { id: dossierId }, GhiRespSchema);
+      if (r.khoa_ghi) {
+        setNowMs(Date.now());
+        setKhoaGhi(r.khoa_ghi);
+      }
       setShowWriteModal(false);
 
       if (r.xung_dot.length > 0) {
@@ -980,12 +1007,19 @@ export function WorkspacePage({ dossierId }: WorkspacePageProps) {
         );
       } else {
         notify(
-          `Đã ghi ${r.da_ghi} dòng.${r.cho_sau ? ` ${r.cho_sau} dòng chờ hệ thống tính lại, ghi sau một phút.` : ''}`,
+          `Đã ghi ${r.da_ghi} dòng.${r.cho_sau ? ` ${r.cho_sau} dòng chờ hệ thống tính lại, nút Ghi tạm khóa ${Math.ceil((r.khoa_ghi?.con_lai_giay ?? 300) / 60)} phút.` : ''}`,
           9000
         );
         await loadDossier(true);
       }
     } catch (err) {
+      if (err instanceof ApiError && err.data && typeof err.data === 'object' && 'khoa_ghi' in err.data) {
+        const kg = (err.data as { khoa_ghi?: KhoaGhi | null }).khoa_ghi;
+        if (kg && typeof kg.cho_den === 'number') {
+          setNowMs(Date.now());
+          setKhoaGhi(kg);
+        }
+      }
       setWriteError(err instanceof Error ? err.message : 'Chưa ghi được vào hệ thống.');
     } finally {
       setWriteBusy(false);
@@ -1131,10 +1165,14 @@ export function WorkspacePage({ dossierId }: WorkspacePageProps) {
             <button
               type="button"
               className="chinh nghi"
-              disabled={!pendingWriteCount}
+              disabled={!pendingWriteCount || conLaiGhi > 0}
               onClick={() => setShowWriteModal(true)}
             >
-              {pendingWriteCount ? `Ghi vào hệ thống (${pendingWriteCount})` : 'Đã ghi hết'}
+              {conLaiGhi > 0
+                ? `Đang tính lại (${nhanDemNguoc})`
+                : pendingWriteCount
+                  ? `Ghi vào hệ thống (${pendingWriteCount})`
+                  : 'Đã ghi hết'}
             </button>
           ) : null}
         </div>
@@ -1177,13 +1215,17 @@ export function WorkspacePage({ dossierId }: WorkspacePageProps) {
           <button
             type="button"
             className="ghi nghi"
-            disabled={!pendingWriteCount}
+            disabled={!pendingWriteCount || conLaiGhi > 0}
             onClick={() => {
               setWriteError('');
               setShowWriteModal(true);
             }}
           >
-            {pendingWriteCount ? `Ghi vào hệ thống (${pendingWriteCount})` : 'Đã ghi hết'}
+            {conLaiGhi > 0
+              ? `Đang tính lại (${nhanDemNguoc})`
+              : pendingWriteCount
+                ? `Ghi vào hệ thống (${pendingWriteCount})`
+                : 'Đã ghi hết'}
           </button>
         ) : null}
       </header>
@@ -1292,13 +1334,17 @@ export function WorkspacePage({ dossierId }: WorkspacePageProps) {
               <button
                 type="button"
                 className="nghi chinhs"
-                disabled={!pendingWriteCount}
+                disabled={!pendingWriteCount || conLaiGhi > 0}
                 onClick={() => {
                   setWriteError('');
                   setShowWriteModal(true);
                 }}
               >
-                {pendingWriteCount ? `Ghi vào hệ thống (${pendingWriteCount})` : 'Đã ghi hết'}
+                {conLaiGhi > 0
+                  ? `Đang tính lại (${nhanDemNguoc})`
+                  : pendingWriteCount
+                    ? `Ghi vào hệ thống (${pendingWriteCount})`
+                    : 'Đã ghi hết'}
               </button>
             ) : null}
             <button type="button" id="nk2" onClick={() => void openLog()}>
@@ -1809,7 +1855,16 @@ export function WorkspacePage({ dossierId }: WorkspacePageProps) {
               ? `Còn ${remainCount} phát hiện chưa quyết nên phụ lục chính thức chưa xuất.`
               : 'Sau khi ghi, hệ thống tính lại và kiểm tra điều kiện xuất phụ lục.'}
           </p>
-          {writeError && <p className="loi mt-2" role="alert" id="gl">{writeError}</p>}
+          {conLaiGhi > 0 ? (
+            <p className="loi mt-2" role="alert" id="gl">
+              Hệ thống đang tính lại phát hiện. Đã tạm khóa nút Ghi trong <strong>{nhanDemNguoc}</strong> để tránh gửi lặp
+              {khoaGhi?.da_do_giay
+                ? ` (lần đo trước xử lý xong trong khoảng ${khoaGhi.da_do_giay >= 60 ? `${Math.ceil(khoaGhi.da_do_giay / 60)} phút` : `${khoaGhi.da_do_giay} giây`}).`
+                : '.'}
+            </p>
+          ) : writeError ? (
+            <p className="loi mt-2" role="alert" id="gl">{writeError}</p>
+          ) : null}
           <div className="mt-4 flex justify-end gap-2">
             <button
               type="button"
@@ -1824,10 +1879,14 @@ export function WorkspacePage({ dossierId }: WorkspacePageProps) {
               type="button"
               className="chinh"
               id="gdy"
-              disabled={writeBusy}
+              disabled={writeBusy || conLaiGhi > 0}
               onClick={() => void handleWriteSystem()}
             >
-              {writeBusy ? 'Đang ghi…' : 'Ghi vào hệ thống'}
+              {writeBusy
+                ? 'Đang ghi…'
+                : conLaiGhi > 0
+                  ? `Tạm khóa (${nhanDemNguoc})`
+                  : 'Ghi vào hệ thống'}
             </button>
           </div>
         </DialogContent>
