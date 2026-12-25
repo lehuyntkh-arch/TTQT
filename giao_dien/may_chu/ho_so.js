@@ -27,7 +27,13 @@ module.exports = function taoHoSo(kho, mt, thuMucApp) {
     return j;
   };
   const MAU = path.join(thuMucApp, 'mau', 'ho_so_mau.json');
-  const docMau = function () { return JSON.parse(fs.readFileSync(MAU, 'utf8')); };
+  const docMau = function () {
+    const H = JSON.parse(fs.readFileSync(MAU, 'utf8'));
+    H.index_manifest ??= [...new Set(H.raw.map(r => r.ref_id).filter(Boolean))].map(ref_id => ({
+      ref_id, file_name: 'Mẫu 04 – Chi phí đầu tư.xlsx', doc_group: 'CHI_PHI'
+    }));
+    return H;
+  };
   const laMau = function () { return !cauHinh().n8n; };
   const ttda = function (rs, k) { const r = rs.find(function (x) { return x.key === k; }); return r ? String(r.value || '') : ''; };
   const timO = function (p) { const a = path.join(thuMucApp, p); return fs.existsSync(a) ? a : path.join(thuMucApp, '..', p); }; // trong image nằm cạnh may_chu/, trong kho nằm ở gốc
@@ -46,6 +52,7 @@ module.exports = function taoHoSo(kho, mt, thuMucApp) {
     if (laMau()) { const H = docMau(); if (did !== H.did) throw loi(404, 'Không có hồ sơ này.'); const s = kho.doc('mau_da_ghi', {}); const co = {}; H.findings.forEach(function (f) { co[f.finding_id] = 1; Object.assign(f, s[f.finding_id] || {}); }); Object.keys(s).forEach(function (i) { if (!co[i] && s[i].finding_id) H.findings.push(s[i]); }); return Promise.resolve(H); }
     return giu('hs|' + did, 2 * PHUT, async function () {
       const H = await goi('doc', { dossier_id: did }); H.did = did;
+      if (!Array.isArray(H.index_manifest)) H.index_manifest = [];
       if (!H.findings || !H.findings.length) throw loi(404, 'Hồ sơ chưa có phát hiện nào. Chạy WF-0 hoặc WF-B trước.');
       H.mau = {};
       try { H.chon_mau = chonMau(H); for (const m of H.chon_mau) H.mau[m.file_id] = (await giu('mau|' + m.file_id, 60 * PHUT, function () { return goi('mau', { file_id: m.file_id }); })).b64; }

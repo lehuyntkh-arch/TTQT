@@ -357,36 +357,42 @@ export function SheetPreviewPane({
                 {expanded ? 'Thu lại' : 'Toàn màn hình'}
               </button>
             </div>
-            <div id="tabs" ref={tabsRef} role="tablist" aria-label="Các sheet của phụ lục">
-              {bang.map((b, i) => (
-                <button
-                  key={b.ten}
-                  type="button"
-                  role="tab"
-                  data-i={i}
-                  id={`tab-${i}`}
-                  aria-selected={i === safeTab}
-                  aria-controls="to"
-                  tabIndex={i === safeTab ? 0 : -1}
-                  onKeyDown={(e) => {
-                    const destMap: Record<string, number> = {
-                      ArrowRight: (i + 1) % bang.length,
-                      ArrowLeft: (i + bang.length - 1) % bang.length,
-                      Home: 0,
-                      End: bang.length - 1,
-                    };
-                    const dest = destMap[e.key];
-                    if (dest === undefined) return;
-                    e.preventDefault();
-                    setTab(dest);
-                    document.getElementById(`tab-${dest}`)?.focus();
-                  }}
-                  onClick={() => setTab(i)}
-                >
-                  {tenTab(b.ten)}
-                  {b.n > 0 && !NOIBO_RE.test(b.ten) ? <i>{b.n}</i> : null}
-                </button>
-              ))}
+            <div className="sheet-nav">
+              <button type="button" aria-label="Trượt thẻ sang trái" aria-controls="tabs"
+                onClick={() => tabsRef.current?.scrollBy({ left: -200 })}>‹</button>
+              <div id="tabs" ref={tabsRef} role="tablist" aria-label="Các bảng của phụ lục">
+                {bang.map((b, i) => (
+                  <button
+                    key={b.ten}
+                    type="button"
+                    role="tab"
+                    data-i={i}
+                    id={`tab-${i}`}
+                    aria-selected={i === safeTab}
+                    aria-controls="to"
+                    tabIndex={i === safeTab ? 0 : -1}
+                    onKeyDown={(e) => {
+                      const destMap: Record<string, number> = {
+                        ArrowRight: (i + 1) % bang.length,
+                        ArrowLeft: (i + bang.length - 1) % bang.length,
+                        Home: 0,
+                        End: bang.length - 1,
+                      };
+                      const dest = destMap[e.key];
+                      if (dest === undefined) return;
+                      e.preventDefault();
+                      setTab(dest);
+                      document.getElementById(`tab-${dest}`)?.focus();
+                    }}
+                    onClick={() => setTab(i)}
+                  >
+                    {tenTab(b.ten)}
+                    {b.n > 0 && !NOIBO_RE.test(b.ten) ? <i>{b.n}</i> : null}
+                  </button>
+                ))}
+              </div>
+              <button type="button" aria-label="Trượt thẻ sang phải" aria-controls="tabs"
+                onClick={() => tabsRef.current?.scrollBy({ left: 200 })}>›</button>
             </div>
             <div
               className="sheet-top-scroll"
