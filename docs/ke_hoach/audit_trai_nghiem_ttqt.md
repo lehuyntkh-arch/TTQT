@@ -8,7 +8,7 @@
 - Người yêu cầu: người dùng
 - Ngày mở: 24/12/2026
 - Trạng thái chung: đang mở
-- Nhánh chính đang phát triển: `codex/ttqt-2.1.9` (đã hợp nhất `origin/main` `3c1f815`, giải quyết xung đột `AGENTS.md` bằng `--ours`; đang đóng Draft PR #10 và mở PR gộp về `main` theo duyệt của người dùng)
+- Nhánh chính đang phát triển: `main` (đã gộp PR #11 `cca8803` và đồng bộ `2.1.11` lên VM + 15 workflow n8n live)
 
 ## Quyết định đã chốt
 
@@ -83,6 +83,7 @@
 
 | Ngày giờ | Agent | Bước | Đã làm | Kết quả kiểm | Lỗi gặp | Đã khắc phục | Giao lại |
 | --- | --- | --- | --- | --- | --- | --- | --- |
+| 25/12/2026 | Antigravity (Neon High) | B11 (đồng bộ live) | Nhánh chính `main` (`cca8803`). Cập nhật VM thật lên `2.1.11` (`TTQT_NOI_BO=1`, `docker-compose.override.yml`, thông `POST http://web:8091/lan` trả `200 {"lan":1}`) và đồng bộ/nghiệm thu 5 nhóm (15/15 workflow thay đổi: `WF-W` chỉ patch `So_Truoc_Ghi`, `WF-E`, `WF-H`, `WF-B`, `WF-C`, `WF-C1`, `SW-KM`, `SW-NT`, `SW-KT`, `SW-File`, `WF-0`, `WF-R` bật/publish; `WF-L`, `WF-X`, `WF-LT` draft tắt; giữ nguyên `WF-C2`/`WF-C3`/`WF-U`). | VM `POST /lan` `200 {"lan":1}`; exec `18666`–`18687` đạt; `active=15, inactive=3`, 0 lỗi sản xuất mới; không chạy hồ sơ thật | Cần `~/n8n/docker-compose.override.yml` bền vững cho mạng `ttqt_default` | Đã nối `n8n` vào `ttqt_default` kiểm thông `web:8091` | Chờ người dùng: (1) gắn `~/n8n/docker-compose.override.yml`, (2) chọn 1 hồ sơ `TEST-…` chạy thử end-to-end giao diện `2.1.11` + n8n live (B9/B11), (3) tạo 2 bảng `DANH_MUC_LUU_TRU_ID` & `RUN_LOG_2026_ID` trước khi bật `WF-LT` |
 | 25/12/2026 | Antigravity (Neon High + Helium High) | B8–B10 | Nhánh `codex/ttqt-2.1.9`. Tích hợp UX/kiểm nhóm từ PR #10 (`64a975d`, `f00fa20`, vòng 1/2), ẩn `Ý kiến riêng` (`yk`) nhập số một phía cho mọi `R12` (`38f7cf9`, vòng 1/2), kiểm `homeserver.yml`/`vm-google.yml` + `POST /lan` `200 {"lan":1}` cục bộ, merge `origin/main` (`3c1f815`, giữ `AGENTS.md --ours` `8.736 B`). | `tsc` + `vite build` + `dung.js` đạt; `npm run kiem` 30/30 bộ đạt; `playwright_audit.py` 4 khổ (1440/1280/1000/390) đạt; `kiem_so.js` & `kiem_ngu_canh.js` đạt | `thu_trinh_duyet.js` chưa chạy trên máy này do thiếu `playwright-core`; chưa thử `POST /lan` trên VM thật | Đã ẩn `yk` cho mọi `R12` (`findings-logic.ts:466`), chuẩn hóa `traiQuyet` trước ghi, giải quyết xong xung đột `AGENTS.md` | Đóng Draft PR #10, mở PR `codex/ttqt-2.1.9` → `main` chờ CI xanh rồi gộp `main`; còn chờ xác nhận `POST /lan` trên VM thật và duyệt B11 publish/chạy TEST thật |
 | 24/12/2026 | Codex | B3 | Đối chiếu updatedAt WF-B và WF-R khớp n8n, sửa hàng đợi và chặn quyết lẻ R12 trong kho | Baseline đạt | Thiếu xuống dòng khi ghép JSON | Đã đồng bộ | Kiểm build, PL01 và nhánh Ý kiến riêng trước triển khai |
 | 24/12/2026 | ChatGPT | B3 | Tái hiện lỗi R12 quyết lẻ và hàng đợi xuất; lưu ca baseline, phác thảo hợp đồng B4 | 16/16 phép kiểm R12/R14 cũ đạt; ca mới xác nhận lỗi | Git DNS, chưa kiểm build live/PL01 | chưa khắc phục | B3 tiếp tục đối chiếu nguồn và bản build; B4 sau baseline |
@@ -91,6 +92,6 @@
 
 ## Đang dở, không được làm tiếp khi chưa hỏi
 
-- B2 đã duyệt; phần UX/kiểm nhóm từ PR #10 đã tích hợp vào `codex/ttqt-2.1.9` (`2.1.11`), đã ẩn `Ý kiến riêng` cho mọi `R12` (`38f7cf9`), đã kiểm tương thích `8091` cục bộ và merge `origin/main` (`AGENTS.md --ours`), chuẩn bị đóng Draft PR #10 và mở PR gộp về `main` theo duyệt của người dùng. Còn chờ xác nhận `POST /lan` trên VM thật.
-- B6 của giao_dien_findings: chưa ghi nhận nghiệm thu homeserver và TEST đầy đủ trong sổ dù WF-W đã thấy hoạt động; đối chiếu thực tế trước khi sửa.
-- B11: phải duyệt riêng publish/deploy và chạy hồ sơ thật.
+- Đã gộp PR #11 về `main` (`cca8803`), cập nhật VM lên `2.1.11` (`POST http://web:8091/lan` trả `200 {"lan":1}`), và đồng bộ/nghiệm thu 5 nhóm (15/15 workflow thay đổi) trên n8n live (`active=15, inactive=3`, 0 lỗi mới).
+- Còn chờ: gắn `~/n8n/docker-compose.override.yml` bền vững trên VM, chạy thử 1 hồ sơ `TEST-…` end-to-end trên giao diện `2.1.11` + n8n live (B9/B11) khi người dùng chọn hồ sơ, và tạo 2 bảng `DANH_MUC_LUU_TRU_ID` & `RUN_LOG_2026_ID` trước khi bật `WF-LT`.
+- B11 (hồ sơ thật): chỉ chạy khi người dùng duyệt riêng.

@@ -298,6 +298,7 @@ Người ký và thể thức lấy từ file mẫu Word của Sở, không vi�
 
 | Ngày | Thay đổi |
 | --- | --- |
+| 25/12/2026 (triển khai 2.1.11) | Gộp PR #11 về `main` (`cca8803`), cập nhật VM lên `2.1.11` thông `POST http://web:8091/lan` (`200 {"lan":1}`), đồng bộ & nghiệm thu tuần tự 5 nhóm (15 workflow thay đổi, exec `18666`–`18687`; `WF-L`/`WF-X`/`WF-LT` giữ tắt, `WF-C2`/`WF-C3`/`WF-U` giữ nguyên), hậu kiểm `active=15, inactive=3` 0 lỗi mới. |
 | 25/12/2026 (2.1.11 thử) | Hợp nhất UX bảng phụ lục, ExportStatus (theo schema Gop_Ho_So), kiểm nhóm R09/R12 phía máy chủ (`kiem_nhom.js`), chờ outbox n8n 3.7.4 (`thu_that.js`), bảo vệ `.da_nap` (`cai.ps1`) và hướng dẫn `POST /lan` (`VM_VA_HOMESERVER.md`) trên nhánh `codex/ttqt-2.1.9`; đạt 30/30 bộ và Playwright 4 khổ màn hình; chưa triển khai. |
 | 25/12/2026 (kiểm tra triển khai) | n8n chưa kết nối được web:8091 nên giữ nguyên bản chính thức. Ba trợ lý tra KIEN_TRUC.md và mục lục qua scripts/tra.js. Bộ cài thử 2.1.10 khởi động n8n nội bộ trước khi nhập thông tin kết nối trên máy mới. |
 | 25/12/2026 (2.1.9 thử) | SW-KT chỉ rà lại khi ETag đổi, giữ If-Match khi ghi. |
@@ -307,7 +308,6 @@ Người ký và thể thức lấy từ file mẫu Word của Sở, không vi�
 | 24/12/2026 (2.1.5 thử) | PL01 giữ riêng phụ lục khác hợp đồng gốc dù cùng số và ngày, không báo trùng. |
 | 24/12/2026 (2.1.4 thử) | R09 lưu lịch sử, yêu cầu xác nhận lại khi số tiền đổi và bỏ bước chọn giữa các bản giống hệt. |
 | 24/12/2026 (2.1.3 thử) | R09 báo chênh lệch từng khoản dù tổng bằng nhau, kiểm tra nguồn khi xuất. |
-| 24/12/2026 (2.1.2 thử) | Q7. Báo số dòng lưu, giữ nhật ký nguồn, dấu xuất v2 và xác nhận riêng hồ sơ cũ. |
 
 ## Bản thử 2.1.0 trong kho
 

@@ -4,6 +4,7 @@ Các dòng cũ chuyển từ mục 8 [thiet_ke_quy_trinh.md](thiet_ke_quy_trinh.
 
 | Ngày | Thay đổi |
 | --- | --- |
+| 24/12/2026 (2.1.2 thử) | Q7. Báo số dòng lưu, giữ nhật ký nguồn, dấu xuất v2 và xác nhận riêng hồ sơ cũ. |
 | 24/12/2026 (2.1.1 thử) | Q6. Ghi bù hai tab khi 429, danh mục lưu trữ, đóng hạn mức và sao lưu nhật ký năm. Chưa triển khai. |
 | 24/12/2026 (bản thử 2.1.0) | Q2–Q5 audit workflow. Kiểm tra R12, giữ model miễn phí khi chờ, kiểm soát trần trả phí cho từng hồ sơ và kiểm ID bản lưu. Chưa triển khai. |
 | 24/12/2026 (2.0.1) | Sửa trong kho WF-R xét lịch sử trước khi chọn hồ sơ và WF-B chặn quyết lẻ R12. Chưa triển khai. |
