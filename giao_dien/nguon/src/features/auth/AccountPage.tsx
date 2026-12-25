@@ -1,5 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { LogOut, KeyRound, Palette } from 'lucide-react';
+import { PasswordField } from './AuthScreen';
+import { useLogout } from '@/components/AppShell';
 import { apiPost } from '@/lib/api';
 import { DoiMatKhauFormSchema } from '@/lib/schemas';
 import { useAuthBrand, type ThemeMode } from '@/context/AuthBrandContext';
@@ -11,13 +13,15 @@ interface AccountPageProps {
 }
 
 export function AccountPage({ onLogout }: AccountPageProps) {
-  const { toi, theme, setTheme, setToi } = useAuthBrand();
+  const { toi, theme, setTheme } = useAuthBrand();
+  const { busy, logout } = useLogout();
   const { notify } = useToast();
 
   const [cu, setCu] = useState('');
   const [moi, setMoi] = useState('');
   const [lai, setLai] = useState('');
   const [error, setError] = useState('');
+  const [revision, setRevision] = useState(0);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -35,6 +39,7 @@ export function AccountPage({ onLogout }: AccountPageProps) {
     setSaving(true);
     try {
       await apiPost('doi-mat-khau', { cu: parsed.data.cu, moi: parsed.data.moi });
+      setRevision(v => v + 1);
       setCu('');
       setMoi('');
       setLai('');
@@ -44,17 +49,6 @@ export function AccountPage({ onLogout }: AccountPageProps) {
     } finally {
       setSaving(false);
     }
-  };
-
-  const handleLogout = async () => {
-    try {
-      await apiPost('dang-xuat', {});
-    } catch {
-      // vẫn đưa về màn đăng nhập
-    }
-    setToi(null);
-    location.hash = '';
-    onLogout();
   };
 
   return (
@@ -84,49 +78,41 @@ export function AccountPage({ onLogout }: AccountPageProps) {
             className="grid gap-3.5"
           >
             <input type="text" name="u" autoComplete="username" value={toi?.ten ?? ''} hidden readOnly />
-            <label className="o">
-              Mật khẩu hiện tại
-              <input
-                name="cu"
-                type="password"
-                autoComplete="current-password"
-                value={cu}
-                onChange={(e) => setCu(e.target.value)}
-                required
-              />
-            </label>
-            <label className="o">
-              Mật khẩu mới, ít nhất 10 ký tự
-              <input
-                name="moi"
-                type="password"
-                minLength={10}
-                maxLength={200}
-                autoComplete="new-password"
-                value={moi}
-                onChange={(e) => setMoi(e.target.value)}
-                required
-              />
-            </label>
-            <label className="o">
-              Nhập lại mật khẩu mới
-              <input
-                name="lai"
-                type="password"
-                minLength={10}
-                maxLength={200}
-                autoComplete="new-password"
-                value={lai}
-                onChange={(e) => setLai(e.target.value)}
-                required
-              />
-            </label>
+            <PasswordField
+              key={`cu-${revision}`}
+              label="Mật khẩu hiện tại"
+              name="cu"
+              autoComplete="current-password"
+              value={cu}
+              onChange={(e) => setCu(e.target.value)}
+              required
+            />
+            <PasswordField
+              key={`moi-${revision}`}
+              label="Mật khẩu mới, ít nhất 10 ký tự"
+              name="moi"
+              minLength={10}
+              maxLength={200}
+              autoComplete="new-password"
+              value={moi}
+              onChange={(e) => setMoi(e.target.value)}
+              required
+            />
+            <PasswordField
+              key={`lai-${revision}`}
+              label="Nhập lại mật khẩu mới"
+              name="lai"
+              minLength={10}
+              maxLength={200}
+              autoComplete="new-password"
+              value={lai}
+              onChange={(e) => setLai(e.target.value)}
+              required
+            />
             <button className="chinh" type="submit" disabled={saving}>
               {saving ? 'Đang gửi…' : 'Đổi mật khẩu'}
             </button>
-            <p className="loi" role="alert">
-              {error}
-            </p>
+            {error && <p className="loi" role="alert">{error}</p>}
           </form>
         </CardContent>
       </Card>
@@ -145,7 +131,10 @@ export function AccountPage({ onLogout }: AccountPageProps) {
             <select
               id="nen"
               value={theme}
-              onChange={(e) => setTheme(e.target.value as ThemeMode)}
+              onChange={e => {
+                setTheme(e.target.value as ThemeMode);
+                notify(`Đã đổi giao diện sang chế độ ${e.target.selectedOptions[0].text}.`);
+              }}
             >
               <option value="">Theo máy</option>
               <option value="light">Sáng</option>
@@ -160,9 +149,8 @@ export function AccountPage({ onLogout }: AccountPageProps) {
           id="ra"
           type="button"
           className="nut"
-          onClick={() => {
-            void handleLogout();
-          }}
+          disabled={busy}
+          onClick={() => void logout(onLogout)}
         >
           <LogOut className="h-4 w-4" />
           Đăng xuất
