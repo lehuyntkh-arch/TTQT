@@ -76,3 +76,8 @@ export function apiPost<T>(
 ): Promise<T> {
   return request<T>(path, body, schema);
 }
+
+// Máy chủ cũ chưa trả danh mục tệp. Vẫn đọc được hồ sơ bằng mã nguồn.
+export function danhMucTep(h: import('./schemas').HoSoChiTiet) {
+  return Array.isArray(h.index_manifest) ? h.index_manifest : [];
+}

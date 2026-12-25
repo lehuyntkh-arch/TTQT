@@ -34,15 +34,25 @@ const chonBangCP = function (cpTat, chon) {
     return (a.ref.indexOf('CP-') === 0 ? -1 : 0) - (b.ref.indexOf('CP-') === 0 ? -1 : 0);
   });
   // Đối chiếu cả dòng con và các mã lặp, không bù trừ giữa các khoản.
+  const chuanTen = v => String(v || '').normalize('NFC').trim().toLowerCase()
+    .replace(/^(?:(?:[ivxlcdm]+|\d+(?:\.\d+)*)(?:[.):\-]+\s*|\s+|$)|[-–—•]+\s*)+/u, '')
+    .replace(/\s+/g, ' ').trim();
   const lech = [];
+  let riengKhong = 0;
   if (bang.length > 1) {
     const ten = new Map();
     const cot = bang.map(function (b) {
       const m = new Map();
+      const cha = new Map();
+      b.rs.forEach(r => {
+        const ma = String(r.code || '').trim();
+        if (ma && !String(r.parent_code || '').trim()) cha.set(ma, chuanTen(r.name) || ma);
+      });
       b.rs.forEach(function (r) {
         if (laTong(r)) { return; }
         const ma = String(r.code || '').trim();
-        const k = JSON.stringify([String(r.parent_code || '').trim(), ma || String(r.name || '').trim().toLowerCase()]);
+        const p = String(r.parent_code || '').trim();
+        const k = JSON.stringify([cha.get(p) || p, chuanTen(r.name) || ma]);
         ten.set(k, String(r.name || ma).slice(0, 80));
         if (!m.has(k)) { m.set(k, []); }
         const v = String(r.cdt_settlement_vnd ?? '').trim().replace(/,/g, '');
@@ -51,14 +61,21 @@ const chonBangCP = function (cpTat, chon) {
       return m;
     });
     ten.forEach(function (t, k) {
-      const so = cot.map(m => m.has(k) ? m.get(k).sort().join(' + ') : 'thiếu dòng');
-      if (new Set(so).size > 1) {
-        lech.push(t + ' (' + so.map((v, i) => bang[i].ref + ' = ' + v).join(', ') + ')');
+      const cacDong = cot.map(m => m.get(k) || []);
+      const so = cacDong.map(ds => ds.sort().join(' + ') || 'thiếu dòng');
+      if (new Set(so).size === 1) return;
+      // Bỏ qua số lần xuất hiện thêm của dòng 0, vẫn bắt 0 đổi thành số khác.
+      const khacKhong = cacDong.map(ds => ds.filter(v => v !== '0').join(' + '));
+      if (new Set(khacKhong).size === 1) {
+        riengKhong++;
+      } else {
+        lech.push(t + ': ' + so.join(' / '));
       }
     });
   }
-  const canhBao = lech.length ? 'Mâu thuẫn số đề nghị quyết toán ở ' + lech.length + ' khoản mục. ' +
-    lech.slice(0, 6).join('; ').slice(0, 1800) + (lech.length > 6 ? '…' : '.') + ' Chỉ Chấp nhận một nguồn trước khi xuất. ' : '';
+  const canhBao = lech.length ? 'Mâu thuẫn số đề nghị quyết toán ở ' + lech.length + ' khoản mục: ' +
+    lech.slice(0, 3).join('; ').slice(0, 240) + (lech.length > 3 ? '… ' : '. ') : '';
+  const ghiChu = riengKhong ? 'Khác nhau ở ' + riengKhong + ' khoản mục có dòng 0 đồng ghi thêm. ' : '';
   // Dấu phiên bản dùng chung với Web Worker. Không phụ thuộc thứ tự dòng hay cách ghi dấu phẩy.
   let phien = '';
   let trungKhop = false;
@@ -92,7 +109,7 @@ const chonBangCP = function (cpTat, chon) {
   const laCha = {};
   cp.forEach(function (r) { const p = String(r.parent_code || '').trim(); if (p) { laCha[p] = true; } });
   cp.forEach(function (r) { if (!String(r.parent_code || '').trim() && laCha[String(r.code || '').trim()] && String(r.is_summary_group).toLowerCase() !== 'true') { r.is_summary_group = true; } });
-  return { trungKhop: trungKhop, phien: phien, canhBao: canhBao, bang: bang, cp: cp, chon: daChon.length === 1 ? daChon[0] : null, loi: loi };
+  return { trungKhop: trungKhop, phien: phien, canhBao: canhBao, ghiChu: ghiChu, bang: bang, cp: cp, chon: daChon.length === 1 ? daChon[0] : null, loi: loi };
 };
 // </chon-bang>
 const chonCP = Object.create(null);
@@ -229,7 +246,7 @@ const add = function (rule, sev, key, msg, amt, refs) {
 };
 // Nhiều bảng chi phí: mỗi bảng một dòng Findings để chuyên viên chọn (▼ Chấp nhận đúng một dòng = dùng bảng đó, Bỏ qua = không dùng)
 if (bangCP.length > 1 && !kqCP.trungKhop) {
-  bangCP.forEach(function (x, i) { add('R09', kqCP.canhBao ? 'Cao' : 'Trung bình', 'bang-chi-phi|' + kqCP.phien + x.ref, doiCP + kqCP.canhBao + 'Raw_Chi_Phi_CDT có ' + bangCP.length + ' bảng chi phí. Bảng ' + x.ref + ': ' + x.so + ' dòng, tổng ' + fmt(x.tong) + (x.mo_ta ? ', các dòng đầu: ' + x.mo_ta : '') + '. ' + (i === 0 ? (kqCP.chon ? 'ĐANG DÙNG (chuyên viên chọn).' : 'Tạm tính cho bản nháp, chưa xác nhận nguồn.') : 'Không dùng.'), null, x.ref); });
+  bangCP.forEach(function (x, i) { add('R09', kqCP.canhBao ? 'Cao' : 'Trung bình', 'bang-chi-phi|' + kqCP.phien + x.ref, doiCP + kqCP.canhBao + kqCP.ghiChu + 'Hồ sơ có ' + bangCP.length + ' bảng chi phí. Bảng ' + x.ref + ': ' + x.so + ' dòng, tổng ' + fmt(x.tong) + (x.mo_ta ? ', các dòng đầu: ' + x.mo_ta : '') + '. ' + (i === 0 ? (kqCP.chon ? 'ĐANG DÙNG (chuyên viên chọn).' : 'Tạm tính cho bản nháp, chưa xác nhận nguồn.') : 'Không dùng.'), null, x.ref); });
   if (kqCP.loi) { add('R09', 'Cao', 'chon-nhieu-bang-chi-phi', 'Chuyên viên chọn Chấp nhận ở nhiều hơn một dòng bảng chi phí; hệ thống tạm dùng bảng ' + bangCP[0].ref + '. Chỉ Chấp nhận một bảng, các bảng khác chọn Bỏ qua, rồi chạy lại WF-B.', null, ''); }
 }
 if (cp.length === 0) { add('R09', 'Cao', 'khong-co-chi-phi', 'Chưa có dữ liệu bảng chi phí trong Raw_Chi_Phi_CDT cho hồ sơ này.', null, ''); }

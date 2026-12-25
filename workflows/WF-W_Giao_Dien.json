@@ -615,6 +615,43 @@
       ]
     },
     {
+      "id": "673e1bb0-cefb-4850-8823-2730cb0ee6d1",
+      "name": "HS_Index_Manifest",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "parameters": {
+        "resource": "sheet",
+        "operation": "read",
+        "authentication": "oAuth2",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1Htk_KZfZyaXvKmpX4T9lSmkW3WW-eih47nNRcv_KA6Q"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Index_Manifest"
+        }
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "sr7OwZdBJDmop91t",
+          "name": "GSheets_TTQT"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "position": [
+        2970,
+        570
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
       "id": "71d19c58-0337-290c-d5f1-ab05b3782ff2",
       "name": "HS_Liet_Ke_Mau",
       "type": "n8n-nodes-base.googleDrive",
@@ -659,7 +696,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "parameters": {
-        "jsCode": "// Gom dữ liệu một hồ sơ cho bản nháp phụ lục: đúng các tab WF-B, WF-C đọc, chỉ giữ dòng của hồ sơ, chưa tính gì (trình duyệt chạy mã WF-B, WF-C)\nconst did = $('Kiem_Khoa').first().json.dossier_id;\nconst T = function (v) { return String(v === null || v === undefined ? '' : v).trim(); };\nconst lay = function (n) { return $(n).all().map(function (i) { return i.json || {}; }); };\nconst cua = function (n) { return lay(n).filter(function (r) { return T(r.dossier_id) === did; }); };\nconst xuat = cua('HS_Xuat')[0];\nreturn [{ json: {\n  ttda: cua('HS_TTDA'), raw: cua('HS_Raw_CP'), nv: cua('HS_Nguon_Von'), vtn: cua('HS_Von_Theo_Nam'), phap_ly: cua('HS_Raw_Phap_Ly'), hop_dong: cua('HS_Raw_Hop_Dong'), nghiem_thu: cua('HS_Nghiem_Thu'), findings: cua('HS_Findings'),\n  config: lay('HS_Config').filter(function (r) { return /^MAU_|_FOLDER_ID$/.test(T(r.key)); }).map(function (r) { return { key: r.key, value: r.value }; }),\n  mau_bieu: lay('HS_Liet_Ke_Mau').filter(function (f) { return f.id && f.name; }).map(function (f) { return { id: f.id, name: f.name, trashed: f.trashed === true, modifiedTime: f.modifiedTime, createdTime: f.createdTime }; }),\n  xuat: xuat ? { trang_thai: T(xuat.trang_thai), luc_xong: T(xuat.luc_xong), file: T(xuat.file_phu_luc), ghi_chu: T(xuat.ghi_chu) } : null\n} }];\n"
+        "jsCode": "// Gom dữ liệu một hồ sơ cho bản nháp phụ lục: đúng các tab WF-B, WF-C đọc, chỉ giữ dòng của hồ sơ, chưa tính gì (trình duyệt chạy mã WF-B, WF-C)\nconst did = $('Kiem_Khoa').first().json.dossier_id;\nconst T = function (v) { return String(v === null || v === undefined ? '' : v).trim(); };\nconst lay = function (n) { return $(n).all().map(function (i) { return i.json || {}; }); };\nconst cua = function (n) { return lay(n).filter(function (r) { return T(r.dossier_id) === did; }); };\nconst xuat = cua('HS_Xuat')[0];\nreturn [{ json: {\n  ttda: cua('HS_TTDA'), raw: cua('HS_Raw_CP'), nv: cua('HS_Nguon_Von'), vtn: cua('HS_Von_Theo_Nam'), phap_ly: cua('HS_Raw_Phap_Ly'), hop_dong: cua('HS_Raw_Hop_Dong'), nghiem_thu: cua('HS_Nghiem_Thu'), findings: cua('HS_Findings'),\n  index_manifest: cua('HS_Index_Manifest').map(r => ({\n    ref_id: T(r.ref_id), file_id: T(r.file_id), file_name: T(r.file_name) || T(r.source_file),\n    doc_group: T(r.doc_group), doc_no: T(r.doc_no), doc_date: T(r.doc_date)\n  })),\n  config: lay('HS_Config').filter(function (r) { return /^MAU_|_FOLDER_ID$/.test(T(r.key)); }).map(function (r) { return { key: r.key, value: r.value }; }),\n  mau_bieu: lay('HS_Liet_Ke_Mau').filter(function (f) { return f.id && f.name; }).map(function (f) { return { id: f.id, name: f.name, trashed: f.trashed === true, modifiedTime: f.modifiedTime, createdTime: f.createdTime }; }),\n  xuat: xuat ? { trang_thai: T(xuat.trang_thai), luc_xong: T(xuat.luc_xong), file: T(xuat.file_phu_luc), ghi_chu: T(xuat.ghi_chu) } : null\n} }];\n"
       },
       "position": [
         3300,
@@ -1377,7 +1414,7 @@
       "main": [
         [
           {
-            "node": "HS_Liet_Ke_Mau",
+            "node": "HS_Index_Manifest",
             "type": "main",
             "index": 0
           }
@@ -1561,6 +1598,17 @@
         [
           {
             "node": "Tra_Tinh_Trang",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HS_Index_Manifest": {
+      "main": [
+        [
+          {
+            "node": "HS_Liet_Ke_Mau",
             "type": "main",
             "index": 0
           }

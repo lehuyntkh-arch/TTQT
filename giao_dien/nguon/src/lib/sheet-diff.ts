@@ -93,6 +93,10 @@ export function soSheet(a: SheetData, b: SheetData): DiffRow[] {
         };
       if (f.t !== e.t || f.n !== e.n) d[e.c] = f;
     });
+    // Một ô bị xóa hẳn cũng là thay đổi nội dung.
+    p.o.forEach(e => {
+      if (!q.o.some(z => z.c === e.c) && formatCell(e)) d[e.c] = e;
+    });
     return { h: q, d: Object.keys(d).length ? d : null };
   };
 
@@ -190,6 +194,7 @@ export function catChuoi(t: string, max = 140): string {
 export interface TacDongSummary {
   rows: DongDoiItem[];
   note: string;
+  trichDan?: string[];
 }
 
 export function tinhTacDong(a: WorkerKetQua, b: WorkerKetQua): TacDongSummary {
@@ -206,6 +211,7 @@ export function tinhTacDong(a: WorkerKetQua, b: WorkerKetQua): TacDongSummary {
   }
 
   const B = soBang(a, b);
+  const trichDan = !diffTotal ? trichCauChu(B) : [];
   const sheetsChanged = B.filter((x) => laSheetSo(x.ten) && x.n > 0);
   if (sheetsChanged.length) {
     const target =
@@ -215,15 +221,39 @@ export function tinhTacDong(a: WorkerKetQua, b: WorkerKetQua): TacDongSummary {
       .slice(0, 2);
     const totalCells = sheetsChanged.reduce((t, x) => t + x.n, 0);
     return {
-      rows: lines,
-      note: `${totalCells} ô đổi trong ${sheetsChanged.length} sheet. ${tong}`,
+      rows: lines, trichDan,
+      note: `${totalCells} ô đổi trong ${sheetsChanged.length} bảng. ${tong}`,
     };
   }
 
-  const ttc = B.find((x) => x.ten === 'Thong_Tin_Chung');
-  const changed = ttc ? ttc.r.filter((x) => x.d || x.moi || x.bo).length : 0;
   return {
-    rows: [],
-    note: changed ? 'Số tiền giữ nguyên, câu chữ báo cáo có đổi.' : 'Phụ lục giữ nguyên.',
+    rows: [], trichDan,
+    note: trichDan.length ? 'Số tiền giữ nguyên.' : 'Phụ lục giữ nguyên.',
   };
+}
+
+function trichCauChu(B: SheetDiff[]): string[] {
+  const ttc = B.find((x) => x.ten === 'Thong_Tin_Chung');
+  const trichDan: string[] = [];
+  for (const { h, d, moi, bo } of ttc?.r ?? []) {
+    const text = (v: string) => v.replace(/\s+/g, ' ').trim();
+    if (moi || bo) {
+      const dong = text(h.o.map(formatCell).join(' '));
+      if (dong) trichDan.push((moi ? 'Thêm: ' : 'Bỏ: ') + catChuoi(dong, 120));
+    } else if (d) {
+      for (const [col, old] of Object.entries(d)) {
+        const a = text(formatCell(old));
+        const b = text(formatCell(h.o.find(e => e.c === Number(col))));
+        if (a === b) continue;
+        let i = 0;
+        while (i < a.length && a[i] === b[i]) i++;
+        const start = Math.max(0, i - 24);
+        const gon = (v: string) => (start ? '…' : '') + catChuoi(v.slice(start), 64);
+        trichDan.push(!a ? 'Thêm: ' + gon(b) : !b ? 'Bỏ: ' + gon(a) : 'Đổi: ' + gon(a) + ' → ' + gon(b));
+        if (trichDan.length === 3) break;
+      }
+    }
+    if (trichDan.length === 3) break;
+  }
+  return trichDan;
 }

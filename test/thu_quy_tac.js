@@ -212,5 +212,19 @@ kiem(r09m(chayTT({ mau_qtda_co: '01, 02, 03, 04, 05, 06, 07' }), /mau-06-chua-do
   kiem(chkOk.length === 0, 'R_CHK nhóm: mọi dòng nhóm khớp tổng dòng con thì không cảnh báo');
 })();
 
+// R09: số thứ tự không phải là định danh khoản mục.
+{
+  const chon = new Function(code.slice(code.indexOf('// <chon-bang>')).split('// </chon-bang>')[0] + '\nreturn chonBangCP;')();
+  const a = [dong('I', 'I. Xây dựng', 100, 100), { ...dong('1', '- Thi công', 100, 100), parent_code: 'I' }];
+  const b = a.map((r, i) => ({ ...r, ref_id: 'PL-THU002', code: i ? '2' : 'II',
+    parent_code: i ? 'II' : '', name: i ? '2. THI   CÔNG' : 'II. Xây dựng' }));
+  const doc = () => chon([...a, ...b], {});
+  kiem(!doc().canhBao && !doc().trungKhop, 'R09: đổi thứ tự nhóm và con không báo lệch, vẫn phải chọn nguồn');
+  b.push({ ...dong('III', 'Dự phòng', 10, 0), ref_id: b[0].ref_id });
+  kiem(!doc().canhBao && doc().ghiChu.includes('0 đồng'), 'R09: dòng 0 đồng riêng chỉ là ghi chú');
+  b[1].cdt_settlement_vnd = 90;
+  kiem(doc().canhBao.includes('1 khoản mục') && doc().canhBao.includes('90'), 'R09: bắt lệch tiền dòng con khi tổng bằng nhau');
+}
+
 console.log(loi ? 'Thử quy tắc WF-B: ' + loi + ' lỗi' : 'Thử quy tắc WF-B: không lỗi');
 process.exit(loi ? 1 : 0);
