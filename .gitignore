@@ -15,3 +15,6 @@ giao_dien/du_lieu/
 cai_dat/nap/
 cai_dat/sao_luu/
 cai_dat/.da_nap
+
+# Dữ liệu đối chiếu cục bộ
+.tam_hoc/
