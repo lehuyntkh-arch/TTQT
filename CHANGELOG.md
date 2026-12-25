@@ -4,7 +4,7 @@ Số phiên bản nằm ở `giao_dien/package.json`. Trang Hệ thống báo kh
 
 ## 2.1.11 - 25/12/2026
 
-- Giao diện xử lý phát hiện: thêm thanh công cụ bảng phụ lục (chuyển bảng, thu phóng 75%–150%, toàn màn hình phím `Esc`, lọc nhóm phát hiện), thanh cuộn ngang đồng bộ trên/dưới, nhớ vị trí cuộn theo tab và bổ sung `ExportStatus` phân biệt rõ bản nháp chưa ghi / đã xuất / đang chạy / lỗi / cảnh báo kiểm tra AI (giữ nguyên liên kết đa nguồn PL01 và nhánh `Ý kiến riêng` cho R12 1 dòng).
+- Giao diện xử lý phát hiện: thêm thanh công cụ bảng phụ lục (chuyển bảng, thu phóng 75%–150%, toàn màn hình phím `Esc`, lọc nhóm phát hiện), thanh cuộn ngang đồng bộ trên/dưới, nhớ vị trí cuộn theo tab và bổ sung `ExportStatus` phân biệt rõ bản nháp chưa ghi / đã xuất / đang chạy / lỗi / cảnh báo kiểm tra AI (giữ nguyên liên kết đa nguồn PL01; ẩn lựa chọn `Ý kiến riêng` nhập số một phía cho R12 trên giao diện web để bảo toàn tổng tiền).
 - Máy chủ & bản nháp: kiểm tra đủ thành viên và đồng nhất trạng thái nhóm R09/R12 trước khi ghi (`kiem_nhom.js`), chặn ghi trùng hai phiên đồng thời, bắt lỗi `R12:` ở bản nháp (`may.js`) và ghi nhật ký đổi nguồn có tiêu đề rõ ràng.
 - Bộ cài thử: `thu_that.js` tiếp tục chờ outbox bất đồng bộ của n8n 3.7.4 khi kiểm `wfw`, `cai.ps1` kiểm tra tồn tại `.da_nap` trước khi đọc, và bổ sung hướng dẫn kiểm tra lỗi `ENOTFOUND web:8091` (`POST /lan`) trong `cai_dat/VM_VA_HOMESERVER.md`.
 

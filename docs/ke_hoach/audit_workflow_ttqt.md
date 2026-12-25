@@ -8,7 +8,7 @@
 - Người yêu cầu: người dùng
 - Ngày mở: 24/12/2026
 - Trạng thái chung: đang mở
-- Nhánh chính đang phát triển: `codex/ttqt-2.1.9` (KHÔNG merge `main`, KHÔNG đóng PR #10 khi chưa có duyệt)
+- Nhánh chính đang phát triển: `codex/ttqt-2.1.9` (đã hợp nhất `origin/main` `3c1f815`, giải quyết `AGENTS.md` bằng `--ours`; đang đóng Draft PR #10 và mở PR gộp về `main` theo duyệt của người dùng; chưa chạm n8n live)
 
 ## Quyết định đã chốt
 
@@ -121,7 +121,7 @@ Mỗi đợt ghi nhận mã phiên bản, đầu vào TEST, đầu ra kỳ vọn
 
 | Ngày giờ | Agent | Bước | Đã làm | Kết quả kiểm | Lỗi gặp | Đã khắc phục | Giao lại |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 25/12/2026 | Antigravity (Neon High + Helium High) | B7 | Nhánh chính `codex/ttqt-2.1.9`. Thực thi & kiểm duyệt: `3f142b2` (Harness 6 chặng/tối đa 2 loop, vòng 1/2), `85a065b` (`thu_that.js` chờ outbox n8n 3.7.4 + `cai.ps1` `Test-Path .da_nap`, vòng 1/2), `64a975d` (kiểm nhóm R09/R12 `kiem_nhom.js`/`ho_so.js`/`may.js`/`thu_nhom_quyet.js` vòng 1/2 + `VM_VA_HOMESERVER.md` `POST /lan` vòng 2/2), `f00fa20` (UX `2.1.11`, vòng 1/2). Đối chiếu chỉ đọc n8n live: 16/18 khớp, `WF-LT` chênh 64ms, `WF-W` khác ID (`7k1l66pdIa0jvFPP` live vs `WFWGiaoDienTTQT1` repo). | `thu_cai_dat.js` đạt; `npm run kiem` 30/30 bộ đạt; `tsc` + `vite build` + `dung.js` đạt; `playwright_audit.py` 4 khổ (1440/1280/1000/390) đạt | Vòng 1/2 `VM_VA_HOMESERVER.md` dùng GET `/lan`; máy chưa có `playwright-core` cho `thu_trinh_duyet.js`; trên VM chưa thử mạng `web:8091` | Đã sửa lệnh kiểm sang `POST /lan` JSON ở vòng 2/2 (`64a975d`) | Điểm rẽ nhánh chờ người dùng quyết: (1) xử lý PR #10, (2) kiểm mạng `web:8091` trên VM với `homeserver.yml`/`vm-google.yml`, (3) giữ hay ẩn `Ý kiến riêng` R12, (4) duyệt publish n8n live, chạy TEST B7–B9 & merge `main` |
+| 25/12/2026 | Antigravity (Neon High + Helium High) | B7 | Nhánh `codex/ttqt-2.1.9`. Thực thi & kiểm duyệt: `3f142b2` (Harness 6 chặng/2 loop, 1/2), `85a065b` (`thu_that.js`/`cai.ps1`, 1/2), `64a975d` (kiểm nhóm R09/R12 `1/2` + `VM_VA_HOMESERVER.md` `POST /lan` `2/2`), `f00fa20` (UX `2.1.11`, 1/2), `38f7cf9` (ẩn `yk` cho mọi `R12` + rebuild `giao_dien/web/`, 1/2). Kiểm tương thích `8091` (`homeserver.yml`/`vm-google.yml` `docker compose config --quiet`, smoke test `may_chu.js` `TTQT_NOI_BO=1` trả `200 {"lan":1}`). Merge `origin/main` (`3c1f815`, giữ `AGENTS.md --ours` `8.736 B`). Đối chiếu n8n live: 16/18 khớp, `WF-LT` 64ms, `WF-W` khác ID. | `thu_cai_dat.js` đạt; `npm run kiem` 30/30 bộ đạt; `tsc` + `vite build` + `dung.js` đạt; `playwright_audit.py` 4 khổ (1440/1280/1000/390) đạt; `kiem_so.js` & `kiem_ngu_canh.js` đạt | Vòng 1/2 `VM_VA_HOMESERVER.md` dùng GET `/lan`; máy chưa có `playwright-core` cho `thu_trinh_duyet.js`; trên VM thật chưa thử `web:8091` | Đã sửa `POST /lan` (`64a975d`), ẩn `yk` R12 (`38f7cf9`), giải quyết xong xung đột `AGENTS.md` | Đóng Draft PR #10, mở PR `codex/ttqt-2.1.9` → `main` chờ CI xanh rồi gộp `main`; chỉ còn chờ kiểm `POST /lan` trên VM thật & duyệt đồng bộ/publish n8n live B7–B9 |
 | 24/12/2026 | Codex | B6 | Dấu v2 và báo cáo sao lưu, chưa xóa | Kiểm thử giả lập nguồn và lịch sử | Chưa chạy n8n | Chưa triển khai | Xử lý R09 ở B5 |
 | 24/12/2026 | Codex | B5 | R09 đối chiếu từng khoản, kiểm tra nguồn khi xuất | TEST-R09 | Chưa chạy n8n | Chưa triển khai | Xử lý khi số thay đổi cùng mã nguồn |
 | 24/12/2026 | Codex | B5 | R09 gắn phiên bản vào lựa chọn, lưu lịch sử trước khi thay Findings | TEST-R09, bản nháp | Chưa chạy n8n | Chưa triển khai | PL01 cùng số ngày nhưng khác hợp đồng gốc |
@@ -138,10 +138,10 @@ Mỗi đợt ghi nhận mã phiên bản, đầu vào TEST, đầu ra kỳ vọn
 
 ### Chưa triển khai và cần theo dõi
 
-- 25/12/2026 (nhánh `codex/ttqt-2.1.9`):
-  - Đối chiếu chỉ đọc n8n live: 16/18 workflow khớp chính xác `id` và `updatedAt`; `WF-LT_Luu_Tru.json` chênh `64 ms`; `WF-W_Giao_Dien.json` khác ID (`7k1l66pdIa0jvFPP` live vs `WFWGiaoDienTTQT1` repo). Không có workflow TTQT nào sửa thêm sau mốc của Codex.
-  - Mạng Docker `web:8091`: biến `TTQT_NOI_BO: "1"` chỉ bật ở `cai_dat/homeserver.yml` và `cai_dat/vm-google.yml` (không bật trong `docker-compose.yml` mặc định). Kiểm tra từ container `n8n` bằng lệnh `POST http://web:8091/lan` trong `cai_dat/VM_VA_HOMESERVER.md`; không mở cổng 8091 ra ngoài.
-  - Phần UX/kiểm nhóm từ PR #10 (`origin/feat/audit-ttqt-b3-b10`) đã tích hợp sang `codex/ttqt-2.1.9` (bỏ `scripts/audit.patch` và `scripts/thu_audit.js`); giữ `Ý kiến riêng` cho R12 1 dòng (`x.dong.length > 1 && x.rule !== 'R12'`). Chờ người dùng quyết đóng/chuyển PR #10, publish n8n live, chạy TEST B7–B9 và merge `main`.
+- 25/12/2026 (nhánh `codex/ttqt-2.1.9`, đang merge về `main`):
+  - Đối chiếu chỉ đọc n8n live: 16/18 workflow khớp chính xác `id` và `updatedAt`; `WF-LT_Luu_Tru.json` chênh `64 ms`; `WF-W_Giao_Dien.json` khác ID (`7k1l66pdIa0jvFPP` live vs `WFWGiaoDienTTQT1` repo). Chưa chạm n8n live.
+  - Mạng Docker `web:8091`: đã kiểm `homeserver.yml` và `vm-google.yml` hợp lệ `docker compose config --quiet` (cổng `8091` không mở ra host) và smoke test `may_chu.js` (`TTQT_NOI_BO=1`) trả HTTP `200 {"lan":1}` cho `POST /lan`. Còn chờ xác nhận chạy lệnh `POST http://web:8091/lan` trên VM thật.
+  - Đã ẩn lựa chọn `Ý kiến riêng` (`yk`) nhập số một phía cho mọi `R12` (`38f7cf9`), đã hợp nhất `origin/main` (`3c1f815`, giải quyết `AGENTS.md --ours`); theo duyệt người dùng sẽ đóng Draft PR #10, mở PR mới từ `codex/ttqt-2.1.9` → `main` và gộp khi CI xanh. Còn chờ duyệt đồng bộ/publish n8n live cho B7–B9 / B11.
 
 
 - Bản thử 2.1.1 đã nối danh mục, đóng hạn mức và ghi bù. WF-LT sao lưu nhật ký cũ theo năm. WF-E giới hạn thời gian quét Run_Log. Chưa chạy trên dữ liệu thật.
