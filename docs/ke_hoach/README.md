@@ -16,8 +16,8 @@ Vai trò, để không chép trùng:
 | audit_prompt | Audit lời nhắc Gemini (WF-R, SW-KT, SW-File), sổ lỗi hay gặp docs/audit_prompt.md | đang mở | B6 | Hồ sơ TEST để chạy thử (B6) | [audit_prompt.md](audit_prompt.md) |
 | san_pham_hoa | Tinh chỉnh kho theo chuẩn sản phẩm (tổng quan hồ sơ, phân công, trao đổi, phiếu in, vận hành an toàn, bảo mật) | đang mở | B6 | Chọn hướng N1 đến N10 ở docs/lo_trinh.md | [san_pham_hoa.md](san_pham_hoa.md) |
 | giao_dien_findings | Giao diện xử lý phát hiện kèm bản nháp phụ lục, đăng nhập riêng từng người, bộ cài một lệnh lên máy chủ riêng | đang mở | B6 | B6 đối chiếu nghiệm thu; B7 đã duyệt, thực hiện trong audit_trai_nghiem_ttqt | [giao_dien_findings.md](giao_dien_findings.md) |
-| audit_trai_nghiem_ttqt | Audit trải nghiệm chuyên viên, Findings, nguồn chi phí, PL01 và luồng xuất phụ lục | đang mở | Chạy thử 1 hồ sơ `TEST-…` end-to-end trên `2.1.11` + n8n live (B9/B11) | Chọn hồ sơ `TEST-…` chạy end-to-end; gắn `~/n8n/docker-compose.override.yml` trên VM | [audit_trai_nghiem_ttqt.md](audit_trai_nghiem_ttqt.md) |
-| audit_workflow_ttqt | Rà soát 18 workflow TTQT và lập kế hoạch sửa | đang mở | Thử 1 hồ sơ `TEST-…` end-to-end (B7–B9) rồi đo đạc B8 | Gắn `~/n8n/docker-compose.override.yml`; tạo `DANH_MUC_LUU_TRU_ID` & `RUN_LOG_2026_ID` trước khi bật `WF-LT`; chọn hồ sơ `TEST-…` | [audit_workflow_ttqt.md](audit_workflow_ttqt.md) |
+| audit_trai_nghiem_ttqt | Audit trải nghiệm chuyên viên, Findings, nguồn chi phí, PL01 và luồng xuất phụ lục | đang mở | Chờ người dùng tự chạy thử 1 hồ sơ `TEST-…` end-to-end trên `2.1.11` + n8n live (B9/B11) | Tự chạy thử 1 hồ sơ `TEST-…` end-to-end; duyệt riêng trước khi chạy hồ sơ thật | [audit_trai_nghiem_ttqt.md](audit_trai_nghiem_ttqt.md) |
+| audit_workflow_ttqt | Rà soát 18 workflow TTQT và lập kế hoạch sửa | đang mở | Chờ người dùng tự chạy thử 1 hồ sơ `TEST-…` end-to-end (B7–B9), rồi đo đạc B8 | Tự chạy thử 1 hồ sơ `TEST-…` end-to-end; quyết định thời điểm bật/thử `WF-LT` (đã đủ `Config_He_Thong`) | [audit_workflow_ttqt.md](audit_workflow_ttqt.md) |
 
 ## Đã đóng
 

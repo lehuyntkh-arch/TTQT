@@ -92,6 +92,6 @@
 
 ## Đang dở, không được làm tiếp khi chưa hỏi
 
-- Đã gộp PR #11 về `main` (`cca8803`), cập nhật VM lên `2.1.11` (`POST http://web:8091/lan` trả `200 {"lan":1}`), và đồng bộ/nghiệm thu 5 nhóm (15/15 workflow thay đổi) trên n8n live (`active=15, inactive=3`, 0 lỗi mới).
-- Còn chờ: gắn `~/n8n/docker-compose.override.yml` bền vững trên VM, chạy thử 1 hồ sơ `TEST-…` end-to-end trên giao diện `2.1.11` + n8n live (B9/B11) khi người dùng chọn hồ sơ, và tạo 2 bảng `DANH_MUC_LUU_TRU_ID` & `RUN_LOG_2026_ID` trước khi bật `WF-LT`.
-- B11 (hồ sơ thật): chỉ chạy khi người dùng duyệt riêng.
+- Đã gộp PR #11 về `main` (`cca8803`), cập nhật VM lên `2.1.11` (`POST http://web:8091/lan` trả `200 {"lan":1}`), người dùng đã gắn xong `~/n8n/docker-compose.override.yml` bền vững, và đã đồng bộ/nghiệm thu 5 nhóm (15/15 workflow thay đổi) trên n8n live (`active=15, inactive=3`, 0 lỗi mới).
+- Đã tạo đủ trên Drive & ghi vào `Config_He_Thong`: `LUU_TRU_FOLDER_ID` (`11zghKz9F7lGA98wOniy3-f-hRM_B3IHG`), `DANH_MUC_LUU_TRU_ID` (`1SI8I2CA7y3YfHY2L1vKllBZuF7vXPfQXnNIamwJ13qU`), `RUN_LOG_2026_ID` (`1xzPsmEpLq_p1sdMzS8h4ksEyLTb09GBaT6Sv3M2IzDc`), `RUN_LOG_GIU_NGAY` = `90`; `WF-LT` giữ tắt sẵn sàng khi muốn bật/chạy thử.
+- Còn chờ: người dùng tự chạy thử 1 hồ sơ `TEST-…` end-to-end trên giao diện `2.1.11` + n8n live sau (B9/B11); hồ sơ thật chỉ chạy khi người dùng duyệt riêng.
