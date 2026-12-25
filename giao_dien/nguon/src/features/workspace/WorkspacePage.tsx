@@ -1369,8 +1369,8 @@ export function WorkspacePage({ dossierId }: WorkspacePageProps) {
                       {activeGroup.rule === 'R12' && <p>Gói gộp xây dựng–thiết bị phải quyết cả nhóm để bảo toàn tổng tiền.</p>}
                       {ds.length > 0 && (
                         <table className="so-sanh-nguon">
-                          <caption>Lý do · {ds.length} bảng chi phí. {canhBao?.join('. ')} Chênh lệch so với bảng đầu tiên (đồng).</caption>
-                          <thead><tr><th>Tài liệu và loại</th><th>Số dòng</th><th>Đề nghị quyết toán</th><th>Chênh lệch</th></tr></thead>
+                          <caption>Lý do · {ds.length} bảng chi phí.{canhBao?.length ? ` ${canhBao.join('. ')}.` : ''} Chênh lệch so với bảng đầu (đồng).</caption>
+                          <thead><tr><th>Tài liệu và loại</th><th>Dòng</th><th>Đề nghị QT</th><th>Chênh</th></tr></thead>
                           <tbody>{ds.map((r, i) => (
                             <tr key={r.id}>
                               <th scope="row">{r.ten}<small className="block">{r.loai}</small></th>
