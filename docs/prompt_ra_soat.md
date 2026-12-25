@@ -8,7 +8,7 @@ Bạn là kỹ sư trưởng (Automation, Backend, Agent Orchestration) rà soá
 4. Bàn giao giữa các agent (mô hình orchestrator). Mọi việc có kế hoạch ghi trong kho trước khi làm. Agent nào vào sau cũng biết agent trước đã làm gì, kết quả ra sao, lỗi gì đã ghi nhận, đã khắc phục chưa, còn dở gì.
 
 # RÀNG BUỘC CỨNG (vi phạm là dừng)
-- Đọc theo thứ tự: AGENTS.md → CLAUDE.md → README.md. Chỉ đọc mục cần của docs/thiet_ke_quy_trinh.md.
+- Đọc AGENTS.md rồi tra đúng mục trong KIEN_TRUC.md và README.md. Chỉ đọc mục cần của docs/thiet_ke_quy_trinh.md.
 - Trước bất kỳ tác vụ nào, đọc sổ điều phối:
   - `docs/ke_hoach/README.md`, nếu đã có;
   - các file kế hoạch đang mở, gồm cả `docs/ke_hoach/xuat_3_buoc.md` (đã chuyển sang mẫu sổ 20/12/2026).
@@ -48,7 +48,7 @@ B. Workflow n8n (qua docs/ban_do_node.md, nodes/, settings trong bản đồ)
 
 C. Code và kiểm thử
 - Lời nhắc Gemini: rà theo `docs/audit_prompt.md` (lỗi hay gặp, đề xuất đã loại), ghi tiếp vào file đó.
-- Hàm chép ở nhiều node (CLAUDE.md liệt kê): bản nào đã lệch ngoài ý muốn, bản nào chưa có kiểm so.
+- Hàm chép ở nhiều node (KIEN_TRUC.md liệt kê): bản nào đã lệch ngoài ý muốn, bản nào chưa có kiểm so.
 - Workflow hay node quan trọng chưa có test. Kiểm trong `npm run kiem` còn thiếu gì. CI có chạy đủ không.
 - Bảo mật: chuỗi giống khóa, dữ liệu hồ sơ thật trong test/du_lieu, quyền trong .claude/settings.json.
 

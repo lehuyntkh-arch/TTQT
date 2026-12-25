@@ -2,7 +2,7 @@
 
 Nov 23, 2026 · @Huy Le
 
-Hệ thống lập dự thảo báo cáo thẩm tra, dự thảo quyết định và phụ lục Excel cho MỘT hồ sơ quyết toán tại một thời điểm; chuyên viên rà soát, sửa tay trên file xuất, ký và chịu trách nhiệm. Tài liệu này chỉ ghi trạng thái hiện hành (cập nhật 08/12/2026). Bản 2 đầy đủ (chi tiết từng lần sửa 21–29/11) lưu ở `docs/luu_tru/thiet_ke_ban2_20261129.md` (chỉ mở khi cần tra một lần sửa cũ); code từng node ở kho GitHub: `nodes/<WF>/<node>.js`, bản đồ kiến trúc ở `CLAUDE.md`, bản đồ node tự sinh ở `docs/ban_do_node.md`.
+Hệ thống lập dự thảo báo cáo thẩm tra, dự thảo quyết định và phụ lục Excel cho MỘT hồ sơ quyết toán tại một thời điểm; chuyên viên rà soát, sửa tay trên file xuất, ký và chịu trách nhiệm. Tài liệu này chỉ ghi trạng thái hiện hành (cập nhật 08/12/2026). Bản 2 đầy đủ (chi tiết từng lần sửa 21–29/11) lưu ở `docs/luu_tru/thiet_ke_ban2_20261129.md` (chỉ mở khi cần tra một lần sửa cũ); code từng node ở kho GitHub: `nodes/<WF>/<node>.js`, bản đồ kiến trúc ở `KIEN_TRUC.md`, bản đồ node tự sinh ở `docs/ban_do_node.md`.
 
 ## 1. Nguyên tắc bắt buộc
 
