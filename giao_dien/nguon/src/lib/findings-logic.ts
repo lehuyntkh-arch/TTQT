@@ -463,7 +463,7 @@ export function luaChonCua(x: FindingGroup): LuaChonItem[] {
           ? 'Không nêu trong báo cáo, số vẫn là số tính lại.'
           : clean(b) || 'Không nêu trong báo cáo.',
     },
-    ...(x.dong.length > 1 && x.rule !== 'R12'
+    ...(x.dong.length > 1 || x.rule === 'R12'
       ? []
       : [
           {
