@@ -1,6 +1,7 @@
 import { useAuthBrand } from '@/context/AuthBrandContext';
 import { FORMS_N8N, buildFormUrl } from '@/lib/forms-n8n';
 import type { Finding, HoSoChiTiet } from '@/lib/schemas';
+import { groupFindings, laNguon } from '@/lib/findings-logic';
 import { trimStr } from '@/lib/utils';
 
 function tachPhienR09(id: string): string {
@@ -24,6 +25,24 @@ function kiemChuaQuyetNguon(findings: Finding[]): boolean {
   return cnCount !== 1 || ds.some((f) => !['Chấp nhận', 'Bỏ qua'].includes(trimStr(f.status)));
 }
 
+// Workspace chỉ truyền hồ sơ đã ghi. Dùng nút điều hướng hiện có để giữ
+// đúng thao tác mở mục, kể cả khi danh sách đang lọc hoặc ở chế độ di động.
+function moMuc(index: number, title: string) {
+  const filter = document.querySelector<HTMLSelectElement>('#c1 select[aria-label="Lọc nhóm phát hiện"]');
+  if (filter?.value) {
+    filter.value = '';
+    filter.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+  requestAnimationFrame(() => {
+    const buttons = Array.from(document.querySelectorAll<HTMLButtonElement>('#c1 .nhom button[data-i]'));
+    const target = buttons.find(b => b.querySelector('.dau0:not(.x)'))
+      ?? buttons.find(b => Number(b.dataset.i) === index && b.textContent?.startsWith(title))
+      ?? buttons.find(b => b.textContent?.startsWith(title));
+    if (target) target.click();
+    else document.getElementById('xemlai')?.click();
+  });
+}
+
 export function ExportStatus({ hoSo, pending }: { hoSo?: HoSoChiTiet | null; pending: number }) {
   const { toi, thuongHieu } = useAuthBrand();
   const x = hoSo?.xuat;
@@ -31,18 +50,22 @@ export function ExportStatus({ hoSo, pending }: { hoSo?: HoSoChiTiet | null; pen
   const ghiChu = typeof x?.ghi_chu === 'string' ? trimStr(x.ghi_chu) : '';
   const rawFile = typeof x?.file === 'string' ? x.file : '';
   const file = rawFile.match(/^([^\[\]]+)\s*\[([\w-]{10,80})\]$/);
-  const ai = ghiChu.match(/SW-KT[\s\S]*/)?.[0];
-  const aiCanhBao = /chưa đạt|lỗi|cần xác nhận|XAC_NHAN_XUAT_LAI/i.test(ghiChu);
+  const canXacNhan = /cần xác nhận|XAC_NHAN_XUAT_LAI/i.test(ghiChu);
+  const aiCanhBao = /chưa đạt|lỗi|không đạt/i.test(ghiChu);
+  const daKiem = /SW-KT[^\n]*\bOK\b|SW-KT.*đạt/i.test(ghiChu);
   const form = FORMS_N8N.find((f) => f.ma === 'WF-C1');
 
   const findings = hoSo?.findings ?? [];
-  const chuaQuyet =
-    findings.some((f) => {
-      const st = trimStr(f.status);
-      const y = trimStr(f.y_kien_cv);
-      return !st || st === 'Mới' || (Boolean(y) && st !== 'Ý kiến riêng');
-    }) || kiemChuaQuyetNguon(findings);
-
+  const groups = groupFindings(findings, findings, {});
+  const blocked = groups.filter(group =>
+    (laNguon(group) && kiemChuaQuyetNguon(group.dong)) ||
+    group.dong.some(f => {
+      const status = trimStr(f.status);
+      return !status || status === 'Mới' || (Boolean(trimStr(f.y_kien_cv)) && status !== 'Ý kiến riêng');
+    })
+  );
+  const first = blocked[0];
+  const chuaQuyet = blocked.length > 0;
   const daGhiDu = !pending && !chuaQuyet;
   const coFileXong = state === 'xong' && Boolean(file);
   const dangXuat = state === 'dang_xuat' || state === 'dang_chay';
@@ -57,23 +80,27 @@ export function ExportStatus({ hoSo, pending }: { hoSo?: HoSoChiTiet | null; pen
 
   return (
     <section className="mt-3 space-y-2 text-sm" aria-label="Xuất phụ lục">
-      <p role="status">
-        {pending > 0
-          ? 'Bản nháp có thay đổi chưa ghi vào hệ thống; trạng thái xuất bên dưới chưa tính cho bản nháp này.'
-          : toi?.mau
-            ? 'Hồ sơ mẫu chỉ dùng để xem thử.'
-            : chuaQuyet
-              ? 'Chưa đủ điều kiện tự xuất: còn phát hiện Mới, ý kiến chưa rà soát, hoặc chưa chọn đúng một nguồn bảng chi phí.'
-              : dangXuat
-                ? 'Đang xuất phụ lục…'
-                : state === 'loi'
-                  ? 'Xuất chưa thành công.'
-                  : coFileXong
-                    ? 'Đã xuất phụ lục chính thức theo quyết định đã ghi.'
-                    : state === 'xong'
-                      ? 'Hệ thống ghi nhận đã xuất xong nhưng chưa thấy đường dẫn file.'
-                      : 'Đã ghi đủ điều kiện. Hệ thống sẽ tính lại và tự xuất phụ lục.'}
-      </p>
+      {toi?.mau && <p>Hồ sơ mẫu chỉ dùng để xem thử.</p>}
+      {pending > 0 && <p>Hãy ghi {pending} thay đổi đang chờ để cập nhật điều kiện xuất.</p>}
+      {first ? (
+        <div className="space-y-2">
+          <p role="status">
+            Chưa thể xuất phụ lục. Bản đã lưu còn {blocked.length} mục chưa quyết hoặc cần rà soát.
+            {blocked.some(laNguon) && ' Hãy chọn đúng một bảng chi phí chính.'}
+          </p>
+          <button type="button" className="nut" onClick={() => moMuc(groups.indexOf(first), first.ten)}>
+            Đến mục chưa quyết đầu tiên
+          </button>
+        </div>
+      ) : !pending && !toi?.mau && hoSo ? (
+        <p role="status">
+          {dangXuat ? 'Đang xuất phụ lục…'
+            : state === 'loi' ? 'Xuất phụ lục chưa thành công.'
+            : coFileXong ? 'Đã xuất phụ lục chính thức theo quyết định đã ghi.'
+            : state === 'xong' ? 'Đã xuất xong nhưng chưa có đường dẫn đến tệp.'
+            : 'Đã ghi đủ quyết định. Hệ thống sẽ tính lại và tự xuất phụ lục.'}
+        </p>
+      ) : null}
       {file ? (
         <a
           className="block underline"
@@ -84,25 +111,28 @@ export function ExportStatus({ hoSo, pending }: { hoSo?: HoSoChiTiet | null; pen
           {pending > 0 || chuaQuyet ? 'Mở bản xuất trước' : 'Mở phụ lục'} · {file[1]}
         </a>
       ) : null}
-      {state === 'xong' ? (
-        aiCanhBao ? (
-          <p role="alert" className="loi">
-            {ghiChu}
-          </p>
-        ) : (
-          <p>{ai || 'Chưa có kết quả kiểm tra AI.'} Hãy kiểm tra nội dung trước khi sử dụng.</p>
-        )
+      {canXacNhan ? (
+        <p className="loi" role="alert">Đã có bản xuất trước. Kiểm tra bản đó và xác nhận trong biểu mẫu nếu cần xuất lại.</p>
+      ) : state === 'loi' || (state === 'xong' && aiCanhBao) ? (
+        <p className="loi" role="alert">
+          {state === 'loi' ? 'Kiểm tra lại hồ sơ trước khi thử lại. Nếu lỗi lặp lại, hãy báo quản trị viên.'
+            : 'Chưa xác nhận được chất lượng phụ lục. Hãy đối chiếu số liệu và nội dung trước khi sử dụng.'}
+        </p>
+      ) : state === 'xong' ? (
+        <p>{daKiem ? 'Đã kiểm tra tự động.' : 'Chưa có kết luận kiểm tra tự động.'} Hãy đọc lại phụ lục trước khi sử dụng.</p>
       ) : null}
-      {state === 'loi' && ghiChu ? <p className="loi">{ghiChu}</p> : null}
       {manual ? (
-        <a
-          className="nut inline-block"
-          href={buildFormUrl(thuongHieu.n8n_url, form.webhookId)}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          {state === 'loi' ? 'Thử lại' : 'Xuất lại'} qua biểu mẫu · {hoSo?.did}
-        </a>
+        <div>
+          <p>Xuất lại sẽ tạo phiên bản mới trong thư mục kết quả.</p>
+          <a
+            className="nut inline-block"
+            href={buildFormUrl(thuongHieu.n8n_url, form.webhookId)}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {state === 'loi' ? 'Thử lại' : 'Xuất lại'} qua biểu mẫu · {hoSo?.did}
+          </a>
+        </div>
       ) : null}
     </section>
   );

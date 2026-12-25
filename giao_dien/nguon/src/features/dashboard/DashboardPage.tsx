@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent } from 'react';
+import { useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   useReactTable,
@@ -40,7 +40,7 @@ import {
   type HoSoTomTat,
 } from '@/lib/schemas';
 import { FORMS_N8N, buildFormUrl } from '@/lib/forms-n8n';
-import { fmtGio, fmtNgay, fmtTy, fmtVnd, homNay, khongDau, taiVe } from '@/lib/utils';
+import { fmtGio, fmtNgay, fmtVnd, homNay, khongDau, taiVe } from '@/lib/utils';
 import { useAuthBrand } from '@/context/AuthBrandContext';
 import { useToast } from '@/components/ui/toast';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -54,6 +54,17 @@ import {
 } from '@/components/ui/dialog';
 
 type FilterKey = 'tat' | 'toi' | 'do' | 'tre';
+
+const moTaTacVu: Record<string, string> = {
+  'WF-0': 'Đọc tài liệu mới và đối chiếu số liệu của hồ sơ.',
+  'WF-U': 'Đọc tài liệu do chủ đầu tư nộp bổ sung.',
+  'WF-B': 'Tính lại số liệu và xác định các mục cần xử lý.',
+  'WF-R': 'Rà soát ý kiến chuyên viên bằng AI rồi đối chiếu lại.',
+  'WF-E': 'Ghi nhận sự cố để quản trị viên xử lý.',
+  'WF-E2': 'Cập nhật tiến độ xử lý hoặc đóng sự cố.',
+  'WF-LT': 'Kiểm tra bản đã chốt và đưa hồ sơ vào lưu trữ.',
+  'WF-X': 'Xóa dữ liệu của một hồ sơ hoặc một tài liệu đã chọn.',
+};
 
 const columnHelper = createColumnHelper<HoSoTomTat>();
 
@@ -132,12 +143,15 @@ export function DashboardPage() {
     const totalPending = rawList.reduce((sum, h) => sum + (h.tong - h.xong), 0);
     const totalDone = rawList.reduce((sum, h) => sum + h.xong, 0);
     const totalHigh = rawList.reduce((sum, h) => sum + h.cao, 0);
-    const cdt = rawList.reduce((sum, h) => sum + (h.so.cdt_total ?? 0), 0);
-    const verified = rawList.reduce((sum, h) => sum + (h.so.verified_total ?? 0), 0);
-    const diff = rawList
-      .filter((h) => h.so.cdt_total && h.so.verified_total)
-      .reduce((sum, h) => sum + ((h.so.verified_total ?? 0) - (h.so.cdt_total ?? 0)), 0);
-    return { totalPending, totalDone, totalHigh, cdt, verified, diff };
+    // Chỉ đối chiếu hồ sơ có cả hai số. Giá trị 0 vẫn là số liệu hợp lệ.
+    let cdt = 0, verified = 0, compared = 0;
+    for (const { so } of rawList) {
+      if (so.cdt_total == null || so.verified_total == null) continue;
+      cdt += so.cdt_total;
+      verified += so.verified_total;
+      compared++;
+    }
+    return { totalPending, totalDone, totalHigh, cdt, verified, compared, diff: verified - cdt };
   }, [rawList]);
 
   const barData = useMemo(
@@ -148,8 +162,8 @@ export function DashboardPage() {
         .map((h) => ({
           name: h.dossier_id,
           tenDayDu: h.ten || h.dossier_id,
-          deNghi: Math.round((h.so.cdt_total ?? 0) / 1e6),
-          thamTra: Math.round((h.so.verified_total ?? 0) / 1e6),
+          deNghi: h.so.cdt_total == null ? null : Math.round(h.so.cdt_total / 1e6),
+          thamTra: h.so.verified_total == null ? null : Math.round(h.so.verified_total / 1e6),
         })),
     [rawList]
   );
@@ -170,20 +184,20 @@ export function DashboardPage() {
     setAssignError('');
   };
 
-  const submitAssign = async (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    if (!assignTarget) return;
+  const submitAssign = async (traLai = false) => {
+    if (!assignTarget || assignSaving || (!traLai && !assignUser)) return;
+    if (traLai && !window.confirm('Trả hồ sơ về hàng chờ? Hồ sơ sẽ không còn người phụ trách. Hạn đã lưu và các quyết định được giữ nguyên.')) return;
     setAssignSaving(true);
     setAssignError('');
     try {
       await apiPost('ho-so/phan-cong', {
         id: assignTarget.dossier_id,
-        ten: assignUser,
-        han: assignDue,
+        ten: traLai ? '' : assignUser,
+        han: traLai ? assignTarget.phan_cong?.han ?? '' : assignDue,
       });
       setAssignTarget(null);
       await queryClient.invalidateQueries({ queryKey: ['ho-so'] });
-      notify('Đã lưu phân công hồ sơ.');
+      notify(traLai ? 'Đã trả hồ sơ về hàng chờ.' : 'Đã lưu phân công hồ sơ.');
     } catch (err) {
       setAssignError(err instanceof Error ? err.message : 'Chưa lưu được phân công.');
     } finally {
@@ -223,7 +237,7 @@ export function DashboardPage() {
         h.cao,
         a ?? '',
         b ?? '',
-        a && b ? b - a : '',
+        a != null && b != null ? b - a : '',
         h.xuat?.trang_thai ?? '',
       ];
     })];
@@ -250,13 +264,11 @@ export function DashboardPage() {
               <p className="mo text-[13px]">
                 {[h.chu_dau_tu, nhomText, `mã ${h.dossier_id}`].filter(Boolean).join(', ')}
               </p>
-              {h.so.cdt_total ? (
-                <p className="text-[13px] text-ink-muted">
-                  Đề nghị <span className="so font-medium text-ink">{fmtVnd(h.so.cdt_total)}</span>,
-                  sau thẩm tra{' '}
-                  <span className="so font-medium text-ink">{fmtVnd(h.so.verified_total)}</span> đồng
-                </p>
-              ) : null}
+              <p className="text-[13px] text-ink-muted">
+                Đề nghị <span className="so font-medium text-ink">{fmtVnd(h.so.cdt_total) || '—'}</span>,
+                sau thẩm tra{' '}
+                <span className="so font-medium text-ink">{fmtVnd(h.so.verified_total) || '—'}</span> đồng
+              </p>
               {h.cuoi ? (
                 <p className="text-[12.5px] text-ink-muted">
                   {h.cuoi.ai} quyết lần cuối {fmtGio(h.cuoi.luc)}
@@ -335,7 +347,7 @@ export function DashboardPage() {
                   data-pc={h.dossier_id}
                   onClick={() => openAssign(h)}
                 >
-                  {isAdmin ? 'Phân công' : p?.ten ? 'Đổi hạn, trả lại' : 'Nhận hồ sơ'}
+                  {isAdmin ? 'Phân công' : p?.ten ? 'Đổi hạn hoặc trả hồ sơ' : 'Nhận hồ sơ'}
                 </button>
               ) : null}
             </div>
@@ -374,7 +386,7 @@ export function DashboardPage() {
             onClick={() => setShowFormsMenu((v) => !v)}
           >
             <ExternalLink className="h-4 w-4" />
-            Biểu mẫu n8n
+            Tác vụ hồ sơ
           </button>
           <button
             id="csv"
@@ -403,11 +415,11 @@ export function DashboardPage() {
       {showFormsMenu ? (
         <Card>
           <CardHeader className="pb-3">
-            <CardTitle className="text-base">Mở nhanh biểu mẫu n8n (formTrigger)</CardTitle>
+            <CardTitle className="text-base">Chọn tác vụ cần thực hiện</CardTitle>
             <CardDescription>
               {hasN8n
-                ? 'Chọn tác vụ để mở biểu mẫu gốc trên n8n trong thẻ trình duyệt mới.'
-                : 'Chưa cấu hình địa chỉ n8n công khai (N8N_DIA_CHI hoặc kết nối tại mục Hệ thống).'}
+                ? 'Mỗi tác vụ mở một biểu mẫu trong thẻ mới.'
+                : 'Hãy nhờ quản trị viên thiết lập kết nối trong mục Hệ thống để mở biểu mẫu.'}
             </CardDescription>
           </CardHeader>
           <CardContent className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
@@ -423,9 +435,9 @@ export function DashboardPage() {
                 >
                   <div>
                     <div className="font-semibold text-ink">
-                      {f.ma} · {f.ten}
+                      {f.ten}
                     </div>
-                    <div className="text-xs text-ink-muted">{f.moTa}</div>
+                    <div className="text-xs text-ink-muted">{moTaTacVu[f.ma] ?? f.moTa}</div>
                   </div>
                   <ExternalLink className="mt-0.5 h-3.5 w-3.5 shrink-0 text-ink-muted" />
                 </a>
@@ -435,9 +447,9 @@ export function DashboardPage() {
                   className="rounded-lg border border-dashed border-line p-3 text-sm opacity-60"
                 >
                   <div className="font-semibold">
-                    {f.ma} · {f.ten}
+                    {f.ten}
                   </div>
-                  <div className="text-xs text-ink-muted">{f.moTa}</div>
+                  <div className="text-xs text-ink-muted">{moTaTacVu[f.ma] ?? f.moTa}</div>
                 </div>
               );
             })}
@@ -460,7 +472,7 @@ export function DashboardPage() {
         <Card className="p-8">
           <h2 className="text-lg font-semibold">Chưa có hồ sơ nào</h2>
           <p className="mo mt-1">
-            Hồ sơ hiện ở đây sau khi n8n đọc xong và chạy quy tắc đối chiếu (WF-0, WF-B).
+            Hồ sơ hiện ở đây sau khi hệ thống đọc tài liệu và đối chiếu số liệu.
           </p>
         </Card>
       ) : (
@@ -494,17 +506,17 @@ export function DashboardPage() {
                 <span>Chủ đầu tư đề nghị</span>
                 <Wallet className="h-4 w-4 text-brand" />
               </div>
-              <div className="so mt-2 text-xl font-bold">{fmtVnd(kpi.cdt)}</div>
-              <div className="mt-0.5 text-xs text-ink-muted">đồng</div>
+              <div className="so mt-2 text-xl font-bold">{kpi.compared ? fmtVnd(kpi.cdt) : '—'}</div>
+              <div className="mt-0.5 text-xs text-ink-muted">đồng · {kpi.compared}/{rawList.length} hồ sơ đủ hai số liệu</div>
             </Card>
             <Card className="p-4">
               <div className="flex items-center justify-between text-xs font-medium text-ink-muted">
                 <span>Sau thẩm tra</span>
                 <Scale className="h-4 w-4 text-[var(--xanh)]" />
               </div>
-              <div className="so mt-2 text-xl font-bold">{fmtVnd(kpi.verified)}</div>
+              <div className="so mt-2 text-xl font-bold">{kpi.compared ? fmtVnd(kpi.verified) : '—'}</div>
               <div className="so mt-0.5 text-xs font-medium text-ink-muted">
-                {kpi.diff
+                {!kpi.compared ? 'Chưa đủ số liệu để so sánh' : kpi.diff
                   ? `${kpi.diff > 0 ? 'tăng' : 'giảm'} ${fmtVnd(Math.abs(kpi.diff))} đồng`
                   : 'bằng đề nghị'}
               </div>
@@ -524,7 +536,8 @@ export function DashboardPage() {
                     <XAxis dataKey="name" tick={{ fontSize: 12 }} />
                     <YAxis tick={{ fontSize: 12 }} width={56} />
                     <Tooltip
-                      formatter={(value) => [`${fmtVnd(Number(value))} triệu đ`, '']}
+                      filterNull={false}
+                      formatter={(value, name) => [value == null ? '—' : `${fmtVnd(Number(value))} triệu đồng`, name]}
                       labelFormatter={(label) => {
                         const hit = barData.find((x) => x.name === String(label));
                         return hit ? hit.tenDayDu : String(label);
@@ -547,7 +560,7 @@ export function DashboardPage() {
               <CardHeader className="pb-2">
                 <CardTitle className="text-base">Tỷ lệ xử lý phát hiện</CardTitle>
                 <CardDescription>
-                  Tổng {kpi.totalDone + kpi.totalPending} phát hiện ({fmtTy(kpi.verified)})
+                  Tổng {kpi.totalDone + kpi.totalPending} phát hiện
                 </CardDescription>
               </CardHeader>
               <CardContent className="h-[240px]">
@@ -693,7 +706,8 @@ export function DashboardPage() {
           <form
             id="fpc"
             onSubmit={(e) => {
-              void submitAssign(e);
+              e.preventDefault();
+              void submitAssign();
             }}
             className="grid gap-4"
           >
@@ -701,10 +715,14 @@ export function DashboardPage() {
               Giao cho
               <select
                 name="ten"
+                disabled={!isAdmin || assignSaving}
                 value={assignUser}
                 onChange={(e) => setAssignUser(e.target.value)}
               >
-                <option value="">Chưa giao</option>
+                <option value="" disabled>Chọn người phụ trách</option>
+                {assignUser && !usersQuery.data?.some(u => u.ten === assignUser) && (
+                  <option value={assignUser}>{assignTarget?.phan_cong?.ho_ten || toi?.ho_ten || assignUser}</option>
+                )}
                 {(usersQuery.data ?? []).map((u) => (
                   <option key={u.ten} value={u.ten}>
                     {u.ho_ten}
@@ -721,10 +739,13 @@ export function DashboardPage() {
                 onChange={(e) => setAssignDue(e.target.value)}
               />
             </label>
-            <p className="loi" role="alert">
-              {assignError}
-            </p>
-            <div className="flex justify-end gap-2">
+            {assignError && <p className="loi" role="alert">{assignError}</p>}
+            <div className="flex flex-wrap justify-end gap-2">
+              {assignTarget?.phan_cong?.ten && (
+                <button type="button" className="nut mr-auto" disabled={assignSaving} onClick={() => void submitAssign(true)}>
+                  Trả về hàng chờ
+                </button>
+              )}
               <button
                 type="button"
                 className="nut"
@@ -733,8 +754,8 @@ export function DashboardPage() {
               >
                 Không đổi
               </button>
-              <button type="submit" className="chinh" disabled={assignSaving}>
-                {assignSaving ? 'Đang lưu…' : 'Lưu'}
+              <button type="submit" className="chinh" disabled={assignSaving || !assignUser}>
+                {assignSaving ? 'Đang lưu…' : assignUser && assignUser === assignTarget?.phan_cong?.ten ? 'Lưu hạn' : 'Lưu phân công'}
               </button>
             </div>
           </form>
