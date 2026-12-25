@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { apiGet, apiPost } from '@/lib/api';
 import {
+  DanhSachHoSoRespSchema,
   KetNoiRespSchema,
   NhatKyRespSchema,
   TinhTrangRespSchema,
@@ -97,7 +98,7 @@ export function SystemPage() {
     const list = vanHanh?.ds_loi ?? [];
     if (!q) return list;
     return list.filter((l) =>
-      khongDau([l.workflow, l.node, l.dossier_id, l.thong_diep].join(' ')).includes(q)
+      khongDau([tenTacVu(l.workflow), l.workflow, l.node, l.dossier_id, l.thong_diep].join(' ')).includes(q)
     );
   }, [vanHanh?.ds_loi, errSearch]);
 
@@ -121,7 +122,7 @@ export function SystemPage() {
         <div>
           <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Hệ thống</h1>
           <p className="mo mt-1">
-            Tình trạng vận hành, lỗi từ WF-E, kết nối n8n, tải WF-W và nhật ký hệ thống.
+            Theo dõi sự cố, quản lý hạn mức, thiết lập kết nối và xem nhật ký hệ thống.
           </p>
         </div>
         <button
@@ -151,8 +152,8 @@ export function SystemPage() {
             {statusQuery.isLoading ? (
               <p className="mo">Đang kiểm…</p>
             ) : statusQuery.isError ? (
-              <p className="loi">
-                {statusQuery.error instanceof Error
+              <p className="loi" role="alert">
+                {statusQuery.error instanceof Error && statusQuery.error.message
                   ? statusQuery.error.message
                   : 'Không đọc được tình trạng hệ thống.'}
               </p>
@@ -219,8 +220,7 @@ export function SystemPage() {
                 {toi?.mau ? (
                   <p className="rounded-lg border border-line bg-surface-subtle p-3 text-xs text-ink-muted flex items-center gap-2">
                     <HardDrive className="h-4 w-4 shrink-0" />
-                    Hệ thống đang ở chế độ hồ sơ mẫu. Nối n8n ở mục bên dưới để đọc lỗi vận hành
-                    thật từ tab <code>Loi_Van_Hanh</code>.
+                    Bạn đang xem hồ sơ mẫu. Thiết lập kết nối bên dưới để xem sự cố thực tế.
                   </p>
                 ) : null}
               </div>
@@ -235,11 +235,11 @@ export function SystemPage() {
           <div>
             <CardTitle className="flex items-center gap-2 text-lg">
               <AlertTriangle className="h-5 w-5 text-[var(--son)]" />
-              Lỗi vận hành (Loi_Van_Hanh)
+              Lỗi vận hành
             </CardTitle>
             <CardDescription>
               {vanHanh
-                ? `Hiện có ${vanHanh.so_loi_mo} lỗi đang mở (từ WF-E).`
+                ? `Hiện có ${vanHanh.so_loi_mo} lỗi đang mở.`
                 : 'Kết nối n8n để tải danh sách lỗi.'}
             </CardDescription>
           </div>
@@ -249,7 +249,7 @@ export function SystemPage() {
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted" />
               <input
                 type="search"
-                placeholder="Lọc workflow, node, hồ sơ…"
+                placeholder="Tìm tác vụ, bước xử lý, hồ sơ…"
                 className="flex min-h-[38px] w-full rounded-lg border border-line bg-surface pl-9 pr-3 text-sm"
                 value={errSearch}
                 onChange={(e) => setErrSearch(e.target.value)}
@@ -259,7 +259,7 @@ export function SystemPage() {
         </CardHeader>
         <CardContent>
           {!vanHanh ? (
-            <p className="mo">Chưa có dữ liệu từ WF-W.</p>
+            <p className="mo">Chưa nhận được danh sách lỗi từ hệ thống.</p>
           ) : filteredErrors.length === 0 ? (
             <p className="flex items-center gap-2 text-sm text-[var(--xanh-la)]">
               <CheckCircle2 className="h-4 w-4" />
@@ -270,8 +270,9 @@ export function SystemPage() {
               <table className="w-full border-collapse text-left text-sm">
                 <thead className="bg-surface-subtle text-xs uppercase text-ink-muted">
                   <tr>
-                    <th className="px-3 py-2.5">Workflow / Node</th>
+                    <th className="px-3 py-2.5">Tác vụ</th>
                     <th className="px-3 py-2.5">Hồ sơ</th>
+                    <th className="px-3 py-2.5">Lần gần nhất</th>
                     <th className="px-3 py-2.5">Số lần</th>
                     <th className="px-3 py-2.5">Thông điệp</th>
                   </tr>
@@ -281,8 +282,14 @@ export function SystemPage() {
                     <tr key={idx} className="border-t border-line align-top">
                       <td className="px-3 py-2.5">
                         <div className="font-semibold">
-                          {[l.workflow, l.node].filter(Boolean).join(', ')}
+                          {tenTacVu(l.workflow)}
                         </div>
+                        {(l.workflow || l.node) && (
+                          <details className="text-xs text-ink-muted">
+                            <summary className="cursor-pointer">Chi tiết kỹ thuật</summary>
+                            {[l.workflow, l.node].filter(Boolean).join(' · ')}
+                          </details>
+                        )}
                         {l.muc_do ? (
                           <Badge variant="danger" className="mt-1">
                             {l.muc_do}
@@ -290,7 +297,14 @@ export function SystemPage() {
                         ) : null}
                       </td>
                       <td className="px-3 py-2.5 whitespace-nowrap">
-                        {l.dossier_id && l.dossier_id !== 'CHUNG' ? l.dossier_id : 'Chung'}
+                        {l.dossier_id && l.dossier_id !== 'CHUNG' ? (
+                          <a className="link underline" href={`#/ho-so/${encodeURIComponent(l.dossier_id)}`}>
+                            {l.dossier_id}
+                          </a>
+                        ) : 'Chung'}
+                      </td>
+                      <td className="px-3 py-2.5 whitespace-nowrap">
+                        {Number.isFinite(Date.parse(l.lan_cuoi)) ? fmtGio(Date.parse(l.lan_cuoi)) : l.lan_cuoi || '—'}
                       </td>
                       <td className="px-3 py-2.5 so">{l.so_lan}</td>
                       <td className="px-3 py-2.5 text-xs text-ink-muted break-words max-w-[420px]">
@@ -310,18 +324,21 @@ export function SystemPage() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-lg">
             <Link2 className="h-5 w-5 text-brand" />
-            Kết nối n8n &amp; WF-W_Giao_Dien
+            Kết nối dữ liệu hồ sơ
           </CardTitle>
           <CardDescription>
-            Giao diện đọc và ghi bảng TTQT_BoNho qua workflow n8n tên WF-W_Giao_Dien. Khóa Google
-            vẫn nằm trong n8n.
+            Giao diện đọc và ghi hồ sơ qua cổng kết nối. Thông tin đăng nhập Google vẫn nằm trong n8n.
           </CardDescription>
+          <details className="text-sm text-ink-muted">
+            <summary className="cursor-pointer">Chi tiết kỹ thuật cho quản trị viên</summary>
+            Cổng kết nối WF-W_Giao_Dien đọc và ghi bảng TTQT_BoNho. Quy trình WF-E ghi sự cố vào Loi_Van_Hanh.
+          </details>
         </CardHeader>
         <CardContent>
           <ol className="space-y-4">
             <li className="flex flex-wrap items-start justify-between gap-3 rounded-lg border border-line bg-surface-subtle/40 p-4">
               <div className="space-y-1">
-                <div className="font-semibold">1. Tải workflow có sẵn bản băm khóa của máy này</div>
+                <div className="font-semibold">1. Tải tệp kết nối dành riêng cho máy chủ này</div>
                 <p className="mo text-xs">
                   Mỗi máy chủ giao diện có khóa riêng, nên luôn dùng đúng file tải ở đây.
                 </p>
@@ -332,12 +349,12 @@ export function SystemPage() {
                 download="WF-W_Giao_Dien.json"
               >
                 <Download className="h-4 w-4" />
-                Tải WF-W_Giao_Dien.json
+                Tải tệp kết nối
               </a>
             </li>
 
             <li className="rounded-lg border border-line bg-surface-subtle/40 p-4">
-              <div className="font-semibold">2. Nhập vào n8n rồi publish</div>
+              <div className="font-semibold">2. Nhập tệp vào n8n và kích hoạt</div>
               <p className="mo mt-1 text-xs">
                 Trên n8n: tạo workflow trống → dấu ba chấm → Import from File. Kiểm các node Google
                 đã chọn <b>GSheets_TTQT</b> và <b>GDrive_TTQT</b>, rồi bấm Publish.
@@ -369,9 +386,7 @@ export function SystemPage() {
                     {n8nSaving ? 'Đang kiểm…' : 'Lưu và kiểm tra'}
                   </button>
                 </div>
-                <p className="loi" role="alert">
-                  {n8nError}
-                </p>
+                {n8nError && <p className="loi" role="alert">{n8nError}</p>}
                 <p className="mo text-xs">Để trống địa chỉ thì trang quay về hồ sơ mẫu.</p>
               </form>
             </li>
@@ -382,7 +397,7 @@ export function SystemPage() {
       {/* Liên kết nhanh toàn bộ Form n8n cho Quản trị */}
       <Card>
         <CardHeader>
-          <CardTitle className="text-lg">Liên kết nhanh biểu mẫu n8n (formTrigger)</CardTitle>
+          <CardTitle className="text-lg">Mở nhanh tác vụ</CardTitle>
           <CardDescription>
             {hasN8n
               ? `Đang dùng máy chủ n8n: ${effectiveN8nUrl}`
@@ -402,9 +417,9 @@ export function SystemPage() {
               >
                 <div>
                   <div className="font-semibold">
-                    {f.ma} · {f.ten}
+                    {f.ten}
                   </div>
-                  <div className="text-xs text-ink-muted">{f.moTa}</div>
+                  <div className="text-xs text-ink-muted">Mã quy trình · {f.ma}</div>
                 </div>
                 <ExternalLink className="mt-0.5 h-3.5 w-3.5 shrink-0 text-ink-muted" />
               </a>
@@ -414,9 +429,9 @@ export function SystemPage() {
                 className="rounded-lg border border-dashed border-line p-3 text-sm opacity-60"
               >
                 <div className="font-semibold">
-                  {f.ma} · {f.ten}
+                  {f.ten}
                 </div>
-                <div className="text-xs text-ink-muted">{f.moTa}</div>
+                <div className="text-xs text-ink-muted">Mã quy trình · {f.ma}</div>
               </div>
             );
           })}
@@ -486,36 +501,96 @@ export function SystemPage() {
 }
 
 
-type Muc = {did:string; lan:number; tran:number; dung:number};
+function tenTacVu(workflow: string) {
+  const ma = workflow.split(/[_\s]/)[0];
+  if (ma === 'WF-W') return 'Kết nối dữ liệu hồ sơ';
+  return FORMS_N8N.find(f => f.ma === ma)?.ten ?? 'Xử lý hồ sơ';
+}
+
+type Muc = { did: string; lan: number; tran: number; dung: number };
+
 function HanMucGemini() {
-  const [id,setId]=useState(''), [limit,setLimit]=useState('');
-  const [cur,setCur]=useState<Muc|null>(null);
-  const [busy,setBusy]=useState(false), [msg,setMsg]=useState('');
-  async function run(save:boolean) {
-    setBusy(true); setMsg('');
-    try {
-      const r=save && cur
-        ? await apiPost<Muc>('quan-tri/han-muc',{did:cur.did,lan:cur.lan,tran:Number(limit)})
-        : await apiGet<Muc>('quan-tri/han-muc?id='+encodeURIComponent(id.trim()));
-      setCur(r); setLimit(String(r.tran));
-      if(save) setMsg('Đã lưu trần cho '+r.did+'.');
-    } catch(e) { setMsg(String(e)); } finally {setBusy(false);}
+  const dossiers = useQuery({
+    queryKey: ['ho-so'],
+    queryFn: () => apiGet('ho-so', DanhSachHoSoRespSchema).then(r => r.ho_so),
+  });
+  const [id, setId] = useState('');
+  const [limit, setLimit] = useState('');
+  const [cur, setCur] = useState<Muc | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState('');
+  const [error, setError] = useState('');
+  const value = Number(limit);
+  const invalid = !/^\d+$/.test(limit) || !Number.isSafeInteger(value)
+    ? 'Nhập số lượt nguyên không âm.'
+    : cur && value > 0 && value < cur.dung
+      ? 'Trần phải ít nhất bằng số lượt đã cấp. Nhập 0 nếu muốn dừng cấp thêm.'
+      : '';
+
+  function clearFeedback() {
+    setMsg('');
+    setError('');
   }
-  return <Card>
-    <CardHeader><CardTitle>Hạn mức Gemini trả phí</CardTitle>
-      <CardDescription>Mặc định dùng miễn phí. Trần tính cho cả lần xử lý hồ sơ, bao gồm lượt đã cấp. Nhập 0 để dừng cấp thêm. Lượt gọi lỗi vẫn tính vào trần.</CardDescription>
-    </CardHeader>
-    <CardContent>
-      <div className="flex flex-wrap items-center gap-3">
-        <input className="rounded border p-2" aria-label="Mã hồ sơ" placeholder="Mã hồ sơ" value={id} disabled={busy} onChange={e=>{setId(e.target.value);setCur(null);setMsg('');}}/>
-        <button className="nut" disabled={busy||!id.trim()} onClick={()=>void run(false)}>Xem hạn mức</button>
-        {cur && <>
-          <span>Lần {cur.lan} · Đã cấp {cur.dung} lượt · Trần {cur.tran}</span>
-          <label>Trần mới <input className="w-24 rounded border p-2" type="number" min="0" step="1" disabled={busy} value={limit} onChange={e=>setLimit(e.target.value)}/></label>
-          <button className="nut" disabled={busy||!/^\d+$/.test(limit)||Number(limit)===cur.tran} onClick={()=>{if(window.confirm('Đặt trần '+limit+' lượt trả phí cho '+cur.did+'?')) void run(true);}}>Lưu trần</button>
-        </>}
-      </div>
-      <p role="status">{msg}</p>
-    </CardContent>
-  </Card>;
+
+  async function run(save: boolean) {
+    if (busy || (save && (!cur || invalid))) return;
+    setBusy(true);
+    clearFeedback();
+    try {
+      const r = save && cur
+        ? await apiPost<Muc>('quan-tri/han-muc', { did: cur.did, lan: cur.lan, tran: value })
+        : await apiGet<Muc>('quan-tri/han-muc?id=' + encodeURIComponent(id.trim()));
+      setCur(r);
+      setLimit(String(r.tran));
+      if (save) setMsg(`Đã lưu trần cho ${r.did}.`);
+    } catch (e) {
+      setError(e instanceof Error && e.message ? e.message : 'Chưa cập nhật được hạn mức. Hãy thử lại.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Hạn mức Gemini trả phí</CardTitle>
+        <CardDescription>
+          Hệ thống ưu tiên lượt miễn phí. Trần là tổng số lượt trả phí cho lần xử lý hồ sơ hiện tại,
+          gồm cả lượt đã cấp và lượt gọi bị lỗi. Khi chạm trần hoặc đặt trần bằng 0, hệ thống dừng cấp
+          thêm lượt trả phí. Các lượt miễn phí vẫn dùng được nếu còn hạn mức.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <label className="o">Mã hồ sơ
+            <input list="goi-y-ho-so" placeholder="Chọn hoặc nhập mã" value={id} disabled={busy}
+              onChange={e => { setId(e.target.value); setCur(null); clearFeedback(); }} />
+          </label>
+          <datalist id="goi-y-ho-so">
+            {dossiers.data?.map(h => <option key={h.dossier_id} value={h.dossier_id}>{h.ten}</option>)}
+          </datalist>
+          <button className="nut" disabled={busy || !id.trim()} onClick={() => void run(false)}>
+            Xem hạn mức
+          </button>
+        </div>
+        {dossiers.isError && <p className="loi" role="alert">Chưa tải được danh sách. Bạn vẫn có thể nhập mã hồ sơ.</p>}
+        {cur && (
+          <>
+            <p>Lần {cur.lan} · Đã cấp {cur.dung} lượt · Trần {cur.tran} · Còn {Math.max(0, cur.tran - cur.dung)} lượt trả phí</p>
+            <div className="flex flex-wrap items-center gap-3">
+              <label>Trần mới <input className="w-24 rounded border p-2" type="number" min="0" step="1"
+                disabled={busy} value={limit} onChange={e => { setLimit(e.target.value); clearFeedback(); }} /></label>
+              <button className="nut" disabled={busy || !!invalid || value === cur.tran} onClick={() => {
+                const action = value ? `Đặt trần ${value} lượt trả phí` : 'Dừng cấp thêm lượt trả phí';
+                if (window.confirm(`${action} cho ${cur.did}, lần xử lý ${cur.lan}?`)) void run(true);
+              }}>Lưu trần</button>
+            </div>
+            {invalid && <p className="loi" role="alert">{invalid}</p>}
+          </>
+        )}
+        {error && <p className="loi" role="alert">{error}</p>}
+        {msg && <p role="status">{msg}</p>}
+      </CardContent>
+    </Card>
+  );
 }

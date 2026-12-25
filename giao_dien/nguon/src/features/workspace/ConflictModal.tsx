@@ -1,4 +1,5 @@
 import { AlertTriangle, Check, ArrowRight, RotateCcw } from 'lucide-react';
+import { LOAI } from '@/lib/findings-logic';
 import type { QuyetDinh, XungDotItem } from '@/lib/schemas';
 import {
   Dialog,
@@ -42,15 +43,15 @@ export function ConflictModal({
         if (!v && !busy) onClose();
       }}
     >
-      <DialogContent className="max-w-[780px]">
+      <DialogContent className="max-h-[90dvh] max-w-[820px] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-[var(--son)]">
             <AlertTriangle className="h-5 w-5" />
-            Phát hiện {items.length} dòng bị xung đột với Google Sheets
+            {items.length} mục đã thay đổi trong lúc bạn soạn
           </DialogTitle>
           <DialogDescription>
-            Trong lúc bạn đang soạn, các dòng dưới đây đã được người khác cập nhật thẳng trên
-            Findings. Chọn giữ bản mới trên Sheets hoặc ghi đè bằng quyết định của bạn.
+            So sánh hai bản trước khi chọn. Giữ bản đã lưu sẽ bỏ thay đổi của bạn ở cả nhóm liên quan.
+            Ghi đè sẽ lưu toàn bộ bản nháp và thay thế quyết định mới của người khác ở các mục này.
           </DialogDescription>
         </DialogHeader>
 
@@ -59,23 +60,26 @@ export function ConflictModal({
             <thead className="bg-surface-subtle text-xs uppercase text-ink-muted">
               <tr>
                 <th className="px-3 py-2.5">Phát hiện</th>
-                <th className="px-3 py-2.5">Trên Sheets (mới nhất)</th>
-                <th className="px-3 py-2.5">Đang soạn của bạn</th>
+                <th className="px-3 py-2.5">Bản đã lưu trên hệ thống</th>
+                <th className="px-3 py-2.5">Lựa chọn bạn vừa chỉnh</th>
                 <th className="px-3 py-2.5 text-right">Thao tác</th>
               </tr>
             </thead>
             <tbody>
-              {items.map((item) => {
+              {items.map((item, index) => {
                 const draft = findDraftByFindingId(item.finding_id);
+                const ten = item.finding_id.includes('|R09|bang-chi-phi|')
+                  ? 'Chọn bảng chi phí chính'
+                  : LOAI.find(rule => rule.re.test(item.finding_id))?.ten;
                 return (
                   <tr key={item.finding_id} className="border-t border-line align-top">
                     <td className="px-3 py-2.5">
-                      <div className="font-mono text-xs break-all text-ink-muted">
-                        {item.finding_id}
+                      <div className="font-medium text-ink">
+                        {index + 1}. {ten || 'Nội dung cần đối chiếu'}
                       </div>
                       <button
                         type="button"
-                        className="link text-xs"
+                        className="link text-xs" disabled={busy}
                         onClick={() => onJumpFinding(item.finding_id)}
                       >
                         Xem phát hiện <ArrowRight className="inline h-3 w-3" />
@@ -97,7 +101,7 @@ export function ConflictModal({
                         onClick={() => onKeepSheetsOne(item.finding_id)}
                       >
                         <RotateCcw className="h-3 w-3" />
-                        Giữ bản Sheets
+                        {draft && draft.ids.length > 1 ? 'Bỏ nháp cả nhóm' : 'Bỏ nháp mục này'}
                       </button>
                     </td>
                   </tr>
@@ -107,16 +111,16 @@ export function ConflictModal({
           </table>
         </div>
 
-        <div className="mt-4 flex flex-wrap justify-end gap-2">
+        <div className="mt-4 flex flex-wrap justify-end gap-2 [&>button]:whitespace-normal">
           <button type="button" className="nut" disabled={busy} onClick={onClose}>
-            Đóng xem lại
+            Đóng để xem lại
           </button>
           <button type="button" className="nut" disabled={busy} onClick={onKeepAllSheets}>
-            Giữ tất cả bản Sheets
+            Bỏ nháp xung đột, giữ số liệu đã lưu cho phụ lục
           </button>
           <button type="button" className="chinh" disabled={busy} onClick={onOverwriteAll}>
             <Check className="h-4 w-4" />
-            {busy ? 'Đang ghi đè…' : 'Ghi đè bằng quyết định của tôi'}
+            {busy ? 'Đang ghi đè…' : 'Ghi đè và tính lại phụ lục theo bản nháp'}
           </button>
         </div>
       </DialogContent>
