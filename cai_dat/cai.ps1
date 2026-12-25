@@ -73,7 +73,7 @@ if ($HS -like '*tron-bo*' -and -not (Test-Path .da_nap)) {
 }
 # WF-W đi kèm phiên bản giao diện: bản trong kho đổi thì nhập đè và khởi động lại n8n. Workflow khác không tự đè (có thể đã sửa trên n8n)
 if ($HS -like '*tron-bo*') {
-  $wfw = (Get-FileHash 'nap/workflows/WF-W_Giao_Dien.json').Hash; $cuW = [string](Get-Content .da_nap -Raw)
+  $wfw = (Get-FileHash 'nap/workflows/WF-W_Giao_Dien.json').Hash; $cuW = if (Test-Path .da_nap) { [string](Get-Content .da_nap -Raw) } else { '' }
   if ($CuWeb -and $cuW.Trim() -ne $wfw) {
     Noi 'Cập nhật WF-W trong n8n…'; Chay compose stop n8n
     # n8n không cho nhập đè workflow đang publish mà lệnh vẫn báo xong (2.46.6): gỡ publish trước
