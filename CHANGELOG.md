@@ -2,6 +2,10 @@
 
 Số phiên bản nằm ở `giao_dien/package.json`. Trang Hệ thống báo khi có bản mới. Cập nhật bằng cách chạy lại lệnh cài.
 
+## 2.1.9 (bản thử)
+
+- SW-KT chỉ rà lại miễn phí khi ETag đổi. Nếu Drive chỉ tăng số phiên bản, hệ thống tiếp tục lượt đang chạy. Điều kiện If-Match vẫn bảo vệ tệp khi ghi.
+
 ## 2.1.8 (bản thử)
 
 - Sửa cách ghi có điều kiện của SW-KT theo kết quả chạy thử Drive v2. Dùng PUT và kiểm tra ID tệp trong trường data của phản hồi n8n. Bản 2.1.7 dùng PATCH bị Drive từ chối.

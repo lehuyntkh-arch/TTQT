@@ -25,6 +25,12 @@ for(let i=0;i<4;i++) {
   const ban=run('Ban_Dau',src,i);
   runs.Ban_Dau.push(ban);
   for (const role of ['AI1','AI2']) {
+    const after=node('Doi_Sau_Cho_'+role).parameters.conditions.conditions[0].leftValue;
+    const changedAfterWait=new Function('$','$json','return '+after.slice(3,-2));
+    assert.equal(changedAfterWait(lookup,{...src,version:'999'}),false);
+    assert.equal(changedAfterWait(lookup,{...src,etag:'"other"'}),true);
+    assert.equal(changedAfterWait(lookup,{...src,id:'TEST-other'}),true);
+    assert.equal(changedAfterWait(lookup,{...src,labels:{trashed:true}}),true);
     const gate='Chi_Free_'+role;
     assert.equal(next('Can_Cho_Free_'+role),gate);
     assert.equal(next('Free_Loi_'+role),gate);
@@ -46,7 +52,10 @@ for(let i=0;i<4;i++) {
   const changed=run('Kiem_Phien_Drive',file(i+2),i);
   assert.equal(changed.json.ra_lai,true);
   assert.equal(changed.binary,undefined);
-  const same=run('Kiem_Phien_Drive',src,i);
+  assert.equal(run('Kiem_Phien_Drive',{...src,etag:'"other"'},i).json.ra_lai,true);
+  assert.throws(()=>run('Kiem_Phien_Drive',{...src,etag:''},i),/Drive/);
+  assert.equal(run('Kiem_Phien_Drive',{...src,version:undefined},i).json.ra_lai,false);
+  const same=run('Kiem_Phien_Drive',{...src,version:'999'},i);
   assert.equal(same.json.etag,src.etag);
   assert.equal(same.binary.data,'TEST-'+i);
 }
@@ -60,7 +69,7 @@ assert.deepEqual(update.parameters.headerParameters.parameters,[{name:'If-Match'
 assert.equal(run('Kiem_Ghi_Drive',{statusCode:412}).json.ra_lai,true);
 assert.throws(()=>run('Kiem_Ghi_Drive',{statusCode:403}),/403/);
 assert.equal(run('Kiem_Ghi_Drive',{statusCode:200,data:JSON.stringify({id})}).json.ra_lai,false);
-assert.throws(()=>run('Ban_Dau',file(4),4),/phiên bản không đổi/);
+assert.throws(()=>run('Ban_Dau',{...file(4),version:'999'},4),/phiên bản không đổi/);
 assert.throws(()=>run('Kiem_Ghi_Drive',{statusCode:200,data:'{"id":"TEST-other"}'}),/chưa xác nhận/);
 assert.throws(()=>run('Kiem_Ghi_Drive',{statusCode:200}),/chưa xác nhận/);
 const logs=new Function('$',node('Tao_Run_Log').parameters.jsCode)(lookup);

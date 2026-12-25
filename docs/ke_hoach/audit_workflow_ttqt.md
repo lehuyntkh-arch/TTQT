@@ -24,6 +24,7 @@
 | 24/12/2026 | Q9 | Số tiền thay đổi cùng mã bảng và các nguồn còn mâu thuẫn thì yêu cầu xác nhận lại, giữ lịch sử cũ. | Người dùng chọn xác nhận lại |
 | 24/12/2026 | Q10 | Phụ lục cùng số cùng ngày khác hợp đồng gốc phải xếp riêng đúng gói, không cảnh báo trùng. | Thay quyết định gộp trước đó |
 | 24/12/2026 | Q11 | Drive đổi phiên bản trong lúc rà thì tự tải lại, chỉ dùng quota miễn phí cho bản mới. | Người dùng chọn tự rà lại |
+| 25/12/2026 | Q12 | Chỉ rà lại khi ETag thay đổi. Giữ If-Match, không rà lại nếu chỉ tăng số phiên bản Drive. | Đồng ý |
 
 Giữ Q1–Q9 trong [kế hoạch trải nghiệm](audit_trai_nghiem_ttqt.md). Tự chọn nguồn chính có đối chiếu, chỉ hỏi khi xung đột thực sự, giữ lịch sử. Bảo toàn tổng R12 ở máy chủ. Giữ xuất tự động và điều kiện nghiệp vụ, cho thử lại. Tệp đã tạo được mở có cảnh báo nếu AI chưa đạt. PL01 chỉ có liên kết ở bản nháp khi xác định được tệp nguồn. Ý kiến tùy nhóm, tab và thanh cuộn phải dễ tiếp cận. Tiền do mã tính. Không đổi thứ tự Gemini miễn phí trước, trả phí sau. Không thay căn cứ pháp lý hay công thức trong đợt này.
 
@@ -126,6 +127,7 @@ Mỗi đợt ghi nhận mã phiên bản, đầu vào TEST, đầu ra kỳ vọn
 | 24/12/2026 | Codex | B5–B6 | Nguồn Drive cho nháp PL01, kiểm tra R09 trước xếp hàng | TEST nguồn, XLSX, Chromium Worker, hàng đợi | Chưa chạy n8n | Chưa triển khai | Chốt khi file Drive đổi trong lúc AI chờ |
 | 24/12/2026 | Codex | B6 | SW-KT kiểm tra ETag và version, ghi có điều kiện, bỏ qua xin lượt trả phí khi rà lại | TEST mô phỏng Drive và Gemini | Chưa chạy n8n | Chưa triển khai | Thử tích hợp Drive trên bản TEST |
 | 24/12/2026 | Codex | B7 | WF-TEST_Kiem_Phien_Drive, tệp TEST-TTQT-Kiem-Phien-Drive.txt | 18548 và 18550 ghi đúng 200, ghi cũ 412, đọc lại còn TEST-human, ghi mới 200 | 18547 PATCH lỗi 404, n8n trả data | Đã sửa PUT và data trong kho | 18550 kiểm mã Kiem_Ghi_Drive. Chưa chạy toàn bộ SW-KT. Version 15 lên 16 cùng ETag |
+| 25/12/2026 | Codex | B6–B7 | SW-KT dùng ETag sau chờ, trước ghi và khi xử lý 412 | 28 bộ đạt, thử lại dữ liệu 18550 phiên 15 và 16 | Chưa chạy SW-KT trên n8n | Chưa triển khai | Kiểm tra tích hợp |
 | 24/12/2026 | Codex | B4 | Q6, ghi bù, danh mục, đóng hạn mức, nhật ký | 26 bộ cục bộ đạt | Chưa thử VM | Chưa triển khai | Kiểm tra hai nhánh mở |
 | 24/12/2026 | Codex | B2–B4 | Ghi quyết định và xây bản thử cục bộ | 25 bộ đạt, Chromium kiểm trần 2 lượt, Compose kiểm 2 cấu hình | Chờ thử tích hợp | Chưa triển khai | Chốt nhánh còn mở |
 | 24/12/2026 | Codex | B1 | Đối chiếu 18 workflow, lịch sử và mô phỏng xung đột | Node.js 22.24.0 đạt 22/22 bộ, TEST-DS06 khớp 26 dòng | P0 và P1 | Chưa sửa theo yêu cầu | B2 |

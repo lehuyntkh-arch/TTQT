@@ -805,7 +805,7 @@
         "authentication": "predefinedCredentialType",
         "nodeCredentialType": "googleDriveOAuth2Api",
         "method": "PUT",
-        "url": "={{ 'https://www.googleapis.com/upload/drive/v2/files/' + encodeURIComponent($json.file_id) + '?uploadType=media&supportsAllDrives=true&fields=id,etag,version' }}",
+        "url": "={{ 'https://www.googleapis.com/upload/drive/v2/files/' + encodeURIComponent($json.file_id) + '?uploadType=media&supportsAllDrives=true&fields=id,etag' }}",
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
@@ -1171,7 +1171,7 @@
       "parameters": {
         "authentication": "predefinedCredentialType",
         "nodeCredentialType": "googleDriveOAuth2Api",
-        "url": "={{ 'https://www.googleapis.com/drive/v2/files/' + encodeURIComponent($('Chuan_Bi').first().json.file_id) + '?supportsAllDrives=true&fields=id,etag,version,labels(trashed)' }}",
+        "url": "={{ 'https://www.googleapis.com/drive/v2/files/' + encodeURIComponent($('Chuan_Bi').first().json.file_id) + '?supportsAllDrives=true&fields=id,etag,labels(trashed)' }}",
         "options": {}
       },
       "credentials": {
@@ -1193,7 +1193,7 @@
       "parameters": {
         "authentication": "predefinedCredentialType",
         "nodeCredentialType": "googleDriveOAuth2Api",
-        "url": "={{ 'https://www.googleapis.com/drive/v2/files/' + encodeURIComponent($('Chuan_Bi').first().json.file_id) + '?supportsAllDrives=true&fields=id,etag,version,labels(trashed)' }}",
+        "url": "={{ 'https://www.googleapis.com/drive/v2/files/' + encodeURIComponent($('Chuan_Bi').first().json.file_id) + '?supportsAllDrives=true&fields=id,etag,labels(trashed)' }}",
         "options": {}
       },
       "credentials": {
@@ -1213,7 +1213,7 @@
         -240
       ],
       "parameters": {
-        "jsCode": "const file = $input.first().json;\nconst id = $('Chuan_Bi').first().json.file_id;\nif (!id || file.id !== id || file.labels?.trashed !== false || !/^\"[^\"\\r\\n]+\"$/.test(file.etag || '') || !file.version) {\n  throw Error('SW-KT không xác minh được phiên bản Drive. Dừng để bảo vệ tệp.');\n}\nif ($runIndex > 0) {\n  const cu = $('Ban_Dau').first(0, $runIndex - 1).json;\n  if (cu.etag === file.etag && cu.version === String(file.version)) {\n    throw Error('Drive từ chối điều kiện ghi nhưng phiên bản không đổi. Kiểm tra cấu hình trước khi rà tiếp.');\n  }\n}\nreturn [{json:{file_id:id, etag:file.etag, version:String(file.version), chi_free:$runIndex > 0}}];\n"
+        "jsCode": "const file = $input.first().json;\nconst id = $('Chuan_Bi').first().json.file_id;\nif (!id || file.id !== id || file.labels?.trashed !== false || !/^\"[^\"\\r\\n]+\"$/.test(file.etag || '')) {\n  throw Error('SW-KT không xác minh được phiên bản Drive. Dừng để bảo vệ tệp.');\n}\nif ($runIndex > 0) {\n  const cu = $('Ban_Dau').first(0, $runIndex - 1).json;\n  if (cu.etag === file.etag) {\n    throw Error('Drive từ chối điều kiện ghi nhưng phiên bản không đổi. Kiểm tra cấu hình trước khi rà tiếp.');\n  }\n}\nreturn [{json:{file_id:id, etag:file.etag, chi_free:$runIndex > 0}}];\n"
       }
     },
     {
@@ -1226,7 +1226,7 @@
         -240
       ],
       "parameters": {
-        "jsCode": "const file = $input.first().json;\nconst id = $('Chuan_Bi').first().json.file_id;\nif (!id || file.id !== id || file.labels?.trashed !== false || !/^\"[^\"\\r\\n]+\"$/.test(file.etag || '') || !file.version) {\n  throw Error('SW-KT không xác minh được phiên bản Drive. Dừng để bảo vệ tệp.');\n}\nconst goc = $('Ban_Dau').first(0, $runIndex).json;\nif (file.etag !== goc.etag || String(file.version) !== goc.version) return [{json:{ra_lai:true}}];\nconst k = $('Ket_Thuc').first(0, $runIndex);\nif (!k.binary?.data) throw Error('SW-KT không có bản đã rà hợp lệ');\nif (k.json.file_id !== id) throw Error('SW-KT sai tệp đầu ra');\nreturn [{json:{...k.json,etag:goc.etag,ra_lai:false}, binary:k.binary}];\n"
+        "jsCode": "const file = $input.first().json;\nconst id = $('Chuan_Bi').first().json.file_id;\nif (!id || file.id !== id || file.labels?.trashed !== false || !/^\"[^\"\\r\\n]+\"$/.test(file.etag || '')) {\n  throw Error('SW-KT không xác minh được phiên bản Drive. Dừng để bảo vệ tệp.');\n}\nconst goc = $('Ban_Dau').first(0, $runIndex).json;\nif (file.etag !== goc.etag) return [{json:{ra_lai:true}}];\nconst k = $('Ket_Thuc').first(0, $runIndex);\nif (!k.binary?.data) throw Error('SW-KT không có bản đã rà hợp lệ');\nif (k.json.file_id !== id) throw Error('SW-KT sai tệp đầu ra');\nreturn [{json:{...k.json,etag:goc.etag,ra_lai:false}, binary:k.binary}];\n"
       }
     },
     {
@@ -1390,7 +1390,7 @@
       "parameters": {
         "authentication": "predefinedCredentialType",
         "nodeCredentialType": "googleDriveOAuth2Api",
-        "url": "={{ 'https://www.googleapis.com/drive/v2/files/' + encodeURIComponent($('Chuan_Bi').first().json.file_id) + '?supportsAllDrives=true&fields=id,etag,version,labels(trashed)' }}",
+        "url": "={{ 'https://www.googleapis.com/drive/v2/files/' + encodeURIComponent($('Chuan_Bi').first().json.file_id) + '?supportsAllDrives=true&fields=id,etag,labels(trashed)' }}",
         "options": {}
       },
       "credentials": {
@@ -1420,7 +1420,7 @@
           "conditions": [
             {
               "id": "64081629-507f-401d-ae26-b005308fc27f",
-              "leftValue": "={{ $json.id !== $('Chuan_Bi').first().json.file_id || $json.labels?.trashed !== false || $json.etag !== $('Ban_Dau').last().json.etag || String($json.version) !== $('Ban_Dau').last().json.version }}",
+              "leftValue": "={{ $json.id !== $('Chuan_Bi').first().json.file_id || $json.labels?.trashed !== false || $json.etag !== $('Ban_Dau').last().json.etag }}",
               "rightValue": true,
               "operator": {
                 "type": "boolean",
@@ -1446,7 +1446,7 @@
       "parameters": {
         "authentication": "predefinedCredentialType",
         "nodeCredentialType": "googleDriveOAuth2Api",
-        "url": "={{ 'https://www.googleapis.com/drive/v2/files/' + encodeURIComponent($('Chuan_Bi').first().json.file_id) + '?supportsAllDrives=true&fields=id,etag,version,labels(trashed)' }}",
+        "url": "={{ 'https://www.googleapis.com/drive/v2/files/' + encodeURIComponent($('Chuan_Bi').first().json.file_id) + '?supportsAllDrives=true&fields=id,etag,labels(trashed)' }}",
         "options": {}
       },
       "credentials": {
@@ -1476,7 +1476,7 @@
           "conditions": [
             {
               "id": "01ed3ded-b03a-41aa-84f4-b8d96c9254e2",
-              "leftValue": "={{ $json.id !== $('Chuan_Bi').first().json.file_id || $json.labels?.trashed !== false || $json.etag !== $('Ban_Dau').last().json.etag || String($json.version) !== $('Ban_Dau').last().json.version }}",
+              "leftValue": "={{ $json.id !== $('Chuan_Bi').first().json.file_id || $json.labels?.trashed !== false || $json.etag !== $('Ban_Dau').last().json.etag }}",
               "rightValue": true,
               "operator": {
                 "type": "boolean",
