@@ -16,13 +16,13 @@ Vai trò, để không chép trùng:
 | san_pham_hoa | Tinh chỉnh kho theo chuẩn sản phẩm (tổng quan hồ sơ, phân công, trao đổi, phiếu in, vận hành an toàn, bảo mật) | đang mở | B6 | Chọn hướng N1 đến N9 ở docs/lo_trinh.md (N10 đã xong ở 2.1.11) | [san_pham_hoa.md](san_pham_hoa.md) |
 | giao_dien_findings | Giao diện xử lý phát hiện kèm bản nháp phụ lục, đăng nhập riêng từng người, bộ cài một lệnh lên máy chủ riêng | đang mở | B6 (`WF-W` đã publish, B7 đã xong ở `2.1.11`) | Cập nhật VM lên `2.2.2` và đối chiếu 1 hồ sơ `TEST-…` (B6) | [giao_dien_findings.md](giao_dien_findings.md) |
 | audit_trai_nghiem_ttqt | Audit trải nghiệm chuyên viên, Findings, nguồn chi phí, PL01 và luồng xuất phụ lục | đang mở | B11 (B3–B10 đã xong qua PR #11/#12 và `2.2.2`) | Cập nhật VM lên `2.2.2` và tự chạy thử 1 hồ sơ `TEST-…` end-to-end | [audit_trai_nghiem_ttqt.md](audit_trai_nghiem_ttqt.md) |
-| audit_workflow_ttqt | Rà soát 18 workflow TTQT và lập kế hoạch sửa | đang mở | B7 (B3–B6 đã xong, 16/18 WF TTQT active kể cả `WF-LT`), rồi đo đạc B8 | Tự chạy thử 1 hồ sơ `TEST-…` end-to-end trên `2.2.2` + 16 WF live | [audit_workflow_ttqt.md](audit_workflow_ttqt.md) |
-| ui_ux_than_thien | Cải tiến toàn diện UI/UX theo chuẩn "5 giây hiểu ngay" (Đợt 1 P0: R09/tác động/1 thanh cuộn; Đợt 2 P1: xung đột/xuất/tổng quan/quản trị; Đợt 3 P2: an toàn thao tác/phiếu in/tài khoản) | đang mở | B9: đã merge PR #12 (`327e6c2`), vá `2.2.1` (`e2733ec`), `2.2.2` (`4c6d8ae`), publish live `WF-B`/`WF-C`/`WF-W` | Chạy lệnh cập nhật VM `~/ttqt` lên `2.2.2` và kiểm trực quan giao diện để đóng việc | [ui_ux_than_thien.md](ui_ux_than_thien.md) |
+| audit_workflow_ttqt | Rà soát 18 workflow TTQT và lập kế hoạch sửa | đang mở | B7 (B3–B6 đã xong, 16/18 WF TTQT active kể cả `WF-LT`), rồi đo đạc B8 | Tự chạy thử 1 hồ sơ `TEST-…` end-to-end trên `2.2.4` + 16 WF live | [audit_workflow_ttqt.md](audit_workflow_ttqt.md) |
 
 ## Đã đóng
 
 | Mã việc | Tên | Trạng thái | Ngày đóng | File |
 | --- | --- | --- | --- | --- |
+| ui_ux_than_thien | Cải tiến toàn diện UI/UX theo chuẩn "5 giây hiểu ngay" (Đợt 1–3, PR #12 `2.2.0` → `2.2.4`, publish live `WF-B`/`WF-C`/`WF-W`) | đã đóng | 26/12/2026 | [ui_ux_than_thien.md](ui_ux_than_thien.md) |
 | tu_hoc_ket_qua | Công cụ tự nghiên cứu kết quả cuối cùng của chuyên viên (PL/BC/QĐ) đối chiếu bản hệ thống tạo để cải tiến kho TTQT (Giai đoạn 1: `/hoc-ket-qua` + nâng cấp `WF-LT` 5 sheet đã publish) | đã đóng | 25/12/2026 | [tu_hoc_ket_qua.md](tu_hoc_ket_qua.md) |
 | chuyen_antigravity | Chuyển sang Antigravity (skill, n8n MCP, `npm run keo`, Windows), giữ Claude Code chạy trơn tru | đã đóng | 25/12/2026 | [chuyen_antigravity.md](chuyen_antigravity.md) |
 | giao_dien_thuong_mai | Nâng cấp giao diện thương mại TTQT (React 19 + TS strict + Tailwind + shadcn/ui + Recharts + TanStack) và Dockerfile multi-stage | đã đóng | 24/12/2026 | [giao_dien_thuong_mai.md](giao_dien_thuong_mai.md) |
