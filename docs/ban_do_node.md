@@ -528,30 +528,33 @@ Vòng học từ lỗi: gom lỗi hệ thống (Error Trigger), lỗi chuyên vi
 | Tom_Tat_Form | code | `nodes/WF-E/Tom_Tat_Form.js` (10 dòng); đọc `Gom_Loi` | Trang_Ket_Qua |
 | Trang_Ket_Qua | form |  |  |
 
-## WF-H_Theo_Doi_Hoan_Chinh (`pJY9TK6OO25FYA9I`, 19 node)
+## WF-H_Theo_Doi_Hoan_Chinh (`pJY9TK6OO25FYA9I`, 22 node)
 
-TTQT (rà soát kho Đ15): mỗi 30 phút tìm file .xlsx/.docx mới trong các thư mục "Hoàn chỉnh", đọc dấu hồ sơ TTQT_ma_ho_so, gọi WF-C2 (phụ lục hoàn chỉnh → báo cáo) hoặc WF-C3 (báo cáo hoàn chỉnh → dự thảo quyết định); ghi Run_Log trước khi gọi để không gọi
+TTQT (tu_hoc_tu_dong B3): theo dõi thư mục Hoàn chỉnh, phân biệt Điểm dừng 1 (PL→WF-C2), Điểm dừng 2 (BC→WF-C3) và Mốc đủ bộ 3 (PL+BC+QĐ→nhánh tự học B4), hỗ trợ QĐ PDF ký số (Q3B), chống lặp bo3_key.
 
 | Node | Loại | Chi tiết | → Tiếp |
 | --- | --- | --- | --- |
 | Lich_30_Phut | scheduleTrigger | lịch [{"field":"minutes","minutesInterval":30}] | Doc_Config |
 | Chay_Tay | manualTrigger |  | Doc_Config |
 | Doc_Config | googleSheets | read Config_He_Thong; GSheets_TTQT; thử lại 3 | Lap_Tim_Thu_Muc |
-| Lap_Tim_Thu_Muc | code | `nodes/WF-H/Lap_Tim_Thu_Muc.js` (11 dòng); đọc `Doc_Config` | Tim_Thu_Muc |
+| Lap_Tim_Thu_Muc | code | `nodes/WF-H/Lap_Tim_Thu_Muc.js` (19 dòng); đọc `Doc_Config` | Tim_Thu_Muc |
 | Tim_Thu_Muc | googleDrive | fileFolder.search; đọc `Lap_Tim_Thu_Muc`; GDrive_TTQT; thử lại 3 | Lap_Tim_File |
-| Lap_Tim_File | code | `nodes/WF-H/Lap_Tim_File.js` (6 dòng) | Tim_File |
+| Lap_Tim_File | code | `nodes/WF-H/Lap_Tim_File.js` (14 dòng); đọc `Lap_Tim_Thu_Muc` | Tim_File |
 | Tim_File | googleDrive | fileFolder.search; đọc `Lap_Tim_File`; GDrive_TTQT; thử lại 3 | Doc_Run_Log |
-| Doc_Run_Log | googleSheets | read Run_Log; GSheets_TTQT; thử lại 3 | Chon_File |
-| Chon_File | code | `nodes/WF-H/Chon_File.js` (21 dòng); đọc `Lap_Tim_Thu_Muc`, `Doc_Run_Log`, `Tim_File` | Tai_File |
+| Doc_Run_Log | googleSheets | read Run_Log; GSheets_TTQT; thử lại 3 | Doc_Xuat_Tu_Dong |
+| Doc_Xuat_Tu_Dong | googleSheets | read Xuat_Tu_Dong; GSheets_TTQT; onError continueRegularOutput; thử lại 3 | Chon_File |
+| Chon_File | code | `nodes/WF-H/Chon_File.js` (113 dòng); đọc `Lap_Tim_Thu_Muc`, `Doc_Run_Log`, `Tim_File` | Tai_File |
 | Tai_File | googleDrive | file.download; GDrive_TTQT; onError continueRegularOutput; thử lại 3 | Chia_Viec |
-| Chia_Viec | code | `nodes/WF-H/Chia_Viec.js` (58 dòng); đọc `Chon_File` | Tao_Log_Truoc |
-| Tao_Log_Truoc | code | `nodes/WF-H/Tao_Log_Truoc.js` (9 dòng) | Ghi_Log_Truoc |
-| Ghi_Log_Truoc | googleSheets | append Run_Log; GSheets_TTQT; thử lại 3 | Viec_C2, Viec_C3 |
+| Chia_Viec | code | `nodes/WF-H/Chia_Viec.js` (407 dòng); đọc `Chon_File`, `Lap_Tim_Thu_Muc`, `Doc_Run_Log`, `Doc_Xuat_Tu_Dong`, `Tim_File` | Tao_Log_Truoc |
+| Tao_Log_Truoc | code | `nodes/WF-H/Tao_Log_Truoc.js` (26 dòng) | Ghi_Log_Truoc |
+| Ghi_Log_Truoc | googleSheets | append Run_Log; GSheets_TTQT; thử lại 3 | Viec_C2, Viec_C3, Viec_Hoc |
 | Viec_C2 | code | `nodes/WF-H/Viec_C2.js` (4 dòng); đọc `Chia_Viec` | Goi_WF_C2 |
 | Viec_C3 | code | `nodes/WF-H/Viec_C3.js` (4 dòng); đọc `Chia_Viec` | Goi_WF_C3 |
+| Viec_Hoc | code | `nodes/WF-H/Viec_Hoc.js` (19 dòng); đọc `Chia_Viec` | Goi_WF_Hoc |
 | Goi_WF_C2 | executeWorkflow | gọi WF-C2_Xuat_Bao_Cao; onError continueRegularOutput | Tao_Run_Log |
 | Goi_WF_C3 | executeWorkflow | gọi WF-C3_Xuat_Quyet_Dinh; onError continueRegularOutput | Tao_Run_Log |
-| Tao_Run_Log | code | `nodes/WF-H/Tao_Run_Log.js` (11 dòng) | Ghi_Run_Log |
+| Goi_WF_Hoc | code | `nodes/WF-H/Goi_WF_Hoc.js` (17 dòng); onError continueRegularOutput | Tao_Run_Log |
+| Tao_Run_Log | code | `nodes/WF-H/Tao_Run_Log.js` (28 dòng) | Ghi_Run_Log |
 | Ghi_Run_Log | googleSheets | append Run_Log; GSheets_TTQT; onError continueRegularOutput; thử lại 3 |  |
 
 ## WF-LT_Luu_Tru (`viVwayrH5AaEVMsJ`, 72 node)
