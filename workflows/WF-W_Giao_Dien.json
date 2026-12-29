@@ -1533,7 +1533,8 @@
       },
       "credentials": {
         "httpHeaderAuth": {
-          "name": "GitHub_TTQT_PR"
+          "name": "GitHub_TTQT_PR",
+          "id": "GitHubTTQTPR0001"
         }
       }
     },
@@ -1668,7 +1669,8 @@
       },
       "credentials": {
         "httpHeaderAuth": {
-          "name": "GitHub_TTQT_PR"
+          "name": "GitHub_TTQT_PR",
+          "id": "GitHubTTQTPR0001"
         }
       }
     },
@@ -1809,7 +1811,8 @@
       },
       "credentials": {
         "httpHeaderAuth": {
-          "name": "GitHub_TTQT_PR"
+          "name": "GitHub_TTQT_PR",
+          "id": "GitHubTTQTPR0001"
         }
       }
     },
