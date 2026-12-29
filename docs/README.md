@@ -19,6 +19,7 @@ Bắt đầu ở [../AGENTS.md](../AGENTS.md) (quy tắc chung, thứ tự đọ
 | --- | --- |
 | [ke_hoach/README.md](ke_hoach/README.md) | Đầu mọi phiên: sổ điều phối, việc đang mở |
 | [thiet_ke_quy_trinh.md](thiet_ke_quy_trinh.md) | Nguồn sự thật: quy tắc đã chốt, ID, từng workflow, quy tắc đối chiếu, nhật ký (chỉ đọc đúng mục) |
+| [quy_tac_goc.json](quy_tac_goc.json) | Bộ nguyên tắc gốc đánh mã (`NT-01..NT-07`, `QT-01..QT-xx`) sinh 1-1 từ mục 1 `thiet_ke_quy_trinh.md` (không sửa tay; chạy `node scripts/kiem_quy_tac.js --sinh`) |
 | [luong_du_lieu.md](luong_du_lieu.md) | Luồng từng workflow: node nối nhau, tab đọc, ghi |
 | [ban_do_node.md](ban_do_node.md) | Một node đứng đâu, nối với gì (tự sinh, không sửa tay) |
 | [muc_luc_ham.md](muc_luc_ham.md) | Hàm trong node lớn, khoảng dòng (tự sinh, không sửa tay) |
