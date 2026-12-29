@@ -179,6 +179,52 @@ function soDanhSach(nhom, dsMd, dsJson, truong, loi) {
   }
 }
 
+const NODE_BUNDLE_QT = [
+  path.join(GOC, 'nodes', 'WF-Hoc', 'Gom_Sai_Lech.js'),
+  path.join(GOC, 'nodes', 'WF-Hoc', 'Chuan_Hoa_De_Xuat.js'),
+];
+
+function taoBundleRuntime(duLieu) {
+  return {
+    phien_ban: duLieu.phien_ban,
+    nguyen_tac_bat_bien: (duLieu.nguyen_tac_bat_bien || []).map(function (x) {
+      return { ma: x.ma, ten: x.ten, tom_tat: String(x.noi_dung || '').slice(0, 220) };
+    }),
+    quy_tac_nghiep_vu: (duLieu.quy_tac_nghiep_vu || []).map(function (x) {
+      return { ma: x.ma, chu_de: x.chu_de, tom_tat: String(x.noi_dung || '').slice(0, 220) };
+    }),
+  };
+}
+
+function dongBoBundleNode(duLieu) {
+  const bundleStr = JSON.stringify(taoBundleRuntime(duLieu));
+  const khoi = '// <quy_tac_goc_bundle>\nconst QUY_TAC_GOC_BUNDLE = ' + bundleStr + ';\n// </quy_tac_goc_bundle>';
+  const re = /\/\/ <quy_tac_goc_bundle>[\s\S]*?\/\/ <\/quy_tac_goc_bundle>/;
+  NODE_BUNDLE_QT.forEach(function (f) {
+    if (!fs.existsSync(f)) return;
+    const nd = fs.readFileSync(f, 'utf8');
+    if (!re.test(nd)) return;
+    fs.writeFileSync(f, nd.replace(re, khoi), 'utf8');
+  });
+}
+
+function kiemBundleNode(duLieu, loi) {
+  const kyVong = JSON.stringify(taoBundleRuntime(duLieu));
+  const re = /\/\/ <quy_tac_goc_bundle>\nconst QUY_TAC_GOC_BUNDLE = ([\s\S]*?);\n\/\/ <\/quy_tac_goc_bundle>/;
+  NODE_BUNDLE_QT.forEach(function (f) {
+    if (!fs.existsSync(f)) return;
+    const nd = fs.readFileSync(f, 'utf8');
+    const m = nd.match(re);
+    if (!m) {
+      loi.push('Thiếu khối quy_tac_goc_bundle trong ' + path.relative(GOC, f));
+      return;
+    }
+    if (m[1].trim() !== kyVong) {
+      loi.push('Lệch quy_tac_goc_bundle trong ' + path.relative(GOC, f) + ' (chạy: node scripts/kiem_quy_tac.js --sinh)');
+    }
+  });
+}
+
 function kiemTra(mdPath, jsonPath) {
   const pMd = mdPath || MD_MAC_DINH;
   const pJson = jsonPath || JSON_MAC_DINH;
@@ -205,6 +251,9 @@ function kiemTra(mdPath, jsonPath) {
   }
   soDanhSach('nguyen_tac_bat_bien', kqMd.du_lieu.nguyen_tac_bat_bien, j.nguyen_tac_bat_bien, ['ten', 'noi_dung'], loi);
   soDanhSach('quy_tac_nghiep_vu', kqMd.du_lieu.quy_tac_nghiep_vu, j.quy_tac_nghiep_vu, ['chu_de', 'noi_dung', 'ngay_chot'], loi);
+  if (pMd === MD_MAC_DINH && pJson === JSON_MAC_DINH) {
+    kiemBundleNode(kqMd.du_lieu, loi);
+  }
 
   return { dat: loi.length === 0, loi, du_lieu: kqMd.du_lieu };
 }
@@ -218,6 +267,9 @@ function sinhJson(mdPath, jsonPath) {
   }
   const chuoi = JSON.stringify(kqMd.du_lieu, null, 2) + '\n';
   fs.writeFileSync(pJson, chuoi, 'utf8');
+  if (pMd === MD_MAC_DINH && pJson === JSON_MAC_DINH) {
+    dongBoBundleNode(kqMd.du_lieu);
+  }
   return { du_lieu: kqMd.du_lieu, chuoi };
 }
 
