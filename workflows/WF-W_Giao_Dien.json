@@ -43,7 +43,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "parameters": {
-        "jsCode": "// Cửa vào WF-W: khóa ở tiêu đề x-ttqt-khoa phải khớp bản băm điền sẵn khi máy chủ giao diện xuất workflow (khóa gốc không nằm ở đây).\n// Sai khóa, lệnh lạ hoặc thiếu mã hồ sơ thì đi nhánh báo lỗi, không đọc bảng nào.\nconst KHOA_SHA256 = 'DIEN_KHI_CAI_SHA256_KHOA';\nconst VIEC = ['thu', 'ds', 'doc', 'mau', 'ghi', '', 'tinh_trang']; // vị trí = nhánh của Re_Viec; nhánh 5 là báo lỗi\nconst w = $('Webhook_Giao_Dien').first().json, b = w.body || {};\nconst T = function (v) { return String(v === null || v === undefined ? '' : v).trim(); };\nconst ra = function (o) { return [{ json: o }]; };\nif (!/^[0-9a-f]{64}$/.test(KHOA_SHA256) || T($input.first().json.bam) !== KHOA_SHA256) return ra({ nhanh: 5, loi: 'sai_khoa' });\nconst nhanh = VIEC.indexOf(T(b.viec)), did = T(b.dossier_id);\nif (nhanh < 0 || nhanh === 5) return ra({ nhanh: 5, loi: 'Không có lệnh ' + T(b.viec).slice(0, 30) });\nif ((nhanh === 2 || nhanh === 4) && !did) return ra({ nhanh: 5, loi: 'Thiếu mã hồ sơ' });\nif (nhanh === 3 && !/^[\\w-]{10,80}$/.test(T(b.file_id))) return ra({ nhanh: 5, loi: 'Mã file mẫu không hợp lệ' });\nif (nhanh === 4 && (!Array.isArray(b.dong) || !b.dong.length || b.dong.length > 500)) return ra({ nhanh: 5, loi: 'Không có dòng để ghi' });\nreturn ra({ nhanh: nhanh, ok: 1, phien_ban: 2, dossier_id: did, file_id: T(b.file_id) });\n"
+        "jsCode": "// Cửa vào WF-W: khóa ở tiêu đề x-ttqt-khoa phải khớp bản băm điền sẵn khi máy chủ giao diện xuất workflow (khóa gốc không nằm ở đây).\n// Sai khóa, lệnh lạ hoặc thiếu mã hồ sơ thì đi nhánh báo lỗi, không đọc bảng nào.\nconst KHOA_SHA256 = 'DIEN_KHI_CAI_SHA256_KHOA';\nconst VIEC = ['thu', 'ds', 'doc', 'mau', 'ghi', '', 'tinh_trang', 'ds_de_xuat', 'quyet_de_xuat']; // vị trí = nhánh của Re_Viec; nhánh 5 là báo lỗi\nconst w = $('Webhook_Giao_Dien').first().json, b = w.body || {};\nconst T = function (v) { return String(v === null || v === undefined ? '' : v).trim(); };\nconst ra = function (o) { return [{ json: o }]; };\nif (!/^[0-9a-f]{64}$/.test(KHOA_SHA256) || T($input.first().json.bam) !== KHOA_SHA256) return ra({ nhanh: 5, loi: 'sai_khoa' });\nconst nhanh = VIEC.indexOf(T(b.viec)), did = T(b.dossier_id);\nif (nhanh < 0 || nhanh === 5) return ra({ nhanh: 5, loi: 'Không có lệnh ' + T(b.viec).slice(0, 30) });\nif ((nhanh === 2 || nhanh === 4) && !did) return ra({ nhanh: 5, loi: 'Thiếu mã hồ sơ' });\nif (nhanh === 3 && !/^[\\w-]{10,80}$/.test(T(b.file_id))) return ra({ nhanh: 5, loi: 'Mã file mẫu không hợp lệ' });\nif (nhanh === 4 && (!Array.isArray(b.dong) || !b.dong.length || b.dong.length > 500)) return ra({ nhanh: 5, loi: 'Không có dòng để ghi' });\nif (nhanh === 8 && (!T(b.de_xuat_id) || (T(b.quyet_dinh) !== 'duyet' && T(b.quyet_dinh) !== 'tu_choi'))) return ra({ nhanh: 5, loi: 'Thiếu mã đề xuất hoặc quyết định không hợp lệ' });\nreturn ra({ nhanh: nhanh, ok: 1, phien_ban: 2, dossier_id: did, file_id: T(b.file_id), de_xuat_id: T(b.de_xuat_id), trang_thai: T(b.trang_thai) });\n"
       },
       "position": [
         440,
@@ -57,7 +57,7 @@
       "typeVersion": 3.2,
       "parameters": {
         "mode": "expression",
-        "numberOutputs": 7,
+        "numberOutputs": 9,
         "output": "={{ $json.nhanh }}"
       },
       "position": [
@@ -1167,6 +1167,274 @@
         1320,
         1200
       ]
+    },
+    {
+      "id": "dx-doc-danh-sach",
+      "name": "DX_Doc_De_Xuat",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        880,
+        920
+      ],
+      "alwaysOutputData": true,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "sr7OwZdBJDmop91t",
+          "name": "GSheets_TTQT"
+        }
+      },
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1SI8I2CA7y3YfHY2L1vKllBZuF7vXPfQXnNIamwJ13qU"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "De_Xuat_Quy_Tac"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "gop-de-xuat",
+      "name": "Gop_De_Xuat",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        920
+      ],
+      "parameters": {
+        "jsCode": "// Gop_De_Xuat (WF-W_Giao_Dien B6): đọc danh sách 15 cột Hợp đồng 4 từ De_Xuat_Quy_Tac,\n// lọc theo trang_thai nếu có, sắp xếp mới nhất trước và trả kèm bộ đếm theo Hợp đồng 5.\nconst T = function (v) { return String(v === null || v === undefined ? '' : v).trim(); };\nlet loc = '';\ntry { loc = T($('Webhook_Giao_Dien').first().json.body.trang_thai); } catch (e) {}\n\nconst ds = $input.all().map(function (i) { return i.json || {}; }).filter(function (r) {\n  return Boolean(T(r.de_xuat_id));\n}).map(function (r) {\n  return {\n    de_xuat_id: T(r.de_xuat_id),\n    ngay_tao: T(r.ngay_tao),\n    bo3_key: T(r.bo3_key),\n    nhom_de_xuat: T(r.nhom_de_xuat),\n    ma_quy_tac_cu: T(r.ma_quy_tac_cu),\n    quy_tac_cu: T(r.quy_tac_cu),\n    quy_tac_moi: T(r.quy_tac_moi),\n    loai_de_xuat: T(r.loai_de_xuat),\n    cham_nguyen_tac: T(r.cham_nguyen_tac),\n    so_ho_so: Number(r.so_ho_so || 1),\n    danh_sach_ho_so: T(r.danh_sach_ho_so),\n    tom_tat_bang_chung: T(r.tom_tat_bang_chung),\n    trang_thai: T(r.trang_thai) || 'cho_duyet',\n    nguoi_quyet: T(r.nguoi_quyet),\n    ghi_chu_quyet: T(r.ghi_chu_quyet),\n  };\n});\n\nconst dem = { cho_duyet: 0, da_duyet: 0, da_tu_choi: 0, da_mo_pr: 0, da_ap_dung: 0 };\nds.forEach(function (r) {\n  if (r.trang_thai in dem) dem[r.trang_thai]++;\n});\n\nconst kq = (loc ? ds.filter(function (r) { return r.trang_thai === loc; }) : ds).sort(function (a, b) {\n  return b.ngay_tao.localeCompare(a.ngay_tao);\n});\n\nreturn [{ json: { ok: 1, de_xuat: kq, dem: dem } }];\n"
+      }
+    },
+    {
+      "id": "dx-doc-truoc-quyet",
+      "name": "DX_Doc_Truoc_Quyet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        880,
+        1120
+      ],
+      "alwaysOutputData": true,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "sr7OwZdBJDmop91t",
+          "name": "GSheets_TTQT"
+        }
+      },
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1SI8I2CA7y3YfHY2L1vKllBZuF7vXPfQXnNIamwJ13qU"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "De_Xuat_Quy_Tac"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "kiem-quyet-de-xuat",
+      "name": "Kiem_Quyet_De_Xuat",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        1120
+      ],
+      "parameters": {
+        "jsCode": "// Kiem_Quyet_De_Xuat (WF-W_Giao_Dien B6):\n// Kiểm tra đề xuất trước khi ghi quyết định quản trị:\n// - Giữ nguyên trạng thái đã quyết khi gửi lặp hoặc hai quản trị cùng thao tác (trả xung_dot: true).\n// - Khi từ chối: trích chính xác dau_van_tay từ tom_tat_bang_chung (JSON) để lưu đúng 6 cột Tu_Choi_Quy_Tac.\n// - Không tự kích hoạt GitHub repository_dispatch ở B6 (dành cho B8).\nconst crypto = require('crypto');\nconst T = function (v) { return String(v === null || v === undefined ? '' : v).trim(); };\nconst body = ($('Webhook_Giao_Dien').first().json && $('Webhook_Giao_Dien').first().json.body) || {};\nconst id = T(body.de_xuat_id);\nconst qd = T(body.quyet_dinh);\nconst sua = T(body.quy_tac_moi_sua).slice(0, 1000);\nconst lyDo = T(body.ly_do).slice(0, 500);\nconst nguoi = T(body.nguoi_quyet) || 'quan_tri';\n\nconst ds = $input.all().map(function (i) { return i.json || {}; }).filter(function (r) { return T(r.de_xuat_id); });\nconst cu = ds.find(function (r) { return T(r.de_xuat_id) === id; });\n\nif (!cu) {\n  return [{ json: { cho_ghi: false, ok: 0, loi: 'Không tìm thấy đề xuất ' + id, ma: 404 } }];\n}\n\nconst stCu = T(cu.trang_thai) || 'cho_duyet';\nif (stCu !== 'cho_duyet') {\n  // Giữ nguyên quyết định đã có, không ghi đè khi gửi lặp hoặc 2 quản trị cùng thao tác\n  return [{\n    json: {\n      cho_ghi: false,\n      ok: 0,\n      xung_dot: true,\n      trang_thai_hien_tai: stCu,\n      nguoi_quyet_cu: T(cu.nguoi_quyet),\n      de_xuat: cu,\n    },\n  }];\n}\n\nconst stMoi = qd === 'duyet' ? 'da_duyet' : 'da_tu_choi';\nconst quyTacMoiSau = (qd === 'duyet' && sua) ? sua : T(cu.quy_tac_moi);\n\nconst dongDeXuat = {\n  de_xuat_id: T(cu.de_xuat_id),\n  ngay_tao: T(cu.ngay_tao),\n  bo3_key: T(cu.bo3_key),\n  nhom_de_xuat: T(cu.nhom_de_xuat),\n  ma_quy_tac_cu: T(cu.ma_quy_tac_cu),\n  quy_tac_cu: T(cu.quy_tac_cu),\n  quy_tac_moi: quyTacMoiSau,\n  loai_de_xuat: T(cu.loai_de_xuat),\n  cham_nguyen_tac: T(cu.cham_nguyen_tac),\n  so_ho_so: Number(cu.so_ho_so || 1),\n  danh_sach_ho_so: T(cu.danh_sach_ho_so),\n  tom_tat_bang_chung: T(cu.tom_tat_bang_chung),\n  trang_thai: stMoi,\n  nguoi_quyet: nguoi,\n  ghi_chu_quyet: lyDo,\n};\n\nlet dongTuChoi = null;\nif (qd === 'tu_choi') {\n  let dvt = '';\n  let nhomQt = '';\n  try {\n    const bc = JSON.parse(T(cu.tom_tat_bang_chung) || '{}');\n    dvt = T(bc.dau_van_tay).toLowerCase();\n    nhomQt = T(bc.nhom_quy_tac);\n  } catch (e) {}\n  if (!dvt) {\n    // Fallback đúng công thức dùng chung với B4 nếu dòng cũ thiếu tom_tat_bang_chung.dau_van_tay\n    const mau = T(cu.quy_tac_moi).toLowerCase()\n      .replace(/[^a-z0-9àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ\\s]/g, ' ')\n      .replace(/\\s+/g, ' ').trim();\n    const khoa = (nhomQt || 'khác').toLowerCase() + '|' + T(cu.ma_quy_tac_cu).toUpperCase() + '|' + mau;\n    dvt = crypto.createHash('sha256').update(khoa).digest('hex').slice(0, 16);\n  }\n  dongTuChoi = {\n    dau_van_tay: dvt,\n    ma_quy_tac_cu: T(cu.ma_quy_tac_cu),\n    tom_tat_mau: T(cu.quy_tac_moi).slice(0, 300),\n    ly_do_tu_choi: lyDo,\n    nguoi_tu_choi: nguoi,\n    ngay_tu_choi: new Date().toISOString(),\n  };\n}\n\nreturn [{\n  json: Object.assign({}, dongDeXuat, {\n    cho_ghi: true,\n    la_tu_choi: qd === 'tu_choi',\n    san_sang_b8: qd === 'duyet',\n    _dong_tu_choi: dongTuChoi,\n  }),\n}];\n"
+      }
+    },
+    {
+      "id": "co-ghi-quyet-dx",
+      "name": "Co_Ghi_Quyet_DX",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        1340,
+        1120
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "c-ghi-qdx",
+              "leftValue": "={{ Boolean($json.cho_ghi) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "dx-ghi-quyet",
+      "name": "DX_Ghi_Quyet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1580,
+        1060
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "sr7OwZdBJDmop91t",
+          "name": "GSheets_TTQT"
+        }
+      },
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1SI8I2CA7y3YfHY2L1vKllBZuF7vXPfQXnNIamwJ13qU"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "De_Xuat_Quy_Tac"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "matchingColumns": [
+            "de_xuat_id"
+          ],
+          "value": {}
+        },
+        "options": {
+          "handlingExtraData": "ignoreIt"
+        }
+      }
+    },
+    {
+      "id": "la-tu-choi-dx",
+      "name": "La_Tu_Choi_DX",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        1800,
+        1060
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "c-tu-choi-dx",
+              "leftValue": "={{ Boolean($(\"Kiem_Quyet_De_Xuat\").first().json.la_tu_choi) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "tach-tu-choi-dx",
+      "name": "Tach_Tu_Choi_De_Xuat",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2020,
+        1000
+      ],
+      "parameters": {
+        "jsCode": "// Tach_Tu_Choi_De_Xuat (WF-W_Giao_Dien B6): xuất đúng 6 cột Hợp đồng 4 để ghi vào Tu_Choi_Quy_Tac.\nconst k = $('Kiem_Quyet_De_Xuat').first().json || {};\nconst tc = k._dong_tu_choi || {};\nreturn [{\n  json: {\n    dau_van_tay: String(tc.dau_van_tay || ''),\n    ma_quy_tac_cu: String(tc.ma_quy_tac_cu || ''),\n    tom_tat_mau: String(tc.tom_tat_mau || ''),\n    ly_do_tu_choi: String(tc.ly_do_tu_choi || ''),\n    nguoi_tu_choi: String(tc.nguoi_tu_choi || ''),\n    ngay_tu_choi: String(tc.ngay_tu_choi || new Date().toISOString()),\n  },\n}];\n"
+      }
+    },
+    {
+      "id": "dx-ghi-tu-choi",
+      "name": "DX_Ghi_Tu_Choi",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        2240,
+        1000
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "sr7OwZdBJDmop91t",
+          "name": "GSheets_TTQT"
+        }
+      },
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1SI8I2CA7y3YfHY2L1vKllBZuF7vXPfQXnNIamwJ13qU"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Tu_Choi_Quy_Tac"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "matchingColumns": [
+            "dau_van_tay"
+          ],
+          "value": {}
+        },
+        "options": {
+          "handlingExtraData": "ignoreIt"
+        }
+      }
+    },
+    {
+      "id": "ket-quyet-de-xuat",
+      "name": "Ket_Quyet_De_Xuat",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2460,
+        1080
+      ],
+      "parameters": {
+        "jsCode": "// Ket_Quyet_De_Xuat (WF-W_Giao_Dien B6): trả kết quả quyết định đề xuất về giao diện quản trị (Hợp đồng 5).\nconst k = $('Kiem_Quyet_De_Xuat').first().json || {};\nconst deXuat = {\n  de_xuat_id: k.de_xuat_id,\n  ngay_tao: k.ngay_tao,\n  bo3_key: k.bo3_key,\n  nhom_de_xuat: k.nhom_de_xuat,\n  ma_quy_tac_cu: k.ma_quy_tac_cu,\n  quy_tac_cu: k.quy_tac_cu,\n  quy_tac_moi: k.quy_tac_moi,\n  loai_de_xuat: k.loai_de_xuat,\n  cham_nguyen_tac: k.cham_nguyen_tac,\n  so_ho_so: k.so_ho_so,\n  danh_sach_ho_so: k.danh_sach_ho_so,\n  tom_tat_bang_chung: k.tom_tat_bang_chung,\n  trang_thai: k.trang_thai,\n  nguoi_quyet: k.nguoi_quyet,\n  ghi_chu_quyet: k.ghi_chu_quyet,\n};\nreturn [{\n  json: {\n    ok: 1,\n    de_xuat: deXuat,\n    tu_choi: k._dong_tu_choi || null,\n    san_sang_b8: Boolean(k.san_sang_b8),\n  },\n}];\n"
+      }
     }
   ],
   "connections": {
@@ -1250,6 +1518,20 @@
         [
           {
             "node": "TT_Loi",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "DX_Doc_De_Xuat",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "DX_Doc_Truoc_Quyet",
             "type": "main",
             "index": 0
           }
@@ -1609,6 +1891,130 @@
         [
           {
             "node": "HS_Liet_Ke_Mau",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "DX_Doc_De_Xuat": {
+      "main": [
+        [
+          {
+            "node": "Gop_De_Xuat",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gop_De_Xuat": {
+      "main": [
+        [
+          {
+            "node": "Tra_Loi",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "DX_Doc_Truoc_Quyet": {
+      "main": [
+        [
+          {
+            "node": "Kiem_Quyet_De_Xuat",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Kiem_Quyet_De_Xuat": {
+      "main": [
+        [
+          {
+            "node": "Co_Ghi_Quyet_DX",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Co_Ghi_Quyet_DX": {
+      "main": [
+        [
+          {
+            "node": "DX_Ghi_Quyet",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Tra_Loi",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "DX_Ghi_Quyet": {
+      "main": [
+        [
+          {
+            "node": "La_Tu_Choi_DX",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "La_Tu_Choi_DX": {
+      "main": [
+        [
+          {
+            "node": "Tach_Tu_Choi_De_Xuat",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Ket_Quyet_De_Xuat",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tach_Tu_Choi_De_Xuat": {
+      "main": [
+        [
+          {
+            "node": "DX_Ghi_Tu_Choi",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "DX_Ghi_Tu_Choi": {
+      "main": [
+        [
+          {
+            "node": "Ket_Quyet_De_Xuat",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ket_Quyet_De_Xuat": {
+      "main": [
+        [
+          {
+            "node": "Tra_Loi",
             "type": "main",
             "index": 0
           }

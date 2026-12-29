@@ -2,6 +2,11 @@
 
 Số phiên bản nằm ở `giao_dien/package.json`. Trang Hệ thống báo khi có bản mới. Cập nhật bằng cách chạy lại lệnh cài.
 
+## 2.3.0 (đang phát triển)
+
+- WF-W bổ sung API duyệt đề xuất và WF-LT bổ sung đối chiếu phiên bản học.
+- Khi triển khai cần nhập lại WF-W và giữ `Kiem_Khoa` thật. Luồng WF-H vẫn giữ nhánh tạm chờ kiểm thử khóa nội bộ với n8n ở B9.
+
 ## 2.2.4 - 25/12/2026
 
 - Thêm nút **Bỏ X nháp cũ không khớp** ngay trong hộp thoại **Ghi vào hệ thống** (`POST /api/ho-so/don-nhap-cu`, `ho_so.js`, `may_chu.js`, `WorkspacePage.tsx`): gỡ sạch các mục nháp cũ trỏ tới `finding_id` không còn tồn tại trên bảng `Findings` hiện tại (ví dụ sau khi chạy lại `WF-B` đổi dấu phiên bản mã), giữ nguyên dữ liệu đã lưu trên Google Sheets và các quyết định hợp lệ khác. Không đổi workflow n8n.

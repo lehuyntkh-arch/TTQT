@@ -35,7 +35,6 @@ for (let i = 0; i < raw.length; i++) {
         bo3_key: bo3,
         ghi_de: Boolean(p.ghi_de),
         _nguon_goi: String(p._nguon_goi || nguon),
-        _khoa_nguyen_tu: p._khoa_nguyen_tu || null,
         _stt_batch: out.length + 1,
       },
     });

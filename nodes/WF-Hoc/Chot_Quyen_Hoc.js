@@ -155,29 +155,17 @@ for (let idx = 0; idx < dsPayload.length; idx++) {
     }
   }
 
-  // 3. Kiểm tra cổng khóa nguyên tử bo3_key trước khi cho vào nhánh tải file / Gemini / ghi đề xuất
-  // KHÔNG coi appendOrUpdate Sheets là khóa nguyên tử.
-  const khoa = p._khoa_nguyen_tu || null;
-  if (!khoa) {
+  // 3. Tuyệt đối KHÔNG tin _khoa_nguyen_tu do payload tự khai và KHÔNG coi appendOrUpdate Sheets là khóa nguyên tử.
+  // Chỉ chuyển sang node HTTP nội bộ Yeu_Cau_Khoa_Hoc (/hoc/claim) khi đã có cấu hình cổng khóa nội bộ xác thực.
+  const hocLockSecret = String(cfg.HOC_LOCK_SECRET || (typeof process !== 'undefined' && process.env && process.env.TTQT_HOC_LOCK_SECRET) || '').trim();
+  if (!hocLockUrl || !hocLockSecret) {
     out.push({
       json: Object.assign({}, base, {
         cho_phep: false,
+        can_claim_khoa: false,
         trang_thai: 'cho_hoc',
         ly_do: 'thieu_cong_khoa_nguyen_tu',
         can_khoa_nguyen_tu: true,
-      }),
-    });
-    continue;
-  }
-  const expMs = Date.parse(khoa.expires_at || '') || 0;
-  const khoaHopLe = Boolean(khoa.claimed) && Boolean(khoa.owner_id) && (expMs === 0 || expMs > nowMs);
-  if (!khoaHopLe) {
-    out.push({
-      json: Object.assign({}, base, {
-        cho_phep: false,
-        trang_thai: 'cho_hoc',
-        ly_do: khoa.claimed ? 'khoa_nguyen_tu_het_han' : 'khong_gianh_duoc_khoa_nguyen_tu',
-        lock_owner_id: String(khoa.owner_id || ''),
       }),
     });
     continue;
@@ -207,15 +195,15 @@ for (let idx = 0; idx < dsPayload.length; idx++) {
   daChonTrongBatch[bo3] = true;
   out.push({
     json: Object.assign({}, base, {
-      cho_phep: true,
+      cho_phep: false, // Chỉ bật true sau khi Yeu_Cau_Khoa_Hoc + Xac_Nhan_Khoa_Hoc xác nhận claim thành công
+      can_claim_khoa: true,
+      hoc_lock_secret: hocLockSecret,
       trang_thai: 'dang_hoc',
       ly_do: phucHoiTreo ? 'phuc_hoi_dang_hoc_treo' : (batchRetryJson ? 'thu_lai_tu_checkpoint' : (dxCuaBo.length ? 'thu_lai_sau_ghi_1_phan' : 'chot_quyen_moi')),
       phuc_hoi_treo: phucHoiTreo,
       so_de_xuat_da_co_bo3: dxCuaBo.length,
       la_thu_lai_ghi_1_phan: dxCuaBo.length > 0 || Boolean(batchRetryJson),
       batch_retry_json: batchRetryJson,
-      lock_owner_id: String(khoa.owner_id),
-      lock_expires_at: String(khoa.expires_at || ''),
     }),
   });
 }
