@@ -601,7 +601,7 @@ TTQT (tu_hoc_tu_dong B3): theo dõi thư mục Hoàn chỉnh, phân biệt Đi�
 | Ket_Thuc_Hoc | code | `nodes/WF-Hoc/Ket_Thuc_Hoc.js` (78 dòng); đọc `Chia_Tung_Bo`, `Chot_Quyen_Hoc`, `Chuan_Hoa_De_Xuat` | Ghi_Run_Log |
 | Ghi_Run_Log | googleSheets | append Run_Log; GSheets_TTQT; thử lại 3 | Chia_Tung_Bo |
 
-## WF-LT_Luu_Tru (`viVwayrH5AaEVMsJ`, 72 node)
+## WF-LT_Luu_Tru (`viVwayrH5AaEVMsJ`, 75 node)
 
 Lưu trữ kết quả một hồ sơ đã có QĐ phê duyệt (phụ lục, báo cáo, QĐ chốt + file đối chiếu) vào Luu_Tru/<tên dự án>, rồi xóa dữ liệu hồ sơ khỏi TTQT_BoNho và file đầu vào Ho_So (kế hoạch luu_tru_du_lieu B3)
 
@@ -628,7 +628,7 @@ Lưu trữ kết quả một hồ sơ đã có QĐ phê duyệt (phụ lục, b�
 | Doc_Danh_Muc | googleSheets | read Danh_Muc; đọc `Doc_Config`, `Xac_Nhan_Lan`; GSheets_TTQT; thử lại 3 | Kiem_Danh_Muc |
 | Tai_File | googleDrive | file.download; GDrive_TTQT; onError continueRegularOutput; thử lại 3 | Chon_Ban_Chot |
 | Doc_Lai_Log_Nam | googleSheets | read Run_Log; đọc `Chon_Nam_Log`; GSheets_TTQT; thử lại 3 | Kiem_Log_Nam |
-| Chon_Ban_Chot | code | `nodes/WF-LT/Chon_Ban_Chot.js` (68 dòng); đọc `Kiem_Xac_Nhan`, `Lap_Tim_Chot` | Du_File |
+| Chon_Ban_Chot | code | `nodes/WF-LT/Chon_Ban_Chot.js` (75 dòng); đọc `Kiem_Xac_Nhan`, `Lap_Tim_Chot` | Du_File |
 | Kiem_Danh_Muc | code | `nodes/WF-LT/Kiem_Danh_Muc.js` (5 dòng); đọc `Xac_Nhan_Lan` | Lap_Tab_Xoa |
 | Kiem_Log_Nam | code | `nodes/WF-LT/Kiem_Log_Nam.js` (14 dòng); đọc `Chon_Nam_Log` | Bao_Cao_Luu_Log |
 | Du_File | if |  | 0: Doi_Chieu · 1: Bao_Dung |
@@ -643,7 +643,7 @@ Lưu trữ kết quả một hồ sơ đã có QĐ phê duyệt (phụ lục, b�
 | Doc_Run_Log | googleSheets | read Run_Log; GSheets_TTQT; thử lại 3 | Doc_Xuat_Tu_Dong |
 | Doc_Xuat_Tu_Dong | googleSheets | read Xuat_Tu_Dong; GSheets_TTQT; thử lại 3 | Doc_Raw_Chi_Phi_CDT |
 | Doc_Raw_Chi_Phi_CDT | googleSheets | read Raw_Chi_Phi_CDT; GSheets_TTQT; onError continueRegularOutput; thử lại 3 | Doc_Locked_Numbers |
-| Lap_File_Luu | code | `nodes/WF-LT/Lap_File_Luu.js` (84 dòng); đọc `Kiem_Xac_Nhan`, `Doi_Chieu`, `Chon_Ban_Chot` | Lay_Cha_Ket_Qua |
+| Lap_File_Luu | code | `nodes/WF-LT/Lap_File_Luu.js` (125 dòng); đọc `Kiem_Xac_Nhan`, `Doi_Chieu`, `Chon_Ban_Chot` | Lay_Cha_Ket_Qua |
 | Doc_Locked_Numbers | googleSheets | read Locked_Numbers; GSheets_TTQT; onError continueRegularOutput; thử lại 3 | Lap_File_Luu |
 | Lay_Cha_Ket_Qua | httpRequest | GET ={{ "https://www.googleapis.com/drive/v3/files/" + $("Kiem_…; đọc `Kiem_Xac_Nhan`; GDrive_TTQT; onError continueRegularOutput; thử lại 3 | Tim_Luu_Tru |
 | Tim_Luu_Tru | googleDrive | fileFolder.search; GDrive_TTQT; onError continueRegularOutput; thử lại 3 | Chon_Luu_Tru |
@@ -676,9 +676,12 @@ Lưu trữ kết quả một hồ sơ đã có QĐ phê duyệt (phụ lục, b�
 | Xoa_File | googleDrive | deleteFile; GDrive_TTQT | Tao_Run_Log |
 | Lam_Trong_Tab | googleSheets | clear ={{ $json.tab }}; GSheets_TTQT; thử lại 3 | Loop_Tab |
 | Co_Dong_Xoa | if |  | 0: Xoa_Dong · 1: Loop_Tab |
-| Tao_Run_Log | code | `nodes/WF-LT/Tao_Run_Log.js` (12 dòng); đọc `Tong_Ket`, `Lap_File_Luu`, `Lap_Chep`, `Loc_File_Xoa`, `Xoa_File` | Ghi_Run_Log |
+| Tao_Run_Log | code | `nodes/WF-LT/Tao_Run_Log.js` (13 dòng); đọc `Tong_Ket`, `Lap_File_Luu`, `Lap_Chep`, `Loc_File_Xoa`, `Xoa_File` | Ghi_Run_Log |
 | Xoa_Dong | googleSheets | delete ={{ $json.tab }}; GSheets_TTQT | Loop_Tab |
-| Ghi_Run_Log | googleSheets | append Run_Log; GSheets_TTQT; thử lại 3 | Dong_Lan_Xu_Ly |
+| Ghi_Run_Log | googleSheets | append Run_Log; GSheets_TTQT; thử lại 3 | Dong_Bo_Nhat_Ky_Hoc |
+| Dong_Bo_Nhat_Ky_Hoc | code | `nodes/WF-LT/Dong_Bo_Nhat_Ky_Hoc.js` (42 dòng); đọc `Lap_File_Luu`, `Xac_Nhan_Lan` | Co_Dong_Bo_Hoc |
+| Co_Dong_Bo_Hoc | if |  | 0: Ghi_Nhat_Ky_Hoc · 1: Dong_Lan_Xu_Ly |
+| Ghi_Nhat_Ky_Hoc | googleSheets | appendOrUpdate Nhat_Ky_Hoc; đọc `Doc_Config`; GSheets_TTQT; thử lại 3 | Dong_Lan_Xu_Ly |
 
 ## WF-L_Nap_Phap_Luat (`Z0IdUlqh5fdnUrg8`, 7 node)
 
