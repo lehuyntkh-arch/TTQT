@@ -13,7 +13,7 @@
     - Xây workflow mới `WF-Hoc_Tu_Dong` (chỉ đọc `TTQT_BoNho`, không xóa dữ liệu; tách lõi đối chiếu + lọc nhiễu + đối chiếu `quy_tac_goc.json` bằng `Gemini_TTQT_Free` trước; trình đề xuất ngay sau mỗi 1 bộ 3 file theo Q2B).
     - Nâng cấp `WF-LT_Luu_Tru` đồng bộ trạng thái `bo3_key` với `WF-Hoc_Tu_Dong` để không đối chiếu trùng khi chuyên viên lưu trữ & dọn dẹp.
     - Mở rộng `WF-W_Giao_Dien` + backend `giao_dien/may_chu/` + tab Quản trị `giao_dien/nguon/src/features/admin/` (Q1A) hiển thị Hộp duyệt đề xuất quy tắc 3 cột gọn nhẹ (ẩn chi tiết kỹ thuật vào mục mở rộng), ghi nhớ mẫu đã Từ chối.
-    - Thiết lập đường ống tự động lập nhánh + cập nhật quy tắc/code/test + mở Pull Request sau khi quản trị bấm Duyệt (Q4A, chi tiết cơ chế kích hoạt chờ chốt Q5).
+    - Thiết lập đường ống tự động lập nhánh + cập nhật quy tắc/code/test + mở Pull Request sau khi quản trị bấm Duyệt (Q4A, kích hoạt theo Q5A).
     - Kiểm thử hồi quy đầy đủ (`npm run kiem`, `node test/chay.js`, build & audit UI 4 viewport, thử `pinData` an toàn trên n8n), đóng gói `giao_dien` `2.3.0`.
   - **KHÔNG làm:**
     - Không bóc nội dung/OCR file QĐ bản `.pdf` đã ký trong đợt này (theo Q3B; `.pdf` chỉ làm tín hiệu đủ bộ 3 để học PL và BC).
@@ -41,7 +41,7 @@
 ## Trạng thái sẵn sàng triển khai
 
 - Đã chốt đủ **Q1A, Q2B, Q3B, Q4A, Q5A, Q6A** và phân vai **Q0-ROLE**. Không còn điểm rẽ nhánh nào chặn B1–B9.
-- **Việc kế tiếp ngay bây giờ:** **Codex** (điều phối chính) tách nhánh `feat/tu-hoc-tu-dong` từ `main` và điều phối triển khai **Đợt 1 (B1 + B2)** (giao Antigravity thực thi, sau đó Codex review chéo 2 bước trọng yếu này).
+- **Việc kế tiếp:** Antigravity nhận brief Đợt 1 bên dưới, tách hai nhánh từ `origin/feat/tu-hoc-tu-dong` rồi bàn giao cho Codex review. Nhánh tích hợp đã tạo từ `main` tại `6024965`.
 
 ## Phân vai Codex (Điều phối chính) ↔ Antigravity (Worker) & Cơ chế bàn giao liên agent
 
@@ -141,6 +141,62 @@ Chỉ tài khoản vai trò `quan_tri` (`muc = 3` trong `giao_dien/may_chu/may_c
 - `GET /api/quan-tri/de-xuat?trang_thai=cho_duyet` → gọi `WF-W` hành động `ds_de_xuat` (có bộ đệm 60 giây, hỗ trợ `?moi=1`), trả `{ de_xuat: [...], dem: { cho_duyet, da_duyet, da_tu_choi, da_mo_pr } }`.
 - `POST /api/quan-tri/de-xuat/quyet` với thân `{ de_xuat_id, quyet_dinh: 'duyet' | 'tu_choi', quy_tac_moi_sua?: string, ly_do?: string }` → gọi `WF-W` hành động `quyet_de_xuat` (ghi `De_Xuat_Quy_Tac`, nếu `tu_choi` thì ghi thêm `Tu_Choi_Quy_Tac`; nếu `duyet` thì kích hoạt luồng Q4A theo Q5) và ghi `kho.nhatKy`.
 
+## Đợt 1 — Prompt chuyển cho Antigravity
+
+Sao chép toàn bộ khối dưới đây. Đây là lệnh thực thi B1/B2 và tiêu chí bàn giao.
+
+```text
+Bạn là Antigravity Worker của TTQT (lehuyntkh-arch/TTQT). Codex điều phối,
+review chéo với mô hình Worker ở các bước ★. Thực hiện Đợt 1 gồm B1 và B2.
+Đọc AGENTS.md, docs/ke_hoach/README.md và docs/ke_hoach/tu_hoc_tu_dong.md.
+Fetch origin, đối chiếu HEAD với sổ, lấy origin/feat/tu-hoc-tu-dong làm nền.
+Tách ag/tu-hoc-b1 và ag/tu-hoc-b2. Nếu đã có nhánh Worker tương ứng,
+đọc tiến độ và tiếp tục nhánh đó. Giữ diff hai gói riêng để review độc lập.
+Các quyết định Q1A–Q6A và phân vai Q0-ROLE đã chốt.
+
+B1 — Chuẩn hóa Bộ nguyên tắc gốc. Gắn NT-01 đến NT-07 và mã QT ổn định
+cho từng dòng nghiệp vụ ở mục 1 docs/thiet_ke_quy_trinh.md. Giữ nghĩa và
+ngày chốt hiện hành. Sinh docs/quy_tac_goc.json theo Hợp đồng 3 từ mục 1.
+Viết scripts/kiem_quy_tac.js để báo lệch theo mã. Runner hiện chỉ tự dò
+test/kiem_*.js, nên móc checker vào qua test/kiem_quy_tac.js.
+Nghiệm thu B1: sinh lại cho kết quả giống nhau, hai nguồn khớp một-một,
+mã lặp, thiếu dòng và nội dung lệch đều bị bắt. Chạy node scripts/kiem_quy_tac.js
+và npm run kiem. Dùng fixture hoặc bản tạm cho ca cố tình làm lệch.
+
+B2 — Kiểm updatedAt của WF-C trên n8n với bản nguồn theo AGENTS.md.
+Nếu lệch, so từng node và ghi phần cần đồng bộ trước khi sửa.
+Gắn TTQT_ma_ho_so và TTQT_loai_file vào docProps/custom.xml bằng
+Dung_Phu_Luc.js cho PL và Soan_File.js cho BC/QĐ.
+Giữ thuộc tính cũ, PID duy nhất, xử lý cả mẫu chưa có custom.xml.
+Tạo đúng hai tab trong Danh_Muc_Luu_Tru, theo đúng thứ tự cột của Hợp đồng 4.
+Tạo lặp an toàn. Nếu tab đã có và header lệch, báo sai khác trước khi
+ghi đè. Giữ Danh_Muc, Nhat_Ky_Hoc và TTQT_BoNho theo kế hoạch.
+Nghiệm thu B2: đọc custom.xml từ ba file TEST xuất thực tế, xác nhận đúng
+mã hồ sơ và PL/BC/QD, file mở được, gắn lại không tạo dấu/PID trùng.
+Kiểm mẫu cũ, quan hệ và khai báo nội dung OOXML. Đọc lại header 15/6 cột
+trên Sheets, ghi kết quả thử chạy lại. Chạy npm run kiem và node test/chay.js,
+ghi rõ kết quả TEST-DS06. Nếu thiếu quyền truy cập, nêu chính xác bước
+chưa thực hiện và bàn giao phần cục bộ đã kiểm. Triển khai WF-C live
+cùng B3 sau khi được duyệt vì WF-H cũ chưa phân biệt loại file.
+
+Bàn giao: commit tiếng Việt, push từng nhánh Worker lên origin. Trên mỗi
+nhánh cập nhật dòng bước tương ứng và thêm dòng Phiên làm việc gồm nhánh,
+commit, file:dòng, lệnh đã chạy và kết quả đạt/lỗi/bỏ qua, khác biệt
+n8n/Sheets, điểm chưa chắc chắn và bước tiếp theo. Dùng fixture TEST và
+bằng chứng đã ẩn danh. Gửi lại hai URL nhánh cùng SHA và kết quả kiểm
+để Codex review rồi tích hợp vào nhánh feature. Để bước ở đang làm
+và ghi chờ review nếu đã bàn giao. Chỉ thử workflow trên bản nháp với
+pinData TEST khi cần. Chờ người dùng duyệt trước khi merge main, publish
+n8n, chạy hồ sơ thật hoặc cấu hình triển khai.
+```
+
+## Tiếp quản và bàn giao
+
+- Bắt đầu ở bảng **Các bước** và dòng **Phiên làm việc** mới nhất trong file này. Fetch nhánh tích hợp cùng nhánh Worker được ghi trong bàn giao trước khi sửa.
+- Mỗi gói để lại trên GitHub nhánh và SHA, phạm vi thay đổi, đường dẫn/file:dòng, lệnh kiểm có kết quả thực tế, thao tác đã thực hiện trên n8n/Sheets, việc còn lại và điều kiện để chạy tiếp. Hồ sơ bàn giao chỉ gồm tài liệu, mã, fixture TEST và bằng chứng đã ẩn danh. Dữ liệu thật và khóa tiếp tục nằm trong hệ thống được cấp quyền.
+- Với B1, B2, B3, B4 và B8, ghi rõ bằng chứng Worker và kết quả review của Codex theo vòng. Với B5–B7, Codex kiểm báo cáo bàn giao và điều kiện tích hợp. Ở B9 ghi kết quả tổng hợp và điểm duyệt còn mở.
+- Giữ bước chưa thực thi ở trạng thái chưa làm. Khi bắt đầu đổi thành đang làm. Codex cập nhật kết quả sau review/tích hợp, đồng thời giữ dòng phiên làm việc của Worker để tra lại.
+
 ## Các bước
 
 Trạng thái: chưa làm, đang làm, xong, lỗi, chờ người dùng, bỏ. Bước "xong" phải có Commit (mã commit, hoặc "cùng commit" khi ghi trong chính commit làm bước đó; "không cần" nếu bước không sửa kho). Bước "lỗi" phải ghi ở Ghi chú "đã khắc phục …" hoặc "chưa khắc phục …".
@@ -164,6 +220,7 @@ Mới nhất trên. Ghi cuối mỗi phiên, kể cả khi dừng giữa chừng
 
 | Ngày giờ | Agent | Bước | Đã làm | Kết quả kiểm | Lỗi gặp | Đã khắc phục | Giao lại |
 | --- | --- | --- | --- | --- | --- | --- | --- |
+| 29/12/2026 10:12 UTC | Codex | Điều phối Đợt 1 | Rà 5 hợp đồng và thứ tự B1–B9, tạo nhánh tích hợp từ main 6024965, lưu prompt và tiêu chí bàn giao (cùng commit) | Node 22, npm ci thành công, npm run kiem 31/31 bộ, TEST-DS06 khớp 26 dòng, sổ đạt 16/16 | Không có nhánh Worker trên origin khi kiểm | — | Antigravity thực hiện hai gói từ prompt Đợt 1. Chưa có kết quả Worker để review, chưa kiểm n8n/Sheets cho B2. |
 | 29/12/2026 09:18 | Antigravity (Gemini) | B0 | Ghi chốt **Q5A** (GitHub `repository_dispatch` tạo nhánh + PR khung, không nạp API key AI lên GitHub Secrets) và **Q6A** (đồng nhất đủ 3 file hoàn chỉnh cho mọi nhóm dự án), gỡ toàn bộ điểm chờ trên B1/B3/B8, push lên `main` | `node test/kiem_so.js` đạt 16/16 file kế hoạch (0 lỗi) | — | — | Đã đủ 100% quyết định (`Q1A`, `Q2B`, `Q3B`, `Q4A`, `Q5A`, `Q6A`). **Codex** (điều phối chính) tách nhánh `feat/tu-hoc-tu-dong` từ `main` và bắt đầu điều phối **Đợt 1 (B1 + B2)**. |
 | 29/12/2026 09:15 | Antigravity (Gemini) | B0 | Lập sổ kế hoạch chi tiết `docs/ke_hoach/tu_hoc_tu_dong.md` (chốt Q1A/Q2B/Q3B/Q4A, phân vai Codex điều phối chính ↔ Antigravity worker, 5 hợp đồng dữ liệu cứng, phân loại bước trọng yếu `★` cần review chéo vs bước thường quy `○` tự kiểm), cập nhật `docs/ke_hoach/README.md`, push lên `main` (`20ba06f`) | `node test/kiem_so.js` (16/16 file kế hoạch: 0 lỗi) & `npm run kiem` (đạt 31/31 bộ, 16.6s) | — | — | Chờ người dùng chốt 2 điểm rẽ nhánh **Q5** và **Q6**. |
 
