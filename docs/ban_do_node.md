@@ -543,9 +543,9 @@ TTQT (tu_hoc_tu_dong B3): theo dõi thư mục Hoàn chỉnh, phân biệt Đi�
 | Tim_File | googleDrive | fileFolder.search; đọc `Lap_Tim_File`; GDrive_TTQT; thử lại 3 | Doc_Run_Log |
 | Doc_Run_Log | googleSheets | read Run_Log; GSheets_TTQT; thử lại 3 | Doc_Xuat_Tu_Dong |
 | Doc_Xuat_Tu_Dong | googleSheets | read Xuat_Tu_Dong; GSheets_TTQT; onError continueRegularOutput; thử lại 3 | Chon_File |
-| Chon_File | code | `nodes/WF-H/Chon_File.js` (107 dòng); đọc `Lap_Tim_Thu_Muc`, `Doc_Run_Log`, `Tim_File` | Tai_File |
+| Chon_File | code | `nodes/WF-H/Chon_File.js` (113 dòng); đọc `Lap_Tim_Thu_Muc`, `Doc_Run_Log`, `Tim_File` | Tai_File |
 | Tai_File | googleDrive | file.download; GDrive_TTQT; onError continueRegularOutput; thử lại 3 | Chia_Viec |
-| Chia_Viec | code | `nodes/WF-H/Chia_Viec.js` (305 dòng); đọc `Chon_File`, `Lap_Tim_Thu_Muc`, `Doc_Run_Log`, `Doc_Xuat_Tu_Dong`, `Tim_File` | Tao_Log_Truoc |
+| Chia_Viec | code | `nodes/WF-H/Chia_Viec.js` (407 dòng); đọc `Chon_File`, `Lap_Tim_Thu_Muc`, `Doc_Run_Log`, `Doc_Xuat_Tu_Dong`, `Tim_File` | Tao_Log_Truoc |
 | Tao_Log_Truoc | code | `nodes/WF-H/Tao_Log_Truoc.js` (26 dòng) | Ghi_Log_Truoc |
 | Ghi_Log_Truoc | googleSheets | append Run_Log; GSheets_TTQT; thử lại 3 | Viec_C2, Viec_C3, Viec_Hoc |
 | Viec_C2 | code | `nodes/WF-H/Viec_C2.js` (4 dòng); đọc `Chia_Viec` | Goi_WF_C2 |

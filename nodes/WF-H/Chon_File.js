@@ -30,19 +30,19 @@ $('Doc_Run_Log').all().forEach(function (i) {
   (gc.match(/file [\w-]+@[\w:.\-]+/g) || []).forEach(function (k) { daXuat[k.slice(5)] = true; });
 });
 
-const fileDaKhoaHoc = {};
+const fileDaKhoaHoc = {}, fileLanThuHoc = {};
 const now = Date.now();
 Object.keys(bo3Cuoi).forEach(function (key) {
   const st = bo3Cuoi[key];
-  const dangKhoa = st.trang_thai === 'da_hoc' || (st.trang_thai === 'dang_hoc' && (now - Date.parse(st.thoi_diem || 0)) < hocTreoMs);
-  if (!dangKhoa) return;
   const p = key.split('|');
-  if (p[1]) fileDaKhoaHoc[p[1]] = true;
-  if (p[2]) fileDaKhoaHoc[p[2]] = true;
-  if (p[3]) fileDaKhoaHoc[p[3]] = true;
+  const dangKhoa = st.trang_thai === 'da_hoc' || (st.trang_thai === 'dang_hoc' && (now - Date.parse(st.thoi_diem || 0)) < hocTreoMs);
+  [p[1], p[2], p[3]].filter(Boolean).forEach(function (fk) {
+    if (dangKhoa) fileDaKhoaHoc[fk] = true;
+    else if (st.thoi_diem && (!fileLanThuHoc[fk] || st.thoi_diem > fileLanThuHoc[fk])) fileLanThuHoc[fk] = st.thoi_diem;
+  });
 });
 
-const thuMucCoPdfMoi = {};
+const thuMucCoPdfMoi = {}, thuMucLanThu = {};
 const hopLe = [];
 $('Tim_File').all().map(function (i) { return i.json || {}; }).forEach(function (x) {
   if (!x.id || x.trashed === true) return;
@@ -53,6 +53,7 @@ $('Tim_File').all().map(function (i) { return i.json || {}; }).forEach(function 
   const mt = String(x.modifiedTime || '');
   if (!mt || Date.parse(mt) < tuNgay || mt > moc) return;
   const khoa = x.id + '@' + mt;
+  if (fileLanThuHoc[khoa]) cha.forEach(function (p) { if (!thuMucLanThu[p] || fileLanThuHoc[khoa] > thuMucLanThu[p]) thuMucLanThu[p] = fileLanThuHoc[khoa]; });
   if (/\.pdf$/i.test(ten)) {
     if (!fileDaKhoaHoc[khoa]) cha.forEach(function (p) { thuMucCoPdfMoi[p] = true; });
     return;
@@ -70,7 +71,7 @@ $('Tim_File').all().map(function (i) { return i.json || {}; }).forEach(function 
   });
 });
 
-// Nhóm theo thư mục cha để giữ đủ thành phần PL/BC/QĐ; file không có parents giữ hành vi cũ (chỉ lấy la_moi).
+// Nhóm theo thư mục cha để giữ đủ thành phần PL/BC/QĐ; file không có parents giữ hành vi cũ (chỉ lấy can_tai).
 const nhom = {}, thuTu = [];
 const khongCha = [];
 hopLe.forEach(function (f) {
@@ -88,6 +89,11 @@ const ra = [];
 const canLay = thuTu.filter(function (k) {
   return !!thuMucCoPdfMoi[k] || nhom[k].some(function (f) { return f.can_tai; });
 }).sort(function (a, b) {
+  // Ưu tiên thư mục chưa thử học (thuMucLanThu rỗng) lên trước thư mục đang cho_hoc/loi_hoc để chống bỏ đói
+  const la = thuMucLanThu[a] || '', lb = thuMucLanThu[b] || '';
+  if (!la && lb) return -1;
+  if (la && !lb) return 1;
+  if (la !== lb) return la.localeCompare(lb);
   const ma = nhom[a].reduce(function (s, f) { return !s || f.modifiedTime < s ? f.modifiedTime : s; }, '');
   const mb = nhom[b].reduce(function (s, f) { return !s || f.modifiedTime < s ? f.modifiedTime : s; }, '');
   return ma.localeCompare(mb);
