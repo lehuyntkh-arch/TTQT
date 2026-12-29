@@ -16,11 +16,11 @@ function kiem(ten, fn) {
 
 function docThuocTinh(xml) {
   const kq = {}, pids = [];
-  const ds = String(xml || '').match(/<property\b[\s\S]*?<\/property>/g) || [];
+  const ds = String(xml || '').match(/<(?:\w+:)?property\b[\s\S]*?<\/(?:\w+:)?property>/g) || [];
   ds.forEach(function (p) {
     const ten = (p.match(/\sname="([^"]*)"/) || [])[1];
     const pid = +((p.match(/\spid="(\d+)"/) || [])[1] || 0);
-    const val = (p.match(/<vt:lpwstr>([\s\S]*?)<\/vt:lpwstr>/) || [])[1];
+    const val = (p.match(/<(?:\w+:)?lpwstr>([\s\S]*?)<\/(?:\w+:)?lpwstr>/) || [])[1];
     if (ten) kq[ten] = val == null ? '' : val;
     pids.push(pid);
   });
@@ -165,6 +165,31 @@ kiem('ganDauHoSo_va_ganDauWord_gan_lai_khong_trung', function () {
     assert.strictEqual(tt2.kq.TTQT_ma_ho_so, 'TEST-3');
     assert.strictEqual(tt2.kq.TTQT_loai_file, t.loai2);
     assert.deepStrictEqual(tt2.pids, [5, 6, 7]);
+
+    // 2c) Mẫu hợp lệ dùng tiền tố namespace khác (<cp:Properties>, <cp:property>, <v:lpwstr>) -> gắn lại 2 lần vẫn giữ GiuNguyen
+    const arr3 = [
+      fx('[Content_Types].xml', '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="a"/><Default Extension="xml" ContentType="b"/><Override PartName="/docProps/custom.xml" ContentType="application/vnd.openxmlformats-officedocument.custom-properties+xml"/></Types>'),
+      fx('_rels/.rels', '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/custom-properties" Target="docProps/custom.xml"/></Relationships>'),
+      fx('docProps/custom.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<cp:Properties xmlns:cp="http://schemas.openxmlformats.org/officeDocument/2006/custom-properties" xmlns:v="http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes"><cp:property fmtid="{D5CDD505-2E9C-101B-9397-08002B2CF9AE}" pid="5" name="GiuNguyen"><v:lpwstr>ok</v:lpwstr></cp:property></cp:Properties>'),
+    ];
+    t.fn(arr3, 'TEST-NS1', t.loai1);
+    t.fn(arr3, 'TEST-NS2', t.loai2);
+    const z3 = new PizZip();
+    arr3.forEach(function (f) { z3.file(f.name, f.data); });
+    assert.deepStrictEqual(kiemGoi(z3), [], t.ten + ' mẫu cp:/v: gắn lại 2 lần lỗi OOXML');
+    const xml3 = lay(arr3, 'docProps/custom.xml');
+    assert.ok(/^<\?xml[^>]+>\n<cp:Properties\b[^>]*xmlns:cp="http:\/\/schemas\.openxmlformats\.org\/officeDocument\/2006\/custom-properties"[^>]*xmlns:v="http:\/\/schemas\.openxmlformats\.org\/officeDocument\/2006\/docPropsVTypes"/.test(xml3), t.ten + ' mất khai báo namespace cp:/v:');
+    assert.ok(/<\/cp:Properties>$/.test(xml3), t.ten + ' thẻ đóng </cp:Properties> sai');
+    assert.ok(/<cp:property\b[^>]*name="TTQT_ma_ho_so"><v:lpwstr>TEST-NS2<\/v:lpwstr><\/cp:property>/.test(xml3), t.ten + ' dấu TTQT_ma_ho_so phải dùng đúng tiền tố cp:/v:');
+    assert.ok(/<cp:property\b[^>]*name="TTQT_loai_file"><v:lpwstr>(PL|BC|QD)<\/v:lpwstr><\/cp:property>/.test(xml3), t.ten + ' dấu TTQT_loai_file phải dùng đúng tiền tố cp:/v:');
+    const tt3 = docThuocTinh(xml3);
+    assert.strictEqual(tt3.kq.GiuNguyen, 'ok', t.ten + ' bị mất thuộc tính cũ GiuNguyen');
+    assert.strictEqual(tt3.kq.TTQT_ma_ho_so, 'TEST-NS2');
+    assert.strictEqual(tt3.kq.TTQT_loai_file, t.loai2);
+    assert.strictEqual(tt3.so, 3, t.ten + ' phải còn đúng 3 thuộc tính (GiuNguyen + 2 dấu TTQT)');
+    assert.deepStrictEqual(tt3.pids, [5, 6, 7], t.ten + ' PID phải duy nhất [5, 6, 7]');
+    assert.strictEqual((lay(arr3, '_rels/.rels').match(/custom-properties/g) || []).length, 1);
+    assert.strictEqual((lay(arr3, '[Content_Types].xml').match(/custom\.xml/g) || []).length, 1);
   });
 });
 

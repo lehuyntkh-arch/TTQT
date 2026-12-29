@@ -1443,19 +1443,29 @@ function ganDauHoSo(files, ma, loai) {
   var cu = (rels.match(/<Relationship\b[^>]*\/>/g) || []).filter(function (r) { return thuocTinh(r, 'Type') === RT; })[0];
   if (cu) dich = thuocTinh(cu, 'Target').replace(/^\//, '');
   var x = doc(dich), giuLai = '', pid = 1;
+  var pPfx = '', vtPfx = 'vt:', openAttrs = ' xmlns="' + NS + '" xmlns:vt="' + VT + '"';
   if (x) {
+    var mOpen = x.match(/<((?:\w+:))?Properties\b([^>]*)>/);
+    if (mOpen) {
+      pPfx = mOpen[1] || '';
+      openAttrs = mOpen[2] || '';
+      var nsKey = pPfx ? 'xmlns:' + pPfx.slice(0, -1) : 'xmlns';
+      if (!new RegExp('\\b' + nsKey + '=').test(openAttrs)) openAttrs += ' ' + nsKey + '="' + NS + '"';
+      var mVt = openAttrs.match(/\bxmlns:(\w+)="http:\/\/schemas\.openxmlformats\.org\/officeDocument\/2006\/docPropsVTypes"/);
+      if (mVt) vtPfx = mVt[1] + ':';
+      else if (/\bxmlns:vt=/.test(openAttrs)) vtPfx = 'vt:';
+      else { openAttrs += ' xmlns:vt="' + VT + '"'; vtPfx = 'vt:'; }
+    }
     var trong = (x.match(/<(?:\w+:)?Properties\b[^>]*>([\s\S]*)<\/(?:\w+:)?Properties>/) || [])[1] || '';
     (trong.match(/<(?:\w+:)?property\b[\s\S]*?<\/(?:\w+:)?property>/g) || []).forEach(function (p) {
       var ten = thuocTinh(p, 'name');
       if (ten === TEN || ten === TEN_LOAI) return;
       pid = Math.max(pid, +thuocTinh(p, 'pid') || 1); giuLai += p;
     });
-    // thuộc tính cũ dùng tiền tố khác vt: không ghép được thì thay cả phần (chỉ mất thuộc tính tùy chỉnh của file mẫu)
-    if (/<\w+:property\b/.test(giuLai) || (giuLai && !/xmlns:vt=/.test(x))) { giuLai = ''; pid = 1; }
   }
-  var them = '<property fmtid="' + FMT + '" pid="' + (++pid) + '" name="' + TEN + '"><vt:lpwstr>' + esc(ma) + '</vt:lpwstr></property>';
-  if (loai) them += '<property fmtid="' + FMT + '" pid="' + (++pid) + '" name="' + TEN_LOAI + '"><vt:lpwstr>' + esc(loai) + '</vt:lpwstr></property>';
-  ghi(dich, '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Properties xmlns="' + NS + '" xmlns:vt="' + VT + '">' + giuLai + them + '</Properties>');
+  var them = '<' + pPfx + 'property fmtid="' + FMT + '" pid="' + (++pid) + '" name="' + TEN + '"><' + vtPfx + 'lpwstr>' + esc(ma) + '</' + vtPfx + 'lpwstr></' + pPfx + 'property>';
+  if (loai) them += '<' + pPfx + 'property fmtid="' + FMT + '" pid="' + (++pid) + '" name="' + TEN_LOAI + '"><' + vtPfx + 'lpwstr>' + esc(loai) + '</' + vtPfx + 'lpwstr></' + pPfx + 'property>';
+  ghi(dich, '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<' + pPfx + 'Properties' + openAttrs + '>' + giuLai + them + '</' + pPfx + 'Properties>');
   if (!cu) {
     var so = 0; (rels.match(/\sId="rId(\d+)"/g) || []).forEach(function (q) { so = Math.max(so, +q.match(/\d+/)[0]); });
     ghi('_rels/.rels', rels.replace('</Relationships>', '<Relationship Id="rId' + (so + 1) + '" Type="' + RT + '" Target="' + dich + '"/></Relationships>'));
