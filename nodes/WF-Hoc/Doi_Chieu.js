@@ -269,26 +269,51 @@ function soXlsxDong(a, b) {
   }
   return ra;
 }
-const items = $input.all(), theo = {}, out = [];
+let ctxBo = {};
+try { ctxBo = $('Chia_Tung_Bo').first().json || {}; } catch (e) {}
+if (!ctxBo.dossier_id) {
+  try { ctxBo = $('Chot_Quyen_Hoc').first().json || {}; } catch (e) {}
+}
+const items = $input.all(), theo = {}, out = [], loiTai = [];
 for (let i = 0; i < items.length; i++) {
   const it = items[i], j = it.json || {}, k = String(j.loai || '');
-  const g = theo[k] = theo[k] || { dossier_id: j.dossier_id };
-  const f = { ten: String(j.ten || '') };
+  const vai = String(j.vai || j.nhom || '');
+  const ten = String(j.ten || j.name || k || ('item_' + i));
+  if (j.error || j.err || (typeof j.statusCode === 'number' && j.statusCode >= 400)) {
+    loiTai.push(ten + ':' + String(j.error || j.message || j.statusCode || 'loi_tai'));
+    continue;
+  }
+  const g = theo[k] = theo[k] || { dossier_id: j.dossier_id || ctxBo.dossier_id || '' };
+  const f = { ten: ten };
   try {
     if (j.pdf_tin_hieu) { f.pdf = true; g.hc = f; continue; }
-    if (!it.binary || !it.binary.data) throw new Error('khong co file (binary data)');
+    if (!it.binary || !it.binary.data) {
+      loiTai.push(ten + ':thieu_binary');
+      throw new Error('khong co file (binary data)');
+    }
     const buf = await this.helpers.getBinaryDataBuffer(i, 'data');
-    if (j.vai === 'hoan_chinh' && buf.slice(0, 5).toString() === '%PDF-') {
+    if (vai === 'hoan_chinh' && buf.slice(0, 5).toString() === '%PDF-') {
       f.pdf = true;
       g.hc = f;
       continue;
     }
     const z = new PizZip(buf), kieu = kieuFile(z);
     if (!kieu) throw new Error('khong phai .xlsx/.docx');
-    if (j.vai !== 'hoan_chinh') f.ai = docAI(z, kieu);
+    if (vai !== 'hoan_chinh') f.ai = docAI(z, kieu);
     f.kieu = kieu; f.o = kieu === 'xlsx' ? docXlsx(z) : docDocx(z);
   } catch (e) { f.loi = String(e.message || e).slice(0, 200); }
-  g[j.vai === 'hoan_chinh' ? 'hc' : 'ht'] = f;
+  g[vai === 'hoan_chinh' ? 'hc' : 'ht'] = f;
+}
+if (loiTai.length) {
+  return [{
+    json: {
+      _loi_tai_file: true,
+      trang_thai: 'loi_hoc',
+      ly_do: 'loi_tai_file:' + loiTai.join('; '),
+      dossier_id: ctxBo.dossier_id || '',
+      bo3_key: ctxBo.bo3_key || '',
+    },
+  }];
 }
 ['PL', 'BC', 'QD'].concat(Object.keys(theo).filter(function (k) { return ['PL', 'BC', 'QD'].indexOf(k) < 0; })).forEach(function (k) {
   const g = theo[k]; if (!g) return;

@@ -1,7 +1,11 @@
 // Tao_File_Tam (WF-Hoc_Tu_Dong B4): dựng file DoiChieu_Tam_<dossier_id>.xlsx (3 sheet gọn, đã che nhạy cảm)
 // để lưu vào Luu_Tru/_Hoc_Tam; không xóa/ghi TTQT_BoNho.
 const XLSX = require('xlsx');
-const ctx = $('Chot_Quyen_Hoc').first().json || {};
+let ctx = {};
+try { ctx = $('Chia_Tung_Bo').first().json || {}; } catch (e) {}
+if (!ctx.dossier_id) {
+  try { ctx = $('Chot_Quyen_Hoc').first().json || {}; } catch (e) {}
+}
 const did = ctx.dossier_id || 'KHONG_RO';
 let ds = [];
 try { ds = $('Doi_Chieu').all().map(function (i) { return i.json || {}; }); } catch (e) {}
