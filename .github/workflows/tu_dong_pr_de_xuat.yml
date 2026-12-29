@@ -1,0 +1,104 @@
+name: Tạo PR khung đề xuất quy tắc (Q5A)
+
+on:
+  repository_dispatch:
+    types: [duyet-de-xuat-quy-tac]
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+concurrency:
+  group: de-xuat-pr-${{ github.event.client_payload.de_xuat_id || 'chung' }}
+  cancel-in-progress: false
+
+jobs:
+  tao-pr-khung:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Lấy mã nguồn nhánh mặc định
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Cài đặt Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Xác thực payload và áp dụng thay đổi khung (không shell interpolation)
+        id: ap_dung
+        env:
+          DE_XUAT_PAYLOAD_JSON: ${{ toJSON(github.event.client_payload) }}
+        run: |
+          node scripts/ap_dung_de_xuat_pr.js --out-body /tmp/pr_body.md
+
+      - name: Kiểm đồng bộ quy tắc và cú pháp trước khi đẩy nhánh
+        run: |
+          node scripts/kiem_quy_tac.js
+          node test/kiem_cu_phap.js
+
+      - name: Đẩy nhánh cố định (idempotent, phục hồi sau lỗi nửa chừng)
+        env:
+          TARGET_BRANCH: ${{ steps.ap_dung.outputs.branch }}
+          DE_XUAT_ID: ${{ steps.ap_dung.outputs.de_xuat_id }}
+        run: |
+          node -e "
+            const { execFileSync } = require('child_process');
+            const branch = process.env.TARGET_BRANCH;
+            const id = process.env.DE_XUAT_ID;
+            if (!/^de-xuat\/[a-z0-9-]+$/.test(branch)) throw new Error('Nhánh không hợp lệ');
+            const git = (args) => execFileSync('git', args, { stdio: 'inherit' });
+            git(['config', 'user.name', 'github-actions[bot]']);
+            git(['config', 'user.email', '41898282+github-actions[bot]@users.noreply.github.com']);
+            git(['checkout', '-B', branch]);
+            git(['add', 'docs/thiet_ke_quy_trinh.md', 'docs/quy_tac_goc.json', 'nodes/WF-Hoc/Gom_Sai_Lech.js', 'nodes/WF-Hoc/Chuan_Hoa_De_Xuat.js', 'docs/de_xuat_loi/']);
+            const status = execFileSync('git', ['status', '--porcelain']).toString().trim();
+            if (status) {
+              git(['commit', '-m', 'Đề xuất ' + id + ': cập nhật khung quy tắc đã duyệt (Q5A)']);
+            }
+            git(['push', '--force-with-lease', '-u', 'origin', branch]);
+          "
+
+      - name: Tạo hoặc cập nhật PR khung gắn nhãn duyet-quy-tac (không tự merge)
+        uses: actions/github-script@v7
+        env:
+          TARGET_BRANCH: ${{ steps.ap_dung.outputs.branch }}
+          PR_TITLE: ${{ steps.ap_dung.outputs.title }}
+          PR_LABEL: ${{ steps.ap_dung.outputs.label }}
+        with:
+          script: |
+            const fs = require('fs');
+            const branch = process.env.TARGET_BRANCH;
+            const title = process.env.PR_TITLE;
+            const label = process.env.PR_LABEL || 'duyet-quy-tac';
+            const body = fs.readFileSync('/tmp/pr_body.md', 'utf8');
+            const { owner, repo } = context.repo;
+            const base = context.payload.repository.default_branch || 'main';
+
+            try {
+              await github.rest.issues.getLabel({ owner, repo, name: label });
+            } catch (e) {
+              await github.rest.issues.createLabel({
+                owner, repo, name: label, color: '0b4a58',
+                description: 'PR khung tự sinh từ đề xuất tự học đã được quản trị duyệt'
+              });
+            }
+
+            const { data: existing } = await github.rest.pulls.list({
+              owner, repo, state: 'open', head: `${owner}:${branch}`, base
+            });
+
+            if (existing.length > 0) {
+              const pr = existing[0];
+              await github.rest.pulls.update({ owner, repo, pull_number: pr.number, title, body });
+              await github.rest.issues.addLabels({ owner, repo, issue_number: pr.number, labels: [label] });
+              core.info(`Đã cập nhật PR #${pr.number} trên nhánh ${branch} (idempotent).`);
+            } else {
+              const { data: pr } = await github.rest.pulls.create({
+                owner, repo, title, head: branch, base, body, draft: true
+              });
+              await github.rest.issues.addLabels({ owner, repo, issue_number: pr.number, labels: [label] });
+              core.info(`Đã tạo PR khung #${pr.number} trên nhánh ${branch}.`);
+            }

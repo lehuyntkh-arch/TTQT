@@ -837,7 +837,7 @@ TTQT: rà soát nhanh bằng AI các dòng Findings có ý kiến chuyên viên 
 | Goi_WF_0 | executeWorkflow | gọi WF-0_Chay_Tron_Goi; đọc `Lap_Ke_Hoach` | Trang_Xong |
 | Trang_Xong | form | đọc `Lap_Ke_Hoach` |  |
 
-## WF-W_Giao_Dien (`WFWGiaoDienTTQT1`, 53 node)
+## WF-W_Giao_Dien (`WFWGiaoDienTTQT1`, 56 node)
 
 Cổng cho giao diện xử lý phát hiện (giao_dien/): đọc hồ sơ từ TTQT_BoNho, ghi quyết định của chuyên viên vào Findings (so giá trị cũ, không đè người vừa sửa) rồi gọi WF-B tính lại. Chỉ nhận yêu cầu có khóa khớp bản băm trong Kiem_Khoa.
 
@@ -876,17 +876,20 @@ Cổng cho giao diện xử lý phát hiện (giao_dien/): đọc hồ sơ từ 
 | Gop_Danh_Sach | code | `nodes/WF-W/Gop_Danh_Sach.js` (15 dòng) | Tra_Danh_Sach |
 | HS_Von_Theo_Nam | googleSheets | read Von_Theo_Nam; GSheets_TTQT; thử lại 3 | HS_Raw_Phap_Ly |
 | Ghi_Findings | googleSheets | update Findings; GSheets_TTQT; thử lại 3 | Ket_Ghi |
-| La_Tu_Choi_DX | if | đọc `Kiem_Quyet_De_Xuat` | 0: Tach_Tu_Choi_De_Xuat · 1: Ket_Quyet_De_Xuat |
+| La_Tu_Choi_DX | if | đọc `Kiem_Quyet_De_Xuat` | 0: Tach_Tu_Choi_De_Xuat · 1: Chuan_Bi_Dispatch_B8 |
 | Tra_Danh_Sach | respondToWebhook |  |  |
 | HS_Raw_Phap_Ly | googleSheets | read Raw_Phap_Ly; GSheets_TTQT; thử lại 3 | HS_Raw_Hop_Dong |
 | Ket_Ghi | code | `nodes/WF-W/Ket_Ghi.js` (4 dòng); đọc `So_Truoc_Ghi` | Tra_Ket_Ghi |
 | Tach_Tu_Choi_De_Xuat | code | `nodes/WF-W/Tach_Tu_Choi_De_Xuat.js` (14 dòng); đọc `Kiem_Quyet_De_Xuat` | DX_Ghi_Tu_Choi |
+| Chuan_Bi_Dispatch_B8 | code | `nodes/WF-W/Chuan_Bi_Dispatch_B8.js` (77 dòng); đọc `Kiem_Quyet_De_Xuat` | Co_Dispatch_B8 |
 | HS_Raw_Hop_Dong | googleSheets | read Raw_Hop_Dong; GSheets_TTQT; thử lại 3 | HS_Nghiem_Thu |
 | Tra_Ket_Ghi | respondToWebhook |  | Can_Tinh_Lai |
+| Co_Dispatch_B8 | if |  | 0: Goi_GitHub_Dispatch · 1: Ket_Quyet_De_Xuat |
 | DX_Ghi_Tu_Choi | googleSheets | appendOrUpdate Tu_Choi_Quy_Tac; GSheets_TTQT; thử lại 3 | Ket_Quyet_De_Xuat |
 | HS_Nghiem_Thu | googleSheets | read Nghiem_Thu; GSheets_TTQT; thử lại 3 | HS_Findings |
 | Can_Tinh_Lai | if | đọc `So_Truoc_Ghi` | Tao_Run_Log |
-| Ket_Quyet_De_Xuat | code | `nodes/WF-W/Ket_Quyet_De_Xuat.js` (28 dòng); đọc `Kiem_Quyet_De_Xuat` | Tra_Loi |
+| Goi_GitHub_Dispatch | httpRequest | POST ={{ $json.dispatch_url }}; onError continueRegularOutput | Ket_Quyet_De_Xuat |
+| Ket_Quyet_De_Xuat | code | `nodes/WF-W/Ket_Quyet_De_Xuat.js` (64 dòng); đọc `Kiem_Quyet_De_Xuat`, `Chuan_Bi_Dispatch_B8` | Tra_Loi |
 | HS_Findings | googleSheets | read Findings; GSheets_TTQT; thử lại 3 | HS_Xuat |
 | Tao_Run_Log | code | `nodes/WF-W/Tao_Run_Log.js` (4 dòng); đọc `So_Truoc_Ghi` | Ghi_Run_Log |
 | HS_Xuat | googleSheets | read Xuat_Tu_Dong; GSheets_TTQT; thử lại 3 | HS_Index_Manifest |
