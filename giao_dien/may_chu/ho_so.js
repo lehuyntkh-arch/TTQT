@@ -246,6 +246,95 @@ module.exports = function taoHoSo(kho, mt, thuMucApp) {
       }
       return { da_xoa: daXoa, con_lai: Object.keys(d.quyet || {}).length };
     },
+    dsDeXuat: async function (trangThai, moi) {
+      const st = String(trangThai || '').trim();
+      const duLieu = await giu('ds_de_xuat', PHUT, async function () {
+        if (laMau()) {
+          const ds = kho.doc('mau_de_xuat', []);
+          const dem = { cho_duyet: 0, da_duyet: 0, da_tu_choi: 0, da_mo_pr: 0, da_ap_dung: 0 };
+          ds.forEach(function (r) { const k = String(r.trang_thai || 'cho_duyet'); if (k in dem) dem[k]++; });
+          return { de_xuat: ds, dem: dem };
+        }
+        const kq = await goi('ds_de_xuat', { trang_thai: '' }, 60000);
+        const ds = Array.isArray(kq.de_xuat) ? kq.de_xuat : [];
+        const dem = kq.dem || { cho_duyet: 0, da_duyet: 0, da_tu_choi: 0, da_mo_pr: 0, da_ap_dung: 0 };
+        return { de_xuat: ds, dem: dem };
+      }, Boolean(moi));
+      const dsLoc = st ? duLieu.de_xuat.filter(function (r) { return String(r.trang_thai || '') === st; }) : duLieu.de_xuat;
+      return { de_xuat: dsLoc, dem: duLieu.dem };
+    },
+    quyetDeXuat: async function (u, than) {
+      const id = String((than && than.de_xuat_id) || '').trim();
+      const qd = String((than && than.quyet_dinh) || '').trim();
+      const sua = String((than && than.quy_tac_moi_sua) || '').trim().slice(0, 1000);
+      const lyDo = String((than && than.ly_do) || '').trim().slice(0, 500);
+      if (!id || id.length > 100) throw loi(400, 'Thiếu hoặc sai mã đề xuất.');
+      if (qd !== 'duyet' && qd !== 'tu_choi') throw loi(400, 'Quyết định chỉ nhận duyet hoặc tu_choi.');
+      const khoaKey = 'dx|' + id;
+      if (dangGhi.has(khoaKey)) throw loi(409, 'Đề xuất này đang được quản trị khác xử lý. Tải lại sau ít giây.');
+      dangGhi.add(khoaKey);
+      try {
+        let kq;
+        if (laMau()) {
+          const ds = kho.doc('mau_de_xuat', []);
+          const idx = ds.findIndex(function (r) { return String(r.de_xuat_id) === id; });
+          if (idx < 0) throw loi(404, 'Không tìm thấy đề xuất ' + id);
+          const cu = ds[idx];
+          if (String(cu.trang_thai || 'cho_duyet') !== 'cho_duyet') {
+            throw loi(409, 'Đề xuất đã được quyết trước đó (' + cu.trang_thai + ' bởi ' + (cu.nguoi_quyet || 'quản trị') + ').');
+          }
+          const stMoi = qd === 'duyet' ? 'da_duyet' : 'da_tu_choi';
+          const capNhat = Object.assign({}, cu, {
+            trang_thai: stMoi,
+            quy_tac_moi: (qd === 'duyet' && sua) ? sua : cu.quy_tac_moi,
+            nguoi_quyet: u.ho_ten || u.ten,
+            ghi_chu_quyet: lyDo,
+          });
+          ds[idx] = capNhat;
+          kho.ghi('mau_de_xuat', ds);
+          let tuChoiRow = null;
+          if (qd === 'tu_choi') {
+            let dvt = '';
+            try { dvt = String((JSON.parse(cu.tom_tat_bang_chung || '{}') || {}).dau_van_tay || '').trim(); } catch (e) {}
+            const tc = kho.doc('mau_tu_choi', []);
+            tuChoiRow = {
+              dau_van_tay: dvt,
+              ma_quy_tac_cu: cu.ma_quy_tac_cu || '',
+              tom_tat_mau: String(cu.quy_tac_moi || '').slice(0, 300),
+              ly_do_tu_choi: lyDo,
+              nguoi_tu_choi: u.ho_ten || u.ten,
+              ngay_tu_choi: new Date().toISOString(),
+            };
+            tc.push(tuChoiRow);
+            kho.ghi('mau_tu_choi', tc);
+          }
+          kq = { ok: 1, de_xuat: capNhat, tu_choi: tuChoiRow, san_sang_b8: qd === 'duyet' };
+        } else {
+          kq = await goi('quyet_de_xuat', {
+            de_xuat_id: id,
+            quyet_dinh: qd,
+            quy_tac_moi_sua: sua,
+            ly_do: lyDo,
+            nguoi_quyet: u.ho_ten || u.ten,
+          }, 60000);
+          if (kq.xung_dot) {
+            throw loi(409, 'Đề xuất đã được quyết trước đó (' + (kq.trang_thai_hien_tai || 'đã xử lý') + (kq.nguoi_quyet_cu ? ' bởi ' + kq.nguoi_quyet_cu : '') + ').');
+          }
+        }
+        nho.delete('ds_de_xuat');
+        kho.nhatKy({
+          viec: 'quyet_de_xuat',
+          ai: u.ho_ten,
+          ten: u.ten,
+          de_xuat_id: id,
+          quyet_dinh: qd,
+          trang_thai: qd === 'duyet' ? 'da_duyet' : 'da_tu_choi',
+        });
+        return kq;
+      } finally {
+        dangGhi.delete(khoaKey);
+      }
+    },
     luuKetNoi: function (u, dc) {
       let g = ''; if (String(dc || '').trim()) { let x; try { x = new URL(String(dc).trim()); } catch (e) { throw loi(400, 'Địa chỉ n8n chưa đúng, ví dụ https://n8n.tenmien.vn'); } if (!/^https?:$/.test(x.protocol) || x.username) throw loi(400, 'Địa chỉ n8n phải bắt đầu bằng https:// hoặc http://'); g = x.origin + x.pathname.replace(/\/+$/, ''); }
       const c = cauHinh(); c.n8n = g; kho.ghi('cau_hinh', c); nho.clear(); kho.nhatKy({ viec: 'ket_noi', ai: u.ho_ten, ten: u.ten, sang: g || 'hồ sơ mẫu' });
