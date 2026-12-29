@@ -398,3 +398,45 @@ export interface WorkerKetQua {
   findings: Finding[];
   file?: Uint8Array;
 }
+
+// Đề xuất cải tiến tự học (Hợp đồng 4 & 5 - B6/B7)
+export const DeXuatItemSchema = z.object({
+  de_xuat_id: z.string(),
+  ngay_tao: z.string().default(''),
+  bo3_key: z.string().default(''),
+  nhom_de_xuat: z.string().default('quy_tac'),
+  ma_quy_tac_cu: z.string().default(''),
+  quy_tac_cu: z.string().default(''),
+  quy_tac_moi: z.string().default(''),
+  loai_de_xuat: z.string().default(''),
+  cham_nguyen_tac: z.string().default(''),
+  so_ho_so: z.coerce.number().default(1),
+  danh_sach_ho_so: z.string().default(''),
+  tom_tat_bang_chung: z.string().default(''),
+  trang_thai: z.string().default('cho_duyet'),
+  nguoi_quyet: z.string().default(''),
+  ghi_chu_quyet: z.string().default(''),
+});
+export type DeXuatItem = z.infer<typeof DeXuatItemSchema>;
+
+export const DsDeXuatRespSchema = z.object({
+  de_xuat: z.array(DeXuatItemSchema).default([]),
+  dem: z
+    .object({
+      cho_duyet: z.coerce.number().default(0),
+      da_duyet: z.coerce.number().default(0),
+      da_tu_choi: z.coerce.number().default(0),
+      da_mo_pr: z.coerce.number().default(0),
+      da_ap_dung: z.coerce.number().default(0),
+    })
+    .default({ cho_duyet: 0, da_duyet: 0, da_tu_choi: 0, da_mo_pr: 0, da_ap_dung: 0 }),
+});
+export type DsDeXuatResp = z.infer<typeof DsDeXuatRespSchema>;
+
+export const QuyetDeXuatRespSchema = z.object({
+  ok: z.coerce.number().optional(),
+  de_xuat: DeXuatItemSchema.optional(),
+  san_sang_b8: z.boolean().optional(),
+  loi: z.string().optional(),
+});
+export type QuyetDeXuatResp = z.infer<typeof QuyetDeXuatRespSchema>;
