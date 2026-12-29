@@ -49,6 +49,7 @@ function tao(mt, tc) {
     }],
     'GET /api/quan-tri/de-xuat': [3, c => hs.dsDeXuat(c.q.get('trang_thai') || '', c.q.get('moi') === '1')],
     'POST /api/quan-tri/de-xuat/quyet': [3, c => hs.quyetDeXuat(c.u, c.than)],
+    'POST /api/quan-tri/de-xuat/pr': [3, c => hs.xuLyPrDeXuat(c.u, c.than)],
     'GET /api/toi': [0, function (c) { return c.u ? { nguoi: toi(c.u) } : { nguoi: null, chua_cai: tk.chuaCo() }; }],
     'GET /api/thuong-hieu': [0, function (c) {
       const mau = /^#[0-9a-fA-F]{6}$/.test(String(mt.TTQT_MAU || '').trim()) ? String(mt.TTQT_MAU).trim() : '#0b4a58';

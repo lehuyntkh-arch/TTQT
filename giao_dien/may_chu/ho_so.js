@@ -335,6 +335,17 @@ module.exports = function taoHoSo(kho, mt, thuMucApp) {
         dangGhi.delete(khoaKey);
       }
     },
+    xuLyPrDeXuat: async function (u, than) {
+      const id = String((than && than.de_xuat_id) || '').trim();
+      const hd = String((than && than.hanh_dong) || '').trim();
+      if (!id || id.length > 100) throw loi(400, 'Thiếu hoặc sai mã đề xuất.');
+      if (hd !== 'thu_lai' && hd !== 'doi_soat') throw loi(400, 'Hành động chỉ nhận thu_lai hoặc doi_soat.');
+      const viec = hd === 'thu_lai' ? 'thu_lai_pr' : 'doi_soat_pr';
+      const kq = await goi(viec, { de_xuat_id: id, nguoi_quyet: u.ho_ten || u.ten }, 60000);
+      if (hd === 'doi_soat' && kq.da_xac_minh_pr) nho.delete('ds_de_xuat');
+      kho.nhatKy({ viec: viec, ai: u.ho_ten, ten: u.ten, de_xuat_id: id, ok: Boolean(kq.ok) });
+      return kq;
+    },
     luuKetNoi: function (u, dc) {
       let g = ''; if (String(dc || '').trim()) { let x; try { x = new URL(String(dc).trim()); } catch (e) { throw loi(400, 'Địa chỉ n8n chưa đúng, ví dụ https://n8n.tenmien.vn'); } if (!/^https?:$/.test(x.protocol) || x.username) throw loi(400, 'Địa chỉ n8n phải bắt đầu bằng https:// hoặc http://'); g = x.origin + x.pathname.replace(/\/+$/, ''); }
       const c = cauHinh(); c.n8n = g; kho.ghi('cau_hinh', c); nho.clear(); kho.nhatKy({ viec: 'ket_noi', ai: u.ho_ten, ten: u.ten, sang: g || 'hồ sơ mẫu' });
