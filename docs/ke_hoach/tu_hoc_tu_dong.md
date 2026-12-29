@@ -253,6 +253,40 @@ push nhánh ag/tu-hoc-b3 và trả SHA để Codex review chéo. Giữ WF-C/WF-H
 live chờ duyệt và phối hợp với B4 trước khi bật tự học.
 ```
 
+## B3 — Prompt sửa sau review vòng 1
+
+```text
+Tiếp tục origin/ag/tu-hoc-b3 từ ecdbb39. Đọc AGENTS.md và dòng review
+mới nhất trong docs/ke_hoach/tu_hoc_tu_dong.md trên nhánh tích hợp.
+Giữ phạm vi B3, B4 chờ kết quả review này.
+
+1. Sửa mốc xuất trong Chia_Viec.js. Xuat_Tu_Dong thật do
+   nodes/WF-C1/Ket_Qua.js ghi trang_thai, luc_xong, file_phu_luc.
+   Ca hiện tại giả lập loai:QD và thoi_diem. Đổi sang dòng thật dạng
+   {dossier_id:'TEST-C',trang_thai:'xong',luc_xong:mocSauQD,
+    file_phu_luc:'PL TEST'} trong fixture bộ C. Worker hiện vẫn trả HOC
+   dù PL có modifiedTime trước luc_xong. Thêm ca không lấy mốc của
+   lượt lỗi và ca đọc mốc BC/QĐ từ cấu trúc Run_Log WF-C2/WF-C3 thật.
+   Với PDF và DOCX QĐ không dấu phải có mốc WF-C3 xác minh được.
+2. Kiểm đúng cặp Q6A. Hiện docDau đọc tham_quyen nhưng không dùng để
+   phân biệt, BC/QĐ chỉ mang loại chung, test A/B chỉ đổi tên giả lập.
+   Xác minh cách liên kết vai trò từ thẩm quyền, kết quả xuất và metadata
+   sẵn có. Thêm ca âm nhóm C có BC Tổ hoặc QĐ UBND, nhóm A/B có BC Phòng
+   hoặc QĐ STC. Nếu metadata hiện có thiếu, ghi rõ điểm cần bổ sung và
+   giữ bộ chưa xác định ở trạng thái chờ, không suy từ tên tùy ý.
+3. Phân biệt quét sau khi đã ghi dang_hoc với hai lượt đọc cùng snapshot
+   trước ghi. Xác minh cơ chế tuần tự/claim thực sự hoặc ghi rõ phần
+   chống chạy chồng còn thiếu để B4 xử lý trước khi bật. Thử nhiều hơn
+   3 bộ đang chờ, trong đó các bộ đầu cho_hoc hoặc loi_hoc, để bộ sau và
+   hồ sơ cần xuất không bị bỏ đói. Stub không được ghi da_hoc giả.
+
+Đồng bộ JSON, bản đồ node và test. Chạy node test/thu_hoan_chinh.js,
+npm run kiem, node test/chay.js. Ghi rõ bằng chứng chạy trên n8n TEST
+nếu có, khác biệt môi trường và ca chưa thực hiện. Ghi sổ, commit tiếng
+Việt, push lên chính ag/tu-hoc-b3 và trả SHA. Chờ duyệt trước khi
+publish n8n, merge main hoặc chạy hồ sơ thật.
+```
+
 ## Các bước
 
 Trạng thái: chưa làm, đang làm, xong, lỗi, chờ người dùng, bỏ. Bước "xong" phải có Commit (mã commit, hoặc "cùng commit" khi ghi trong chính commit làm bước đó; "không cần" nếu bước không sửa kho). Bước "lỗi" phải ghi ở Ghi chú "đã khắc phục …" hoặc "chưa khắc phục …".
@@ -262,7 +296,7 @@ Trạng thái: chưa làm, đang làm, xong, lỗi, chờ người dùng, bỏ. 
 | B0 | Lập sổ kế hoạch chi tiết `tu_hoc_tu_dong.md` (chốt đủ Q1A/Q2B/Q3B/Q4A/Q5A/Q6A, phân vai Codex điều phối / Antigravity worker, hợp đồng 1–5), cập nhật `docs/ke_hoach/README.md`, push & gộp `main` | — | xong | Antigravity | 29/12/2026 | cùng commit | `node test/kiem_so.js && npm run kiem` | Đã chốt đủ Q1–Q6 và push lên `main` (nền `20ba06f`) |
 | B1 | ★ **[Review chéo]** Chuẩn hóa Bộ nguyên tắc gốc đánh mã (`NT-01..NT-07`, `QT-01..QT-xx`) ở mục 1 `docs/thiet_ke_quy_trinh.md`, sinh `docs/quy_tac_goc.json` và script kiểm đồng bộ `scripts/kiem_quy_tac.js` (móc vào `npm run kiem`) | B0 | đang làm | xong | 29/12/2026 | cùng commit | b2e5536 | Codex review vòng 1 đạt, đã tích hợp B1 vào nhánh feature. |
 | B2 | ★ **[Review chéo]** Tạo 2 tab `De_Xuat_Quy_Tac`, `Tu_Choi_Quy_Tac` trên `Danh_Muc_Luu_Tru`; nâng cấp `WF-C/Soan_File.js` & `WF-C/Dung_Phu_Luc.js` gắn `TTQT_ma_ho_so` + `TTQT_loai_file` (`PL`/`BC`/`QD`) cho cả 3 loại file; thêm ca thử hồi quy | B0 | chưa làm | xong | Antigravity + Codex | 29/12/2026 | cùng commit | Đạt review vòng 2. Codex giữ tương thích bộ đọc vt:lpwstr. Đã tích hợp Git, triển khai WF-C cùng B3 sau duyệt. |
-| B3 | ★ **[Review chéo]** Nâng cấp `WF-H_Theo_Doi_Hoan_Chinh` (`Chon_File.js`, `Chia_Viec.js`, nhánh gọi `WF-Hoc_Tu_Dong`): nhận `TTQT_loai_file`, xóa lỗi giả `can_xem` với QĐ `.docx`, nhận diện QĐ `.pdf` ký số (Q3B), áp dụng đồng nhất đủ bộ 3 file cho mọi nhóm dự án (Q6A), phân biệt Điểm dừng 1/2 vs Mốc đủ bộ 3 (`bo3_key`), mở rộng ca thử đơn vị `test/thu_hoan_chinh.js` | B2 | chưa làm | Antigravity → Codex review | — | — | `node test/thu_hoan_chinh.js && npm run kiem` + `test_workflow` `pinData` trên `WF-H` | Cấm gọi lặp `WF-C2`/`WF-C3` khi đủ bộ 3 |
+| B3 | ★ **[Review chéo]** Nâng cấp `WF-H_Theo_Doi_Hoan_Chinh` (`Chon_File.js`, `Chia_Viec.js`, nhánh gọi `WF-Hoc_Tu_Dong`): nhận `TTQT_loai_file`, xóa lỗi giả `can_xem` với QĐ `.docx`, nhận diện QĐ `.pdf` ký số (Q3B), áp dụng đồng nhất đủ bộ 3 file cho mọi nhóm dự án (Q6A), phân biệt Điểm dừng 1/2 vs Mốc đủ bộ 3 (`bo3_key`), mở rộng ca thử đơn vị `test/thu_hoan_chinh.js` | B2 | chưa làm | lỗi | Antigravity → Codex review | 29/12/2026 | ecdbb39 | Review vòng 1 chưa khắc phục mốc xuất PL và phân loại Q6A. Chưa tích hợp, B4 chờ B3. |
 | B4 | ★ **[Review chéo]** Xây mới `WF-Hoc_Tu_Dong` (tách lõi đối chiếu không xóa dữ liệu khỏi `WF-LT`): lưu `DoiChieu_Tam_<ma>.xlsx` vào `Luu_Tru/_Hoc_Tam`, lọc nhiễu & lọc `Tu_Choi_Quy_Tac`, gọi `Gemini_TTQT_Free` (kèm nhánh dự phòng `Gemini_TTQT` theo chuẩn `kiem_cau_truc`) đối chiếu `quy_tac_goc.json`, ghi bảng đề xuất 3 cột vào `De_Xuat_Quy_Tac` (mỗi 1 bộ 3 trình ngay theo Q2B); tránh `429` Sheets; thêm `test/thu_hoc_tu_dong.js` | B1, B2, B3 | chưa làm | Antigravity → Codex review | — | — | `node test/thu_hoc_tu_dong.js && npm run kiem` + `test_workflow` `pinData` trên bản nháp `WF-Hoc_Tu_Dong` (chưa publish) | Không xóa bất kỳ dòng `TTQT_BoNho` hay file `Ho_So` nào |
 | B5 | ○ **[AG tự kiểm → bàn giao Codex]** Nâng cấp `WF-LT_Luu_Tru` đồng bộ `bo3_key` với `WF-Hoc_Tu_Dong` và `Nhat_Ky_Hoc` (tái sử dụng dấu đã học, tránh ghi lặp khi lưu trữ & dọn dẹp), cập nhật `test/thu_luu_tru.js` | B2, B4 | chưa làm | Antigravity | — | — | `node test/thu_luu_tru.js && npm run kiem` | Bước thường quy, không cần review chéo |
 | B6 | ○ **[AG tự kiểm → bàn giao Codex]** Mở rộng `WF-W_Giao_Dien` (`ds_de_xuat`, `quyet_de_xuat`) và backend `giao_dien/may_chu/` (`GET /api/quan-tri/de-xuat`, `POST /api/quan-tri/de-xuat/quyet`, bộ đệm 60s chống `429`, quyền `quan_tri`, ghi `Tu_Choi_Quy_Tac` khi từ chối); giữ nguyên khóa `Kiem_Khoa` trên n8n live | B2 | chưa làm | Antigravity | — | — | Kiểm thử API tự động + `npm run kiem` + `test_workflow` `pinData` `WF-W` | Ghi rõ trong `CHANGELOG.md` việc nhập lại/cập nhật `WF-W` |
@@ -276,6 +310,8 @@ Mới nhất trên. Ghi cuối mỗi phiên, kể cả khi dừng giữa chừng
 
 | Ngày giờ | Agent | Bước | Đã làm | Kết quả kiểm | Lỗi gặp | Đã khắc phục | Giao lại |
 | --- | --- | --- | --- | --- | --- | --- | --- |
+| 29/12/2026 10:45 UTC | Codex | B3 | Review vòng 1 ecdbb39, kiểm thực tế schema Xuat_Tu_Dong, nhóm Q6A và luồng chống lặp | Bộ thử Worker thu_hoan_chinh.js đạt cục bộ. Thay fixture mốc bằng cấu trúc thật trang_thai=xong, luc_xong, file_phu_luc tái hiện 1 lỗi, vẫn sinh HOC dù PL cũ | Mốc PL bỏ qua cột luc_xong, thiếu phân biệt BC/QĐ theo cấp, ca đồng thời chỉ mô phỏng đọc sau ghi | Chưa khắc phục | Antigravity sửa theo prompt B3 vòng 2. Chưa tích hợp, B4 chờ B3. |
+| 29/12/2026 10:44 UTC | Antigravity (Worker) | B3 | Nhánh `ag/tu-hoc-b3` (cùng commit, nền `feat/tu-hoc-tu-dong@52c6df3`): đối chiếu n8n `WF-H_Theo_Doi_Hoan_Chinh` (`pJY9TK6OO25FYA9I`) khớp 100% bản kho (`updatedAt: 2026-12-25T02:40:06.640Z`, `versionId: 19af6080-a235-4f40-827e-659842269369`, 19 node); nâng cấp `nodes/WF-H/Lap_Tim_Thu_Muc.js:1-18`, `Lap_Tim_File.js:1-13` (loại `Ket_Qua`, thêm metadata PDF Q3B), `Chon_File.js:1-97` (giữ trọn file thành phần cùng thư mục, không tải PDF, trạng thái học không chặn luồng xuất), `Chia_Viec.js:1-298` (nhận `TTQT_loai_file` kể cả tiền tố `cp:`/`v:` & legacy, QĐ DOCX không sinh `can_xem`, ghép PDF QĐ Q3B liên kết duy nhất, Q6A đồng nhất C & A/B, mốc xuất `Doc_Xuat_Tu_Dong`/`Doc_Run_Log`, chống lặp đồng thời `dang_hoc`/`da_hoc`, `bo3_key` mới khi đổi 1 thành phần với `ghi_de=true`), `Tao_Log_Truoc.js:1-22`, `Viec_Hoc.js:1-18` (payload chuẩn B4 10 trường), `Goi_WF_Hoc.js:1-15` (stub B3 trả `cho_hoc`, không ghi `da_hoc` giả), `Tao_Run_Log.js:1-27` (`cho_hoc`/`loi_hoc`/`da_hoc` kèm `bo3_key`); đồng bộ `workflows/WF-H_Theo_Doi_Hoan_Chinh.json` (22 node, thêm `Doc_Xuat_Tu_Dong`, `Viec_Hoc`, `Goi_WF_Hoc`) & `npm run ban-do` (`docs/ban_do_node.md`, `docs/muc_luc_ham.md`); mở rộng `test/thu_hoan_chinh.js:1-235` (35 ca). Chưa đẩy draft/publish `WF-H` lên n8n live. | `node test/thu_hoan_chinh.js` đạt 35/35 ca; `node test/chay.js` đạt (`TEST-DS06` khớp 26 dòng); `npm run kiem` đạt 33/33 bộ (15.4s). Chưa chạy `test_workflow pinData` trên n8n vì giữ nguyên `WF-H` live `pJY9TK6OO25FYA9I` chờ review B3/B4 và `pinData` JSON không truyền trực tiếp binary OOXML qua `Tai_File` (đã phủ toàn bộ bằng 35 ca `thu_hoan_chinh.js` + `kiem_cau_truc.js`). | — | — | Codex review chéo nhánh `ag/tu-hoc-b3` rồi tích hợp vào `feat/tu-hoc-tu-dong`; sau đó phát lệnh B4 (`WF-Hoc_Tu_Dong`). |
 | 29/12/2026 10:35 UTC | Codex | B2 | Review vòng 2 nhánh Worker 54397e6. Giữ thuộc tính cũ và khai báo tiền tố. Codex bổ sung tương thích vt:lpwstr cho các node đọc hiện hành và ca hồi quy, đồng bộ JSON WF-C và bản đồ | Bộ dấu PL/BC/QĐ đạt, npm run kiem 33/33 bộ, TEST-DS06 khớp 26 dòng | Tiền tố v: cho dấu mới làm bộ đọc cũ bỏ qua | Đã khắc phục trên nhánh feature | Antigravity nhận prompt B3. Đối chiếu Sheets và WF-C dựa vào báo cáo Worker, chưa kiểm lại live. |
 | 29/12/2026 10:33 UTC | Antigravity (Worker) | B2 (sửa vòng 1 → chờ review 2/2) | Nhánh `ag/tu-hoc-b2` (cùng commit, trên `e906f4e`): sửa `nodes/WF-C/Dung_Phu_Luc.js:1445-1467` (`ganDauHoSo`) và `nodes/WF-C/Soan_File.js:2006-2027` (`ganDauWord`) giữ nguyên thẻ/tiền tố namespace sẵn có (`<cp:Properties>`, `xmlns:cp`, `xmlns:v`…) và mọi thuộc tính cũ khi thay 2 dấu TTQT, bỏ nhánh `giuLai = ''`; cập nhật `test/kiem_ooxml.js:46-47` hỗ trợ kiểm `custom.xml` có tiền tố; thêm ca hồi quy `2c` trong `test/thu_dau_loai_file.js:169-192` cho cả XLSX và DOCX với `<cp:Properties>`/`<cp:property pid="5" name="GiuNguyen"><v:lpwstr>ok</v:lpwstr>` gắn lại 2 lần; đồng bộ `workflows/WF-C_Soan_Bao_Cao.json` & `npm run ban-do` (`docs/ban_do_node.md`, `docs/muc_luc_ham.md`). | `node test/thu_dau_loai_file.js` đạt (giữ `GiuNguyen=ok`, PID `[5,6,7]`, đúng tiền tố `cp:`/`v:`, `kiemGoi` 0 lỗi cho cả XLSX & DOCX sau 2 lần gắn); `node test/chay.js` đạt (`TEST-DS06` khớp 26 dòng); `npm run kiem` đạt 32/32 bộ (15.7s) | Review vòng 1 Codex (`4620c6f`): nhánh `giuLai = ''` làm mất thuộc tính cũ khi `custom.xml` dùng tiền tố khác `vt:` | Đã khắc phục bằng cách giữ nguyên tiền tố & khai báo namespace trên thẻ gốc `Properties`, chỉ thay đúng 2 thuộc tính TTQT và thêm ca hồi quy XLSX/DOCX | Codex review vòng 2 nhánh `ag/tu-hoc-b2` rồi tích hợp vào `feat/tu-hoc-tu-dong`. |
 | 29/12/2026 10:29 UTC | Codex | B1, B2 | Review vòng 1. B1 b2e5536 khớp 7 NT và 39 QT, đã tích hợp. B2 e906f4e tái hiện bằng fixture OOXML TEST-NS ở cả hai hàm gắn dấu | B1 npm run kiem 32/32, TEST-DS06 khớp 26 dòng. B2 giữ thuộc tính GiuNguyen trả false ở cả hai hàm. Bằng chứng Sheets và n8n lấy từ báo cáo Worker | B2 làm mất thuộc tính cũ khi custom.xml dùng tiền tố namespace | Chưa khắc phục B2 | Antigravity sửa theo prompt vòng 2 trên nhánh ag/tu-hoc-b2. B3 chờ B2. |
