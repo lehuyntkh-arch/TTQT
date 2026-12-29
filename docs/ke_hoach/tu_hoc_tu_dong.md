@@ -516,9 +516,38 @@ WF-C/WF-H/WF-W/WF-LT và bản web đã sao lưu cùng phiên bản. Giữ dữ 
 ## Điều kiện sau nghiệm thu B9
 
 - Bằng chứng Antigravity xác nhận kết nối Docker nội bộ `n8n → web:8091` qua `/lan` và nhập được nháp WF-Hoc. VM hiện còn bản 2.2.x nên `/hoc/claim` trả 404. Kiểm SQLite và kiểm trước ghi đã chạy cục bộ. Không coi chúng là ca đầu-cuối trên n8n.
-- Ưu tiên credential HTTP Header Auth phạm vi riêng cho GitHub, giữ chính sách chặn `$env` trong n8n. Chờ cho phép thêm credential theo AGENTS.md. Chuẩn bị đích TEST phù hợp và lưu token tại n8n. Sau đó thay các tham chiếu biến môi trường trong WF-W bằng cấu hình đích và credential phù hợp. Không đưa khóa vào item JSON hoặc Sheets.
+- Ưu tiên credential HTTP Header Auth phạm vi riêng cho GitHub, giữ chính sách chặn `$env` trong n8n. Người dùng đã duyệt phương án cho TEST. Bản kho chuyển cả ba node HTTP sang credential `GitHub_TTQT_PR` và đọc URL không bí mật từ `GITHUB_DISPATCH_URL` trong Config_He_Thong. Gắn credential riêng và đích TEST tại môi trường thử. Không đưa khóa vào item JSON hoặc Sheets.
 - Sau khi được phép cập nhật, kiểm `/hoc/claim`, `/hoc/gia-han` và `/hoc/xong` từ n8n TEST sang web 2.3.0. Thử hai lượt cùng khóa, mất quyền trước ghi và chạy kéo dài qua TTL. Giới hạn thời gian thực thi/ghi đủ ngắn hoặc chứng minh quyền còn hiệu lực tới lúc commit. Kiểm cả lỗi 429 và ghi checkpoint một phần.
 - Dùng đích GitHub TEST được phép để xác nhận dispatch, tạo PR và đối soát, rồi quay lại PR #15 kèm bằng chứng. Kiểm CI theo SHA mới. Chờ duyệt riêng cho gộp main, cập nhật VM và publish. Giữ stub WF-H trước khi đủ các cổng.
+
+## B9 — Prompt nghiệm thu credential đã duyệt
+
+```text
+Bạn là Antigravity hỗ trợ B9 cho TTQT, PR nháp #15. Người dùng đã
+duyệt credential GitHub riêng và nghiệm thu trong môi trường TEST 2.3.0.
+Fetch origin/feat/tu-hoc-tu-dong, đọc AGENTS.md và hai brief B9 trong sổ.
+Chỉ làm với n8n, web, Sheets, Drive và đích GitHub TEST cô lập. Giữ chính
+sách N8N_BLOCK_ENV_ACCESS_IN_NODE, không sửa cấu hình VM đang vận hành.
+Xác nhận lại updatedAt và ràng buộc riêng trước khi nhập bản nháp.
+Nếu thiếu GitHub TEST hoặc token phạm vi repo TEST, nêu rõ điểm chặn,
+tiếp tục phần khóa/n8n có thể kiểm. Không dùng repo chính để thử dispatch.
+
+Tạo hoặc gắn HTTP Header Auth tên GitHub_TTQT_PR ở đúng 3 node WF-W:
+Goi_GitHub_Dispatch, Goi_GitHub_Dispatch_Thu_Lai, Tra_Cuu_PR_GitHub.
+Trong credential đích TEST đặt header Authorization kiểu Bearer và
+nhập khóa ở n8n. Không lưu khóa vào JSON, Sheets, log hoặc chat.
+Trong Config_He_Thong TEST đặt GITHUB_DISPATCH_URL trỏ /dispatches của
+repo TEST đã được phép. Đích chưa cấu hình hoặc đọc lỗi phải giữ da_duyet.
+Kiểm 204, đích sai, GitHub lỗi, đối soát trước/sau có PR, thử lại cùng ID
+và giữ commit Worker. Kiểm bản nhập không cần truy cập $env trên ba node.
+
+Chạy B9 theo brief trước: TEST 2.3.0 từ n8n tới web:8091, hai lượt cùng
+bo3_key, TTL/gia hạn, ghi checkpoint, đổi phiên bản và PL → BC → QĐ.
+Chỉ kết nối nhánh học trong bản sao TEST, giữ stub trên bản chính.
+Push bằng chứng ẩn danh và SHA lên ag/tu-hoc-b9. Ghi rõ ca nào thực sự
+chạy trên n8n/GitHub TEST, ca nào mô phỏng, và điểm còn chặn.
+Chờ duyệt riêng khi merge main, cập nhật VM đang chạy hoặc publish.
+```
 
 ## Các bước
 
@@ -543,6 +572,7 @@ Mới nhất trên. Ghi cuối mỗi phiên, kể cả khi dừng giữa chừng
 
 | Ngày giờ | Agent | Bước | Đã làm | Kết quả kiểm | Lỗi gặp | Đã khắc phục | Giao lại |
 | --- | --- | --- | --- | --- | --- | --- | --- |
+| 29/12/2026 16:02 UTC | Codex | B9 credential TEST | Người dùng duyệt phương án riêng cho TEST. WF-W chuyển 3 node GitHub sang Header Auth, config URL thường, không cần env; xử lý 204 và body danh sách PR | Kiểm cấu trúc và 37/37 bộ Node, TEST-DS06 | Cloud API n8n trả 401 | Chưa gắn secret hoặc chạy GitHub TEST từ Cloud | Worker dùng prompt credential, nghiệm thu TEST cô lập, giữ stub chính. |
 | 29/12/2026 15:57 UTC | Codex | B9 | Tích hợp bản vá 0bed1b4 vào PR #15, giữ WF-H stub | Kiểm lại 4/4 nhóm B9, 37/37 bộ, TEST-DS06 khớp 26 dòng. PR nền 8053f75 CI 9/9, CI bản mới phải chạy lại | Theo bằng chứng Worker: n8n tới web:8091 nhưng /hoc/claim trả 404 trên web 2.2.x. n8n chặn $env cho B8. Chưa có một lượt đầu-cuối qua luồng đã tích hợp trên n8n và GitHub TEST | Cổng cục bộ chặn gia hạn/chốt khóa hết TTL và kiểm ngay trước ghi | Chờ duyệt credential riêng và cập nhật môi trường TEST/VM. Giữ stub tới lúc có bằng chứng runtime. |
 | 29/12/2026 15:55 UTC | Antigravity (Worker) | B9 (nghiệm thu môi trường TEST) | Nhánh `ag/tu-hoc-b9` (nền `origin/feat/tu-hoc-tu-dong@8053f75`, PR #15): (1) Đối chiếu live n8n (`n8n.lehuyntkh.asia`) khớp bản nền kho: `WF-C_Soan_Bao_Cao` (`d8yfSNKryWlEPoIw`, `2026-12-25T06:15:50.761Z`, 27 node), `WF-C1/C2/C3` (10/20/20 node), `WF-H` (`pJY9TK6OO25FYA9I`, `2026-12-25T02:40:06.640Z`, live 19 vs kho 22 node), `WF-W` (`7k1l66pdIa0jvFPP`, `2026-12-25T06:15:26.708Z`, live 43 vs kho 68 node), `WF-LT` (`viVwayrH5AaEVMsJ`, `2026-12-25T06:37:57.694Z`, live 72 vs kho 75 node), `WF-Hoc` chưa có trên live; nhập thử bản nháp cô lập `WF-TEST_B9_Hoc_Tu_Dong_Nhap` (47 node, `active=false`, `id=yEZ5hPZUXUf7dV5B`) đạt `HTTP 200` trên n8n 3.7.4 rồi xóa (`HTTP 200`). (2) Kiểm chứng topology thật trên n8n live bằng nháp tạm cô lập (đã xóa): `POST http://web:8091/lan` (exec `23496`) trả `HTTP 200 {"lan":1}` xác nhận `n8n` tới được `web:8091` cùng mạng Docker nội bộ; `POST http://web:8091/hoc/claim` trả `HTTP 404` vì VM `web` đang chạy `2.2.x` chưa lên `2.3.0`. (3) Vá lỗ hổng fencing khóa hết hạn: cập nhật `giao_dien/may_chu/khoa_hoc.js:95-117` (từ chối `409` khi `giaHan` hoặc `xong('da_hoc')` trên khóa đã hết hạn `expires_ms <= t`), thêm node `Gia_Han_Khoa_Hoc` → `Kiem_Gia_Han_Khoa` (`nodes/WF-Hoc/Kiem_Gia_Han_Khoa.js:1-56`) → `Co_Quyen_Ghi_Hoc` trong `workflows/WF-Hoc_Tu_Dong.json` (47 node) ngay trước `Co_Dong_Can_Ghi`, đồng bộ `npm run ban-do`, bổ sung bộ thử `test/thu_nghiem_thu_b9.js:1-395`. Không sửa WF live, không chạy hồ sơ thật, không tạo PR thử trên repo chính, giữ nguyên stub `WF-H/Goi_WF_Hoc.js`. | `node test/thu_nghiem_thu_b9.js` đạt 4/4 nhóm (`PL → BC → QĐ PDF`, 2 lượt cùng `bo3_key` chỉ 1 được ghi, lượt hết hạn bị chặn `409` với 0 dòng ghi Sheets, lượt hợp lệ gia hạn & chốt `da_hoc`, đổi `modifiedTime` → `cho_hoc`, `429` → `cho_429`, thử lại & đối soát PR không lộ token và chặn PR lệch ID); `npm run kiem` đạt 37/37 bộ (16.9s, `kiem_cau_truc.js` 0 lỗi, `kiem_cu_phap.js` 270 file 0 lỗi); `node test/chay.js` đạt (`TEST-DS06` 26 dòng); `node test/kiem_so.js` đạt 16/16; n8n live probe exec `23496` `HTTP 200` `/lan` & `HTTP 404` `/hoc/claim`; nhập nháp `WF-Hoc` 47 node đạt `HTTP 200`. | (a) n8n live (exec `23495`) chặn `$env` bằng `WrappedExecutionError: access to env vars denied (N8N_BLOCK_ENV_ACCESS_IN_NODE)`, sẽ làm lỗi đường B8 trên `WF-W` khi bật thật nếu không chuyển sang Credential `httpHeaderAuth` + `Config_He_Thong` hoặc tắt biến chặn trong `n8n.env`; (b) VM `web` đang ở `2.2.x` nên `/hoc/claim` trả `404` cho tới khi được duyệt cập nhật `2.3.0`; (c) Chưa gọi GitHub `repository_dispatch` thật để không tạo PR giả trên repo chính. | Đã vá triệt để fencing chống ghi sau hết hạn (`khoa_hoc.js` + `WF-Hoc_Tu_Dong.json` 47 node). Giữ nguyên stub `WF-H` (`Goi_WF_Hoc.js`) vì còn 2 cổng triển khai live (a), (b) chưa mở; phương án quay lui giữ nguyên stub `WF-H`, ảnh `ttqt-web:truoc` và 4 JSON bản `2.2.x`. | Bàn giao nhánh `ag/tu-hoc-b9` cho Codex tích hợp vào PR #15 và quyết định hướng xử lý `N8N_BLOCK_ENV_ACCESS_IN_NODE` cho B8 (`httpHeaderAuth` vs `n8n.env`) trước khi xin người dùng duyệt gộp `main`, cập nhật VM `2.3.0` và publish n8n. |
 | 29/12/2026 15:40 UTC | Codex | B8, B9 | Review 2/2 8694d64, bổ sung kiểm mã PR khớp và bỏ cờ bỏ kiểm từ payload, đóng gói 2.3.0 | Bare repo TEST 7 nhóm, 36/36 bộ, TEST-DS06 26 dòng, TS/Vite và Playwright hồ sơ mẫu 4 khổ | n8n kết nối được nhưng API trả 401, chưa chạy n8n/dispatch thật | Không bật WF-Hoc, giữ stub | Mở PR nháp tổng hợp. Antigravity làm phần nghiệm thu B9 trên bản nháp TEST theo prompt. |

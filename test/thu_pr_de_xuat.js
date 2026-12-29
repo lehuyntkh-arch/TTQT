@@ -214,8 +214,14 @@ function run() {
 
     // 6. WF-W: không lộ token trong item JSON, thử lại từ da_duyet, đối soát PR có xác thực
     const SECRET_TEST = 'ghp_TestSecretMustNeverAppearInJson123456';
-    const oldUrl = process.env.TTQT_GITHUB_DISPATCH_URL;
-    const oldTok = process.env.TTQT_GITHUB_DISPATCH_TOKEN;
+    const cfgUrl = [{ key: 'GITHUB_DISPATCH_URL', value: 'https://api.github.com/repos/lehuyntkh-arch/TTQT/dispatches' }];
+    for (const name of ['Goi_GitHub_Dispatch', 'Goi_GitHub_Dispatch_Thu_Lai', 'Tra_Cuu_PR_GitHub']) {
+      const n = WFW.nodes.find(x => x.name === name);
+      assert.strictEqual(n.credentials.httpHeaderAuth.name, 'GitHub_TTQT_PR');
+      assert.strictEqual(n.parameters.genericAuthType, 'httpHeaderAuth');
+      assert.strictEqual(n.parameters.options.redirect.redirect.followRedirects, false);
+      assert.ok(!JSON.stringify(n.parameters).includes('$env'));
+    }
     const rowDaDuyet = {
       de_xuat_id: 'TEST-DX-01',
       trang_thai: 'da_duyet',
@@ -233,65 +239,61 @@ function run() {
       nguoi_quyet: 'Quản trị 1',
       ghi_chu_quyet: 'Đã duyệt',
     };
-    try {
-      process.env.TTQT_GITHUB_DISPATCH_URL = 'https://api.github.com/repos/lehuyntkh-arch/TTQT/dispatches';
-      process.env.TTQT_GITHUB_DISPATCH_TOKEN = SECRET_TEST;
+    const cbDisp = chayWfwNode('Chuan_Bi_Dispatch_B8', [{}], { Kiem_Quyet_De_Xuat: [rowDaDuyet], DX_Config_Dispatch: cfgUrl })[0].json;
+    assert.strictEqual(cbDisp.co_dispatch, true);
+    assert.ok(!JSON.stringify(cbDisp).includes(SECRET_TEST), 'Token KHÔNG được xuất hiện trong output Chuan_Bi_Dispatch_B8');
+    assert.strictEqual(cbDisp.dispatch_body.client_payload.bo3_key, undefined);
 
-      const cbDisp = chayWfwNode('Chuan_Bi_Dispatch_B8', [{}], { Kiem_Quyet_De_Xuat: [rowDaDuyet] })[0].json;
-      assert.strictEqual(cbDisp.co_dispatch, true);
-      assert.ok(!JSON.stringify(cbDisp).includes(SECRET_TEST), 'Token KHÔNG được xuất hiện trong output Chuan_Bi_Dispatch_B8');
-      assert.strictEqual(cbDisp.dispatch_body.client_payload.bo3_key, undefined);
+    // Thử lại từ da_duyet -> hợp lệ, không lộ token
+    const cbThuLai = chayWfwNode('Chuan_Bi_Thu_Lai_PR', [rowDaDuyet], { Webhook_Giao_Dien: [{ body: { de_xuat_id: 'TEST-DX-01' } }], DX_Config_Thu_Lai: cfgUrl, DX_Doc_Thu_Lai: [rowDaDuyet] })[0].json;
+    assert.strictEqual(cbThuLai.co_dispatch, true);
+    assert.ok(!JSON.stringify(cbThuLai).includes(SECRET_TEST), 'Token KHÔNG được xuất hiện trong output Chuan_Bi_Thu_Lai_PR');
+    const ketThuLai204 = chayWfwNode('Ket_Thu_Lai_PR', [{ statusCode: 204 }], { Chuan_Bi_Thu_Lai_PR: [cbThuLai] })[0].json;
+    assert.strictEqual(ketThuLai204.da_gui_dispatch, true);
+    assert.strictEqual(ketThuLai204.de_xuat.trang_thai, 'da_duyet', 'Dispatch 204 vẫn giữ da_duyet cho tới khi đối soát PR');
 
-      // Thử lại từ da_duyet -> hợp lệ, không lộ token
-      const cbThuLai = chayWfwNode('Chuan_Bi_Thu_Lai_PR', [rowDaDuyet], { Webhook_Giao_Dien: [{ body: { de_xuat_id: 'TEST-DX-01' } }] })[0].json;
-      assert.strictEqual(cbThuLai.co_dispatch, true);
-      assert.ok(!JSON.stringify(cbThuLai).includes(SECRET_TEST), 'Token KHÔNG được xuất hiện trong output Chuan_Bi_Thu_Lai_PR');
-      const ketThuLai204 = chayWfwNode('Ket_Thu_Lai_PR', [{ statusCode: 204 }], { Chuan_Bi_Thu_Lai_PR: [cbThuLai] })[0].json;
-      assert.strictEqual(ketThuLai204.da_gui_dispatch, true);
-      assert.strictEqual(ketThuLai204.de_xuat.trang_thai, 'da_duyet', 'Dispatch 204 vẫn giữ da_duyet cho tới khi đối soát PR');
+    // Đối soát PR: không lộ token
+    const cbDs = chayWfwNode('Chuan_Bi_Doi_Soat_PR', [rowDaDuyet], { Webhook_Giao_Dien: [{ body: { de_xuat_id: 'TEST-DX-01' } }], DX_Config_Doi_Soat: cfgUrl, DX_Doc_Doi_Soat: [rowDaDuyet] })[0].json;
+    assert.strictEqual(cbDs.co_doi_soat, true);
+    assert.ok(!JSON.stringify(cbDs).includes(SECRET_TEST), 'Token KHÔNG được xuất hiện trong output Chuan_Bi_Doi_Soat_PR');
 
-      // Đối soát PR: không lộ token
-      const cbDs = chayWfwNode('Chuan_Bi_Doi_Soat_PR', [rowDaDuyet], { Webhook_Giao_Dien: [{ body: { de_xuat_id: 'TEST-DX-01' } }] })[0].json;
-      assert.strictEqual(cbDs.co_doi_soat, true);
-      assert.ok(!JSON.stringify(cbDs).includes(SECRET_TEST), 'Token KHÔNG được xuất hiện trong output Chuan_Bi_Doi_Soat_PR');
+    // Lỗi đọc API GitHub -> bảo toàn da_duyet
+    const xmLoi = chayWfwNode('Xac_Minh_PR_B8', [{ statusCode: 502, error: 'Bad Gateway' }], { Chuan_Bi_Doi_Soat_PR: [cbDs] })[0].json;
+    assert.strictEqual(xmLoi.can_cap_nhat, false);
+    assert.strictEqual(xmLoi.de_xuat.trang_thai, 'da_duyet');
 
-      // Lỗi đọc API GitHub -> bảo toàn da_duyet
-      const xmLoi = chayWfwNode('Xac_Minh_PR_B8', [{ statusCode: 502, error: 'Bad Gateway' }], { Chuan_Bi_Doi_Soat_PR: [cbDs] })[0].json;
-      assert.strictEqual(xmLoi.can_cap_nhat, false);
-      assert.strictEqual(xmLoi.de_xuat.trang_thai, 'da_duyet');
+    // PR sai repo hoặc sai head -> không chuyển da_mo_pr
+    const xmSai = chayWfwNode('Xac_Minh_PR_B8', [{
+      number: 77, state: 'open', title: '[TEST-DX-01] giả',
+      html_url: 'https://github.com/other/repo/pull/77',
+      head: { ref: 'de-xuat/test-dx-01' },
+    }], { Chuan_Bi_Doi_Soat_PR: [cbDs] })[0].json;
+    assert.strictEqual(xmSai.can_cap_nhat, false);
+    assert.strictEqual(xmSai.de_xuat.trang_thai, 'da_duyet');
 
-      // PR sai repo hoặc sai head -> không chuyển da_mo_pr
-      const xmSai = chayWfwNode('Xac_Minh_PR_B8', [{
-        number: 77, state: 'open', title: '[TEST-DX-01] giả',
-        html_url: 'https://github.com/other/repo/pull/77',
-        head: { ref: 'de-xuat/test-dx-01' },
-      }], { Chuan_Bi_Doi_Soat_PR: [cbDs] })[0].json;
-      assert.strictEqual(xmSai.can_cap_nhat, false);
-      assert.strictEqual(xmSai.de_xuat.trang_thai, 'da_duyet');
-
-      const prCungTen = {
-        number: 88, state: 'open', title: '[TEST-DX-02] Đề xuất khác',
-        html_url: 'https://github.com/lehuyntkh-arch/TTQT/pull/88',
-        head: { ref: 'de-xuat/test-dx-01', repo: { full_name: 'lehuyntkh-arch/TTQT' } },
-        base: { repo: { full_name: 'lehuyntkh-arch/TTQT' } },
-      };
-      const xmId = chayWfwNode('Xac_Minh_PR_B8', [prCungTen], { Chuan_Bi_Doi_Soat_PR: [cbDs] })[0].json;
-      assert.strictEqual(xmId.can_cap_nhat, false, 'Cùng head nhưng sai ID phải giữ da_duyet');
-      // PR hợp lệ đúng repo, đúng head, đúng ID -> cập nhật sang da_mo_pr và giữ nguyên nguoi_quyet
-      const xmDung = chayWfwNode('Xac_Minh_PR_B8', [{
-        number: 88, state: 'open', title: '[TEST-DX-01] Cập nhật mới QT-40',
-        html_url: 'https://github.com/lehuyntkh-arch/TTQT/pull/88',
-        head: { ref: 'de-xuat/test-dx-01', repo: { full_name: 'lehuyntkh-arch/TTQT' } },
-        base: { repo: { full_name: 'lehuyntkh-arch/TTQT' } },
-      }], { Chuan_Bi_Doi_Soat_PR: [cbDs] })[0].json;
-      assert.strictEqual(xmDung.can_cap_nhat, true);
-      assert.strictEqual(xmDung.de_xuat.trang_thai, 'da_mo_pr');
-      assert.strictEqual(xmDung.de_xuat.nguoi_quyet, 'Quản trị 1');
-      assert.ok(xmDung.de_xuat.ghi_chu_quyet.includes('https://github.com/lehuyntkh-arch/TTQT/pull/88'));
-    } finally {
-      if (oldUrl !== undefined) process.env.TTQT_GITHUB_DISPATCH_URL = oldUrl; else delete process.env.TTQT_GITHUB_DISPATCH_URL;
-      if (oldTok !== undefined) process.env.TTQT_GITHUB_DISPATCH_TOKEN = oldTok; else delete process.env.TTQT_GITHUB_DISPATCH_TOKEN;
-    }
+    const prCungTen = {
+      number: 88, state: 'open', title: '[TEST-DX-02] Đề xuất khác',
+      html_url: 'https://github.com/lehuyntkh-arch/TTQT/pull/88',
+      head: { ref: 'de-xuat/test-dx-01', repo: { full_name: 'lehuyntkh-arch/TTQT' } },
+      base: { repo: { full_name: 'lehuyntkh-arch/TTQT' } },
+    };
+    const xmId = chayWfwNode('Xac_Minh_PR_B8', [prCungTen], { Chuan_Bi_Doi_Soat_PR: [cbDs] })[0].json;
+    assert.strictEqual(xmId.can_cap_nhat, false, 'Cùng head nhưng sai ID phải giữ da_duyet');
+    // PR hợp lệ đúng repo, đúng head, đúng ID -> cập nhật sang da_mo_pr và giữ nguyên nguoi_quyet
+    const xmDung = chayWfwNode('Xac_Minh_PR_B8', [{ statusCode: 200, body: [{
+      number: 88, state: 'open', title: '[TEST-DX-01] Cập nhật mới QT-40',
+      html_url: 'https://github.com/lehuyntkh-arch/TTQT/pull/88',
+      head: { ref: 'de-xuat/test-dx-01', repo: { full_name: 'lehuyntkh-arch/TTQT' } },
+      base: { repo: { full_name: 'lehuyntkh-arch/TTQT' } },
+    }] }], { Chuan_Bi_Doi_Soat_PR: [cbDs] })[0].json;
+    assert.strictEqual(xmDung.can_cap_nhat, true);
+    assert.strictEqual(xmDung.de_xuat.trang_thai, 'da_mo_pr');
+    assert.strictEqual(xmDung.de_xuat.nguoi_quyet, 'Quản trị 1');
+    assert.ok(xmDung.de_xuat.ghi_chu_quyet.includes('https://github.com/lehuyntkh-arch/TTQT/pull/88'));
+    const chuaCauHinh = chayWfwNode('Chuan_Bi_Dispatch_B8', [{}], {
+      Kiem_Quyet_De_Xuat: [rowDaDuyet], DX_Config_Dispatch: [{ error: '429' }],
+    })[0].json;
+    assert.strictEqual(chuaCauHinh.co_dispatch, false);
     ok('WF-W B8 vòng 2: không lộ token trong JSON, thử lại từ da_duyet, đối soát PR đúng repo/head/ID mới chuyển da_mo_pr');
 
     // 7. Đồng bộ lệnh /trien-khai-de-xuat đủ 4 nơi

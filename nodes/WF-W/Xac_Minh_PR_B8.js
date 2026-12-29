@@ -25,8 +25,10 @@ if (coLoi) {
   }];
 }
 
-// n8n HTTP Request có thể trải mảng JSON thành nhiều item hoặc giữ mảng ở item[0]
-const dsPr = rawIn.filter(function (r) { return r && typeof r.number === 'number'; });
+// Đọc cả dạng fullResponse (body là mảng) và item trực tiếp.
+const dsPr = rawIn.flatMap(function (r) {
+  return Array.isArray(r.body) ? r.body : [r];
+}).filter(function (r) { return r && typeof r.number === 'number'; });
 const hopLe = dsPr.find(function (pr) {
   const headRef = T(pr.head && pr.head.ref);
   const url = T(pr.html_url);

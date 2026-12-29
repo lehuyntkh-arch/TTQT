@@ -60,7 +60,7 @@ Người dùng không viết code, đã quen n8n. Luôn trả lời bằng tiế
 - Sau khi sửa trên n8n: `npm run dong-bo -- <kết quả get_workflow_details>`, `npm run kiem`, commit. Thêm quy tắc WF-B → thêm ca `test/thu_quy_tac.js`; ghép gói WF-0 → `test/thu_ghep_goi.js` (dữ liệu tự dựng).
 - Giao diện `giao_dien/`: thêm quy tắc WF-B thì thêm dòng ở mảng `LOAI` (`nguon/src/lib/findings-logic.ts`) để chuyên viên thấy tên dễ hiểu; không chép tay công thức vào trang, bản nháp phải chạy mã trong `nodes/`. Mật khẩu, khóa chỉ nằm trên máy cài. Đổi hành vi người dùng thấy được thì tăng version ở `giao_dien/package.json` (và package-lock.json) và ghi `CHANGELOG.md`; đổi WF-W thì ghi rõ phải nhập lại.
 - Node dùng thư viện ngoài (`README.md`, mục "Phụ thuộc image ttqt-n8n") cần image `ttqt-n8n` (`docker/`). Hỏi trước khi sửa `docker/Dockerfile` hoặc `dung_image.yml`.
-- Credentials chỉ dùng: `GSheets_TTQT`, `GDrive_TTQT`, `Gemini_TTQT`, `Gemini_TTQT_Free`. Không ghi khóa/mật khẩu vào kho.
+- Credentials chỉ dùng: `GSheets_TTQT`, `GDrive_TTQT`, `Gemini_TTQT`, `Gemini_TTQT_Free`. Ngoại lệ đã duyệt cho B9 TEST là `GitHub_TTQT_PR` (HTTP Header Auth), chỉ gắn vào ba node GitHub của WF-W. Chờ duyệt triển khai riêng. Không ghi khóa/mật khẩu vào kho.
 - Gemini dùng `Gemini_TTQT_Free` trước. Giữ model, chờ quota, lỗi cấu hình báo ngay. Chỉ gọi `Gemini_TTQT` khi được cấp lượt trong trần đã duyệt theo hồ sơ. SW-KT rà lại khi ETag đổi chỉ dùng miễn phí. Giữ WF-L tắt.
 - Sau mỗi thay đổi: sửa mục liên quan trong `docs/thiet_ke_quy_trinh.md`, thêm 1 dòng Nhật ký mục 8 (giữ 10 dòng, dòng cũ sang `docs/nhat_ky.md`), commit cùng code. Đổi vai trò workflow/node quan trọng thì sửa `KIEN_TRUC.md`.
 

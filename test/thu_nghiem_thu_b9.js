@@ -335,15 +335,11 @@ function httpJson(url, method, headers, body) {
       nguoi_quyet: 'Quản trị TEST',
       tom_tat_bang_chung: JSON.stringify({ nhom_quy_tac: 'Chi phí', tom_tat: 'Bằng chứng ẩn danh TEST-B9' }),
     };
-    const envMock = {
-      TTQT_GITHUB_DISPATCH_URL: 'https://api.github.com/repos/lehuyntkh-arch/TTQT/dispatches',
-      TTQT_GITHUB_DISPATCH_TOKEN: 'ghp_test_token_khong_lo_ra_json_1234567890',
-    };
+    const cfgUrl = [{ key: 'GITHUB_DISPATCH_URL', value: 'https://api.github.com/repos/lehuyntkh-arch/TTQT/dispatches' }];
 
     const prepRetry = await chayCode(chuanBiThuLai, {
       input: [dxMau],
-      nodes: { Webhook_Giao_Dien: [{ body: { de_xuat_id: 'DX-TESTB901' } }] },
-      env: envMock,
+      nodes: { Webhook_Giao_Dien: [{ body: { de_xuat_id: 'DX-TESTB901' } }], DX_Config_Thu_Lai: cfgUrl, DX_Doc_Thu_Lai: [dxMau] },
     });
     assert.strictEqual(prepRetry[0].json.co_dispatch, true);
     assert.ok(!JSON.stringify(prepRetry[0].json).includes('ghp_test_token'), 'Token tuyệt đối không nằm trong JSON đầu ra');
@@ -359,8 +355,7 @@ function httpJson(url, method, headers, body) {
     // Đối soát PR: PR sai ID → giữ da_duyet; PR khớp đúng owner/repo/head/ID → da_mo_pr
     const prepDoiSoat = await chayCode(chuanBiDoiSoat, {
       input: [dxMau],
-      nodes: { Webhook_Giao_Dien: [{ body: { de_xuat_id: 'DX-TESTB901' } }] },
-      env: envMock,
+      nodes: { Webhook_Giao_Dien: [{ body: { de_xuat_id: 'DX-TESTB901' } }], DX_Config_Doi_Soat: cfgUrl, DX_Doc_Doi_Soat: [dxMau] },
     });
     assert.strictEqual(prepDoiSoat[0].json.co_doi_soat, true);
 

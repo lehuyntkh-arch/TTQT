@@ -1,7 +1,7 @@
 // Kiểm cấu trúc các workflow trong workflows/ (chạy trong CI cùng kiem_cu_phap.js):
 // 1. $('Tên node') trong code và biểu thức phải trỏ tới node có thật (renameNode trên n8n không sửa tham chiếu trong code)
 // 2. nodes/<WF>/*.js, *.txt khớp đúng code, prompt trong workflows/ (quên chạy npm run tach thì báo)
-// 3. Chỉ dùng 4 credentials của TTQT; không lưu pinData; không node tắt; mọi node (trừ trigger, ghi chú) có đầu vào
+// 3. Chỉ dùng credentials TTQT đã duyệt; không lưu pinData; không node tắt; mọi node (trừ trigger, ghi chú) có đầu vào
 // 4. Khối chọn bảng chi phí giống hệt ở WF-B và WF-C; 5. docs/ban_do_node.md khớp workflows/, docs/muc_luc_ham.md khớp nodes/ (quên chạy npm run ban-do thì báo)
 // 6. Code node không có điều kiện theo một hồ sơ cụ thể ('TEST-…', so dossier_id với chuỗi) ngoài chú thích (AGENTS.md, Nguyên tắc số 1 điểm 4)
 // 7. Không có chuỗi giống khóa API, token, khóa riêng trong kho; 8. Sheets sau trigger lịch có thử lại; 9. Xoa_<X>_Tinh có nhánh xóa hết
@@ -35,7 +35,13 @@ fs.readdirSync(path.join(GOC, 'workflows')).filter(function (f) { return /\.json
     const s = JSON.stringify(n.parameters || {});
     const re = /\$\(\s*\\?["']([^"'\\]+)\\?["']\s*\)/g; let m;
     while ((m = re.exec(s))) { if (!ten[m[1]]) loi.push(wf + ' / ' + n.name + ': tham chiếu $(\'' + m[1] + '\') tới node không có'); }
-    Object.keys(n.credentials || {}).forEach(function (k) { const c = n.credentials[k] || {}; if (CRED.indexOf(c.name) < 0) loi.push(wf + ' / ' + n.name + ': credential lạ "' + c.name + '"'); });
+    Object.keys(n.credentials || {}).forEach(function (k) {
+      const c = n.credentials[k] || {};
+      const github = wf === 'WF-W' && n.type === 'n8n-nodes-base.httpRequest' &&
+        ['Goi_GitHub_Dispatch', 'Goi_GitHub_Dispatch_Thu_Lai', 'Tra_Cuu_PR_GitHub'].includes(n.name) &&
+        k === 'httpHeaderAuth' && c.name === 'GitHub_TTQT_PR';
+      if (CRED.indexOf(c.name) < 0 && !github) loi.push(wf + ' / ' + n.name + ': credential lạ "' + c.name + '"');
+    });
     if (n.disabled) loi.push(wf + ' / ' + n.name + ': node đang tắt');
     // 16. Code node bật Execute Once chỉ nhận dòng đầu vào đầu tiên: $input.all() khi đó mất các dòng sau (lỗi WF-E Gom_Loi, phát hiện 21/12/2026)
     if (n.executeOnce && /\$input\.all\(\)/.test(String((n.parameters || {}).jsCode || '').replace(/\/\/[^\n]*/g, ''))) loi.push(wf + ' / ' + n.name + ': bật Execute Once mà đọc $input.all() (chỉ nhận dòng đầu; tắt Execute Once hoặc đọc $(\'Tên node\').all())');

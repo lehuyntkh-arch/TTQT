@@ -14,7 +14,7 @@ const che = function (s, maxLen) {
 
 const body = ($('Webhook_Giao_Dien').first().json && $('Webhook_Giao_Dien').first().json.body) || {};
 const id = T(body.de_xuat_id).toUpperCase();
-const ds = $input.all().map(function (i) { return i.json || {}; }).filter(function (r) { return T(r.de_xuat_id); });
+const ds = $('DX_Doc_Thu_Lai').all().map(function (i) { return i.json || {}; }).filter(function (r) { return T(r.de_xuat_id); });
 const cu = ds.find(function (r) { return T(r.de_xuat_id).toUpperCase() === id; });
 
 if (!cu) return [{ json: { co_dispatch: false, ok: 0, loi: 'Không tìm thấy đề xuất ' + id, ma: 404 } }];
@@ -30,10 +30,10 @@ if (T(cu.trang_thai) !== 'da_duyet') {
   }];
 }
 
-const env = (typeof process !== 'undefined' && process && process.env) ? process.env : {};
-const dispatchUrl = T(env.TTQT_GITHUB_DISPATCH_URL);
-const hasToken = Boolean(T(env.TTQT_GITHUB_DISPATCH_TOKEN));
-if (!dispatchUrl || !hasToken || !/^https:\/\/api\.github\.com\/repos\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+\/dispatches$/.test(dispatchUrl)) {
+const cfg = $('DX_Config_Thu_Lai').all().map(function (i) { return i.json || {}; });
+const rowUrl = cfg.find(function (r) { return T(r.key) === 'GITHUB_DISPATCH_URL'; });
+const dispatchUrl = cfg.some(function (r) { return r.error || r.err; }) ? '' : T(rowUrl && rowUrl.value);
+if (!dispatchUrl || !/^https:\/\/api\.github\.com\/repos\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+\/dispatches$/.test(dispatchUrl)) {
   return [{
     json: {
       co_dispatch: false,

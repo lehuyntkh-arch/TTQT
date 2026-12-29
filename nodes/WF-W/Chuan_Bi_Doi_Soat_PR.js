@@ -1,10 +1,10 @@
 // Chuan_Bi_Doi_Soat_PR (WF-W_Giao_Dien B8):
 // Chuẩn bị truy vấn GitHub API đối soát PR theo đúng repo, head (de-xuat/<id-lower>) và ID.
-// Không đưa token vào item JSON (node HTTP đọc $env.TTQT_GITHUB_DISPATCH_TOKEN ở header).
+// Node HTTP lấy Authorization từ credential Header Auth của n8n.
 const T = function (v) { return String(v === null || v === undefined ? '' : v).trim(); };
 const body = ($('Webhook_Giao_Dien').first().json && $('Webhook_Giao_Dien').first().json.body) || {};
 const id = T(body.de_xuat_id).toUpperCase();
-const ds = $input.all().map(function (i) { return i.json || {}; }).filter(function (r) { return T(r.de_xuat_id); });
+const ds = $('DX_Doc_Doi_Soat').all().map(function (i) { return i.json || {}; }).filter(function (r) { return T(r.de_xuat_id); });
 const cu = ds.find(function (r) { return T(r.de_xuat_id).toUpperCase() === id; });
 
 if (!cu) return [{ json: { co_doi_soat: false, ok: 0, loi: 'Không tìm thấy đề xuất ' + id, ma: 404 } }];
@@ -21,11 +21,11 @@ if (st !== 'da_duyet' && st !== 'da_mo_pr') {
   }];
 }
 
-const env = (typeof process !== 'undefined' && process && process.env) ? process.env : {};
-const dispatchUrl = T(env.TTQT_GITHUB_DISPATCH_URL);
-const hasToken = Boolean(T(env.TTQT_GITHUB_DISPATCH_TOKEN));
+const cfg = $('DX_Config_Doi_Soat').all().map(function (i) { return i.json || {}; });
+const rowUrl = cfg.find(function (r) { return T(r.key) === 'GITHUB_DISPATCH_URL'; });
+const dispatchUrl = cfg.some(function (r) { return r.error || r.err; }) ? '' : T(rowUrl && rowUrl.value);
 const m = /^https:\/\/api\.github\.com\/repos\/([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+)\/dispatches$/.exec(dispatchUrl);
-if (!m || !hasToken) {
+if (!m) {
   return [{
     json: {
       co_doi_soat: false,
