@@ -557,6 +557,43 @@ TTQT (tu_hoc_tu_dong B3): theo dõi thư mục Hoàn chỉnh, phân biệt Đi�
 | Tao_Run_Log | code | `nodes/WF-H/Tao_Run_Log.js` (28 dòng) | Ghi_Run_Log |
 | Ghi_Run_Log | googleSheets | append Run_Log; GSheets_TTQT; onError continueRegularOutput; thử lại 3 |  |
 
+## WF-Hoc_Tu_Dong (`WFHocTuDongTTQT1`, 30 node)
+
+TTQT (tu_hoc_tu_dong B4): tự học không xóa dữ liệu khi đủ bộ 3 file hoàn chỉnh (PL+BC+QĐ), lưu DoiChieu_Tam vào Luu_Tru/_Hoc_Tam, đối chiếu Bộ nguyên tắc gốc bằng Gemini_TTQT_Free (có chờ 429), lọc Tu_Choi_Quy_Tac và appendOrUpdate vào De_Xuat_Quy_Tac (15 cột, Q2B).
+
+| Node | Loại | Chi tiết | → Tiếp |
+| --- | --- | --- | --- |
+| Tu_WF_H | executeWorkflowTrigger | vào: dossier_id, pl_file_id, pl_modified_time, bc_file_id, bc_modified_time, qd_file_id, qd_modified_time, loai_qd, bo3_key, ghi_de | Doc_Config |
+| Chay_Tay | manualTrigger |  | Doc_Config |
+| Doc_Config | googleSheets | read Config_He_Thong; GSheets_TTQT; onError continueRegularOutput; thử lại 3 | Doc_Run_Log |
+| Doc_Run_Log | googleSheets | read Run_Log; GSheets_TTQT; onError continueRegularOutput; thử lại 3 | Doc_De_Xuat |
+| Doc_De_Xuat | googleSheets | read De_Xuat_Quy_Tac; GSheets_TTQT; onError continueRegularOutput; thử lại 3 | Doc_Tu_Choi |
+| Doc_Tu_Choi | googleSheets | read Tu_Choi_Quy_Tac; GSheets_TTQT; onError continueRegularOutput; thử lại 3 | Chot_Quyen_Hoc |
+| Chot_Quyen_Hoc | code | `nodes/WF-Hoc/Chot_Quyen_Hoc.js` (100 dòng); đọc `Doc_Config`, `Doc_Run_Log`, `Doc_De_Xuat` | Co_Quyen_Hoc |
+| Co_Quyen_Hoc | if |  | 0: Doc_Meta_Hoan_Chinh · 1: Ket_Thuc_Hoc |
+| Doc_Meta_Hoan_Chinh | googleDrive | fileFolder.search; GDrive_TTQT; onError continueRegularOutput; thử lại 3 | Tim_Ban_He_Thong |
+| Tim_Ban_He_Thong | googleDrive | fileFolder.search; đọc `Chot_Quyen_Hoc`; GDrive_TTQT; onError continueRegularOutput; thử lại 3 | Kiem_Phien_Ban |
+| Kiem_Phien_Ban | code | `nodes/WF-Hoc/Kiem_Phien_Ban.js` (87 dòng); đọc `Chot_Quyen_Hoc`, `Doc_Meta_Hoan_Chinh`, `Tim_Ban_He_Thong` | Phien_Ban_Hop_Le |
+| Phien_Ban_Hop_Le | if |  | 0: Tai_File · 1: Ket_Thuc_Hoc |
+| Tai_File | googleDrive | download; GDrive_TTQT; onError continueRegularOutput; thử lại 3 | Doi_Chieu |
+| Doi_Chieu | code | `nodes/WF-Hoc/Doi_Chieu.js` (338 dòng) | Tim_Thu_Muc_Hoc_Tam, Gom_Sai_Lech |
+| Gom_Sai_Lech | code | `nodes/WF-Hoc/Gom_Sai_Lech.js` (121 dòng); đọc `Chot_Quyen_Hoc`, `Doc_Tu_Choi` | Co_Sai_Lech |
+| Tim_Thu_Muc_Hoc_Tam | googleDrive | fileFolder.search; đọc `Chot_Quyen_Hoc`; GDrive_TTQT | Co_Thu_Muc_Hoc_Tam |
+| Co_Sai_Lech | if |  | 0: Phan_Tich_Quy_Tac_Free · 1: Ket_Thuc_Hoc |
+| Co_Thu_Muc_Hoc_Tam | if |  | 0: Tao_File_Tam · 1: Tao_Thu_Muc_Hoc_Tam |
+| Tao_Thu_Muc_Hoc_Tam | googleDrive | folder.create; đọc `Chot_Quyen_Hoc`; GDrive_TTQT | Tao_File_Tam |
+| Phan_Tich_Quy_Tac_Free | googleGemini | prompt `nodes/WF-Hoc/Phan_Tich_Quy_Tac_Free.txt`; .; đọc `Chot_Quyen_Hoc`; Gemini_TTQT_Free; onError continueRegularOutput | Kiem_Ket_Qua_AI |
+| Kiem_Ket_Qua_AI | code | `nodes/WF-Hoc/Kiem_Ket_Qua_AI.js` (34 dòng); đọc `Gom_Sai_Lech`, `Chot_Quyen_Hoc` | Re_Ket_Qua_AI |
+| Tao_File_Tam | code | `nodes/WF-Hoc/Tao_File_Tam.js` (44 dòng); đọc `Chot_Quyen_Hoc`, `Doi_Chieu` | Luu_File_Tam |
+| Re_Ket_Qua_AI | if |  | 0: Chuan_Hoa_De_Xuat · 1: La_Cho_429 |
+| Luu_File_Tam | googleDrive | upload; đọc `Chot_Quyen_Hoc`; GDrive_TTQT; onError continueRegularOutput; thử lại 3 |  |
+| Chuan_Hoa_De_Xuat | code | `nodes/WF-Hoc/Chuan_Hoa_De_Xuat.js` (139 dòng); đọc `Chot_Quyen_Hoc`, `Doc_Tu_Choi`, `Doc_De_Xuat` | Ghi_De_Xuat |
+| La_Cho_429 | if |  | 0: Cho_429 · 1: Ket_Thuc_Hoc |
+| Ghi_De_Xuat | googleSheets | appendOrUpdate De_Xuat_Quy_Tac; GSheets_TTQT; onError continueRegularOutput; thử lại 3 | Ket_Thuc_Hoc |
+| Cho_429 | wait | chờ ={{ $json._cho_giay \|\| 60 }} | Phan_Tich_Quy_Tac_Free |
+| Ket_Thuc_Hoc | code | `nodes/WF-Hoc/Ket_Thuc_Hoc.js` (43 dòng); đọc `Chot_Quyen_Hoc` | Ghi_Run_Log |
+| Ghi_Run_Log | googleSheets | append Run_Log; GSheets_TTQT; onError continueRegularOutput; thử lại 3 |  |
+
 ## WF-LT_Luu_Tru (`viVwayrH5AaEVMsJ`, 72 node)
 
 Lưu trữ kết quả một hồ sơ đã có QĐ phê duyệt (phụ lục, báo cáo, QĐ chốt + file đối chiếu) vào Luu_Tru/<tên dự án>, rồi xóa dữ liệu hồ sơ khỏi TTQT_BoNho và file đầu vào Ho_So (kế hoạch luu_tru_du_lieu B3)
