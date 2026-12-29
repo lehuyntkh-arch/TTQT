@@ -536,8 +536,12 @@ Tạo hoặc gắn HTTP Header Auth tên GitHub_TTQT_PR ở đúng 3 node WF-W:
 Goi_GitHub_Dispatch, Goi_GitHub_Dispatch_Thu_Lai, Tra_Cuu_PR_GitHub.
 Trong credential đích TEST đặt header Authorization kiểu Bearer và
 nhập khóa ở n8n. Không lưu khóa vào JSON, Sheets, log hoặc chat.
-Trong Config_He_Thong TEST đặt GITHUB_DISPATCH_URL trỏ /dispatches của
-repo TEST đã được phép. Đích chưa cấu hình hoặc đọc lỗi phải giữ da_duyet.
+Repo TEST riêng tư đã sẵn sàng: lehuyntkh-arch/TTQT-TEST. Đặt
+GITHUB_DISPATCH_URL trong Config_He_Thong TEST thành
+https://api.github.com/repos/lehuyntkh-arch/TTQT-TEST/dispatches .
+Dùng đề xuất TEST-DX-01 mới, nhóm quy_tac, loại Cập nhật mới, để trống
+ma_quy_tac_cu. Giữ PR TTQT-TEST#1 của TEST-DX-BOOT làm bằng chứng Codex.
+Repo đích phải có GitHub Actions cho phép tạo PR, đã được chủ repo bật. Đích chưa cấu hình hoặc đọc lỗi phải giữ da_duyet.
 Kiểm 204, đích sai, GitHub lỗi, đối soát trước/sau có PR, thử lại cùng ID
 và giữ commit Worker. Kiểm bản nhập không cần truy cập $env trên ba node.
 
@@ -572,6 +576,7 @@ Mới nhất trên. Ghi cuối mỗi phiên, kể cả khi dừng giữa chừng
 
 | Ngày giờ | Agent | Bước | Đã làm | Kết quả kiểm | Lỗi gặp | Đã khắc phục | Giao lại |
 | --- | --- | --- | --- | --- | --- | --- | --- |
+| 29/12/2026 22:58 UTC | Codex | B9 GitHub TEST | Chủ repo bật quyền Actions tạo PR trên TTQT-TEST. Gửi lại TEST-DX-BOOT hai lần, chỉ trên repo TEST | Run 52632115146 phục hồi sau push và mở PR nháp TTQT-TEST#1. Run 52632208631 thành công, vẫn đúng một PR, nhãn duyet-quy-tac, SHA 7cb1eb1 giữ nguyên | Còn thử gọi qua credential n8n TEST, đối soát cập nhật Sheets và khóa trên web TEST 2.3.0 | Đã xác nhận dispatch, phục hồi và gửi lặp trên GitHub thật | Antigravity dùng TEST-DX-01 (riêng với TEST-DX-BOOT) theo prompt credential. |
 | 29/12/2026 22:51 UTC | Codex | B9 GitHub TEST | Xác minh repo riêng tư lehuyntkh-arch/TTQT-TEST, push fixture main 7cee69e. Gửi dispatch TEST-DX-BOOT vào repo TEST | Actions 52631175800 chạy và đẩy nhánh de-xuat/test-dx-boot tại 7cb1eb1, sinh QT-02 | GitHub Actions is not permitted to create or approve pull requests. API Actions Settings trả 403 | Nhánh TEST giữ nguyên để thử lại khi bật quyền tạo PR. Không chạy dispatch trên repo chính | Chủ repo bật Allow GitHub Actions to create and approve pull requests chỉ trên TTQT-TEST. Codex gửi lại TEST-DX-BOOT, kiểm đúng 1 PR và SHA giữ nguyên. Antigravity tiếp tục n8n TEST bằng ID TEST-DX-01 và credential riêng. |
 | 29/12/2026 16:19 UTC | Codex | B9 repo TEST | Người dùng đồng ý tạo TTQT-TEST riêng tư. GitHub GraphQL và REST từ chối tạo repo bằng kết nối hiện tại. Đã chuẩn bị gói TTQT-TEST-seed.zip với workflow Actions PR khung, script từ PR #15 và quy tắc giả lập | Bare repo TEST sinh QT-02, gửi lặp giữ SHA. Container n8n 3.7.4 cô lập publish WF-W thành công với vỏ credential có ID | GitHub 403 Resource not accessible by integration, repo TEST chưa tồn tại | Không dùng repo chính để dispatch. Gói khởi tạo chỉ có dữ liệu giả lập | Chủ tài khoản tạo repo rỗng riêng tư TTQT-TEST và cấp quyền repo đó cho phiên. Sau đó đẩy fixture, gắn credential TEST và chạy brief B9. |
 | 29/12/2026 16:16 UTC | Codex | B9 CI và bàn giao runtime | Nhận bằng chứng fba983b. Tái hiện cài mới lỗi publish với credential GitHub không ID trên n8n 3.7.4 cô lập. Sửa 082d411 dùng ID ổn định và ca kiểm đủ vỏ credential | npm run kiem 37/37, CI 082d411 9/9 gồm Bash/PowerShell trọn bộ | Còn thiếu repo GitHub TEST, credential có token TEST và web TEST 2.3.0 cùng mạng n8n | CI đã xanh. Theo log Worker, node chuẩn bị và đối soát chạy thật không cần env; dispatch và cổng khóa chưa chạy đầu-cuối | Chốt repo TEST trước, gắn credential và dựng web TEST riêng theo brief. Ở VM cũ, kiểm mapping ID trước khi nhập/publish WF-W. |
