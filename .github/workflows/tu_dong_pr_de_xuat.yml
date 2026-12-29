@@ -27,56 +27,41 @@ jobs:
         with:
           node-version: 22
 
-      - name: Xác thực payload và áp dụng thay đổi khung (không shell interpolation)
-        id: ap_dung
-        env:
-          DE_XUAT_PAYLOAD_JSON: ${{ toJSON(github.event.client_payload) }}
-        run: |
-          node scripts/ap_dung_de_xuat_pr.js --out-body /tmp/pr_body.md
-
-      - name: Kiểm đồng bộ quy tắc và cú pháp trước khi đẩy nhánh
-        run: |
-          node scripts/kiem_quy_tac.js
-          node test/kiem_cu_phap.js
-
-      - name: Đẩy nhánh cố định (idempotent, phục hồi sau lỗi nửa chừng)
-        env:
-          TARGET_BRANCH: ${{ steps.ap_dung.outputs.branch }}
-          DE_XUAT_ID: ${{ steps.ap_dung.outputs.de_xuat_id }}
-        run: |
-          node -e "
-            const { execFileSync } = require('child_process');
-            const branch = process.env.TARGET_BRANCH;
-            const id = process.env.DE_XUAT_ID;
-            if (!/^de-xuat\/[a-z0-9-]+$/.test(branch)) throw new Error('Nhánh không hợp lệ');
-            const git = (args) => execFileSync('git', args, { stdio: 'inherit' });
-            git(['config', 'user.name', 'github-actions[bot]']);
-            git(['config', 'user.email', '41898282+github-actions[bot]@users.noreply.github.com']);
-            git(['checkout', '-B', branch]);
-            git(['add', 'docs/thiet_ke_quy_trinh.md', 'docs/quy_tac_goc.json', 'nodes/WF-Hoc/Gom_Sai_Lech.js', 'nodes/WF-Hoc/Chuan_Hoa_De_Xuat.js', 'docs/de_xuat_loi/']);
-            const status = execFileSync('git', ['status', '--porcelain']).toString().trim();
-            if (status) {
-              git(['commit', '-m', 'Đề xuất ' + id + ': cập nhật khung quy tắc đã duyệt (Q5A)']);
-            }
-            git(['push', '--force-with-lease', '-u', 'origin', branch]);
-          "
-
-      - name: Tạo hoặc cập nhật PR khung gắn nhãn duyet-quy-tac (không tự merge)
+      - name: Xác thực payload và kiểm tra PR/nhánh hiện có (bảo toàn commit Worker, không force-push)
+        id: xu_ly
         uses: actions/github-script@v7
         env:
-          TARGET_BRANCH: ${{ steps.ap_dung.outputs.branch }}
-          PR_TITLE: ${{ steps.ap_dung.outputs.title }}
-          PR_LABEL: ${{ steps.ap_dung.outputs.label }}
+          DE_XUAT_PAYLOAD_JSON: ${{ toJSON(github.event.client_payload) }}
         with:
           script: |
-            const fs = require('fs');
-            const branch = process.env.TARGET_BRANCH;
-            const title = process.env.PR_TITLE;
-            const label = process.env.PR_LABEL || 'duyet-quy-tac';
-            const body = fs.readFileSync('/tmp/pr_body.md', 'utf8');
+            const { execFileSync } = require('child_process');
+            const { kiemVaChuanHoaPayload, xuLyNhanhVaPr } = require('./scripts/ap_dung_de_xuat_pr');
+            const raw = JSON.parse(process.env.DE_XUAT_PAYLOAD_JSON || '{}');
+            const p = kiemVaChuanHoaPayload(raw);
             const { owner, repo } = context.repo;
             const base = context.payload.repository.default_branch || 'main';
+            const label = 'duyet-quy-tac';
 
+            // 1. Kiểm mọi PR (kể cả open, closed, merged) theo cùng head
+            const { data: existingPrs } = await github.rest.pulls.list({
+              owner, repo, state: 'all', head: `${owner}:${p.branch}`, base
+            });
+
+            // 2. Cấu hình git trước khi xử lý nhánh
+            execFileSync('git', ['config', 'user.name', 'github-actions[bot]']);
+            execFileSync('git', ['config', 'user.email', '41898282+github-actions[bot]@users.noreply.github.com']);
+
+            // 3. Chạy kiểm tra trước khi tạo nhánh mới
+            const kq = xuLyNhanhVaPr({ repoRoot: process.cwd(), rawPayload: raw, existingPrs });
+
+            // 4. Nếu vừa tạo nhánh mới, kiểm tra đồng bộ quy tắc & cấu trúc workflow trước khi tạo PR
+            if (kq.da_push) {
+              execFileSync(process.execPath, ['scripts/kiem_quy_tac.js'], { stdio: 'inherit' });
+              execFileSync(process.execPath, ['test/kiem_cau_truc.js'], { stdio: 'inherit' });
+              execFileSync(process.execPath, ['test/kiem_cu_phap.js'], { stdio: 'inherit' });
+            }
+
+            // 5. Đảm bảo nhãn duyet-quy-tac tồn tại
             try {
               await github.rest.issues.getLabel({ owner, repo, name: label });
             } catch (e) {
@@ -86,19 +71,19 @@ jobs:
               });
             }
 
-            const { data: existing } = await github.rest.pulls.list({
-              owner, repo, state: 'open', head: `${owner}:${branch}`, base
-            });
-
-            if (existing.length > 0) {
-              const pr = existing[0];
-              await github.rest.pulls.update({ owner, repo, pull_number: pr.number, title, body });
-              await github.rest.issues.addLabels({ owner, repo, issue_number: pr.number, labels: [label] });
-              core.info(`Đã cập nhật PR #${pr.number} trên nhánh ${branch} (idempotent).`);
-            } else {
+            if (kq.hanh_dong === 'giu_pr_mo') {
+              await github.rest.issues.addLabels({ owner, repo, issue_number: kq.pr_number, labels: [label] });
+              core.info(`Giữ nguyên PR mở #${kq.pr_number} và nhánh ${kq.branch} (bảo toàn commit Worker).`);
+              return;
+            }
+            if (kq.hanh_dong === 'pr_da_merge' || kq.hanh_dong === 'pr_da_dong') {
+              core.info(`PR #${kq.pr_number} cho ${kq.de_xuat_id} đã ở trạng thái ${kq.hanh_dong}; không tạo nhánh/PR trùng.`);
+              return;
+            }
+            if (kq.tao_pr_moi) {
               const { data: pr } = await github.rest.pulls.create({
-                owner, repo, title, head: branch, base, body, draft: true
+                owner, repo, title: kq.title, head: kq.branch, base, body: kq.body, draft: true
               });
               await github.rest.issues.addLabels({ owner, repo, issue_number: pr.number, labels: [label] });
-              core.info(`Đã tạo PR khung #${pr.number} trên nhánh ${branch}.`);
+              core.info(`Đã tạo PR khung #${pr.number} (${kq.hanh_dong}) trên nhánh ${kq.branch}.`);
             }

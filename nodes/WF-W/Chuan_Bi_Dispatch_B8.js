@@ -1,7 +1,7 @@
 // Chuan_Bi_Dispatch_B8 (WF-W_Giao_Dien B8 - Q5A):
 // Chuẩn bị payload ẩn danh, đã xác thực cho GitHub repository_dispatch (duyet-de-xuat-quy-tac).
-// Không đưa bo3_key, danh_sach_ho_so, email, đường dẫn hay khóa bí mật lên GitHub.
-// Token/URL chỉ đọc từ biến môi trường của máy triển khai (không lưu trong kho hay Sheets).
+// Bảo mật: KHÔNG đưa token vào item JSON, kết quả hay lịch sử thực thi;
+// node HTTP Goi_GitHub_Dispatch đọc trực tiếp $env.TTQT_GITHUB_DISPATCH_TOKEN ở header.
 const k = $('Kiem_Quyet_De_Xuat').first().json || {};
 const T = function (v) { return String(v === null || v === undefined ? '' : v).trim(); };
 const che = function (s, maxLen) {
@@ -16,9 +16,9 @@ const che = function (s, maxLen) {
 
 const env = (typeof process !== 'undefined' && process && process.env) ? process.env : {};
 const dispatchUrl = T(env.TTQT_GITHUB_DISPATCH_URL);
-const dispatchToken = T(env.TTQT_GITHUB_DISPATCH_TOKEN);
+const hasToken = Boolean(T(env.TTQT_GITHUB_DISPATCH_TOKEN));
 
-if (!dispatchUrl || !dispatchToken || !/^https:\/\/api\.github\.com\/repos\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+\/dispatches$/.test(dispatchUrl)) {
+if (!dispatchUrl || !hasToken || !/^https:\/\/api\.github\.com\/repos\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+\/dispatches$/.test(dispatchUrl)) {
   return [{
     json: {
       co_dispatch: false,
@@ -55,7 +55,6 @@ return [{
   json: {
     co_dispatch: true,
     dispatch_url: dispatchUrl,
-    dispatch_token: dispatchToken,
     dispatch_body: {
       event_type: 'duyet-de-xuat-quy-tac',
       client_payload: {

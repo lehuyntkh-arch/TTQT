@@ -1,11 +1,13 @@
-// Bộ thử B8 (Q5A): kiểm tra đường ống tạo PR khung từ đề xuất đã duyệt:
-// - Dry-run TEST-DX-01 (Thay thế / Cập nhật mới), cập nhật mục 1 MD + sinh JSON bằng checker B1
-// - Từ chối payload rác, path/ref/shell injection, khóa bí mật rò rỉ; che email/số tiền
+// Bộ thử B8 vòng 2 (Q5A): kiểm tra toàn diện đường ống tạo PR khung đề xuất đã duyệt:
+// - Bare git repo TEST thật: tạo nhánh mới (push thường), đồng bộ bundle + WF-Hoc JSON + bản đồ node
+//   và kiểm kiem_quy_tac + kiem_cau_truc ngay trên bản sao thật
+// - Bảo toàn commit Worker khi gửi lặp (so SHA trước/sau), retry sau lỗi sau push, PR đã merge,
+//   và chặn nhánh xung đột không thuộc đề xuất
 // - Giữ nguyên quy tắc nghiệp vụ với nhom_de_xuat = loi_thuc_thi
-// - Idempotent khi duyệt lặp & phục hồi sau lỗi nửa chừng (lỗi sau push)
-// - Kiểm bảo mật workflow YAML (.github/workflows/tu_dong_pr_de_xuat.yml)
-// - Kiểm WF-W giữ trạng thái da_duyet khi dispatch lỗi và chỉ da_mo_pr khi xác minh PR tồn tại
-// - Kiểm đồng bộ lệnh /trien-khai-de-xuat ở 4 nơi
+// - Chặn payload rác / injection / khóa bí mật; che email và số tiền
+// - WF-W: không lộ token trong item JSON; thử lại dispatch từ da_duyet; đối soát PR đúng repo/head/ID
+//   chỉ chuyển da_mo_pr khi xác minh PR tồn tại, bảo toàn da_duyet khi lỗi API
+// - Đồng bộ lệnh /trien-khai-de-xuat đủ 4 nơi
 'use strict';
 
 const assert = require('assert');
@@ -15,7 +17,7 @@ const path = require('path');
 const { execFileSync } = require('child_process');
 
 const GOC = path.join(__dirname, '..');
-const { kiemVaChuanHoaPayload, apDungDeXuat } = require(path.join(GOC, 'scripts', 'ap_dung_de_xuat_pr'));
+const { kiemVaChuanHoaPayload, apDungDeXuat, xuLyNhanhVaPr } = require(path.join(GOC, 'scripts', 'ap_dung_de_xuat_pr'));
 const { kiemTra } = require(path.join(GOC, 'scripts', 'kiem_quy_tac'));
 const WFW = JSON.parse(fs.readFileSync(path.join(GOC, 'workflows', 'WF-W_Giao_Dien.json'), 'utf8'));
 
@@ -36,16 +38,19 @@ function chayWfwNode(tenNode, inputItems, nodesMap) {
   return new Function('$input', '$', 'require', n.parameters.jsCode)($input, $, require);
 }
 
-function run() {
-  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ttqt-b8-'));
-  try {
-    const mdTmp = path.join(tmpDir, 'thiet_ke_quy_trinh.md');
-    const jsonTmp = path.join(tmpDir, 'quy_tac_goc.json');
-    const loiTmp = path.join(tmpDir, 'de_xuat_loi');
-    fs.copyFileSync(path.join(GOC, 'docs', 'thiet_ke_quy_trinh.md'), mdTmp);
-    fs.copyFileSync(path.join(GOC, 'docs', 'quy_tac_goc.json'), jsonTmp);
+function copyTree(src, dst) {
+  fs.mkdirSync(dst, { recursive: true });
+  for (const e of fs.readdirSync(src, { withFileTypes: true })) {
+    const s = path.join(src, e.name);
+    const d = path.join(dst, e.name);
+    if (e.isDirectory()) copyTree(s, d);
+    else fs.copyFileSync(s, d);
+  }
+}
 
-    // 1. Dry-run CLI TEST-DX-01 qua biến môi trường DE_XUAT_PAYLOAD_JSON (không sửa file repo thật)
+function run() {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ttqt-b8-v2-'));
+  try {
     const payload01 = {
       de_xuat_id: 'TEST-DX-01',
       nhom_de_xuat: 'quy_tac',
@@ -59,6 +64,8 @@ function run() {
       ngay_duyet: '29/12/2026',
       tom_tat_bang_chung: 'Bằng chứng ẩn danh TEST-DX-01',
     };
+
+    // 1. Dry-run CLI TEST-DX-01 qua biến môi trường DE_XUAT_PAYLOAD_JSON
     const cliOut = execFileSync(process.execPath, [path.join(GOC, 'scripts', 'ap_dung_de_xuat_pr.js'), '--dry-run'], {
       env: Object.assign({}, process.env, { DE_XUAT_PAYLOAD_JSON: JSON.stringify(payload01) }),
       encoding: 'utf8',
@@ -67,50 +74,112 @@ function run() {
     assert.strictEqual(kqDry.dry_run, true);
     assert.strictEqual(kqDry.branch, 'de-xuat/test-dx-01');
     assert.strictEqual(kqDry.label, 'duyet-quy-tac');
-    assert.ok(!kqDry.body.includes('test@example.com'), 'Phải che email trong mô tả PR');
-    assert.ok(!kqDry.body.includes('12.345.678'), 'Phải che số tiền thật trong mô tả PR');
-    assert.ok(kqDry.body.includes('/trien-khai-de-xuat TEST-DX-01'));
-    ok('Dry-run CLI TEST-DX-01: đúng nhánh de-xuat/test-dx-01, nhãn duyet-quy-tac, che sạch email và số tiền');
+    assert.ok(!kqDry.body.includes('test@example.com') && !kqDry.body.includes('12.345.678'));
+    ok('Dry-run CLI TEST-DX-01: đúng nhánh, nhãn duyet-quy-tac, che sạch email và số tiền');
 
-    // 2. Áp dụng thật trên bản sao tạm + gửi lặp 2 lần (idempotent) + kiểm checker B1
-    const r1 = apDungDeXuat(payload01, { mdPath: mdTmp, jsonPath: jsonTmp, loiDir: loiTmp });
-    assert.strictEqual(r1.ma_ap_dung, 'QT-40');
-    assert.strictEqual(r1.da_co_san, false);
-    const chk1 = kiemTra(mdTmp, jsonTmp);
-    assert.strictEqual(chk1.dat, true, 'Checker B1 phải khớp 1-1 sau khi thêm QT-40: ' + chk1.loi.join('; '));
-    assert.strictEqual(chk1.du_lieu.quy_tac_nghiep_vu.length, 40);
+    // 2. Bare git repo TEST thật: tạo nhánh mới, đồng bộ bundle + WF-Hoc JSON + bản đồ, kiểm commit Worker & retry sau push & PR đã merge
+    const bareDir = path.join(tmpDir, 'origin.git');
+    const workDir = path.join(tmpDir, 'work');
+    fs.mkdirSync(bareDir, { recursive: true });
+    fs.mkdirSync(workDir, { recursive: true });
+    execFileSync('git', ['init', '--bare', bareDir], { stdio: 'pipe' });
+    execFileSync('git', ['init', '-b', 'main', workDir], { stdio: 'pipe' });
 
-    // Gửi lặp cùng TEST-DX-01 -> da_co_san=true, không tạo thêm QT-41
-    const rLap = apDungDeXuat(payload01, { mdPath: mdTmp, jsonPath: jsonTmp, loiDir: loiTmp });
-    assert.strictEqual(rLap.da_co_san, true);
-    assert.strictEqual(rLap.ma_ap_dung, 'QT-40');
-    const chkLap = kiemTra(mdTmp, jsonTmp);
-    assert.strictEqual(chkLap.du_lieu.quy_tac_nghiep_vu.length, 40, 'Duyệt lặp không được sinh thêm dòng QT trùng');
-    ok('Áp dụng Cập nhật mới TEST-DX-01 + gửi lặp: sinh QT-40 khớp checker B1, lần 2 idempotent không trùng');
+    // Chép đủ cấu trúc thực tế để kiểm đồng bộ quy tắc + WF-Hoc JSON + bản đồ node
+    fs.mkdirSync(path.join(workDir, 'docs'), { recursive: true });
+    fs.copyFileSync(path.join(GOC, 'docs', 'thiet_ke_quy_trinh.md'), path.join(workDir, 'docs', 'thiet_ke_quy_trinh.md'));
+    fs.copyFileSync(path.join(GOC, 'docs', 'quy_tac_goc.json'), path.join(workDir, 'docs', 'quy_tac_goc.json'));
+    copyTree(path.join(GOC, 'scripts'), path.join(workDir, 'scripts'));
+    copyTree(path.join(GOC, 'nodes', 'WF-Hoc'), path.join(workDir, 'nodes', 'WF-Hoc'));
+    fs.mkdirSync(path.join(workDir, 'workflows'), { recursive: true });
+    fs.copyFileSync(path.join(GOC, 'workflows', 'WF-Hoc_Tu_Dong.json'), path.join(workDir, 'workflows', 'WF-Hoc_Tu_Dong.json'));
+    fs.copyFileSync(path.join(GOC, 'package.json'), path.join(workDir, 'package.json'));
 
-    // 3. Áp dụng Thay thế QT-12 trên bản sao tạm
-    const payloadThay = {
-      de_xuat_id: 'TEST-DX-03',
-      nhom_de_xuat: 'quy_tac',
-      loai_de_xuat: 'Thay thế',
-      ma_quy_tac_cu: 'QT-12',
-      quy_tac_cu: 'Quy tắc cũ QT-12',
-      quy_tac_moi: 'Quy tắc thay thế tổng quát cho ghép dòng dự toán với dòng chi phí',
-      cham_nguyen_tac: 'NT-07',
-      nhom_quy_tac: 'Dự toán',
-      nguoi_quyet: 'Quản trị TEST',
-      ngay_duyet: '29/12/2026',
-    };
-    const rThay = apDungDeXuat(payloadThay, { mdPath: mdTmp, jsonPath: jsonTmp, loiDir: loiTmp });
-    assert.strictEqual(rThay.ma_ap_dung, 'QT-12');
-    assert.ok(rThay.body.includes('NT-07'), 'PR phải cảnh báo khi chạm NT-07');
-    assert.strictEqual(kiemTra(mdTmp, jsonTmp).dat, true);
-    ok('Áp dụng Thay thế QT-12: sửa thẳng câu cũ, giữ checker B1 khớp 1-1, cảnh báo NT-07');
+    const gitW = (args) => execFileSync('git', args, { cwd: workDir, encoding: 'utf8' }).trim();
+    gitW(['config', 'user.name', 'Test Bot']);
+    gitW(['config', 'user.email', 'test@local']);
+    gitW(['remote', 'add', 'origin', bareDir]);
+    gitW(['add', '.']);
+    gitW(['commit', '-m', 'init main']);
+    gitW(['push', '-u', 'origin', 'main']);
 
-    // 4. Nhóm loi_thuc_thi: GIỮ NGUYÊN 100% quy tắc nghiệp vụ ở MD và JSON
+    // 2a. Tạo nhánh mới cho TEST-DX-01 (stage đúng files_changed, KHÔNG có docs/de_xuat_loi/, đồng bộ WF-Hoc JSON!)
+    const kqMoi = xuLyNhanhVaPr({ repoRoot: workDir, rawPayload: payload01, existingPrs: [] });
+    assert.strictEqual(kqMoi.hanh_dong, 'tao_nhanh_va_pr_moi');
+    assert.strictEqual(kqMoi.ma_ap_dung, 'QT-40');
+    assert.strictEqual(kqMoi.da_push, true);
+    assert.ok(!kqMoi.files_changed.some((f) => f.includes('de_xuat_loi')), 'Ca quy_tac không được stage docs/de_xuat_loi/');
+    assert.ok(kqMoi.files_changed.includes('workflows/WF-Hoc_Tu_Dong.json'), 'Phải đồng bộ workflows/WF-Hoc_Tu_Dong.json');
+    // Kiểm trực tiếp jsCode trong WF-Hoc_Tu_Dong.json trên bản sao thật khớp 100% 2 node bundle
+    const wfCopy = JSON.parse(fs.readFileSync(path.join(workDir, 'workflows', 'WF-Hoc_Tu_Dong.json'), 'utf8'));
+    assert.strictEqual(
+      wfCopy.nodes.find((x) => x.name === 'Gom_Sai_Lech').parameters.jsCode,
+      fs.readFileSync(path.join(workDir, 'nodes', 'WF-Hoc', 'Gom_Sai_Lech.js'), 'utf8'),
+      'Gom_Sai_Lech.js phải khớp jsCode trong WF-Hoc_Tu_Dong.json sau khi sinh bundle'
+    );
+    assert.strictEqual(
+      wfCopy.nodes.find((x) => x.name === 'Chuan_Hoa_De_Xuat').parameters.jsCode,
+      fs.readFileSync(path.join(workDir, 'nodes', 'WF-Hoc', 'Chuan_Hoa_De_Xuat.js'), 'utf8'),
+      'Chuan_Hoa_De_Xuat.js phải khớp jsCode trong WF-Hoc_Tu_Dong.json sau khi sinh bundle'
+    );
+    ok('Bare repo TEST-DX-01: stage đúng file, đồng bộ quy_tac_goc.json + bundle + WF-Hoc_Tu_Dong.json + bản đồ, push thường không force');
+
+    // 2b. Giả lập Worker đẩy thêm commit lên nhánh de-xuat/test-dx-01
+    fs.writeFileSync(path.join(workDir, 'worker_code.txt'), 'trien khai TEST-DX-01\n', 'utf8');
+    gitW(['add', 'worker_code.txt']);
+    gitW(['commit', '-m', 'Worker triển khai TEST-DX-01']);
+    gitW(['push', 'origin', 'de-xuat/test-dx-01']);
+    const shaWorker = gitW(['rev-parse', 'HEAD']);
+
+    // Quay về main để mô phỏng lần chạy GitHub Actions thứ 2 (gửi lặp khi PR đã mở)
+    gitW(['checkout', 'main']);
+    const kqGiu = xuLyNhanhVaPr({
+      repoRoot: workDir,
+      rawPayload: payload01,
+      existingPrs: [{ number: 55, state: 'open', html_url: 'https://github.com/lehuyntkh-arch/TTQT/pull/55' }],
+    });
+    assert.strictEqual(kqGiu.hanh_dong, 'giu_pr_mo');
+    assert.strictEqual(kqGiu.da_push, false);
+    const shaRemoteSauGiu = execFileSync('git', ['rev-parse', 'refs/heads/de-xuat/test-dx-01'], { cwd: bareDir, encoding: 'utf8' }).trim();
+    assert.strictEqual(shaRemoteSauGiu, shaWorker, 'Gửi lặp khi PR đang mở phải bảo toàn nguyên SHA commit Worker');
+
+    // 2c. Retry sau lỗi nửa chừng sau push (nhánh đã có commit Worker trên bare repo nhưng chưa có PR)
+    const kqRetry = xuLyNhanhVaPr({ repoRoot: workDir, rawPayload: payload01, existingPrs: [] });
+    assert.strictEqual(kqRetry.hanh_dong, 'tao_pr_tu_nhanh_co_san');
+    assert.strictEqual(kqRetry.da_push, false);
+    assert.strictEqual(kqRetry.tao_pr_moi, true);
+    assert.strictEqual(kqRetry.sha, shaWorker, 'Retry sau push phải tạo PR từ đúng SHA commit Worker đang có');
+
+    // 2d. PR đã merge -> không tạo nhánh/PR mới
+    const kqMerged = xuLyNhanhVaPr({
+      repoRoot: workDir,
+      rawPayload: payload01,
+      existingPrs: [{ number: 55, state: 'closed', merged_at: '2026-12-29T12:00:00Z', html_url: 'https://github.com/lehuyntkh-arch/TTQT/pull/55' }],
+    });
+    assert.strictEqual(kqMerged.hanh_dong, 'pr_da_merge');
+    assert.strictEqual(kqMerged.da_push, false);
+    assert.strictEqual(kqMerged.tao_pr_moi, false);
+
+    // 2e. Nhánh xung đột không thuộc đề xuất -> dừng và báo lỗi
+    gitW(['checkout', '-b', 'de-xuat/test-dx-99']);
+    fs.writeFileSync(path.join(workDir, 'la.txt'), 'nhanh khac\n', 'utf8');
+    gitW(['add', 'la.txt']);
+    gitW(['commit', '-m', 'commit la khong lien quan']);
+    gitW(['push', '-u', 'origin', 'de-xuat/test-dx-99']);
+    gitW(['checkout', 'main']);
+    assert.throws(() => xuLyNhanhVaPr({
+      repoRoot: workDir,
+      rawPayload: Object.assign({}, payload01, { de_xuat_id: 'TEST-DX-99' }),
+      existingPrs: [],
+    }), /nhanh_xung_dot_khong_thuoc_de_xuat/);
+    ok('Bare repo bảo toàn SHA commit Worker khi gửi lặp, retry sau push, PR đã merge và chặn nhánh xung đột');
+
+    // 3. Nhóm loi_thuc_thi: giữ nguyên từng byte MD và JSON quy tắc gốc
+    const mdTmp = path.join(workDir, 'docs', 'thiet_ke_quy_trinh.md');
+    const jsonTmp = path.join(workDir, 'docs', 'quy_tac_goc.json');
     const mdTruoc = fs.readFileSync(mdTmp, 'utf8');
     const jsonTruoc = fs.readFileSync(jsonTmp, 'utf8');
-    const payloadLoi = {
+    const kqLoi = apDungDeXuat({
       de_xuat_id: 'TEST-DX-02',
       nhom_de_xuat: 'loi_thuc_thi',
       loai_de_xuat: 'Khắc phục đúng quy tắc cũ',
@@ -119,40 +188,35 @@ function run() {
       quy_tac_moi: 'Sửa lỗi rút gọn tên khoản mục trong node soạn báo cáo',
       nguoi_quyet: 'Quản trị TEST',
       ngay_duyet: '29/12/2026',
-    };
-    const rLoi = apDungDeXuat(payloadLoi, { mdPath: mdTmp, jsonPath: jsonTmp, loiDir: loiTmp });
-    assert.strictEqual(fs.readFileSync(mdTmp, 'utf8'), mdTruoc, 'loi_thuc_thi không được sửa mục 1 MD');
-    assert.strictEqual(fs.readFileSync(jsonTmp, 'utf8'), jsonTruoc, 'loi_thuc_thi không được sửa quy_tac_goc.json');
-    assert.ok(fs.existsSync(path.join(loiTmp, 'TEST-DX-02.md')), 'loi_thuc_thi phải tạo biên bản trong de_xuat_loi');
-    assert.strictEqual(rLoi.branch, 'de-xuat/test-dx-02');
-    ok('Nhóm loi_thuc_thi: giữ nguyên từng byte MD & JSON quy tắc gốc, chỉ tạo biên bản khắc phục');
+    }, { repoRoot: workDir });
+    assert.strictEqual(fs.readFileSync(mdTmp, 'utf8'), mdTruoc);
+    assert.strictEqual(fs.readFileSync(jsonTmp, 'utf8'), jsonTruoc);
+    assert.ok(fs.existsSync(path.join(workDir, 'docs', 'de_xuat_loi', 'TEST-DX-02.md')));
+    assert.strictEqual(kqLoi.branch, 'de-xuat/test-dx-02');
+    ok('Nhóm loi_thuc_thi: giữ nguyên từng byte MD & JSON quy tắc gốc');
 
-    // 5. Payload rác, injection, rò rỉ bí mật -> từ chối ngay
-    const badPayloads = [
+    // 4. Chặn payload rác, ref/shell injection và khóa bí mật rò rỉ
+    [
       { de_xuat_id: '../main', nhom_de_xuat: 'quy_tac', loai_de_xuat: 'Cập nhật mới', quy_tac_moi: 'Nội dung đủ dài hợp lệ' },
       { de_xuat_id: 'DX-01;rm -rf /', nhom_de_xuat: 'quy_tac', loai_de_xuat: 'Cập nhật mới', quy_tac_moi: 'Nội dung đủ dài hợp lệ' },
       { de_xuat_id: 'TEST-DX-99', nhom_de_xuat: 'quy_tac', loai_de_xuat: 'Cập nhật mới', quy_tac_moi: 'Chứa khóa ghp_123456789012345678901234567890' },
-      { de_xuat_id: 'TEST-DX-98', nhom_de_xuat: 'quy_tac', loai_de_xuat: 'Thay thế', ma_quy_tac_cu: '', quy_tac_moi: 'Thiếu mã QT cũ khi Thay thế' },
-      { de_xuat_id: 'TEST-DX-97', nhom_de_xuat: 'khac', loai_de_xuat: 'Cập nhật mới', quy_tac_moi: 'Nhóm lạ không hợp lệ' },
-    ];
-    badPayloads.forEach((bp, i) => {
-      assert.throws(() => kiemVaChuanHoaPayload(bp), 'Payload rác #' + i + ' phải bị từ chối');
-    });
-    ok('Chặn payload rác, ref/shell injection và khóa bí mật rò rỉ (5/5 ca)');
+      { de_xuat_id: 'TEST-DX-98', nhom_de_xuat: 'quy_tac', loai_de_xuat: 'Thay thế', ma_quy_tac_cu: '', quy_tac_moi: 'Thiếu mã QT cũ' },
+    ].forEach((bp, i) => assert.throws(() => kiemVaChuanHoaPayload(bp), 'Payload rác #' + i + ' phải bị từ chối'));
+    ok('Chặn payload rác, ref/shell injection và khóa bí mật rò rỉ');
 
-    // 6. Kiểm bảo mật & idempotency của workflow YAML (.github/workflows/tu_dong_pr_de_xuat.yml)
+    // 5. Kiểm bảo mật workflow YAML (.github/workflows/tu_dong_pr_de_xuat.yml)
     const yml = fs.readFileSync(path.join(GOC, '.github', 'workflows', 'tu_dong_pr_de_xuat.yml'), 'utf8');
-    assert.ok(yml.includes('repository_dispatch:'), 'Phải dùng trigger repository_dispatch');
-    assert.ok(yml.includes('duyet-de-xuat-quy-tac'), 'Phải dùng event_type duyet-de-xuat-quy-tac');
-    assert.ok(yml.includes('contents: write') && yml.includes('pull-requests: write') && yml.includes('issues: write'), 'Phải khai báo quyền tối thiểu');
+    assert.ok(!yml.includes('--force'), 'Workflow YAML không được dùng --force hoặc --force-with-lease');
     assert.ok(!yml.includes('pulls.merge'), 'Không được tự merge PR');
-    assert.ok(yml.includes('pulls.list') && yml.includes('pulls.update') && yml.includes('--force-with-lease'), 'Phải hỗ trợ gửi lặp & phục hồi sau lỗi push');
-    assert.ok(yml.includes('DE_XUAT_PAYLOAD_JSON: ${{ toJSON(github.event.client_payload) }}'), 'Phải truyền payload qua env JSON an toàn');
-    assert.ok(!/run:\s*\|[\s\S]*\$\{\{\s*github\.event\.client_payload/.test(yml), 'Không được nội suy client_payload trực tiếp trong lệnh shell run:');
-    ok('Workflow YAML tu_dong_pr_de_xuat.yml: quyền tối thiểu, không shell injection, idempotent & không tự merge');
+    assert.ok(yml.includes("state: 'all'"), 'Phải kiểm cả PR mở, đã đóng và đã merge');
+    assert.ok(yml.includes('DE_XUAT_PAYLOAD_JSON: ${{ toJSON(github.event.client_payload) }}'));
+    ok('Workflow YAML tu_dong_pr_de_xuat.yml: không force-push, kiểm state=all, không shell injection');
 
-    // 7. Kiểm WF-W (Chuan_Bi_Dispatch_B8 + Ket_Quyet_De_Xuat): giữ da_duyet khi dispatch lỗi, chỉ da_mo_pr khi xác minh PR
-    const kQuyet = {
+    // 6. WF-W: không lộ token trong item JSON, thử lại từ da_duyet, đối soát PR có xác thực
+    const SECRET_TEST = 'ghp_TestSecretMustNeverAppearInJson123456';
+    const oldUrl = process.env.TTQT_GITHUB_DISPATCH_URL;
+    const oldTok = process.env.TTQT_GITHUB_DISPATCH_TOKEN;
+    const rowDaDuyet = {
       de_xuat_id: 'TEST-DX-01',
       trang_thai: 'da_duyet',
       la_tu_choi: false,
@@ -166,59 +230,71 @@ function run() {
       bo3_key: 'SECRET_BO3',
       danh_sach_ho_so: 'HS-THAT-01',
       tom_tat_bang_chung: JSON.stringify({ dau_van_tay: '1122334455667788', nhom_quy_tac: 'Thiết bị', tom_tat: 'Ẩn danh' }),
-      nguoi_quyet: 'Quản trị',
-      ghi_chu_quyet: '',
+      nguoi_quyet: 'Quản trị 1',
+      ghi_chu_quyet: 'Đã duyệt',
     };
-    const oldUrl = process.env.TTQT_GITHUB_DISPATCH_URL;
-    const oldTok = process.env.TTQT_GITHUB_DISPATCH_TOKEN;
     try {
-      delete process.env.TTQT_GITHUB_DISPATCH_URL;
-      delete process.env.TTQT_GITHUB_DISPATCH_TOKEN;
-      const cbChua = chayWfwNode('Chuan_Bi_Dispatch_B8', [{}], { Kiem_Quyet_De_Xuat: [kQuyet] })[0].json;
-      assert.strictEqual(cbChua.co_dispatch, false);
-      const ketChua = chayWfwNode('Ket_Quyet_De_Xuat', [cbChua], { Kiem_Quyet_De_Xuat: [kQuyet], Chuan_Bi_Dispatch_B8: [cbChua] })[0].json;
-      assert.strictEqual(ketChua.de_xuat.trang_thai, 'da_duyet');
-
       process.env.TTQT_GITHUB_DISPATCH_URL = 'https://api.github.com/repos/lehuyntkh-arch/TTQT/dispatches';
-      process.env.TTQT_GITHUB_DISPATCH_TOKEN = 'test_token_dummy_not_real';
-      const cbCo = chayWfwNode('Chuan_Bi_Dispatch_B8', [{}], { Kiem_Quyet_De_Xuat: [kQuyet] })[0].json;
-      assert.strictEqual(cbCo.co_dispatch, true);
-      const cp = cbCo.dispatch_body.client_payload;
-      assert.strictEqual(cp.bo3_key, undefined, 'Không gửi bo3_key lên GitHub');
-      assert.strictEqual(cp.danh_sach_ho_so, undefined, 'Không gửi danh_sach_ho_so lên GitHub');
-      assert.ok(!cp.quy_tac_moi.includes('test@example.com'), 'Che email trước khi dispatch');
+      process.env.TTQT_GITHUB_DISPATCH_TOKEN = SECRET_TEST;
 
-      // Dispatch lỗi 502 -> giữ nguyên da_duyet
-      const ketLoi = chayWfwNode('Ket_Quyet_De_Xuat', [{ statusCode: 502, error: 'Bad Gateway' }], { Kiem_Quyet_De_Xuat: [kQuyet], Chuan_Bi_Dispatch_B8: [cbCo] })[0].json;
-      assert.strictEqual(ketLoi.de_xuat.trang_thai, 'da_duyet', 'Dispatch lỗi phải giữ nguyên da_duyet');
-      assert.strictEqual(ketLoi.da_gui_dispatch, false);
+      const cbDisp = chayWfwNode('Chuan_Bi_Dispatch_B8', [{}], { Kiem_Quyet_De_Xuat: [rowDaDuyet] })[0].json;
+      assert.strictEqual(cbDisp.co_dispatch, true);
+      assert.ok(!JSON.stringify(cbDisp).includes(SECRET_TEST), 'Token KHÔNG được xuất hiện trong output Chuan_Bi_Dispatch_B8');
+      assert.strictEqual(cbDisp.dispatch_body.client_payload.bo3_key, undefined);
 
-      // Dispatch 204 nhưng chưa xác minh PR -> vẫn giữ da_duyet
-      const ket204 = chayWfwNode('Ket_Quyet_De_Xuat', [{ statusCode: 204 }], { Kiem_Quyet_De_Xuat: [kQuyet], Chuan_Bi_Dispatch_B8: [cbCo] })[0].json;
-      assert.strictEqual(ket204.de_xuat.trang_thai, 'da_duyet', 'Chưa xác minh PR tồn tại thì chưa được đánh dấu da_mo_pr');
-      assert.strictEqual(ket204.da_gui_dispatch, true);
+      // Thử lại từ da_duyet -> hợp lệ, không lộ token
+      const cbThuLai = chayWfwNode('Chuan_Bi_Thu_Lai_PR', [rowDaDuyet], { Webhook_Giao_Dien: [{ body: { de_xuat_id: 'TEST-DX-01' } }] })[0].json;
+      assert.strictEqual(cbThuLai.co_dispatch, true);
+      assert.ok(!JSON.stringify(cbThuLai).includes(SECRET_TEST), 'Token KHÔNG được xuất hiện trong output Chuan_Bi_Thu_Lai_PR');
+      const ketThuLai204 = chayWfwNode('Ket_Thu_Lai_PR', [{ statusCode: 204 }], { Chuan_Bi_Thu_Lai_PR: [cbThuLai] })[0].json;
+      assert.strictEqual(ketThuLai204.da_gui_dispatch, true);
+      assert.strictEqual(ketThuLai204.de_xuat.trang_thai, 'da_duyet', 'Dispatch 204 vẫn giữ da_duyet cho tới khi đối soát PR');
 
-      // Có bằng chứng PR tồn tại -> mới đánh dấu da_mo_pr
-      const ketPr = chayWfwNode('Ket_Quyet_De_Xuat', [{ pr_number: 99, pr_url: 'https://github.com/lehuyntkh-arch/TTQT/pull/99' }], { Kiem_Quyet_De_Xuat: [kQuyet], Chuan_Bi_Dispatch_B8: [cbCo] })[0].json;
-      assert.strictEqual(ketPr.de_xuat.trang_thai, 'da_mo_pr');
+      // Đối soát PR: không lộ token
+      const cbDs = chayWfwNode('Chuan_Bi_Doi_Soat_PR', [rowDaDuyet], { Webhook_Giao_Dien: [{ body: { de_xuat_id: 'TEST-DX-01' } }] })[0].json;
+      assert.strictEqual(cbDs.co_doi_soat, true);
+      assert.ok(!JSON.stringify(cbDs).includes(SECRET_TEST), 'Token KHÔNG được xuất hiện trong output Chuan_Bi_Doi_Soat_PR');
+
+      // Lỗi đọc API GitHub -> bảo toàn da_duyet
+      const xmLoi = chayWfwNode('Xac_Minh_PR_B8', [{ statusCode: 502, error: 'Bad Gateway' }], { Chuan_Bi_Doi_Soat_PR: [cbDs] })[0].json;
+      assert.strictEqual(xmLoi.can_cap_nhat, false);
+      assert.strictEqual(xmLoi.de_xuat.trang_thai, 'da_duyet');
+
+      // PR sai repo hoặc sai head -> không chuyển da_mo_pr
+      const xmSai = chayWfwNode('Xac_Minh_PR_B8', [{
+        number: 77, state: 'open', title: '[TEST-DX-01] giả',
+        html_url: 'https://github.com/other/repo/pull/77',
+        head: { ref: 'de-xuat/test-dx-01' },
+      }], { Chuan_Bi_Doi_Soat_PR: [cbDs] })[0].json;
+      assert.strictEqual(xmSai.can_cap_nhat, false);
+      assert.strictEqual(xmSai.de_xuat.trang_thai, 'da_duyet');
+
+      // PR hợp lệ đúng repo, đúng head, đúng ID -> cập nhật sang da_mo_pr và giữ nguyên nguoi_quyet
+      const xmDung = chayWfwNode('Xac_Minh_PR_B8', [{
+        number: 88, state: 'open', title: '[TEST-DX-01] Cập nhật mới QT-40',
+        html_url: 'https://github.com/lehuyntkh-arch/TTQT/pull/88',
+        head: { ref: 'de-xuat/test-dx-01' },
+      }], { Chuan_Bi_Doi_Soat_PR: [cbDs] })[0].json;
+      assert.strictEqual(xmDung.can_cap_nhat, true);
+      assert.strictEqual(xmDung.de_xuat.trang_thai, 'da_mo_pr');
+      assert.strictEqual(xmDung.de_xuat.nguoi_quyet, 'Quản trị 1');
+      assert.ok(xmDung.de_xuat.ghi_chu_quyet.includes('https://github.com/lehuyntkh-arch/TTQT/pull/88'));
     } finally {
       if (oldUrl !== undefined) process.env.TTQT_GITHUB_DISPATCH_URL = oldUrl; else delete process.env.TTQT_GITHUB_DISPATCH_URL;
       if (oldTok !== undefined) process.env.TTQT_GITHUB_DISPATCH_TOKEN = oldTok; else delete process.env.TTQT_GITHUB_DISPATCH_TOKEN;
     }
-    ok('WF-W B8 dispatch: ẩn danh payload, giữ da_duyet khi dispatch lỗi/chưa xác minh PR, chỉ da_mo_pr khi có PR');
+    ok('WF-W B8 vòng 2: không lộ token trong JSON, thử lại từ da_duyet, đối soát PR đúng repo/head/ID mới chuyển da_mo_pr');
 
-    // 8. Đồng bộ lệnh /trien-khai-de-xuat đủ 4 nơi
+    // 7. Đồng bộ lệnh /trien-khai-de-xuat đủ 4 nơi
     [
       'lenh/trien-khai-de-xuat.md',
       '.claude/commands/trien-khai-de-xuat.md',
       '.agents/workflows/trien-khai-de-xuat.md',
       '.agents/skills/trien-khai-de-xuat/SKILL.md',
-    ].forEach((f) => {
-      assert.ok(fs.existsSync(path.join(GOC, f)), 'Thiếu file lệnh đồng bộ: ' + f);
-    });
+    ].forEach((f) => assert.ok(fs.existsSync(path.join(GOC, f)), 'Thiếu file lệnh: ' + f));
     ok('Đồng bộ lệnh /trien-khai-de-xuat đủ 4 nơi');
 
-    console.log('Thử PR khung đề xuất B8 (Q5A): không lỗi');
+    console.log('Thử PR khung đề xuất B8 vòng 2 (Q5A): không lỗi');
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }

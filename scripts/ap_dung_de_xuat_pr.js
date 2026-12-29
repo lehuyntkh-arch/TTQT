@@ -1,11 +1,13 @@
 #!/usr/bin/env node
-// B8 (Q5A): Xác thực payload đã duyệt, áp dụng cập nhật quy tắc mục 1 (nếu nhom_de_xuat=quy_tac)
-// hoặc tạo biên bản khắc phục (nếu nhom_de_xuat=loi_thuc_thi), sinh lại docs/quy_tac_goc.json + bundle B4,
-// và xuất metadata an toàn cho GitHub Actions tạo nhánh/PR khung (không shell injection, không lộ dữ liệu thật).
+// B8 (Q5A): Xác thực payload đã duyệt, áp dụng cập nhật quy tắc mục 1 (nhom_de_xuat=quy_tac)
+// hoặc tạo biên bản khắc phục (nhom_de_xuat=loi_thuc_thi), sinh lại docs/quy_tac_goc.json,
+// đồng bộ bundle hai node WF-Hoc + workflows/WF-Hoc_Tu_Dong.json + bản đồ node,
+// và cung cấp bộ hàm xử lý git/PR an toàn (không force-push, bảo toàn commit Worker).
 'use strict';
 
 const fs = require('fs');
 const path = require('path');
+const { execFileSync } = require('child_process');
 const { kiemTra, sinhJson, MD_MAC_DINH, JSON_MAC_DINH } = require('./kiem_quy_tac');
 
 const GOC = path.join(__dirname, '..');
@@ -119,7 +121,7 @@ function capNhatMarkdownQuyTac(mdText, p) {
 
   for (let i = 0; i < lines.length; i++) {
     if (/^\|\s*Mã\s*\|\s*Chủ đề\s*\|\s*Quy tắc hiện hành\s*\|\s*Ngày chốt\s*\|/.test(lines[i])) {
-      startIdx = i + 2; // bỏ dòng header và dòng ---
+      startIdx = i + 2;
       continue;
     }
     if (startIdx >= 0 && endIdx < 0) {
@@ -134,7 +136,6 @@ function capNhatMarkdownQuyTac(mdText, p) {
   if (startIdx < 0) throw new Error('Không tìm thấy bảng Quy tắc nghiệp vụ ở mục 1 docs/thiet_ke_quy_trinh.md.');
   if (endIdx < 0) endIdx = lines.length;
 
-  // Idempotent: nếu đã có dấu đề xuất này trong bảng thì giữ nguyên không chèn lặp
   const dauId = '(' + p.de_xuat_id + ')';
   for (let i = startIdx; i < endIdx; i++) {
     if (lines[i].includes(dauId)) {
@@ -153,7 +154,6 @@ function capNhatMarkdownQuyTac(mdText, p) {
     }
     if (found < 0) throw new Error('Không tìm thấy mã ' + p.ma_quy_tac_cu + ' trong bảng mục 1.');
     const parts = lines[found].split('|').map((x) => x.trim());
-    // parts = ['', 'QT-xx', 'Chủ đề', 'Nội dung', 'Ngày chốt', '']
     const chuDeCu = parts[2] || p.chu_de;
     const ngayCu = parts[4] || '';
     const noiDungMoi = p.quy_tac_moi + ' (thay quy tắc ngày ' + (ngayCu || 'trước') + ', ' + dauId + ')';
@@ -162,11 +162,45 @@ function capNhatMarkdownQuyTac(mdText, p) {
     return { mdMoi: lines.join('\n'), maApDung: p.ma_quy_tac_cu, daCoSan: false };
   }
 
-  // Cập nhật mới: thêm QT-(max+1)
   const maMoi = 'QT-' + String(maxQt + 1).padStart(2, '0');
   const dongMoi = '| ' + maMoi + ' | ' + p.chu_de + ' | ' + p.quy_tac_moi + ' ' + dauId + ' | ' + p.ngay_duyet + ' |';
   lines.splice(endIdx, 0, dongMoi);
   return { mdMoi: lines.join('\n'), maApDung: maMoi, daCoSan: false };
+}
+
+function dongBoWorkflowVaBanDo(repoRoot) {
+  const root = repoRoot || GOC;
+  const wfHocPath = path.join(root, 'workflows', 'WF-Hoc_Tu_Dong.json');
+  const nodeFiles = [
+    ['Gom_Sai_Lech', path.join(root, 'nodes', 'WF-Hoc', 'Gom_Sai_Lech.js')],
+    ['Chuan_Hoa_De_Xuat', path.join(root, 'nodes', 'WF-Hoc', 'Chuan_Hoa_De_Xuat.js')],
+  ];
+  const daSua = [];
+  if (fs.existsSync(wfHocPath)) {
+    const wf = JSON.parse(fs.readFileSync(wfHocPath, 'utf8'));
+    let thayDoi = false;
+    for (const [ten, fPath] of nodeFiles) {
+      if (!fs.existsSync(fPath)) continue;
+      const n = (wf.nodes || []).find((x) => x.name === ten);
+      const code = fs.readFileSync(fPath, 'utf8');
+      if (n && n.parameters && n.parameters.jsCode !== code) {
+        n.parameters.jsCode = code;
+        thayDoi = true;
+      }
+    }
+    if (thayDoi) {
+      fs.writeFileSync(wfHocPath, JSON.stringify(wf, null, 2) + '\n', 'utf8');
+      daSua.push('workflows/WF-Hoc_Tu_Dong.json');
+    }
+  }
+  const banDoScript = path.join(root, 'scripts', 'ban_do.js');
+  if (fs.existsSync(banDoScript)) {
+    execFileSync(process.execPath, [banDoScript], { cwd: root, stdio: 'pipe' });
+    ['docs/ban_do_node.md', 'docs/muc_luc_ham.md'].forEach((rel) => {
+      if (fs.existsSync(path.join(root, rel))) daSua.push(rel);
+    });
+  }
+  return daSua;
 }
 
 function taoNoiDungPr(p, maApDung) {
@@ -194,9 +228,10 @@ function taoNoiDungPr(p, maApDung) {
 function apDungDeXuat(rawPayload, opts) {
   const o = opts || {};
   const dryRun = Boolean(o.dryRun);
-  const mdPath = o.mdPath || MD_MAC_DINH;
-  const jsonPath = o.jsonPath || JSON_MAC_DINH;
-  const loiDir = o.loiDir || path.join(GOC, 'docs', 'de_xuat_loi');
+  const root = o.repoRoot || GOC;
+  const mdPath = o.mdPath || (o.repoRoot ? path.join(root, 'docs', 'thiet_ke_quy_trinh.md') : MD_MAC_DINH);
+  const jsonPath = o.jsonPath || (o.repoRoot ? path.join(root, 'docs', 'quy_tac_goc.json') : JSON_MAC_DINH);
+  const loiDir = o.loiDir || path.join(root, 'docs', 'de_xuat_loi');
 
   const p = kiemVaChuanHoaPayload(rawPayload);
   const filesChanged = [];
@@ -209,17 +244,30 @@ function apDungDeXuat(rawPayload, opts) {
     maApDung = kqMd.maApDung;
     daCoSan = kqMd.daCoSan;
 
+    filesChanged.push(path.relative(root, mdPath), path.relative(root, jsonPath));
     if (!dryRun) {
       fs.writeFileSync(mdPath, kqMd.mdMoi, 'utf8');
-      sinhJson(mdPath, jsonPath);
-      const check = kiemTra(mdPath, jsonPath);
-      if (!check.dat) {
-        throw new Error('Kiểm đồng bộ quy tắc gốc thất bại sau khi áp dụng: ' + check.loi.join('; '));
+      if (root === GOC && mdPath === MD_MAC_DINH && jsonPath === JSON_MAC_DINH) {
+        sinhJson(mdPath, jsonPath);
+        const check = kiemTra(mdPath, jsonPath);
+        if (!check.dat) throw new Error('Kiểm đồng bộ quy tắc gốc thất bại: ' + check.loi.join('; '));
+        filesChanged.push('nodes/WF-Hoc/Gom_Sai_Lech.js', 'nodes/WF-Hoc/Chuan_Hoa_De_Xuat.js');
+        const extraSynced = dongBoWorkflowVaBanDo(root);
+        extraSynced.forEach((f) => { if (!filesChanged.includes(f)) filesChanged.push(f); });
+      } else if (o.repoRoot && fs.existsSync(path.join(root, 'scripts', 'kiem_quy_tac.js'))) {
+        // Chạy chính scripts/kiem_quy_tac.js của repoRoot (dành cho test trên bản sao git repo thật)
+        execFileSync(process.execPath, [path.join(root, 'scripts', 'kiem_quy_tac.js'), '--sinh'], { cwd: root, stdio: 'pipe' });
+        execFileSync(process.execPath, [path.join(root, 'scripts', 'kiem_quy_tac.js')], { cwd: root, stdio: 'pipe' });
+        ['nodes/WF-Hoc/Gom_Sai_Lech.js', 'nodes/WF-Hoc/Chuan_Hoa_De_Xuat.js'].forEach((rel) => {
+          if (fs.existsSync(path.join(root, rel))) filesChanged.push(rel);
+        });
+        const extraSynced = dongBoWorkflowVaBanDo(root);
+        extraSynced.forEach((f) => { if (!filesChanged.includes(f)) filesChanged.push(f); });
+      } else {
+        sinhJson(mdPath, jsonPath);
+        const check = kiemTra(mdPath, jsonPath);
+        if (!check.dat) throw new Error('Kiểm đồng bộ quy tắc gốc thất bại: ' + check.loi.join('; '));
       }
-    }
-    filesChanged.push(path.relative(GOC, mdPath), path.relative(GOC, jsonPath));
-    if (mdPath === MD_MAC_DINH && jsonPath === JSON_MAC_DINH) {
-      filesChanged.push('nodes/WF-Hoc/Gom_Sai_Lech.js', 'nodes/WF-Hoc/Chuan_Hoa_De_Xuat.js');
     }
   } else {
     // loi_thuc_thi: GIỮ NGUYÊN 100% quy tắc nghiệp vụ ở mục 1 & docs/quy_tac_goc.json
@@ -240,7 +288,7 @@ function apDungDeXuat(rawPayload, opts) {
       fs.mkdirSync(loiDir, { recursive: true });
       fs.writeFileSync(fileLoi, noiDungLoi, 'utf8');
     }
-    filesChanged.push(path.relative(GOC, fileLoi));
+    filesChanged.push(path.relative(root, fileLoi));
   }
 
   const pr = taoNoiDungPr(p, maApDung);
@@ -259,11 +307,104 @@ function apDungDeXuat(rawPayload, opts) {
   };
 }
 
+// Chuẩn bị/đẩy nhánh an toàn: KHÔNG force-push, bảo toàn commit Worker, xử lý PR mở/đã đóng/đã merge
+// và nhánh đã tồn tại do lỗi nửa chừng sau push.
+function xuLyNhanhVaPr({ repoRoot, rawPayload, existingPrs }) {
+  const p = kiemVaChuanHoaPayload(rawPayload);
+  const branch = p.branch;
+  const git = (args) => execFileSync('git', args, { cwd: repoRoot, encoding: 'utf8' }).trim();
+  const prs = Array.isArray(existingPrs) ? existingPrs : [];
+
+  // 1. Kiểm PR cùng head/ID (kể cả đã đóng / đã merge)
+  const prMo = prs.find((x) => x.state === 'open');
+  if (prMo) {
+    return {
+      hanh_dong: 'giu_pr_mo',
+      branch,
+      de_xuat_id: p.de_xuat_id,
+      pr_number: prMo.number,
+      pr_url: prMo.html_url || '',
+      da_push: false,
+      tao_pr_moi: false,
+    };
+  }
+  const prDaDong = prs.find((x) => x.state === 'closed' || Boolean(x.merged_at));
+  if (prDaDong) {
+    return {
+      hanh_dong: prDaDong.merged_at ? 'pr_da_merge' : 'pr_da_dong',
+      branch,
+      de_xuat_id: p.de_xuat_id,
+      pr_number: prDaDong.number,
+      pr_url: prDaDong.html_url || '',
+      da_push: false,
+      tao_pr_moi: false,
+    };
+  }
+
+  // 2. Kiểm tra nhánh đã có trên origin chưa (trường hợp retry sau lỗi nửa chừng sau push hoặc có commit Worker)
+  const lsRemote = git(['ls-remote', '--heads', 'origin', branch]);
+  if (lsRemote) {
+    git(['fetch', 'origin', branch]);
+    const shaCu = git(['rev-parse', 'origin/' + branch]);
+    const logMsg = git(['log', '-n', '20', '--format=%s', 'origin/' + branch]);
+    const thuocDeXuat = logMsg.toUpperCase().includes(p.de_xuat_id);
+    if (!thuocDeXuat) {
+      throw new Error('nhanh_xung_dot_khong_thuoc_de_xuat: Nhánh ' + branch + ' đã tồn tại nhưng không thuộc đề xuất ' + p.de_xuat_id);
+    }
+    const prMeta = taoNoiDungPr(p, p.ma_quy_tac_cu);
+    return {
+      hanh_dong: 'tao_pr_tu_nhanh_co_san',
+      branch,
+      de_xuat_id: p.de_xuat_id,
+      sha: shaCu,
+      title: prMeta.title,
+      body: prMeta.body,
+      label: 'duyet-quy-tac',
+      da_push: false, // Giữ nguyên nhánh & commit Worker, không force-push
+      tao_pr_moi: true,
+    };
+  }
+
+  // 3. Nhánh chưa tồn tại -> tạo nhánh mới, áp dụng, stage đúng files_changed, commit và push thường (không force)
+  git(['checkout', '-b', branch]);
+  const kq = apDungDeXuat(rawPayload, { repoRoot, dryRun: false });
+  const existingFiles = kq.files_changed.filter((rel) => fs.existsSync(path.join(repoRoot, rel)));
+  if (!existingFiles.length) throw new Error('Không có file thay đổi hợp lệ để stage.');
+  git(['add', '--'].concat(existingFiles));
+  const status = git(['status', '--porcelain']);
+  if (status) {
+    git(['commit', '-m', 'Đề xuất ' + p.de_xuat_id + ': cập nhật khung quy tắc đã duyệt (Q5A)']);
+  }
+  if (!rawPayload._bo_qua_kiem_repo) {
+    ['scripts/kiem_quy_tac.js', 'test/kiem_cau_truc.js', 'test/kiem_cu_phap.js'].forEach((s) => {
+      if (fs.existsSync(path.join(repoRoot, s))) {
+        execFileSync(process.execPath, [path.join(repoRoot, s)], { cwd: repoRoot, stdio: 'pipe' });
+      }
+    });
+  }
+  git(['push', '-u', 'origin', branch]);
+  const shaMoi = git(['rev-parse', 'HEAD']);
+  return {
+    hanh_dong: 'tao_nhanh_va_pr_moi',
+    branch,
+    de_xuat_id: p.de_xuat_id,
+    ma_ap_dung: kq.ma_ap_dung,
+    sha: shaMoi,
+    title: kq.title,
+    body: kq.body,
+    label: 'duyet-quy-tac',
+    files_changed: existingFiles,
+    da_push: true,
+    tao_pr_moi: true,
+  };
+}
+
 if (require.main === module) {
   const args = process.argv.slice(2);
   const dryRun = args.includes('--dry-run');
   const idxFile = args.indexOf('--payload');
   const idxOutBody = args.indexOf('--out-body');
+  const idxOutFiles = args.indexOf('--out-files');
   let rawStr = '';
   if (idxFile >= 0 && args[idxFile + 1]) {
     rawStr = fs.readFileSync(path.resolve(args[idxFile + 1]), 'utf8');
@@ -284,6 +425,9 @@ if (require.main === module) {
   if (idxOutBody >= 0 && args[idxOutBody + 1]) {
     fs.writeFileSync(path.resolve(args[idxOutBody + 1]), kq.body, 'utf8');
   }
+  if (idxOutFiles >= 0 && args[idxOutFiles + 1]) {
+    fs.writeFileSync(path.resolve(args[idxOutFiles + 1]), JSON.stringify(kq.files_changed), 'utf8');
+  }
   if (process.env.GITHUB_OUTPUT) {
     fs.appendFileSync(process.env.GITHUB_OUTPUT, 'branch=' + kq.branch + '\n');
     fs.appendFileSync(process.env.GITHUB_OUTPUT, 'de_xuat_id=' + kq.de_xuat_id + '\n');
@@ -293,4 +437,4 @@ if (require.main === module) {
   console.log(JSON.stringify(kq, null, 2));
 }
 
-module.exports = { kiemVaChuanHoaPayload, capNhatMarkdownQuyTac, taoNoiDungPr, apDungDeXuat };
+module.exports = { kiemVaChuanHoaPayload, capNhatMarkdownQuyTac, dongBoWorkflowVaBanDo, taoNoiDungPr, apDungDeXuat, xuLyNhanhVaPr };

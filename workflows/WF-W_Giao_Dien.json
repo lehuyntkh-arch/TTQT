@@ -43,7 +43,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "parameters": {
-        "jsCode": "// Cửa vào WF-W: khóa ở tiêu đề x-ttqt-khoa phải khớp bản băm điền sẵn khi máy chủ giao diện xuất workflow (khóa gốc không nằm ở đây).\n// Sai khóa, lệnh lạ hoặc thiếu mã hồ sơ thì đi nhánh báo lỗi, không đọc bảng nào.\nconst KHOA_SHA256 = 'DIEN_KHI_CAI_SHA256_KHOA';\nconst VIEC = ['thu', 'ds', 'doc', 'mau', 'ghi', '', 'tinh_trang', 'ds_de_xuat', 'quyet_de_xuat']; // vị trí = nhánh của Re_Viec; nhánh 5 là báo lỗi\nconst w = $('Webhook_Giao_Dien').first().json, b = w.body || {};\nconst T = function (v) { return String(v === null || v === undefined ? '' : v).trim(); };\nconst ra = function (o) { return [{ json: o }]; };\nif (!/^[0-9a-f]{64}$/.test(KHOA_SHA256) || T($input.first().json.bam) !== KHOA_SHA256) return ra({ nhanh: 5, loi: 'sai_khoa' });\nconst nhanh = VIEC.indexOf(T(b.viec)), did = T(b.dossier_id);\nif (nhanh < 0 || nhanh === 5) return ra({ nhanh: 5, loi: 'Không có lệnh ' + T(b.viec).slice(0, 30) });\nif ((nhanh === 2 || nhanh === 4) && !did) return ra({ nhanh: 5, loi: 'Thiếu mã hồ sơ' });\nif (nhanh === 3 && !/^[\\w-]{10,80}$/.test(T(b.file_id))) return ra({ nhanh: 5, loi: 'Mã file mẫu không hợp lệ' });\nif (nhanh === 4 && (!Array.isArray(b.dong) || !b.dong.length || b.dong.length > 500)) return ra({ nhanh: 5, loi: 'Không có dòng để ghi' });\nif (nhanh === 8 && (!T(b.de_xuat_id) || (T(b.quyet_dinh) !== 'duyet' && T(b.quyet_dinh) !== 'tu_choi'))) return ra({ nhanh: 5, loi: 'Thiếu mã đề xuất hoặc quyết định không hợp lệ' });\nreturn ra({ nhanh: nhanh, ok: 1, phien_ban: 2, dossier_id: did, file_id: T(b.file_id), de_xuat_id: T(b.de_xuat_id), trang_thai: T(b.trang_thai) });\n"
+        "jsCode": "// Cửa vào WF-W: khóa ở tiêu đề x-ttqt-khoa phải khớp bản băm điền sẵn khi máy chủ giao diện xuất workflow (khóa gốc không nằm ở đây).\n// Sai khóa, lệnh lạ hoặc thiếu mã hồ sơ thì đi nhánh báo lỗi, không đọc bảng nào.\nconst KHOA_SHA256 = 'DIEN_KHI_CAI_SHA256_KHOA';\nconst VIEC = ['thu', 'ds', 'doc', 'mau', 'ghi', '', 'tinh_trang', 'ds_de_xuat', 'quyet_de_xuat', 'thu_lai_pr', 'doi_soat_pr']; // vị trí = nhánh của Re_Viec; nhánh 5 là báo lỗi\nconst w = $('Webhook_Giao_Dien').first().json, b = w.body || {};\nconst T = function (v) { return String(v === null || v === undefined ? '' : v).trim(); };\nconst ra = function (o) { return [{ json: o }]; };\nif (!/^[0-9a-f]{64}$/.test(KHOA_SHA256) || T($input.first().json.bam) !== KHOA_SHA256) return ra({ nhanh: 5, loi: 'sai_khoa' });\nconst nhanh = VIEC.indexOf(T(b.viec)), did = T(b.dossier_id);\nif (nhanh < 0 || nhanh === 5) return ra({ nhanh: 5, loi: 'Không có lệnh ' + T(b.viec).slice(0, 30) });\nif ((nhanh === 2 || nhanh === 4) && !did) return ra({ nhanh: 5, loi: 'Thiếu mã hồ sơ' });\nif (nhanh === 3 && !/^[\\w-]{10,80}$/.test(T(b.file_id))) return ra({ nhanh: 5, loi: 'Mã file mẫu không hợp lệ' });\nif (nhanh === 4 && (!Array.isArray(b.dong) || !b.dong.length || b.dong.length > 500)) return ra({ nhanh: 5, loi: 'Không có dòng để ghi' });\nif (nhanh === 8 && (!T(b.de_xuat_id) || (T(b.quyet_dinh) !== 'duyet' && T(b.quyet_dinh) !== 'tu_choi'))) return ra({ nhanh: 5, loi: 'Thiếu mã đề xuất hoặc quyết định không hợp lệ' });\nif ((nhanh === 9 || nhanh === 10) && !T(b.de_xuat_id)) return ra({ nhanh: 5, loi: 'Thiếu mã đề xuất' });\nreturn ra({ nhanh: nhanh, ok: 1, phien_ban: 2, dossier_id: did, file_id: T(b.file_id), de_xuat_id: T(b.de_xuat_id), trang_thai: T(b.trang_thai) });\n"
       },
       "position": [
         440,
@@ -57,7 +57,7 @@
       "typeVersion": 3.2,
       "parameters": {
         "mode": "expression",
-        "numberOutputs": 9,
+        "numberOutputs": 11,
         "output": "={{ $json.nhanh }}"
       },
       "position": [
@@ -1446,7 +1446,7 @@
         1180
       ],
       "parameters": {
-        "jsCode": "// Chuan_Bi_Dispatch_B8 (WF-W_Giao_Dien B8 - Q5A):\n// Chuẩn bị payload ẩn danh, đã xác thực cho GitHub repository_dispatch (duyet-de-xuat-quy-tac).\n// Không đưa bo3_key, danh_sach_ho_so, email, đường dẫn hay khóa bí mật lên GitHub.\n// Token/URL chỉ đọc từ biến môi trường của máy triển khai (không lưu trong kho hay Sheets).\nconst k = $('Kiem_Quyet_De_Xuat').first().json || {};\nconst T = function (v) { return String(v === null || v === undefined ? '' : v).trim(); };\nconst che = function (s, maxLen) {\n  return T(s)\n    .replace(/AIza[0-9A-Za-z_-]{20,}|ya29\\.[0-9A-Za-z._-]+|sk-[0-9A-Za-z_-]{16,}|ghp_[0-9A-Za-z]{20,}|github_pat_[0-9A-Za-z_]{20,}/g, '[AN_KHOA]')\n    .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}/g, '[AN_EMAIL]')\n    .replace(/https?:\\/\\/\\S+/g, '[AN_LINK]')\n    .replace(/\\b\\d{1,3}(?:[.,]\\d{3}){2,}(?:[.,]\\d+)?\\b/g, '[SO_TIEN]')\n    .replace(/\\s+/g, ' ')\n    .slice(0, maxLen || 600);\n};\n\nconst env = (typeof process !== 'undefined' && process && process.env) ? process.env : {};\nconst dispatchUrl = T(env.TTQT_GITHUB_DISPATCH_URL);\nconst dispatchToken = T(env.TTQT_GITHUB_DISPATCH_TOKEN);\n\nif (!dispatchUrl || !dispatchToken || !/^https:\\/\\/api\\.github\\.com\\/repos\\/[A-Za-z0-9_.-]+\\/[A-Za-z0-9_.-]+\\/dispatches$/.test(dispatchUrl)) {\n  return [{\n    json: {\n      co_dispatch: false,\n      ly_do_dispatch: 'chua_cau_hinh_github_dispatch',\n    },\n  }];\n}\n\nconst id = T(k.de_xuat_id).toUpperCase();\nif (!/^(?:DX|TEST-DX)-[A-Z0-9-]{2,40}$/.test(id)) {\n  return [{\n    json: {\n      co_dispatch: false,\n      ly_do_dispatch: 'de_xuat_id_khong_hop_le',\n    },\n  }];\n}\n\nlet nhomQt = '';\nlet tomTatBc = '';\ntry {\n  const bc = JSON.parse(T(k.tom_tat_bang_chung) || '{}');\n  nhomQt = che(bc.nhom_quy_tac || '', 100);\n  tomTatBc = che(bc.tom_tat || '', 500);\n} catch (e) {\n  tomTatBc = che(k.tom_tat_bang_chung, 500);\n}\n\nconst d = new Date();\nconst ngayDuyet = String(d.getUTCDate()).padStart(2, '0') + '/' +\n  String(d.getUTCMonth() + 1).padStart(2, '0') + '/' + d.getUTCFullYear();\n\nreturn [{\n  json: {\n    co_dispatch: true,\n    dispatch_url: dispatchUrl,\n    dispatch_token: dispatchToken,\n    dispatch_body: {\n      event_type: 'duyet-de-xuat-quy-tac',\n      client_payload: {\n        de_xuat_id: id,\n        nhom_de_xuat: T(k.nhom_de_xuat) === 'loi_thuc_thi' ? 'loi_thuc_thi' : 'quy_tac',\n        ma_quy_tac_cu: T(k.ma_quy_tac_cu).toUpperCase(),\n        quy_tac_cu: che(k.quy_tac_cu, 600),\n        quy_tac_moi: che(k.quy_tac_moi, 800),\n        loai_de_xuat: T(k.loai_de_xuat),\n        cham_nguyen_tac: T(k.cham_nguyen_tac).toUpperCase(),\n        nhom_quy_tac: nhomQt || 'Quy tắc bổ sung',\n        nguoi_quyet: che(k.nguoi_quyet || 'Quản trị', 80),\n        ngay_duyet: ngayDuyet,\n        tom_tat_bang_chung: tomTatBc || 'Đối chiếu ẩn danh bộ 3 hoàn chỉnh',\n      },\n    },\n  },\n}];\n"
+        "jsCode": "// Chuan_Bi_Dispatch_B8 (WF-W_Giao_Dien B8 - Q5A):\n// Chuẩn bị payload ẩn danh, đã xác thực cho GitHub repository_dispatch (duyet-de-xuat-quy-tac).\n// Bảo mật: KHÔNG đưa token vào item JSON, kết quả hay lịch sử thực thi;\n// node HTTP Goi_GitHub_Dispatch đọc trực tiếp $env.TTQT_GITHUB_DISPATCH_TOKEN ở header.\nconst k = $('Kiem_Quyet_De_Xuat').first().json || {};\nconst T = function (v) { return String(v === null || v === undefined ? '' : v).trim(); };\nconst che = function (s, maxLen) {\n  return T(s)\n    .replace(/AIza[0-9A-Za-z_-]{20,}|ya29\\.[0-9A-Za-z._-]+|sk-[0-9A-Za-z_-]{16,}|ghp_[0-9A-Za-z]{20,}|github_pat_[0-9A-Za-z_]{20,}/g, '[AN_KHOA]')\n    .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}/g, '[AN_EMAIL]')\n    .replace(/https?:\\/\\/\\S+/g, '[AN_LINK]')\n    .replace(/\\b\\d{1,3}(?:[.,]\\d{3}){2,}(?:[.,]\\d+)?\\b/g, '[SO_TIEN]')\n    .replace(/\\s+/g, ' ')\n    .slice(0, maxLen || 600);\n};\n\nconst env = (typeof process !== 'undefined' && process && process.env) ? process.env : {};\nconst dispatchUrl = T(env.TTQT_GITHUB_DISPATCH_URL);\nconst hasToken = Boolean(T(env.TTQT_GITHUB_DISPATCH_TOKEN));\n\nif (!dispatchUrl || !hasToken || !/^https:\\/\\/api\\.github\\.com\\/repos\\/[A-Za-z0-9_.-]+\\/[A-Za-z0-9_.-]+\\/dispatches$/.test(dispatchUrl)) {\n  return [{\n    json: {\n      co_dispatch: false,\n      ly_do_dispatch: 'chua_cau_hinh_github_dispatch',\n    },\n  }];\n}\n\nconst id = T(k.de_xuat_id).toUpperCase();\nif (!/^(?:DX|TEST-DX)-[A-Z0-9-]{2,40}$/.test(id)) {\n  return [{\n    json: {\n      co_dispatch: false,\n      ly_do_dispatch: 'de_xuat_id_khong_hop_le',\n    },\n  }];\n}\n\nlet nhomQt = '';\nlet tomTatBc = '';\ntry {\n  const bc = JSON.parse(T(k.tom_tat_bang_chung) || '{}');\n  nhomQt = che(bc.nhom_quy_tac || '', 100);\n  tomTatBc = che(bc.tom_tat || '', 500);\n} catch (e) {\n  tomTatBc = che(k.tom_tat_bang_chung, 500);\n}\n\nconst d = new Date();\nconst ngayDuyet = String(d.getUTCDate()).padStart(2, '0') + '/' +\n  String(d.getUTCMonth() + 1).padStart(2, '0') + '/' + d.getUTCFullYear();\n\nreturn [{\n  json: {\n    co_dispatch: true,\n    dispatch_url: dispatchUrl,\n    dispatch_body: {\n      event_type: 'duyet-de-xuat-quy-tac',\n      client_payload: {\n        de_xuat_id: id,\n        nhom_de_xuat: T(k.nhom_de_xuat) === 'loi_thuc_thi' ? 'loi_thuc_thi' : 'quy_tac',\n        ma_quy_tac_cu: T(k.ma_quy_tac_cu).toUpperCase(),\n        quy_tac_cu: che(k.quy_tac_cu, 600),\n        quy_tac_moi: che(k.quy_tac_moi, 800),\n        loai_de_xuat: T(k.loai_de_xuat),\n        cham_nguyen_tac: T(k.cham_nguyen_tac).toUpperCase(),\n        nhom_quy_tac: nhomQt || 'Quy tắc bổ sung',\n        nguoi_quyet: che(k.nguoi_quyet || 'Quản trị', 80),\n        ngay_duyet: ngayDuyet,\n        tom_tat_bang_chung: tomTatBc || 'Đối chiếu ẩn danh bộ 3 hoàn chỉnh',\n      },\n    },\n  },\n}];\n"
       }
     },
     {
@@ -1504,7 +1504,7 @@
             },
             {
               "name": "authorization",
-              "value": "={{ \"Bearer \" + $json.dispatch_token }}"
+              "value": "={{ \"Bearer \" + $env.TTQT_GITHUB_DISPATCH_TOKEN }}"
             },
             {
               "name": "x-github-api-version",
@@ -1521,6 +1521,343 @@
         "jsonBody": "={{ JSON.stringify($json.dispatch_body) }}",
         "options": {
           "timeout": 15000
+        }
+      }
+    },
+    {
+      "id": "dx-doc-thu-lai",
+      "name": "DX_Doc_Thu_Lai",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        880,
+        1340
+      ],
+      "alwaysOutputData": true,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "sr7OwZdBJDmop91t",
+          "name": "GSheets_TTQT"
+        }
+      },
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1SI8I2CA7y3YfHY2L1vKllBZuF7vXPfQXnNIamwJ13qU"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "De_Xuat_Quy_Tac"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "chuan-bi-thu-lai-pr",
+      "name": "Chuan_Bi_Thu_Lai_PR",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        1340
+      ],
+      "parameters": {
+        "jsCode": "// Chuan_Bi_Thu_Lai_PR (WF-W_Giao_Dien B8):\n// Đường thử lại dispatch có xác thực từ trạng thái da_duyet khi dispatch lỗi hoặc job thất bại,\n// không yêu cầu duyệt lại hay sửa quyết định; không đưa token vào item JSON.\nconst T = function (v) { return String(v === null || v === undefined ? '' : v).trim(); };\nconst che = function (s, maxLen) {\n  return T(s)\n    .replace(/AIza[0-9A-Za-z_-]{20,}|ya29\\.[0-9A-Za-z._-]+|sk-[0-9A-Za-z_-]{16,}|ghp_[0-9A-Za-z]{20,}|github_pat_[0-9A-Za-z_]{20,}/g, '[AN_KHOA]')\n    .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}/g, '[AN_EMAIL]')\n    .replace(/https?:\\/\\/\\S+/g, '[AN_LINK]')\n    .replace(/\\b\\d{1,3}(?:[.,]\\d{3}){2,}(?:[.,]\\d+)?\\b/g, '[SO_TIEN]')\n    .replace(/\\s+/g, ' ')\n    .slice(0, maxLen || 600);\n};\n\nconst body = ($('Webhook_Giao_Dien').first().json && $('Webhook_Giao_Dien').first().json.body) || {};\nconst id = T(body.de_xuat_id).toUpperCase();\nconst ds = $input.all().map(function (i) { return i.json || {}; }).filter(function (r) { return T(r.de_xuat_id); });\nconst cu = ds.find(function (r) { return T(r.de_xuat_id).toUpperCase() === id; });\n\nif (!cu) return [{ json: { co_dispatch: false, ok: 0, loi: 'Không tìm thấy đề xuất ' + id, ma: 404 } }];\nif (T(cu.trang_thai) !== 'da_duyet') {\n  return [{\n    json: {\n      co_dispatch: false,\n      ok: 0,\n      trang_thai_hien_tai: T(cu.trang_thai),\n      loi: 'Chỉ thử lại gửi PR khi đề xuất đang ở trạng thái da_duyet (hiện tại: ' + T(cu.trang_thai) + ').',\n      de_xuat: cu,\n    },\n  }];\n}\n\nconst env = (typeof process !== 'undefined' && process && process.env) ? process.env : {};\nconst dispatchUrl = T(env.TTQT_GITHUB_DISPATCH_URL);\nconst hasToken = Boolean(T(env.TTQT_GITHUB_DISPATCH_TOKEN));\nif (!dispatchUrl || !hasToken || !/^https:\\/\\/api\\.github\\.com\\/repos\\/[A-Za-z0-9_.-]+\\/[A-Za-z0-9_.-]+\\/dispatches$/.test(dispatchUrl)) {\n  return [{\n    json: {\n      co_dispatch: false,\n      ok: 1,\n      da_gui_dispatch: false,\n      ly_do_dispatch: 'chua_cau_hinh_github_dispatch',\n      de_xuat: cu,\n    },\n  }];\n}\n\nlet nhomQt = '';\nlet tomTatBc = '';\ntry {\n  const bc = JSON.parse(T(cu.tom_tat_bang_chung) || '{}');\n  nhomQt = che(bc.nhom_quy_tac || '', 100);\n  tomTatBc = che(bc.tom_tat || '', 500);\n} catch (e) {\n  tomTatBc = che(cu.tom_tat_bang_chung, 500);\n}\n\nconst d = new Date();\nconst ngayDuyet = String(d.getUTCDate()).padStart(2, '0') + '/' +\n  String(d.getUTCMonth() + 1).padStart(2, '0') + '/' + d.getUTCFullYear();\n\nreturn [{\n  json: {\n    co_dispatch: true,\n    dispatch_url: dispatchUrl,\n    de_xuat: cu,\n    dispatch_body: {\n      event_type: 'duyet-de-xuat-quy-tac',\n      client_payload: {\n        de_xuat_id: id,\n        nhom_de_xuat: T(cu.nhom_de_xuat) === 'loi_thuc_thi' ? 'loi_thuc_thi' : 'quy_tac',\n        ma_quy_tac_cu: T(cu.ma_quy_tac_cu).toUpperCase(),\n        quy_tac_cu: che(cu.quy_tac_cu, 600),\n        quy_tac_moi: che(cu.quy_tac_moi, 800),\n        loai_de_xuat: T(cu.loai_de_xuat),\n        cham_nguyen_tac: T(cu.cham_nguyen_tac).toUpperCase(),\n        nhom_quy_tac: nhomQt || 'Quy tắc bổ sung',\n        nguoi_quyet: che(cu.nguoi_quyet || 'Quản trị', 80),\n        ngay_duyet: ngayDuyet,\n        tom_tat_bang_chung: tomTatBc || 'Đối chiếu ẩn danh bộ 3 hoàn chỉnh',\n      },\n    },\n  },\n}];\n"
+      }
+    },
+    {
+      "id": "co-thu-lai-pr",
+      "name": "Co_Thu_Lai_PR",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        1340,
+        1340
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "co-thu-lai-pr-c",
+              "leftValue": "={{ Boolean($json.co_dispatch) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "goi-github-dispatch-thu-lai",
+      "name": "Goi_GitHub_Dispatch_Thu_Lai",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1580,
+        1300
+      ],
+      "onError": "continueRegularOutput",
+      "alwaysOutputData": true,
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.dispatch_url }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "accept",
+              "value": "application/vnd.github+json"
+            },
+            {
+              "name": "authorization",
+              "value": "={{ \"Bearer \" + $env.TTQT_GITHUB_DISPATCH_TOKEN }}"
+            },
+            {
+              "name": "x-github-api-version",
+              "value": "2022-11-28"
+            },
+            {
+              "name": "content-type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.dispatch_body) }}",
+        "options": {
+          "timeout": 15000
+        }
+      }
+    },
+    {
+      "id": "ket-thu-lai-pr",
+      "name": "Ket_Thu_Lai_PR",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1820,
+        1300
+      ],
+      "parameters": {
+        "jsCode": "// Ket_Thu_Lai_PR (WF-W_Giao_Dien B8): giữ nguyên trạng thái da_duyet sau khi gửi lại dispatch.\nconst cb = $('Chuan_Bi_Thu_Lai_PR').first().json || {};\nconst inp = ($input.first() && $input.first().json) || {};\nconst coLoi = Boolean(inp.error || inp.err || (typeof inp.statusCode === 'number' && inp.statusCode >= 400));\nreturn [{\n  json: {\n    ok: coLoi ? 0 : 1,\n    da_gui_dispatch: !coLoi,\n    ly_do_dispatch: coLoi ? ('loi_dispatch:' + String(inp.error || inp.message || inp.statusCode || 'khong_ket_noi').slice(0, 120)) : 'da_gui_lai_repository_dispatch',\n    de_xuat: cb.de_xuat || {},\n  },\n}];\n"
+      }
+    },
+    {
+      "id": "dx-doc-doi-soat",
+      "name": "DX_Doc_Doi_Soat",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        880,
+        1560
+      ],
+      "alwaysOutputData": true,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "sr7OwZdBJDmop91t",
+          "name": "GSheets_TTQT"
+        }
+      },
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1SI8I2CA7y3YfHY2L1vKllBZuF7vXPfQXnNIamwJ13qU"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "De_Xuat_Quy_Tac"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "chuan-bi-doi-soat-pr",
+      "name": "Chuan_Bi_Doi_Soat_PR",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        1560
+      ],
+      "parameters": {
+        "jsCode": "// Chuan_Bi_Doi_Soat_PR (WF-W_Giao_Dien B8):\n// Chuẩn bị truy vấn GitHub API đối soát PR theo đúng repo, head (de-xuat/<id-lower>) và ID.\n// Không đưa token vào item JSON (node HTTP đọc $env.TTQT_GITHUB_DISPATCH_TOKEN ở header).\nconst T = function (v) { return String(v === null || v === undefined ? '' : v).trim(); };\nconst body = ($('Webhook_Giao_Dien').first().json && $('Webhook_Giao_Dien').first().json.body) || {};\nconst id = T(body.de_xuat_id).toUpperCase();\nconst ds = $input.all().map(function (i) { return i.json || {}; }).filter(function (r) { return T(r.de_xuat_id); });\nconst cu = ds.find(function (r) { return T(r.de_xuat_id).toUpperCase() === id; });\n\nif (!cu) return [{ json: { co_doi_soat: false, ok: 0, loi: 'Không tìm thấy đề xuất ' + id, ma: 404 } }];\nconst st = T(cu.trang_thai);\nif (st !== 'da_duyet' && st !== 'da_mo_pr') {\n  return [{\n    json: {\n      co_doi_soat: false,\n      ok: 0,\n      trang_thai_hien_tai: st,\n      loi: 'Chỉ đối soát PR cho đề xuất đã duyệt (hiện tại: ' + st + ').',\n      de_xuat: cu,\n    },\n  }];\n}\n\nconst env = (typeof process !== 'undefined' && process && process.env) ? process.env : {};\nconst dispatchUrl = T(env.TTQT_GITHUB_DISPATCH_URL);\nconst hasToken = Boolean(T(env.TTQT_GITHUB_DISPATCH_TOKEN));\nconst m = /^https:\\/\\/api\\.github\\.com\\/repos\\/([A-Za-z0-9_.-]+)\\/([A-Za-z0-9_.-]+)\\/dispatches$/.exec(dispatchUrl);\nif (!m || !hasToken) {\n  return [{\n    json: {\n      co_doi_soat: false,\n      ok: 1,\n      da_xac_minh_pr: false,\n      ly_do: 'chua_cau_hinh_github_dispatch',\n      de_xuat: cu,\n    },\n  }];\n}\n\nconst owner = m[1], repo = m[2];\nconst branch = 'de-xuat/' + id.toLowerCase();\nconst pullsUrl = 'https://api.github.com/repos/' + owner + '/' + repo + '/pulls?state=all&head=' + encodeURIComponent(owner + ':' + branch);\n\nreturn [{\n  json: {\n    co_doi_soat: true,\n    owner: owner,\n    repo: repo,\n    branch: branch,\n    pulls_url: pullsUrl,\n    de_xuat: cu,\n  },\n}];\n"
+      }
+    },
+    {
+      "id": "co-doi-soat-pr",
+      "name": "Co_Doi_Soat_PR",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        1340,
+        1560
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "co-doi-soat-pr-c",
+              "leftValue": "={{ Boolean($json.co_doi_soat) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "tra-cuu-pr-github",
+      "name": "Tra_Cuu_PR_GitHub",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1580,
+        1520
+      ],
+      "onError": "continueRegularOutput",
+      "alwaysOutputData": true,
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $json.pulls_url }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "accept",
+              "value": "application/vnd.github+json"
+            },
+            {
+              "name": "authorization",
+              "value": "={{ \"Bearer \" + $env.TTQT_GITHUB_DISPATCH_TOKEN }}"
+            },
+            {
+              "name": "x-github-api-version",
+              "value": "2022-11-28"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 15000
+        }
+      }
+    },
+    {
+      "id": "xac-minh-pr-b8",
+      "name": "Xac_Minh_PR_B8",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1820,
+        1520
+      ],
+      "parameters": {
+        "jsCode": "// Xac_Minh_PR_B8 (WF-W_Giao_Dien B8):\n// Xác minh PR trả về từ GitHub API khớp ĐÚNG owner/repo, head.ref === de-xuat/<id-lower> và ID.\n// Chỉ chuyển trạng thái da_duyet -> da_mo_pr khi xác minh PR tồn tại thực sự;\n// lỗi đọc API hoặc chưa thấy PR -> bảo toàn nguyên trạng thái cũ (da_duyet).\nconst cb = $('Chuan_Bi_Doi_Soat_PR').first().json || {};\nconst cu = cb.de_xuat || {};\nconst T = function (v) { return String(v === null || v === undefined ? '' : v).trim(); };\nconst id = T(cu.de_xuat_id).toUpperCase();\nconst repoPrefix = 'https://github.com/' + cb.owner + '/' + cb.repo + '/pull/';\n\nconst rawIn = $input.all().map(function (i) { return i.json || {}; });\nconst coLoi = rawIn.some(function (r) {\n  return Boolean(r.error || r.err || (typeof r.statusCode === 'number' && r.statusCode >= 400));\n});\nif (coLoi) {\n  return [{\n    json: {\n      can_cap_nhat: false,\n      ok: 0,\n      da_xac_minh_pr: false,\n      ly_do: 'loi_doc_github_api',\n      de_xuat: cu,\n    },\n  }];\n}\n\n// n8n HTTP Request có thể trải mảng JSON thành nhiều item hoặc giữ mảng ở item[0]\nconst dsPr = rawIn.filter(function (r) { return r && typeof r.number === 'number'; });\nconst hopLe = dsPr.find(function (pr) {\n  const headRef = T(pr.head && pr.head.ref);\n  const url = T(pr.html_url);\n  const title = T(pr.title).toUpperCase();\n  const state = T(pr.state).toLowerCase();\n  const dungRepo = url.indexOf(repoPrefix) === 0 && Number(pr.number) > 0;\n  const dungHead = headRef === cb.branch;\n  const dungId = title.indexOf(id) >= 0 || dungHead;\n  const hopLeTrangThai = state === 'open' || Boolean(pr.merged_at);\n  return dungRepo && dungHead && dungId && hopLeTrangThai;\n});\n\nif (!hopLe) {\n  return [{\n    json: {\n      can_cap_nhat: false,\n      ok: 1,\n      da_xac_minh_pr: false,\n      ly_do: 'chua_tim_thay_pr_hop_le',\n      de_xuat: cu,\n    },\n  }];\n}\n\nconst prUrl = T(hopLe.html_url);\nconst prNum = Number(hopLe.number);\nconst ghiChuCu = T(cu.ghi_chu_quyet);\nconst ghiChuMoi = ghiChuCu.indexOf(prUrl) >= 0 ? ghiChuCu : [ghiChuCu, 'PR #' + prNum + ': ' + prUrl].filter(Boolean).join(' | ');\nconst capNhat = Object.assign({}, cu, {\n  trang_thai: 'da_mo_pr',\n  ghi_chu_quyet: ghiChuMoi,\n});\n\nreturn [{\n  json: Object.assign({}, capNhat, {\n    can_cap_nhat: T(cu.trang_thai) !== 'da_mo_pr' || ghiChuMoi !== ghiChuCu,\n    ok: 1,\n    da_xac_minh_pr: true,\n    pr_number: prNum,\n    pr_url: prUrl,\n    de_xuat: capNhat,\n  }),\n}];\n"
+      }
+    },
+    {
+      "id": "co-cap-nhat-da-mo-pr",
+      "name": "Co_Cap_Nhat_Da_Mo_PR",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        2040,
+        1520
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "co-cap-nhat-da-mo-pr-c",
+              "leftValue": "={{ Boolean($json.can_cap_nhat) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "dx-ghi-da-mo-pr",
+      "name": "DX_Ghi_Da_Mo_PR",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        2280,
+        1480
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "sr7OwZdBJDmop91t",
+          "name": "GSheets_TTQT"
+        }
+      },
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1SI8I2CA7y3YfHY2L1vKllBZuF7vXPfQXnNIamwJ13qU"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "De_Xuat_Quy_Tac"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "matchingColumns": [
+            "de_xuat_id"
+          ],
+          "value": {}
+        },
+        "options": {
+          "handlingExtraData": "ignoreIt"
         }
       }
     }
@@ -1620,6 +1957,20 @@
         [
           {
             "node": "DX_Doc_Truoc_Quyet",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "DX_Doc_Thu_Lai",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "DX_Doc_Doi_Soat",
             "type": "main",
             "index": 0
           }
@@ -2143,6 +2494,159 @@
         [
           {
             "node": "Ket_Quyet_De_Xuat",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "DX_Doc_Thu_Lai": {
+      "main": [
+        [
+          {
+            "node": "Chuan_Bi_Thu_Lai_PR",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Chuan_Bi_Thu_Lai_PR": {
+      "main": [
+        [
+          {
+            "node": "Co_Thu_Lai_PR",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Co_Thu_Lai_PR": {
+      "main": [
+        [
+          {
+            "node": "Goi_GitHub_Dispatch_Thu_Lai",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Tra_Loi",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Goi_GitHub_Dispatch_Thu_Lai": {
+      "main": [
+        [
+          {
+            "node": "Ket_Thu_Lai_PR",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ket_Thu_Lai_PR": {
+      "main": [
+        [
+          {
+            "node": "Tra_Loi",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "DX_Doc_Doi_Soat": {
+      "main": [
+        [
+          {
+            "node": "Chuan_Bi_Doi_Soat_PR",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Chuan_Bi_Doi_Soat_PR": {
+      "main": [
+        [
+          {
+            "node": "Co_Doi_Soat_PR",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Co_Doi_Soat_PR": {
+      "main": [
+        [
+          {
+            "node": "Tra_Cuu_PR_GitHub",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Tra_Loi",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tra_Cuu_PR_GitHub": {
+      "main": [
+        [
+          {
+            "node": "Xac_Minh_PR_B8",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Xac_Minh_PR_B8": {
+      "main": [
+        [
+          {
+            "node": "Co_Cap_Nhat_Da_Mo_PR",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Co_Cap_Nhat_Da_Mo_PR": {
+      "main": [
+        [
+          {
+            "node": "DX_Ghi_Da_Mo_PR",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Tra_Loi",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "DX_Ghi_Da_Mo_PR": {
+      "main": [
+        [
+          {
+            "node": "Tra_Loi",
             "type": "main",
             "index": 0
           }
