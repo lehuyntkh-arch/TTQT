@@ -557,7 +557,7 @@ TTQT (tu_hoc_tu_dong B3): theo dõi thư mục Hoàn chỉnh, phân biệt Đi�
 | Tao_Run_Log | code | `nodes/WF-H/Tao_Run_Log.js` (28 dòng) | Ghi_Run_Log |
 | Ghi_Run_Log | googleSheets | append Run_Log; GSheets_TTQT; onError continueRegularOutput; thử lại 3 |  |
 
-## WF-Hoc_Tu_Dong (`WFHocTuDongTTQT1`, 44 node)
+## WF-Hoc_Tu_Dong (`WFHocTuDongTTQT1`, 47 node)
 
 | Node | Loại | Chi tiết | → Tiếp |
 | --- | --- | --- | --- |
@@ -594,10 +594,13 @@ TTQT (tu_hoc_tu_dong B3): theo dõi thư mục Hoàn chỉnh, phân biệt Đi�
 | Kiem_Ket_Qua_AI | code | `nodes/WF-Hoc/Kiem_Ket_Qua_AI.js` (84 dòng); đọc `Chia_Tung_Bo`, `Chot_Quyen_Hoc`, `Gom_Sai_Lech` | Re_Ket_Qua_AI |
 | Luu_File_Tam | googleDrive | upload; đọc `Chia_Tung_Bo`; GDrive_TTQT |  |
 | Re_Ket_Qua_AI | if |  | 0: Chuan_Hoa_De_Xuat · 1: La_Cho_429 |
-| Chuan_Hoa_De_Xuat | code | `nodes/WF-Hoc/Chuan_Hoa_De_Xuat.js` (291 dòng); đọc `Chia_Tung_Bo`, `Chot_Quyen_Hoc`, `Doc_Config`, `Doc_Tu_Choi`, `Doc_De_Xuat` | Co_Dong_Can_Ghi |
+| Chuan_Hoa_De_Xuat | code | `nodes/WF-Hoc/Chuan_Hoa_De_Xuat.js` (291 dòng); đọc `Chia_Tung_Bo`, `Chot_Quyen_Hoc`, `Doc_Config`, `Doc_Tu_Choi`, `Doc_De_Xuat` | Gia_Han_Khoa_Hoc |
 | La_Cho_429 | if |  | 0: Cho_429 · 1: Ket_Thuc_Hoc |
+| Gia_Han_Khoa_Hoc | httpRequest | POST ={{ $("Chia_Tung_Bo").first().json.hoc_lock_url.replace(/\/…; đọc `Chia_Tung_Bo`, `Xac_Nhan_Khoa_Hoc`; onError continueRegularOutput | Kiem_Gia_Han_Khoa |
+| Kiem_Gia_Han_Khoa | code | `nodes/WF-Hoc/Kiem_Gia_Han_Khoa.js` (60 dòng); đọc `Chia_Tung_Bo`, `Chot_Quyen_Hoc`, `Chuan_Hoa_De_Xuat` | Co_Quyen_Ghi_Hoc |
 | Co_Dong_Can_Ghi | if |  | 0: Ghi_Checkpoint_Batch · 1: Ket_Thuc_Hoc |
 | Cho_429 | wait | chờ 90 | Phan_Tich_Quy_Tac_Free |
+| Co_Quyen_Ghi_Hoc | if |  | 0: Co_Dong_Can_Ghi · 1: Chia_Tung_Bo |
 | Ghi_Checkpoint_Batch | googleSheets | append Run_Log; đọc `Chia_Tung_Bo`; GSheets_TTQT; onError continueRegularOutput; thử lại 3 | Chuan_Bi_Ghi_De_Xuat |
 | Chuan_Bi_Ghi_De_Xuat | code | `nodes/WF-Hoc/Chuan_Bi_Ghi_De_Xuat.js` (35 dòng); đọc `Chuan_Hoa_De_Xuat` | Ghi_De_Xuat |
 | Ghi_De_Xuat | googleSheets | appendOrUpdate De_Xuat_Quy_Tac; GSheets_TTQT; onError continueRegularOutput; thử lại 3 | Ket_Thuc_Hoc |

@@ -95,6 +95,9 @@ module.exports = function taoKhoaHoc(file, gio) {
       if (!cur || cur.trang_thai !== 'dang_hoc' || cur.owner_id !== owner || cur.lock_token !== token) {
         throw loi(409, 'Không còn quyền sở hữu khóa xử lý cho bộ 3 này.');
       }
+      if (cur.expires_ms <= t) {
+        throw loi(409, 'Khóa xử lý đã hết hạn, không được gia hạn hoặc ghi kết quả.');
+      }
       const exp = t + ttl * 1000;
       db.prepare('UPDATE khoa_hoc SET expires_ms=?, cap_nhat_ms=? WHERE bo3_key=?').run(exp, t, key);
       return { ok: true, bo3_key: key, owner_id: owner, expires_at: new Date(exp).toISOString() };
@@ -112,6 +115,9 @@ module.exports = function taoKhoaHoc(file, gio) {
       const cur = db.prepare('SELECT * FROM khoa_hoc WHERE bo3_key=?').get(key);
       if (!cur || cur.owner_id !== owner || cur.lock_token !== token) {
         throw loi(409, 'Không đúng chủ sở hữu khóa khi kết thúc.');
+      }
+      if (st === 'da_hoc' && cur.trang_thai === 'dang_hoc' && cur.expires_ms > 0 && cur.expires_ms <= t) {
+        throw loi(409, 'Khóa xử lý đã hết hạn, không được chốt trạng thái đã học.');
       }
       if (st === 'da_hoc') {
         db.prepare("UPDATE khoa_hoc SET trang_thai='da_hoc', expires_ms=0, cap_nhat_ms=? WHERE bo3_key=?").run(t, key);

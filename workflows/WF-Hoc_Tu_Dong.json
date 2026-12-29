@@ -1151,6 +1151,86 @@
           "timeout": 10000
         }
       }
+    },
+    {
+      "id": "hoc-gia-han-khoa",
+      "name": "Gia_Han_Khoa_Hoc",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        5440,
+        240
+      ],
+      "executeOnce": true,
+      "onError": "continueRegularOutput",
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $(\"Chia_Tung_Bo\").first().json.hoc_lock_url.replace(/\\/+$/, \"\") + \"/hoc/gia-han\" }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "content-type",
+              "value": "application/json"
+            },
+            {
+              "name": "x-ttqt-khoa-noi-bo",
+              "value": "={{ $(\"Chia_Tung_Bo\").first().json.hoc_lock_secret }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ bo3_key: $(\"Chia_Tung_Bo\").first().json.bo3_key, owner_id: $(\"Chia_Tung_Bo\").first().json.exec_id, lock_token: $(\"Xac_Nhan_Khoa_Hoc\").first().json.lock_token, ttl_giay: 900 }) }}",
+        "options": {
+          "timeout": 10000
+        }
+      }
+    },
+    {
+      "id": "hoc-kiem-gia-han",
+      "name": "Kiem_Gia_Han_Khoa",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5540,
+        240
+      ],
+      "parameters": {
+        "jsCode": "// Kiem_Gia_Han_Khoa (WF-Hoc_Tu_Dong B9):\n// Cổng chặn (fencing) ngay trước khi ghi Sheets (Ghi_Checkpoint_Batch / Ghi_De_Xuat / Ghi_Run_Log):\n// Bắt buộc nhận phản hồi gia hạn hợp lệ (ok === true, expires_at chưa hết hạn) từ Gia_Han_Khoa_Hoc\n// (POST /hoc/gia-han). Nếu khóa đã hết hạn (409), bị lượt khác giành hoặc cổng khóa lỗi,\n// dừng ngay và KHÔNG ghi bất kỳ dòng nào vào Sheets.\nlet ctx = {};\ntry { ctx = $('Chia_Tung_Bo').first().json || {}; } catch (e) {}\nif (!ctx.dossier_id) {\n  try { ctx = $('Chot_Quyen_Hoc').first().json || {}; } catch (e) {}\n}\n\nlet dsChuanHoa = [];\ntry { dsChuanHoa = $('Chuan_Hoa_De_Xuat').all(); } catch (e) {}\n\nconst res = ($input.first() && $input.first().json) || {};\nconst nowMs = Date.now();\nconst coLoiHttp = Boolean(res.error || res.err || (typeof res.statusCode === 'number' && res.statusCode >= 400));\nconst expMs = Date.parse(res.expires_at || '') || 0;\nconst giaHanHopLe = !coLoiHttp && Boolean(res.ok) &&\n  String(res.owner_id || '') === String(ctx.exec_id || '') &&\n  expMs > nowMs;\n\nif (!giaHanHopLe) {\n  const lyDo = coLoiHttp\n    ? 'mat_quyen_khoa_truoc_khi_ghi:' + String(res.loi || res.error || res.statusCode || '409').slice(0, 120)\n    : 'khoa_hoc_het_han_hoac_khong_hop_le';\n  return [{\n    json: {\n      dossier_id: String(ctx.dossier_id || ''),\n      bo3_key: String(ctx.bo3_key || ''),\n      exec_id: String(ctx.exec_id || ''),\n      _mat_quyen_khoa: true,\n      _can_ghi: false,\n      trang_thai: 'mat_quyen_khoa_hoc',\n      ly_do: lyDo,\n    },\n  }];\n}\n\nif (!dsChuanHoa.length) {\n  return [{\n    json: {\n      dossier_id: String(ctx.dossier_id || ''),\n      bo3_key: String(ctx.bo3_key || ''),\n      _mat_quyen_khoa: false,\n      _can_ghi: false,\n      _lock_expires_at: String(res.expires_at),\n    },\n  }];\n}\n\nreturn dsChuanHoa.map(function (item) {\n  return {\n    json: Object.assign({}, item.json || {}, {\n      _mat_quyen_khoa: false,\n      _lock_expires_at: String(res.expires_at),\n    }),\n  };\n});\n"
+      }
+    },
+    {
+      "id": "hoc-co-quyen-ghi",
+      "name": "Co_Quyen_Ghi_Hoc",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        5640,
+        240
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "co-quyen-ghi-hoc-c",
+              "leftValue": "={{ Boolean($json._mat_quyen_khoa) }}",
+              "rightValue": false,
+              "operator": {
+                "type": "boolean",
+                "operation": "false",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
     }
   ],
   "connections": {
@@ -1568,7 +1648,7 @@
       "main": [
         [
           {
-            "node": "Co_Dong_Can_Ghi",
+            "node": "Gia_Han_Khoa_Hoc",
             "type": "main",
             "index": 0
           }
@@ -1708,6 +1788,46 @@
     },
     "Tra_Khoa_Hoc": {
       "main": [
+        [
+          {
+            "node": "Chia_Tung_Bo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gia_Han_Khoa_Hoc": {
+      "main": [
+        [
+          {
+            "node": "Kiem_Gia_Han_Khoa",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Kiem_Gia_Han_Khoa": {
+      "main": [
+        [
+          {
+            "node": "Co_Quyen_Ghi_Hoc",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Co_Quyen_Ghi_Hoc": {
+      "main": [
+        [
+          {
+            "node": "Co_Dong_Can_Ghi",
+            "type": "main",
+            "index": 0
+          }
+        ],
         [
           {
             "node": "Chia_Tung_Bo",
