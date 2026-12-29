@@ -1990,13 +1990,14 @@ function themGhiChuHC(xml, ghi, tieuDe) {
 }
 // ---- WF-C3 (che_do quyet_dinh, luồng xuất 3 bước): báo cáo hoàn chỉnh là nguồn số liệu cho quyết định ----
 // Dấu hồ sơ ẩn trong file Word (docProps/custom.xml, như phụ lục): báo cáo WF-C2 xuất mang dấu để WF-C3 nhận ra khi chuyên viên đổi tên file
-function ganDauWord(files, ma) {
+function ganDauWord(files, ma, loai) {
   ma = String(ma || '').trim(); if (!ma) return files;
+  loai = String(loai || '').trim();
   var F = {}; files.forEach(function (f) { F[f.name] = f; });
   var doc = function (n) { return F[n] ? F[n].data.toString('utf8') : ''; };
   var ghi = function (n, x) { if (F[n]) F[n].data = Buffer.from(x, 'utf8'); else { var f = { name: n, data: Buffer.from(x, 'utf8') }; files.push(f); F[n] = f; } };
   var tt = function (a, k) { var m = a.match(new RegExp('\\s' + k + '="([^"]*)"')); return m ? m[1] : null; };
-  var TEN = 'TTQT_ma_ho_so', FMT = '{D5CDD505-2E9C-101B-9397-08002B2CF9AE}';
+  var TEN = 'TTQT_ma_ho_so', TEN_LOAI = 'TTQT_loai_file', FMT = '{D5CDD505-2E9C-101B-9397-08002B2CF9AE}';
   var NS = 'http://schemas.openxmlformats.org/officeDocument/2006/custom-properties', VT = 'http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes';
   var RT = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/custom-properties', CT = 'application/vnd.openxmlformats-officedocument.custom-properties+xml';
   var rels = doc('_rels/.rels'), dich = 'docProps/custom.xml';
@@ -2005,11 +2006,12 @@ function ganDauWord(files, ma) {
   var x = doc(dich), giuLai = '', pid = 1;
   if (x) {
     var trong = (x.match(/<(?:\w+:)?Properties\b[^>]*>([\s\S]*)<\/(?:\w+:)?Properties>/) || [])[1] || '';
-    (trong.match(/<(?:\w+:)?property\b[\s\S]*?<\/(?:\w+:)?property>/g) || []).forEach(function (p) { if (tt(p, 'name') === TEN) return; pid = Math.max(pid, +tt(p, 'pid') || 1); giuLai += p; });
-    if (/<\w+:property\b/.test(giuLai) || (giuLai && !/xmlns:vt=/.test(x))) giuLai = '';
+    (trong.match(/<(?:\w+:)?property\b[\s\S]*?<\/(?:\w+:)?property>/g) || []).forEach(function (p) { var ten = tt(p, 'name'); if (ten === TEN || ten === TEN_LOAI) return; pid = Math.max(pid, +tt(p, 'pid') || 1); giuLai += p; });
+    if (/<\w+:property\b/.test(giuLai) || (giuLai && !/xmlns:vt=/.test(x))) { giuLai = ''; pid = 1; }
   }
-  ghi(dich, '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Properties xmlns="' + NS + '" xmlns:vt="' + VT + '">' + giuLai +
-    '<property fmtid="' + FMT + '" pid="' + (pid + 1) + '" name="' + TEN + '"><vt:lpwstr>' + esc(ma) + '</vt:lpwstr></property></Properties>');
+  var them = '<property fmtid="' + FMT + '" pid="' + (++pid) + '" name="' + TEN + '"><vt:lpwstr>' + esc(ma) + '</vt:lpwstr></property>';
+  if (loai) them += '<property fmtid="' + FMT + '" pid="' + (++pid) + '" name="' + TEN_LOAI + '"><vt:lpwstr>' + esc(loai) + '</vt:lpwstr></property>';
+  ghi(dich, '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Properties xmlns="' + NS + '" xmlns:vt="' + VT + '">' + giuLai + them + '</Properties>');
   if (!cu) {
     var so = 0; (rels.match(/\sId="rId(\d+)"/g) || []).forEach(function (q) { so = Math.max(so, +q.match(/\d+/)[0]); });
     ghi('_rels/.rels', rels.replace('</Relationships>', '<Relationship Id="rId' + (so + 1) + '" Type="' + RT + '" Target="' + dich + '"/></Relationships>'));
@@ -2246,8 +2248,9 @@ for (let i = 0; i < items.length; i++) {
   if (meta.vai_tro === (S.capUB ? 'BC_TO' : 'BC_PHONG')) S._doanBC = S._doan || [];
   if (cheDo === 'phu_luc' || meta.chi_doc) continue;
   const ten = meta.ten_xuat + '_' + did + '_' + tg + '.docx';
-  // WF-C2: báo cáo mang dấu hồ sơ ẩn (TTQT_ma_ho_so) để WF-C3 nhận báo cáo hoàn chỉnh khi chuyên viên đổi tên file
-  if (cheDo === 'bao_cao' && laBCChinh) ganDauWord(files, did);
+  // Hợp đồng 1 (tu_hoc_tu_dong B2): gắn TTQT_ma_ho_so + TTQT_loai_file cho cả báo cáo chính ('BC') và dự thảo quyết định ('QD')
+  if (laBCChinh) ganDauWord(files, did, 'BC');
+  else if (laQD) ganDauWord(files, did, 'QD');
   const bin = { data: await this.helpers.prepareBinaryData(zipStore(files), ten, DOCX) };
   const jx = { ten_file: ten, vai_tro: meta.vai_tro, dossier_id: did, folder_id: tq.xuat_folder_id, cap_phe_duyet: tq.cap_phe_duyet, canh_bao: tq.canh_bao, gia_tri_tham_tra: S.tTT };
   // WF-C2: Dan_Phu_Luc_Word dán sheet BC-… của chính phụ lục hoàn chỉnh (binary pl_hc), không dựng phụ lục mới

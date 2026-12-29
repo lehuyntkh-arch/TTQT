@@ -169,7 +169,7 @@ Node code > 40 KB. Tìm hàm ở đây rồi đọc đúng khoảng dòng (Read 
 | R16 | 485, 489, 490, 500, 508, 516, 519 |
 | R_CHK | 272, 274, 282, 287 |
 
-## WF-C/Dung_Phu_Luc.js (1599 dòng)
+## WF-C/Dung_Phu_Luc.js (1601 dòng)
 
 - 16 `crc32`
 - 17–37 `zipStore`
@@ -293,12 +293,12 @@ Node code > 40 KB. Tìm hàm ở đây rồi đọc đúng khoảng dòng (Read 
 - 1330–1336 `suaDau`: Ghi số liệu của một bảng đã dựng (sh: {rows, merge, ghiChu}) vào một sheet mẫu Chữ ở phần đầu sheet mẫu: tên dự án; ngày chờ điền "…/…/20…"…
 - 1337–1428 `dienSheet`
   - 1354 `gocCot`
-- 1433–1464 `ganDauHoSo`: sheet không có trong mẫu (Phát hiện nội bộ; 01b, 01c của bộ mẫu không có): ghi theo kiểu nghĩa trên kiểu mặc định của mẫu Dấu hồ sơ ẩn tron…
-- 1465–1479 `sheetMoi`
-- 1481–1539 `vaoMau`: files: các phần của file mẫu (unzipStore); bang: { VB, TT, PB, CN, NH, CP } đã dựng; them: sheet thêm cuối
-- 1546 `rowsOf`
+- 1432–1466 `ganDauHoSo`: sheet không có trong mẫu (Phát hiện nội bộ; 01b, 01c của bộ mẫu không có): ghi theo kiểu nghĩa trên kiểu mặc định của mẫu Dấu hồ sơ ẩn tron…
+- 1467–1481 `sheetMoi`
+- 1483–1541 `vaoMau`: files: các phần của file mẫu (unzipStore); bang: { VB, TT, PB, CN, NH, CP } đã dựng; them: sheet thêm cuối
+- 1548 `rowsOf`
 
-## WF-C/Soan_File.js (2265 dòng)
+## WF-C/Soan_File.js (2268 dòng)
 
 
 **1 Giải nén ZIP thuần JS (inflate theo RFC1951) và đóng gói lại kiểu store**
@@ -500,17 +500,17 @@ Node code > 40 KB. Tìm hàm ở đây rồi đọc đúng khoảng dòng (Read 
 
 **1991 WF-C3 (che_do quyet_dinh, luồng xuất 3 bước): báo cáo hoàn chỉnh là nguồn số liệu cho quyết định**
 
-- 1993–2020 `ganDauWord`: Dấu hồ sơ ẩn trong file Word (docProps/custom.xml, như phụ lục): báo cáo WF-C2 xuất mang dấu để WF-C3 nhận ra khi chuyên viên đổi tên file
-- 2023–2073 `docBaoCaoHC`: Đọc báo cáo hoàn chỉnh (.docx chuyên viên đã sửa): số, ngày báo cáo; bảng nguồn vốn, bảng cơ cấu chi phí (theo tiêu đề cột); lời văn: chi p…
-- 2075–2101 `apBaoCaoHC`: Áp số báo cáo hoàn chỉnh vào dữ liệu chung (sau apPhuLucHC): báo cáo thắng phụ lục; ghi chỗ báo cáo khác phụ lục, chỗ không đọc được
-- 2103–2123 `doiChieuQD`: Đối chiếu dự thảo quyết định với báo cáo hoàn chỉnh và sheet QĐ-… của phụ lục hoàn chỉnh (dán kèm quyết định)
+- 1993–2022 `ganDauWord`: Dấu hồ sơ ẩn trong file Word (docProps/custom.xml, như phụ lục): báo cáo WF-C2 xuất mang dấu để WF-C3 nhận ra khi chuyên viên đổi tên file
+- 2025–2075 `docBaoCaoHC`: Đọc báo cáo hoàn chỉnh (.docx chuyên viên đã sửa): số, ngày báo cáo; bảng nguồn vốn, bảng cơ cấu chi phí (theo tiêu đề cột); lời văn: chi p…
+- 2077–2103 `apBaoCaoHC`: Áp số báo cáo hoàn chỉnh vào dữ liệu chung (sau apPhuLucHC): báo cáo thắng phụ lục; ghi chỗ báo cáo khác phụ lục, chỗ không đọc được
+- 2105–2125 `doiChieuQD`: Đối chiếu dự thảo quyết định với báo cáo hoàn chỉnh và sheet QĐ-… của phụ lục hoàn chỉnh (dán kèm quyết định)
 
-**2124 Sheet Thong_Tin_Chung (nội bộ, luồng xuất 3 bước, người dùng chốt 17/12/2026)**
+**2126 Sheet Thong_Tin_Chung (nội bộ, luồng xuất 3 bước, người dùng chốt 17/12/2026)**
 
-- 2132–2153 `thongTinChung`
+- 2134–2155 `thongTinChung`
 
-**2154 Chạy**
+**2156 Chạy**
 
-- 2156–2159 `rows`
-- 2168 `khoaDong`
-- 2169 `laTongCP`
+- 2158–2161 `rows`
+- 2170 `khoaDong`
+- 2171 `laTongCP`
