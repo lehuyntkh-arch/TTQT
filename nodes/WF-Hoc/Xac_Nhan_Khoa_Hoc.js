@@ -13,12 +13,16 @@ const nowMs = Date.now();
 const coLoiHttp = Boolean(res.error || res.err || (typeof res.statusCode === 'number' && res.statusCode >= 400));
 
 if (coLoiHttp) {
+  const errRaw = res.loi || res.error || res.statusCode || 'khong_ket_noi';
+  const errTxt = (errRaw && typeof errRaw === 'object')
+    ? String(errRaw.message || errRaw.code || errRaw.status || JSON.stringify(errRaw))
+    : String(errRaw);
   return [{
     json: Object.assign({}, ctx, {
       cho_phep: false,
       lock_token: '',
       trang_thai: 'cho_hoc',
-      ly_do: 'loi_cong_khoa_noi_bo:' + String(res.loi || res.error || res.statusCode || 'khong_ket_noi').slice(0, 120),
+      ly_do: 'loi_cong_khoa_noi_bo:' + errTxt.slice(0, 120),
     }),
   }];
 }
