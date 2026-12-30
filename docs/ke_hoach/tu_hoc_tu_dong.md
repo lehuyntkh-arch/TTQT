@@ -661,7 +661,11 @@ metadata đã báo ở a796c4c trước khi chỉnh bất cứ workflow nào.
 
 ### Bản diff an toàn nối `WF-H` → `WF-Hoc_Tu_Dong` (`NcrMlVEJcW1X4pTf`) (chưa áp dụng)
 
-Chỉ áp dụng sau khi (i) chủ VM hoàn tất cập nhật `web` live lên `2.3.0` + kiểm `http://web:8091/hoc/claim` trả `401`/`200`, (ii) tạo credential `TTQT_HOC_LOCK` (`Header Auth`, `x-ttqt-khoa-noi-bo`) chứa `TTQT_HOC_LOCK_SECRET` prod trên n8n và gắn vào 3 node khóa của `NcrMlVEJcW1X4pTf`, (iii) đặt `HOC_LOCK_URL=http://web:8091` trong `Config_He_Thong` live, (iv) chạy lại hậu kiểm TEST và được người dùng duyệt bật luồng thật.
+Web VM đã cập nhật 2.3.0 và ba node khóa WF-Hoc đã được gắn credential.
+Xem bằng chứng exec `24267` và `24272` trong bảng Phiên làm việc.
+Kiểm lại khóa cấu hình `HOC_LOCK_URL=http://web:8091` bằng quyền đọc.
+Điều kiện áp dụng trên live gồm hậu kiểm bản nối trên nháp TEST và
+người dùng duyệt bật luồng thật.
 
 Trong `workflows/WF-H_Theo_Doi_Hoan_Chinh.json`, thay duy nhất node `Goi_WF_Hoc` (`id: 6bfd261d-5fcc-4489-864a-340224217cf6`, giữ nguyên kết nối `Viec_Hoc → Goi_WF_Hoc → Tao_Run_Log` và `onError: "continueRegularOutput"`):
 
@@ -679,10 +683,34 @@ Trong `workflows/WF-H_Theo_Doi_Hoan_Chinh.json`, thay duy nhất node `Goi_WF_Ho
 ```
 
 **Phương án quay lui tức thì:**
-1. Tắt `WF-Hoc_Tu_Dong` (`NcrMlVEJcW1X4pTf` → `active: false`).
-2. Khôi phục `WF-H_Theo_Doi_Hoan_Chinh` (`pJY9TK6OO25FYA9I`) về `versionId: 1d14ce41-0fc1-477d-9fe7-413cd0e61316` (bản 2.3.0 có stub B3) hoặc `19af6080-a235-4f40-827e-659842269369` (bản 2.2.x).
+1. Khôi phục `WF-H_Theo_Doi_Hoan_Chinh` (`pJY9TK6OO25FYA9I`) về `versionId: 1d14ce41-0fc1-477d-9fe7-413cd0e61316` (bản 2.3.0 có stub B3) hoặc `19af6080-a235-4f40-827e-659842269369` (bản 2.2.x).
+2. Kiểm lượt đang chạy rồi tắt `WF-Hoc_Tu_Dong` (`NcrMlVEJcW1X4pTf` → `active: false`).
 3. Nếu cần quay lui `web` trên VM: khôi phục ảnh `ttqt-web:truoc` (`docker tag ttqt-web:truoc ttqt-web:tai-cho && docker compose up -d --no-build web`), giữ nguyên SQLite `khoa_hoc` và các tab Sheets để đối chiếu.
 
+
+### Hậu kiểm bản nối trước khi bật
+
+```text
+Antigravity: kéo ag/tu-hoc-b9-release mới nhất, đối chiếu metadata ở
+e31670b. Đọc đúng khóa HOC_LOCK_URL trên Config_He_Thong live và trả
+trạng thái khớp http://web:8091, thiếu hoặc lệch. Giữ quyền chỉ đọc
+trên bảng live. Tiếp tục giữ URL dispatch live trống nếu chưa có PAT
+đúng repo đã duyệt.
+
+Dựng nháp WF-H và bản sao WF-Hoc chỉ dùng fixture TEST. Đổi
+Goi_WF_Hoc theo diff, trỏ ID của bản sao TEST và dùng credential TEST.
+Chạy hai bộ ba trong một lượt. Kiểm Tu_WF_H nhận đúng 10 trường của
+mỗi bộ. Từ output thật của node Execute Workflow, xác nhận một kết quả
+trên mỗi bo3_key, có dossier_id và trang_thai khớp với Ket_Thuc_Hoc, kể
+cả nhánh cho_hoc. Chạy Tao_Run_Log và đọc lại Sheets TEST. Tiếp tục
+kiểm lỗi một bộ và khóa hết hạn: bộ còn lại vẫn được xử lý, bộ mất
+khóa không ghi đề xuất. Kiểm các nhánh C2/C3 hoạt động như trước.
+
+Nếu output cuối của WF-Hoc chỉ còn dữ liệu trả khóa/Sheets làm mất
+dossier_id, bo3_key hoặc trạng thái, ghi exec và đề xuất bản vá
+đầu ra trên cùng nhánh. Giữ WF-H stub, WF-Hoc tắt. Push phiếu hậu kiểm
+kèm exec và diff cần thiết lên ag/tu-hoc-b9-release.
+```
 
 ## Các bước
 
@@ -699,7 +727,7 @@ Trạng thái: chưa làm, đang làm, xong, lỗi, chờ người dùng, bỏ. 
 | B6 | ○ **[AG tự kiểm → bàn giao Codex]** Mở rộng `WF-W_Giao_Dien` (`ds_de_xuat`, `quyet_de_xuat`) và backend `giao_dien/may_chu/` (`GET /api/quan-tri/de-xuat`, `POST /api/quan-tri/de-xuat/quyet`, bộ đệm 60s chống `429`, quyền `quan_tri`, ghi `Tu_Choi_Quy_Tac` khi từ chối); giữ nguyên khóa `Kiem_Khoa` trên n8n live | B2 | xong | — | — | 68ac4b7 | Đã tích hợp API và cổng khóa; cần nghiệm thu topology và TTL ở B9 trước khi nối WF-H. |
 | B7 | ○ **[AG tự kiểm → bàn giao Codex]** Dựng Hộp duyệt "Đề xuất cải tiến" ngay trên tab Quản trị web (`giao_dien/nguon/src/features/admin/`, Q1A): bảng 3 cột `Quy tắc cũ · Quy tắc mới · Đề xuất`, cờ cảnh báo đỏ khi chạm `NT-xx`, số hồ sơ gặp (Q2B), nút xem bằng chứng thu gọn, nhóm phụ `Lỗi thực thi`, 3 nút thao tác (`Duyệt`, `Sửa & Duyệt`, `Từ chối`); kiểm thử build + Playwright 4 viewport (`1440`, `1280`, `1000`, `390`) | B6 | xong | Antigravity → Codex | 29/12/2026 | d214f7c | Đã tích hợp theo bàn giao Worker, Codex chạy lại TypeScript, Vite, worker và hồi quy. |
 | B8 | ★ **[Review chéo]** Xây đường ống tự động hóa sau nút **Duyệt** theo **Q4A + Q5A**: `WF-W` gọi GitHub `repository_dispatch` → GitHub Actions tự tạo nhánh + PR khung (cập nhật sẵn `docs/quy_tac_goc.json` & mục 1 `docs/thiet_ke_quy_trinh.md`, gắn nhãn `duyet-quy-tac`); đồng bộ lệnh `/trien-khai-de-xuat` ở `lenh/`, `.claude/commands/`, `.agents/workflows/`, `.agents/skills/` để Codex/Antigravity viết code + ca thử hồi quy đẩy tiếp vào chính PR đó | B1, B6 | xong | Antigravity → Codex | 29/12/2026 | cùng commit | Review vòng 2 đạt cục bộ. GitHub dispatch thật chờ nghiệm thu B9. |
-| B9 | ★ **[Codex chủ trì chốt + Cổng duyệt]** Codex tổng hợp toàn bộ nhánh vào `feat/tu-hoc-tu-dong`, chạy toàn bộ bộ kiểm thử (`npm run kiem`, `node test/chay.js`, build `giao_dien` `2.3.0`), đồng bộ bản nháp `WF-C`/`WF-H`/`WF-Hoc`/`WF-W`/`WF-LT` lên n8n (chưa publish), cập nhật `docs/thiet_ke_quy_trinh.md` mục 8 + `CHANGELOG.md` + `docs/huong_dan_van_hanh.md`, mở PR về `main` chờ người dùng duyệt gộp, publish live & cập nhật VM | B1–B8 | đang làm | — | 29/12/2026 | 13362fc | Nghiệm thu TEST đã đạt. PR #15 đã gộp main 59f2bf2. Worker publish 4 workflow nền, WF-Hoc nhập ở trạng thái tắt. Chờ web VM, binding khóa và hậu kiểm TEST. |
+| B9 | ★ **[Codex chủ trì chốt + Cổng duyệt]** Codex tổng hợp toàn bộ nhánh vào `feat/tu-hoc-tu-dong`, chạy toàn bộ bộ kiểm thử (`npm run kiem`, `node test/chay.js`, build `giao_dien` `2.3.0`), đồng bộ bản nháp `WF-C`/`WF-H`/`WF-Hoc`/`WF-W`/`WF-LT` lên n8n (chưa publish), cập nhật `docs/thiet_ke_quy_trinh.md` mục 8 + `CHANGELOG.md` + `docs/huong_dan_van_hanh.md`, mở PR về `main` chờ người dùng duyệt gộp, publish live & cập nhật VM | B1–B8 | đang làm | — | 29/12/2026 | 13362fc | Nghiệm thu TEST đã đạt. PR #15 đã gộp main 59f2bf2. Web VM 2.3.0 và binding khóa đạt theo exec 24272. WF-Hoc đang tắt. Chờ xác nhận URL live, hậu kiểm bản nối và các cổng duyệt. |
 
 ## Phiên làm việc
 
@@ -707,6 +735,7 @@ Mới nhất trên. Ghi cuối mỗi phiên, kể cả khi dừng giữa chừng
 
 | Ngày giờ | Agent | Bước | Đã làm | Kết quả kiểm | Lỗi gặp | Đã khắc phục | Giao lại |
 | --- | --- | --- | --- | --- | --- | --- | --- |
+| 30/12/2026 | Codex | B9 rà bàn giao live | Đối chiếu e31670b, PR #16 và diff nối workflow. Cập nhật sổ, thứ tự quay lui WF-H trước WF-Hoc và tiêu chí kiểm đầu ra bản nối trên cùng nhánh | CI Linux/Windows của e31670b 4/4. Bằng chứng khóa VM do Worker cung cấp, exec 24267/24272 | Cloud GET n8n trả 401. Chưa có bằng chứng HOC_LOCK_URL live hoặc hai bộ chạy xuyên bản nối. Nhánh done của Chia_Tung_Bo chưa có node trả kết quả rõ ràng | Làm rõ ca hai bộ và đối chiếu Run_Log trên nháp TEST | Chờ hậu kiểm và duyệt riêng gộp PR #16, publish bản nối có thể chạy hồ sơ thật. |
 | 30/12/2026 03:25 UTC | Antigravity (Worker) | B9 (xác minh `web` live `2.3.0` + gắn `TTQT_HOC_LOCK`) | Nhánh `ag/tu-hoc-b9-release` (PR #16): (1) Chủ VM đã cập nhật `web` live lên `2.3.0` (kèm `docker-compose.override.yml` truyền `TTQT_HOC_LOCK_SECRET` riêng, giữ nguyên `N8N_BLOCK_ENV_ACCESS_IN_NODE=true`) và tạo credential prod `TTQT_HOC_LOCK` (`id=GDWZlz1OHw0eB5jv`, `Header Auth`, `x-ttqt-khoa-noi-bo`, không đưa secret ra Git/log/chat/Sheets); (2) Kiểm không khóa từ `n8n` live (exec `24267`, nháp tạm đã xóa): `POST http://web:8091/hoc/claim` → **`HTTP 401 {"claimed":false,"loi":"sai_khoa_noi_bo"}`** (đổi từ `404` trên `2.2.x`); (3) Kiểm vòng đời khóa thật bằng **đúng 3 node HTTP của `WF-Hoc_Tu_Dong.json`** + `TTQT_HOC_LOCK` (`GDWZlz1OHw0eB5jv`) sang `http://web:8091` (exec `24272`, nháp tạm đã xóa): `Yeu_Cau_Khoa_Hoc` → `claimed=true` (`owner-P1`, TTL 900s), `Xac_Nhan_Khoa_Hoc` → `cho_phep=true`, `Tranh_Chap_Owner2` (cùng `bo3_key`, `owner-P2`) → `claimed=false`, `Gia_Han_Khoa_Hoc` → `ok=true`, `Kiem_Gia_Han_Khoa` → `_mat_quyen_khoa=false`, `Tra_Khoa_Hoc` → `ok=true, trang_thai=da_hoc`; (4) Gắn `TTQT_HOC_LOCK` (`id=GDWZlz1OHw0eB5jv`) vào 3 node khóa của `WF-Hoc_Tu_Dong` live (`NcrMlVEJcW1X4pTf`, **GIỮ TẮT `active=false`**, `updatedAt=2026-12-30T03:25:35.108Z`, `versionId=bca6e201-25db-4390-9291-e83fe9b6e1f6`, 47 node). Giữ nguyên `WF-H` stub. | **Chạy thật n8n live → `web:8091` `2.3.0`:** exec `24267` (không khóa `401`), exec `24272` (claim `200`, tranh chấp `claimed=false`, gia hạn `200`, chốt `da_hoc` `200`); `NcrMlVEJcW1X4pTf` cập nhật `HTTP 200` (`active=false`). `node test/kiem_so.js` đạt 16/16. | — | Đã hoàn tất cả 2 cổng triển khai hạ tầng VM `web` `2.3.0` và binding `TTQT_HOC_LOCK` prod. | Chỉ còn 1 bước cấu hình không bí mật cuối cùng trước khi người dùng duyệt bật luồng thật: thêm dòng **`HOC_LOCK_URL = http://web:8091`** vào `Config_He_Thong` live (giữ trống `GITHUB_DISPATCH_URL` cho tới khi có PAT prod riêng cho `TTQT`), sau đó Codex gộp PR #16 và người dùng duyệt áp bản diff nối `WF-H` (`pJY9TK6OO25FYA9I`) → `NcrMlVEJcW1X4pTf`. |
 | 30/12/2026 03:07 UTC | Antigravity (Worker) | B9 (hậu kiểm cổng khóa `85e84de` + bàn giao diff nối `WF-H`) | Nhánh `ag/tu-hoc-b9-release` (từ `85e84de`, PR #16): (1) Đối chiếu metadata 4 WF nền + `WF-Hoc` trên `n8n.lehuyntkh.asia` khớp 100% mốc `a796c4c` (`WF-C`/`WF-H`/`WF-LT`/`WF-W` đều `active=true`, `WF-Hoc` `NcrMlVEJcW1X4pTf` `active=false`); (2) Kiểm mạng live `http://web:8091/hoc/claim` (exec `24247`, nháp tạm đã xóa) trả `HTTP 404` xác nhận VM `web` vẫn là bản `2.2.x` (cloud sandbox không có SSH vào VM); (3) Kiểm tên khóa cột A bảng `Config_He_Thong` live (exec `24249`, không đọc/in giá trị bí mật): `has_HOC_LOCK_SECRET=false`, `has_HOC_LOCK_URL=false`, `has_GITHUB_DISPATCH_URL=false` (21 khóa) — sạch, không còn khóa cũ ở Sheets và giữ trống URL production khi mới có PAT TEST; (4) Chạy nghiệm thu thật trên n8n 3.7.4 (exec `24250`, nháp tạm `SVmzhh3MOmQFyZdJ` đã xóa) dùng **đúng 3 node HTTP nguyên bản của `WF-Hoc_Tu_Dong.json@85e84de`** (`Yeu_Cau_Khoa_Hoc`, `Gia_Han_Khoa_Hoc`, `Tra_Khoa_Hoc`) gắn credential `TTQT_HOC_LOCK_TEST` (`NCouXXDIlkis9VnV`) + `HOC_LOCK_URL=http://web-test:8091` từ bảng `Config_He_Thong` TEST cô lập: `Yeu_Cau_Khoa_Hoc` → `claimed=true` (`owner-B1`), `Xac_Nhan_Khoa_Hoc` → `cho_phep=true`, `Tranh_Chap_Owner2` (cùng `bo3_key`) → `claimed=false`, `Gia_Han_Khoa_Hoc` → `ok=true`, `Kiem_Gia_Han_Khoa` → `_mat_quyen_khoa=false`, `Tra_Khoa_Hoc` → `ok=true, trang_thai=da_hoc`; (5) Đồng bộ bản `WF-Hoc_Tu_Dong.json@85e84de` (dùng `httpHeaderAuth`) vào ID live `NcrMlVEJcW1X4pTf` (**GIỮ TẮT `active=false`**, `updatedAt=2026-12-30T03:06:48.648Z`, `versionId=22a1d82e-c27f-408b-ad8b-602e6ca4ca11`, 47 node); (6) Bổ sung bản diff an toàn nối `WF-H` (`Goi_WF_Hoc`) → `NcrMlVEJcW1X4pTf` và phương án quay lui tức thì vào sổ (chưa áp dụng, giữ `WF-H` stub). | **Chạy thật n8n 3.7.4:** exec `24247` (`web:8091/hoc/claim` `404`), exec `24249` (`Config_He_Thong` live sạch 0 khóa cũ), exec `24250` (3 node HTTP nguyên bản `85e84de` + `TTQT_HOC_LOCK_TEST` → claim `200`, tranh chấp `claimed=false`, gia hạn `200`, chốt `da_hoc` `200`); cập nhật `NcrMlVEJcW1X4pTf` `HTTP 200` (`active=false`). **Kết hợp bằng chứng trước trên `web-test:8091` + `TTQT-TEST`:** exec `24156`/`24162` (TTL 30s→`409`, Sheets `0→0`), exec `24125`/`24126`/`24143`/`24144` (`TTQT-TEST#2`, Sheets `1→1`). **Cục bộ:** `node test/thu_nghiem_thu_b9.js` 4/4 nhóm (`PL → BC → QĐ`), `node test/kiem_so.js` 16/16. | Thiếu quyền SSH quản trị VM từ cloud sandbox nên chưa tự chạy được lệnh cập nhật `web` live `2.2.x → 2.3.0`, chưa có credential prod `TTQT_HOC_LOCK` (còn giữ `TTQT_HOC_LOCK_TEST` riêng) và chưa có PAT prod `TTQT` cho `GitHub_TTQT_PR`. (Lưu ý phụ: lệnh `gdrive mutate trash` file bảng TEST rỗng `TTQT_B9_85e84de_TEST` gặp `403 rateLimitExceeded` tạm thời của dự án CLI dùng chung, file chỉ chứa 1 dòng `HOC_LOCK_URL=http://web-test:8091`, không chứa bí mật). | Đã chứng minh trọn vẹn 3 node khóa `85e84de` bằng credential `TTQT_HOC_LOCK_TEST`, đồng bộ `NcrMlVEJcW1X4pTf` (giữ tắt), ghi sẵn diff nối `WF-H` & phương án quay lui, và giữ nguyên `WF-H` stub. | Chủ VM chạy cập nhật `web` `2.3.0` + tạo credential prod `TTQT_HOC_LOCK` (Header Auth `x-ttqt-khoa-noi-bo` khớp `TTQT_HOC_LOCK_SECRET` của `web` VM) + đặt `HOC_LOCK_URL=http://web:8091` trong `Config_He_Thong` live (giữ trống `GITHUB_DISPATCH_URL` nếu chưa có PAT prod), rồi báo lại để chạy hậu kiểm cuối trước khi áp diff nối `WF-H` → `NcrMlVEJcW1X4pTf`. |
 | 30/12/2026 02:51 UTC | Codex | B9 kiểm cổng khóa trên n8n cô lập | PR #16, nhánh ag/tu-hoc-b9-release. Thử ba HTTP node từ 96ca131 trên n8n 3.7.4 và web 2.3.0 với SQLite tạm, credential fixture, giữ chặn env của n8n. Bản thử dừng ngay khi HTTP lỗi để chẩn đoán | n8n import credential/workflow đạt. Claim, gia hạn và chốt đạt khi đi thẳng tới web-test. Bộ kiểm 37/37 đạt trên 96ca131, CI Linux/Windows đạt. 9/9 CI của lượt 79e5f41 đạt, gồm trình duyệt và bộ cài | Proxy Cloud bắt nhầm kết nối web-test trong container thử, trả ENETUNREACH | Loại đích nội bộ khỏi proxy trong container thử. Ghi cách kiểm NO_PROXY vào brief. | Chờ kiểm trên VM thực tế và bộ PL → BC → QĐ trên tài nguyên TEST. |
