@@ -44,6 +44,13 @@ Bộ cài đã nhập đủ workflow và tạo sẵn bốn credential rỗng đ�
 3. Mở Gemini_TTQT và Gemini_TTQT_Free, dán khóa API.
 4. Publish các workflow có chữ "Có" ở bảng trong `KIEN_TRUC.md`, workflow con (SW-…) trước. Với n8n 3.7.4, cần publish WF-B trước khi publish WF-W. Bộ cài mới tự bật WF-B rồi WF-W. Giữ biểu mẫu WF-B trong mạng riêng cho đến khi hoàn tất cấu hình và kiểm tra quyền. Khi khôi phục dữ liệu cũ, kiểm tra WF-B đã bật trước khi nhập WF-W.
 
+Từ 2.3.0, bộ cài trọn bộ tạo thêm vỏ `GitHub_TTQT_PR` kiểu HTTP Header Auth
+cho ba node GitHub của WF-W. Vỏ mới chưa có khóa. Chỉ nhập credential có
+quyền trên repo đích đã duyệt và đặt `GITHUB_DISPATCH_URL` trong
+`Config_He_Thong` khi cần thử luồng PR. Bản nâng cấp hoặc WF-W nhập tay cần
+kiểm tra mapping credential trên n8n đích trước khi publish. Giữ nguyên
+credential và khóa `Kiem_Khoa` đang sử dụng. Xem [sổ nghiệm thu TEST](../docs/ke_hoach/tu_hoc_tu_dong.md).
+
 **Không để hai n8n cùng publish.** Cả hai sẽ cùng đọc một bảng TTQT_BoNho theo lịch, tốn hai lần khóa Gemini và ghi trùng.
 
 ## 4. Chuyển nguyên n8n đang chạy về máy chủ riêng

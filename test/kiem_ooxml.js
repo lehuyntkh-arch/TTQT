@@ -43,8 +43,8 @@ const kiemGoi = function (z) {
   const cx = z.file('docProps/custom.xml');
   if (cx) {
     const x = cx.asText(), pid = {}, tn = {};
-    if (!/<Properties\b[^>]*xmlns="http:\/\/schemas\.openxmlformats\.org\/officeDocument\/2006\/custom-properties"/.test(x)) loi.push('custom.xml sai không gian tên');
-    (x.match(/<property\b[^>]*>/g) || []).forEach(function (p) {
+    if (!/<(?:\w+:)?Properties\b[^>]*xmlns(?::\w+)?="http:\/\/schemas\.openxmlformats\.org\/officeDocument\/2006\/custom-properties"/.test(x)) loi.push('custom.xml sai không gian tên');
+    (x.match(/<(?:\w+:)?property\b[^>]*>/g) || []).forEach(function (p) {
       const id = +((p.match(/\spid="(\d+)"/) || [])[1] || 0), n = (p.match(/\sname="([^"]*)"/) || [])[1];
       if (id < 2 || pid[id]) loi.push('custom.xml pid sai/trùng ' + id); pid[id] = 1;
       if (!/fmtid="\{D5CDD505-2E9C-101B-9397-08002B2CF9AE\}"/.test(p)) loi.push('custom.xml thiếu fmtid');

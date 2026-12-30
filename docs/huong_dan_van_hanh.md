@@ -6,6 +6,30 @@ Mỗi hồ sơ đi qua các bước sau, cùng một mã hồ sơ: WF-0 bóc tá
 
 Người mới: đọc [Bắt đầu ở đây](bat_dau.md) (một trang, hồ sơ đầu tiên) trước; gặp từ lạ (Findings, Run_Log, mã cờ, chữ hoa không dấu) tra [Thuật ngữ](thuat_ngu.md).
 
+## Tự học từ bộ hoàn chỉnh (2.3.0, chờ nghiệm thu)
+
+Chuyên viên có thể tải bản xuất về Excel hoặc Word, rà soát rồi tải bản
+hoàn chỉnh lên Drive. Giữ định dạng OOXML và hai thuộc tính TTQT, nếu
+có. Đưa bản đã rà vào thư mục `Hoàn chỉnh` của hồ sơ. Bản hệ thống ở
+`Ket_Qua` dùng để đối chiếu.
+
+1. PL hoàn chỉnh đủ điều kiện thì WF-H chuyển sang WF-C2. BC hoàn chỉnh
+   đủ điều kiện thì chuyển sang WF-C3. Chờ file đồng bộ đủ thời gian
+   cấu hình rồi kiểm Run_Log khi chưa thấy kết quả.
+2. Luồng học cần bộ đúng vai trò theo cùng mã hồ sơ. Nhóm C dùng PL, BC
+   Phòng, QĐ STC. Nhóm A/B dùng PL, BC Tổ thẩm tra, QĐ UBND. QĐ PDF chỉ
+   được dùng làm tín hiệu đủ bộ theo điều kiện Q3B.
+3. Hộp đề xuất trong **Quản trị → Hệ thống** cho phép xem bằng chứng,
+   duyệt, sửa và duyệt, hoặc từ chối. GitHub xử lý yêu cầu tạo PR bất
+   đồng bộ. Trạng thái đã duyệt được giữ cho đến khi đối soát thấy PR
+   đúng. Agent triển khai tiếp trên chính nhánh của PR. Người quản trị
+   duyệt riêng việc gộp và publish.
+
+Checklist triển khai, điều kiện nối luồng học và cách khôi phục được
+ghi trong [sổ tự học tự động](ke_hoach/tu_hoc_tu_dong.md). Bản ứng viên
+còn giữ nhánh tạm WF-H. Chỉ bật tự học sau nghiệm thu bộ TEST và cổng
+khóa trên n8n cùng mạng Docker với máy chủ giao diện.
+
 ## Chuẩn bị
 
 - **Một hồ sơ mỗi lần.** Thư mục Ho_So chỉ chứa bộ hồ sơ đang làm. Bộ cũ phải dọn bằng WF-X trước. Thư mục Ket_Qua giữ nguyên.

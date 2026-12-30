@@ -37,7 +37,9 @@ function tao(mt, tc) {
   const toi = function (u) { return { ten: u.ten, ho_ten: u.ho_ten, vai: u.vai, mau: hs.laMau() }; };
 
   // [quyền tối thiểu, hàm]: 0 không cần đăng nhập, 1 xem, 2 quyết, 3 quản trị
-  const muc = require('./han_muc')(path.join(mt.TTQT_DU_LIEU || path.join(APP,'du_lieu'),'han_muc.sqlite'));
+  const thuMucDuLieu = mt.TTQT_DU_LIEU || path.join(APP, 'du_lieu');
+  const muc = require('./han_muc')(path.join(thuMucDuLieu, 'han_muc.sqlite'));
+  const khoaHoc = require('./khoa_hoc')(path.join(thuMucDuLieu, 'khoa_hoc.sqlite'), tc.gio);
   const API = {
     'GET /api/quan-tri/han-muc': [3, c=>muc.xem(c.q.get('id'))],
     'POST /api/quan-tri/han-muc': [3, c=>{
@@ -45,6 +47,9 @@ function tao(mt, tc) {
       kho.nhatKy({viec:'han_muc_gemini',ten:c.u.ten,ai:c.u.ho_ten,...r});
       return r;
     }],
+    'GET /api/quan-tri/de-xuat': [3, c => hs.dsDeXuat(c.q.get('trang_thai') || '', c.q.get('moi') === '1')],
+    'POST /api/quan-tri/de-xuat/quyet': [3, c => hs.quyetDeXuat(c.u, c.than)],
+    'POST /api/quan-tri/de-xuat/pr': [3, c => hs.xuLyPrDeXuat(c.u, c.than)],
     'GET /api/toi': [0, function (c) { return c.u ? { nguoi: toi(c.u) } : { nguoi: null, chua_cai: tk.chuaCo() }; }],
     'GET /api/thuong-hieu': [0, function (c) {
       const mau = /^#[0-9a-fA-F]{6}$/.test(String(mt.TTQT_MAU || '').trim()) ? String(mt.TTQT_MAU).trim() : '#0b4a58';
@@ -118,28 +123,44 @@ function tao(mt, tc) {
     }
   });
   // Chỉ bật trong mạng Compose riêng. Không xuất cổng nội bộ qua proxy.
+  let noiBo = null;
   if (mt.TTQT_NOI_BO === '1') {
-    const noiBo=http.createServer(async (rq,rs)=>{
-      if (rq.method!=='POST' || rq.headers.origin || !/^application\/json/.test(rq.headers['content-type']||'')) return tra(rq,rs,403,{});
+    const crypto = require('crypto');
+    const kiemKhoaNoiBo = (rq) => {
+      const kyVong = String(mt.TTQT_HOC_LOCK_SECRET || hs.cauHinh().khoa_n8n || '').trim();
+      const gui = String(rq.headers['x-ttqt-khoa-noi-bo'] || '').trim();
+      if (!kyVong || !gui) return false;
+      const a = Buffer.from(kyVong), b = Buffer.from(gui);
+      return a.length === b.length && crypto.timingSafeEqual(a, b);
+    };
+    noiBo = http.createServer(async (rq, rs) => {
+      if (rq.method !== 'POST' || rq.headers.origin || !/^application\/json/.test(rq.headers['content-type'] || '')) return tra(rq, rs, 403, {});
       try {
-        const b=await docThan(rq);
-        if (rq.url==='/cap') return tra(rq,rs,200,muc.cap(b));
-        if (rq.url==='/dong' && b.execution && typeof b.ref==='string') {
-          if (b.ref.trim()) return tra(rq,rs,200,{giu_lan:true});
-          return tra(rq,rs,200,{lan:muc.dong(b.did,b.lan,b.execution).lan});
+        const b = await docThan(rq);
+        if (rq.url === '/cap') return tra(rq, rs, 200, muc.cap(b));
+        if (rq.url === '/dong' && b.execution && typeof b.ref === 'string') {
+          if (b.ref.trim()) return tra(rq, rs, 200, { giu_lan: true });
+          return tra(rq, rs, 200, { lan: muc.dong(b.did, b.lan, b.execution).lan });
         }
-        if (rq.url==='/lan') return tra(rq,rs,200,{lan:muc.xem(b.did).lan});
-        return tra(rq,rs,404,{});
-      } catch(e) { return tra(rq,rs,e.ma||500,{paid:false}); }
+        if (rq.url === '/lan') return tra(rq, rs, 200, { lan: muc.xem(b.did).lan });
+        if (rq.url === '/hoc/claim' || rq.url === '/hoc/gia-han' || rq.url === '/hoc/xong') {
+          if (!kiemKhoaNoiBo(rq)) return tra(rq, rs, 401, { claimed: false, loi: 'sai_khoa_noi_bo' });
+          if (rq.url === '/hoc/claim') return tra(rq, rs, 200, khoaHoc.claim(b));
+          if (rq.url === '/hoc/gia-han') return tra(rq, rs, 200, khoaHoc.giaHan(b));
+          if (rq.url === '/hoc/xong') return tra(rq, rs, 200, khoaHoc.xong(b));
+        }
+        return tra(rq, rs, 404, {});
+      } catch (e) { return tra(rq, rs, e.ma || 500, { paid: false, claimed: false, loi: e.message || 'loi_noi_bo' }); }
     });
-    may.once('listening',()=>noiBo.listen(8091));
-    may.on('close',()=>noiBo.close());
+    const congNoiBo = tc.congNoiBo !== undefined ? tc.congNoiBo : (mt.TTQT_CONG_NOI_BO !== undefined ? Number(mt.TTQT_CONG_NOI_BO) : 8091);
+    may.once('listening', () => noiBo.listen(congNoiBo));
+    may.on('close', () => noiBo.close());
   }
-  may.on('close',()=>muc.close());
+  may.on('close', () => { muc.close(); khoaHoc.close(); });
   may.requestTimeout = 120000;
   const chup = function () { try { kho.chup(new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10)); } catch (e) { console.error('Không chụp được bản lưu hằng ngày:', e.message); } };
   chup(); const nhip = setInterval(chup, 3600000); nhip.unref(); may.on('close', function () { clearInterval(nhip); });
-  return { may: may, kho: kho, tk: tk, hs: hs };
+  return { may: may, noiBo: noiBo, kho: kho, tk: tk, hs: hs, khoaHoc: khoaHoc };
 }
 module.exports = tao;
 if (require.main === module) {

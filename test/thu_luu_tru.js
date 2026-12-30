@@ -174,9 +174,10 @@ const tim = function (ra, loai, kieu) { return ra.map(function (x) { return x.js
   const tv = XL.utils.sheet_to_json(sheets.Truy_Vet, {header:1});
   const phan = key => tv.filter(r => r[0] === key);
   kiem(sheets.Doi_Chieu.I1.v === 'Nguồn sai' && sheets.Doi_Chieu.J1.v === 'Bản gốc trước AI sửa' &&
-    phan('META').length === 6 && phan('META').some(r => r[2] === 'PL:20261205-0900') &&
+    phan('META').length === 9 && phan('META').some(r => r[2] === 'PL:20261205-0900') &&
+    phan('META').some(r => r[1] === 'bo3_key') && phan('META').some(r => r[1] === 'trang_thai_hoc') &&
     phan('META').some(r => r[1] === 'tong_so_o_so' && +r[2] > 0) &&
-    phan('AI_SUA').length === 4 && phan('AI_SUA').some(r => r[1] === 'BC|P2|v1'), '10 cột và truy vết META (kèm tong_so_o_so), AI_SUA');
+    phan('AI_SUA').length === 4 && phan('AI_SUA').some(r => r[1] === 'BC|P2|v1'), '10 cột và truy vết META (kèm bo3_key, trang_thai_hoc, tong_so_o_so), AI_SUA');
   kiem(phan('LOCKED').length === 1 && phan('LOCKED')[0][2] === '0 | ref' && phan('RAW_CP').length === 300 &&
     JSON.parse(phan('RAW_CP')[0][2]).dt === 0 && phan('PHAN_BO').length === 2 && phan('PHAN_BO').map(r => r[2]).join('') === pb,
     'Truy vết lọc hồ sơ, giữ số 0, giới hạn 300 dòng và ghép lại PHAN_BO');
@@ -201,6 +202,50 @@ const tim = function (ra, loai, kieu) { return ra.map(function (x) { return x.js
   kiem(lx.map(function (x) { return x.id; }).join() === 'a,b', 'Xóa Ho_So: giữ thư mục xuất, thư mục bản chốt, Ket_Qua, Luu_Tru');
   const lx2 = (await chayN('Loc_File_Xoa', { Tong_Ket: [Object.assign({}, TK, { co_manifest: false })] }, [{ id: 'a', name: 'x' }]))[0].json;
   kiem(lx2._bo === true && /Index_Manifest/.test(lx2.ly_do), 'Xóa Ho_So: Index_Manifest không có dòng của hồ sơ thì không xóa file');
+
+  // ---- B5: đồng bộ bo3_key và Nhat_Ky_Hoc với WF-Hoc_Tu_Dong ----
+  const cbCoBo3 = [
+    { dossier_id: 'TEST-LT', loai: 'PL', vai: 'he_thong', id: 'htPL', ten: 'PL_20261205-0900.xlsx', modifiedTime: '2026-12-05T09:00:00Z' },
+    { dossier_id: 'TEST-LT', loai: 'PL', vai: 'hoan_chinh', id: 'hcPL', ten: 'PL_chot.xlsx', modifiedTime: '2026-12-29T08:00:00Z' },
+    { dossier_id: 'TEST-LT', loai: 'BC', vai: 'he_thong', id: 'htBC', ten: 'BC_20261205-0905.docx', modifiedTime: '2026-12-05T09:05:00Z' },
+    { dossier_id: 'TEST-LT', loai: 'BC', vai: 'hoan_chinh', id: 'hcBC', ten: 'BC_chot.docx', modifiedTime: '2026-12-29T08:05:00Z' },
+    { dossier_id: 'TEST-LT', loai: 'QD', vai: 'he_thong', id: 'htQD', ten: 'QD_20261205-0910.docx', modifiedTime: '2026-12-05T09:10:00Z' },
+    { dossier_id: 'TEST-LT', loai: 'QD', vai: 'hoan_chinh', id: 'hcQD', ten: 'QD_chot.docx', modifiedTime: '2026-12-29T08:10:00Z' },
+  ];
+  const bo3Chuan = 'TEST-LT|hcPL@2026-12-29T08:00:00Z|hcBC@2026-12-29T08:05:00Z|hcQD@2026-12-29T08:10:00Z';
+  const chayLap = (logs) => chayN('Lap_File_Luu', {
+    Kiem_Xac_Nhan: [K], Doc_TTDA_Tho: [{ dossier_id: 'TEST-LT', key: 'ten_du_an', value: 'Dự án B5' }],
+    Doi_Chieu: [{ loai: 'PL', kieu: 'sửa số', vi_tri: 'A1', ban_he_thong: '1', ban_chuyen_vien: '2' }],
+    Chon_Ban_Chot: cbCoBo3, Doc_Loi_Van_Hanh: [], Doc_Run_Log: logs,
+    Doc_Review_Flags: [], Doc_Xuat_Tu_Dong: [], Doc_Findings: [], Doc_Locked_Numbers: [], Doc_Raw_Chi_Phi_CDT: [],
+  }, [{}]).then(r => r[0].json);
+
+  // 1. Đã học đúng phiên bản -> tái sử dụng & ghi Nhat_Ky_Hoc với ma_luu idempotent
+  const lfDaHoc = await chayLap([{ dossier_id: 'TEST-LT', workflow: 'WF-Hoc_Tu_Dong', trang_thai: 'da_hoc', thoi_diem: '2026-12-29T09:00:00Z', ghi_chu: 'bo3 ' + bo3Chuan + ' | exec=e1' }]);
+  kiem(lfDaHoc.bo3_key === bo3Chuan && lfDaHoc.trang_thai_hoc === 'da_hoc_khop_phien_ban' && lfDaHoc.tai_su_dung_hoc === true, 'B5: khớp đúng bo3_key đã da_hoc -> tái sử dụng');
+  const xLan = { ma_luu: 'TEST-LT#1', dossier_id: 'TEST-LT', lan: 1, ngay_luu: '2026-12-29T10:00:00Z' };
+  const nk1 = (await chayN('Dong_Bo_Nhat_Ky_Hoc', { Lap_File_Luu: [lfDaHoc], Xac_Nhan_Lan: [xLan] }, [{}]))[0].json;
+  const nkRetry = (await chayN('Dong_Bo_Nhat_Ky_Hoc', { Lap_File_Luu: [lfDaHoc], Xac_Nhan_Lan: [xLan] }, [{}]))[0].json;
+  kiem(nk1.ghi_nhat_ky === true && nk1.ma_luu === 'TEST-LT#1' && nk1.trang_thai_hoc === 'da_hoc' && nk1.ma_viec === 'WF-Hoc_Tu_Dong' && nkRetry.ma_luu === nk1.ma_luu, 'B5: Dong_Bo_Nhat_Ky_Hoc ghi đúng 11 cột, retry giữ nguyên ma_luu');
+
+  // 2. Đang học / Lỗi học / Đổi 1 file (khác phiên bản) -> không ghi da_hoc giả vào Nhat_Ky_Hoc
+  const lfDangHoc = await chayLap([{ dossier_id: 'TEST-LT', workflow: 'WF-Hoc_Tu_Dong', trang_thai: 'dang_hoc', thoi_diem: '2026-12-29T09:05:00Z', ghi_chu: 'bo3 ' + bo3Chuan }]);
+  const nkDang = (await chayN('Dong_Bo_Nhat_Ky_Hoc', { Lap_File_Luu: [lfDangHoc], Xac_Nhan_Lan: [xLan] }, [{}]))[0].json;
+  kiem(lfDangHoc.trang_thai_hoc === 'dang_hoc' && !lfDangHoc.tai_su_dung_hoc && nkDang.ghi_nhat_ky === false, 'B5: đang học -> không ghi da_hoc giả vào Nhat_Ky_Hoc');
+
+  const lfLoiHoc = await chayLap([{ dossier_id: 'TEST-LT', workflow: 'WF-Hoc_Tu_Dong', trang_thai: 'loi_hoc', thoi_diem: '2026-12-29T09:10:00Z', ghi_chu: 'bo3 ' + bo3Chuan }]);
+  const nkLoi = (await chayN('Dong_Bo_Nhat_Ky_Hoc', { Lap_File_Luu: [lfLoiHoc], Xac_Nhan_Lan: [xLan] }, [{}]))[0].json;
+  kiem(lfLoiHoc.trang_thai_hoc === 'loi_hoc' && !lfLoiHoc.tai_su_dung_hoc && nkLoi.ghi_nhat_ky === false, 'B5: lỗi học -> không ghi da_hoc giả vào Nhat_Ky_Hoc');
+
+  const bo3Cu = 'TEST-LT|hcPL@2026-12-29T07:00:00Z|hcBC@2026-12-29T08:05:00Z|hcQD@2026-12-29T08:10:00Z';
+  const lfKhac = await chayLap([{ dossier_id: 'TEST-LT', workflow: 'WF-Hoc_Tu_Dong', trang_thai: 'da_hoc', thoi_diem: '2026-12-29T08:30:00Z', ghi_chu: 'bo3 ' + bo3Cu }]);
+  const nkKhac = (await chayN('Dong_Bo_Nhat_Ky_Hoc', { Lap_File_Luu: [lfKhac], Xac_Nhan_Lan: [xLan] }, [{}]))[0].json;
+  kiem(lfKhac.trang_thai_hoc === 'khac_phien_ban' && lfKhac.bo3_key_da_hoc_truoc === bo3Cu && !lfKhac.tai_su_dung_hoc && nkKhac.ghi_nhat_ky === false, 'B5: đổi 1 file trong bộ 3 -> khac_phien_ban, không tái sử dụng nhầm');
+
+  // 3. Kiểm thứ tự xác minh lưu trữ trước khi dọn trong WF-LT_Luu_Tru.json vẫn nguyên vẹn
+  const wfLt = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'workflows', 'WF-LT_Luu_Tru.json'), 'utf8'));
+  const nextOf = (n) => ((wfLt.connections[n] && wfLt.connections[n].main) || []).flat().map(x => x.node);
+  kiem(nextOf('Kiem_Luu').includes('Luu_Dat') && nextOf('Ghi_Danh_Muc').includes('Doc_Danh_Muc') && nextOf('Kiem_Danh_Muc').includes('Lap_Tab_Xoa') && nextOf('Ghi_Run_Log').includes('Dong_Bo_Nhat_Ky_Hoc'), 'B5: giữ nguyên thứ tự xác minh lưu trữ trước khi dọn, đồng bộ Nhat_Ky_Hoc chạy sau Ghi_Run_Log');
 
   console.log('Thử WF-LT (đối chiếu lưu trữ): ' + (loi ? loi + ' lỗi' : 'không lỗi'));
   process.exit(loi ? 1 : 0);

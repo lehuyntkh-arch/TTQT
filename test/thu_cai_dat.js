@@ -15,7 +15,13 @@ const token = 'eyJ' + 'a'.repeat(80); r = chay('2\n9\n2\n\n\nsai mien\nttqt.abc.
 xem('Trọn bộ qua Cloudflare: gõ sai thì hỏi lại, chỉ nghe trong máy', r.status === 0 && e.COMPOSE_PROFILES === 'tron-bo,cloudflare' && e.TTQT_NGHE === '127.0.0.1' && e.TTQT_TIN_PROXY === 'cloudflare' && e.N8N_DIA_CHI === 'https://n8n.abc.vn/' && e.CLOUDFLARE_TUNNEL_TOKEN === token && e.TTQT_N8N === 'http://n8n:5678' && e.TTQT_N8N_KHOA === khoa, [r.stdout.slice(-400), e]);
 const N = path.join(T, 'cai_dat', 'nap'), wf = fs.readdirSync(path.join(N, 'workflows')), cr = JSON.parse(fs.readFileSync(path.join(N, 'credentials.json'), 'utf8')), w = fs.readFileSync(path.join(N, 'workflows', 'WF-W_Giao_Dien.json'), 'utf8');
 xem('Workflow nạp đủ, đều tắt, WF-W có bản băm khóa', wf.length === fs.readdirSync(path.join(GOC, 'workflows')).filter(function (f) { return /\.json$/.test(f); }).length && wf.every(function (f) { return JSON.parse(fs.readFileSync(path.join(N, 'workflows', f), 'utf8')).active === false; }) && w.indexOf('DIEN_KHI_CAI') < 0 && w.indexOf(khoa) < 0);
-xem('Vỏ credential đúng bốn tên của kho, rỗng', cr.map(function (c) { return c.name; }).sort().join() === 'GDrive_TTQT,GSheets_TTQT,Gemini_TTQT,Gemini_TTQT_Free' && cr.every(function (c) { return !Object.keys(c.data).length; }), cr);
+xem('Vỏ credential đúng tên kho, gồm Header Auth GitHub rỗng', cr.map(function (c) { return c.name; }).sort().join() === 'GDrive_TTQT,GSheets_TTQT,Gemini_TTQT,Gemini_TTQT_Free,GitHub_TTQT_PR' && cr.every(function (c) { return !Object.keys(c.data).length; }), cr);
+const wfw = JSON.parse(w);
+const ghHeader = cr.find(function (c) { return c.name === 'GitHub_TTQT_PR'; });
+const ghNodes = wfw.nodes.filter(function (n) { return n.credentials && n.credentials.httpHeaderAuth; });
+xem('Ba node GitHub trỏ đúng vỏ credential được nhập trên bộ cài trọn bộ',
+  ghHeader && ghHeader.type === 'httpHeaderAuth' && ghNodes.length === 3 &&
+  ghNodes.every(function (n) { return n.credentials.httpHeaderAuth.id === ghHeader.id; }));
 r = chay('1\n3\n\nttqt.abc.vn\n', {}, ['dat-lai']); e = env(); xem('Đổi sang tên miền trực tiếp', e.COMPOSE_PROFILES === 'ten-mien' && e.TTQT_TIN_PROXY === 'caddy' && e.TTQT_CADDYFILE === 'Caddyfile' && e.TTQT_N8N === '', [r.stdout.slice(-300), e]);
 const truoc = fs.readFileSync(ENV, 'utf8'); r = chay('2\n', {}, ['dat-lai']); xem('Bỏ ngang thì .env không đổi', r.status === 1 && fs.readFileSync(ENV, 'utf8') === truoc);
 if (process.platform !== 'win32') xem('.env chỉ chủ máy đọc được', (fs.statSync(ENV).mode & 0o077) === 0);

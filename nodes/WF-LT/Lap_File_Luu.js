@@ -43,12 +43,53 @@ const ngay = ['PL', 'BC', 'QD'].map(l => {
 }).filter(Boolean).join('; ');
 const nhom = G('nhom_du_an'), quyen = G('tham_quyen');
 const tongSoO = dc.reduce((s, r) => s + (+r._tong_so_o_so || 0), 0);
+// B5: đồng bộ bo3_key và trạng thái tự học WF-Hoc_Tu_Dong từ Run_Log
+const hcByLoai = {};
+files.filter(function (f) { return f.vai === 'hoan_chinh'; }).forEach(function (f) { hcByLoai[f.loai] = f; });
+const bo3Key = (hcByLoai.PL && hcByLoai.BC && hcByLoai.QD)
+  ? [did, T(hcByLoai.PL.id) + '@' + T(hcByLoai.PL.modifiedTime), T(hcByLoai.BC.id) + '@' + T(hcByLoai.BC.modifiedTime), T(hcByLoai.QD.id) + '@' + T(hcByLoai.QD.modifiedTime)].join('|')
+  : '';
+const logsHoc = tat('Doc_Run_Log').filter(function (r) {
+  const wf = T(r.workflow);
+  return (wf === 'WF-Hoc_Tu_Dong' || wf === 'WF-H_Theo_Doi_Hoan_Chinh') && T(r.ghi_chu).indexOf('bo3 ') >= 0;
+}).sort(function (a, b) {
+  return (Date.parse(T(b.thoi_diem)) || 0) - (Date.parse(T(a.thoi_diem)) || 0);
+});
+const layBo3TuLog = function (r) {
+  const m = /\bbo3\s+(\S+)/.exec(T(r.ghi_chu));
+  return m ? m[1] : '';
+};
+let trangThaiHoc = 'chua_hoc', taiSuDungHoc = false, ngayHocTuDong = '', bo3DaHocTruoc = '';
+if (bo3Key) {
+  const logKhop = logsHoc.filter(function (r) { return layBo3TuLog(r) === bo3Key; });
+  const daHocKhop = logKhop.find(function (r) { return T(r.trang_thai).toLowerCase() === 'da_hoc'; });
+  if (daHocKhop) {
+    trangThaiHoc = 'da_hoc_khop_phien_ban';
+    taiSuDungHoc = true;
+    ngayHocTuDong = T(daHocKhop.thoi_diem);
+  } else if (logKhop.length) {
+    const stMoi = T(logKhop[0].trang_thai).toLowerCase();
+    if (stMoi === 'dang_hoc') trangThaiHoc = 'dang_hoc';
+    else if (stMoi === 'loi_hoc' || stMoi === 'loi') trangThaiHoc = 'loi_hoc';
+    else if (stMoi === 'cho_hoc' || stMoi === 'cho_ghi_de_xuat') trangThaiHoc = 'cho_hoc';
+    else trangThaiHoc = stMoi || 'chua_hoc';
+  } else {
+    const daHocKhac = logsHoc.find(function (r) { return T(r.trang_thai).toLowerCase() === 'da_hoc' && layBo3TuLog(r) !== bo3Key; });
+    if (daHocKhac) {
+      trangThaiHoc = 'khac_phien_ban';
+      bo3DaHocTruoc = layBo3TuLog(daHocKhac);
+    }
+  }
+}
 tt.push(['Ngày xuất hệ thống (PL/BC/QD)', ngay], ['Nhóm dự án', nhom], ['Thẩm quyền', quyen],
+  ['Khóa bộ 3 (bo3_key)', bo3Key], ['Trạng thái tự học (B4/B5)', trangThaiHoc],
   ['Số chỗ SW-KT sửa lố', dc.filter(r => r.nguon_sai === 'sw_kt_sua_lo').length],
   ['Số chỗ điền chỗ trống', dc.filter(r => r.nguon_sai === 'dien_cho_trong').length]);
 if (tongSoO > 0) tt.push(['Tổng số ô/đoạn có số', tongSoO]);
 const tv = [['Phần', 'Khóa', 'Giá trị'], ['META', 'ma_ho_so', did], ['META', 'ngay_luu', now],
-  ['META', 'ngay_xuat_ht', ngay], ['META', 'nhom_du_an', nhom], ['META', 'tham_quyen', quyen]];
+  ['META', 'ngay_xuat_ht', ngay], ['META', 'nhom_du_an', nhom], ['META', 'tham_quyen', quyen],
+  ['META', 'bo3_key', bo3Key], ['META', 'trang_thai_hoc', trangThaiHoc], ['META', 'tai_su_dung_hoc', taiSuDungHoc ? 'true' : 'false']];
+if (bo3DaHocTruoc) tv.push(['META', 'bo3_key_da_hoc_truoc', bo3DaHocTruoc]);
 if (tongSoO > 0) tv.push(['META', 'tong_so_o_so', String(tongSoO)]);
 for (const r of dc) for (const d of r._ai_sua || []) {
   const { ket_qua, cu, moi, ly_do } = d;
@@ -81,4 +122,4 @@ const wb = XLSX.utils.book_new();
 });
 const ten = 'DoiChieu_' + did + '.xlsx';
 const bin = await this.helpers.prepareBinaryData(XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' }), ten, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-return [{ json: { dossier_id: did, ten_du_an: tenDA, ten_thu_muc: tenThuMuc, ten_file: ten, so_doi_chieu: dc.length, so_loi_gap: lg.length - 1, so_phat_hien: ph.length - 1 }, binary: { data: bin } }];
+return [{ json: { dossier_id: did, ten_du_an: tenDA, ten_thu_muc: tenThuMuc, ten_file: ten, ngay_xuat_ht: ngay, bo3_key: bo3Key, trang_thai_hoc: trangThaiHoc, tai_su_dung_hoc: taiSuDungHoc, ngay_hoc_tu_dong: ngayHocTuDong, bo3_key_da_hoc_truoc: bo3DaHocTruoc, so_doi_chieu: dc.length, so_loi_gap: lg.length - 1, so_phat_hien: ph.length - 1 }, binary: { data: bin } }];

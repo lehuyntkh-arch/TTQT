@@ -1,0 +1,1844 @@
+{
+  "id": "WFHocTuDongTTQT1",
+  "name": "WF-Hoc_Tu_Dong",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "baHEAAKuonVj3SNA"
+  },
+  "nodes": [
+    {
+      "id": "tu-wf-h",
+      "name": "Tu_WF_H",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        120,
+        260
+      ],
+      "parameters": {
+        "inputSource": "passthrough"
+      }
+    },
+    {
+      "id": "chay-tay",
+      "name": "Chay_Tay",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        120,
+        440
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "nhan-payload",
+      "name": "Nhan_Payload",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        340,
+        340
+      ],
+      "parameters": {
+        "jsCode": "// Nhan_Payload (WF-Hoc_Tu_Dong B4): gom và chuẩn hóa toàn bộ payload đầu vào\n// từ WF-H (Tu_WF_H) hoặc Chay_Tay, bảo toàn đầy đủ nhiều bộ 3 (không rơi bộ thứ 2, 3).\nconst raw = $input.all();\nconst tuWfh = (function () {\n  try { return $('Tu_WF_H').all().length > 0; } catch (e) { return false; }\n})();\nconst nguon = tuWfh ? 'wf_h' : 'chay_tay';\n\nconst out = [];\nfor (let i = 0; i < raw.length; i++) {\n  const j = (raw[i] && raw[i].json) || {};\n  // Hỗ trợ trường hợp gọi tay truyền mảng { items: [...] } hoặc từng item riêng\n  const ds = Array.isArray(j.items) ? j.items : [j];\n  for (let k = 0; k < ds.length; k++) {\n    const p = ds[k] || {};\n    const did = String(p.dossier_id || '').trim();\n    const plId = String(p.pl_file_id || '').trim();\n    const bcId = String(p.bc_file_id || '').trim();\n    const qdId = String(p.qd_file_id || '').trim();\n    const plMt = String(p.pl_modified_time || '').trim();\n    const bcMt = String(p.bc_modified_time || '').trim();\n    const qdMt = String(p.qd_modified_time || '').trim();\n    const loaiQd = String(p.loai_qd || 'docx').trim().toLowerCase();\n    const bo3 = String(p.bo3_key || (did && plId && bcId && qdId ? [did, plId + '@' + plMt, bcId + '@' + bcMt, qdId + '@' + qdMt].join('|') : '')).trim();\n    out.push({\n      json: {\n        dossier_id: did,\n        pl_file_id: plId,\n        pl_modified_time: plMt,\n        bc_file_id: bcId,\n        bc_modified_time: bcMt,\n        qd_file_id: qdId,\n        qd_modified_time: qdMt,\n        loai_qd: loaiQd,\n        bo3_key: bo3,\n        ghi_de: Boolean(p.ghi_de),\n        _nguon_goi: String(p._nguon_goi || nguon),\n        _stt_batch: out.length + 1,\n      },\n    });\n  }\n}\n\nif (!out.length) {\n  return [{ json: { dossier_id: '', bo3_key: '', _nguon_goi: nguon, _loi_payload: true, ly_do: 'khong_co_payload' } }];\n}\nreturn out;\n"
+      }
+    },
+    {
+      "id": "doc-config",
+      "name": "Doc_Config",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        560,
+        340
+      ],
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "sr7OwZdBJDmop91t",
+          "name": "GSheets_TTQT"
+        }
+      },
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1Htk_KZfZyaXvKmpX4T9lSmkW3WW-eih47nNRcv_KA6Q"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Config_He_Thong"
+        },
+        "options": {}
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "id": "doc-run-log",
+      "name": "Doc_Run_Log",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        760,
+        340
+      ],
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "sr7OwZdBJDmop91t",
+          "name": "GSheets_TTQT"
+        }
+      },
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1Htk_KZfZyaXvKmpX4T9lSmkW3WW-eih47nNRcv_KA6Q"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Run_Log"
+        },
+        "options": {}
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "id": "doc-de-xuat",
+      "name": "Doc_De_Xuat",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        960,
+        340
+      ],
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "sr7OwZdBJDmop91t",
+          "name": "GSheets_TTQT"
+        }
+      },
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1SI8I2CA7y3YfHY2L1vKllBZuF7vXPfQXnNIamwJ13qU"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "De_Xuat_Quy_Tac"
+        },
+        "options": {}
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "id": "doc-tu-choi",
+      "name": "Doc_Tu_Choi",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1160,
+        340
+      ],
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "sr7OwZdBJDmop91t",
+          "name": "GSheets_TTQT"
+        }
+      },
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1SI8I2CA7y3YfHY2L1vKllBZuF7vXPfQXnNIamwJ13qU"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Tu_Choi_Quy_Tac"
+        },
+        "options": {}
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "id": "chot-quyen-hoc",
+      "name": "Chot_Quyen_Hoc",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1380,
+        340
+      ],
+      "parameters": {
+        "jsCode": "// Chot_Quyen_Hoc (WF-Hoc_Tu_Dong B4):\n// 1. Đọc đủ toàn bộ payload từ Nhan_Payload (không bị đè bởi hàng Sheets Doc_Tu_Choi).\n// 2. Phân biệt sheet rỗng hợp lệ với lỗi đọc Sheets (Doc_Config/Doc_Run_Log/Doc_De_Xuat/Doc_Tu_Choi).\n// 3. Kiểm tra cổng khóa nguyên tử bo3_key trước khi cho phép gọi Gemini / ghi đề xuất\n//    (chặn cả Tu_WF_H lẫn Chay_Tay nếu thiếu cổng khóa runtime đã kiểm chứng).\n// 4. Kiểm chống trùng trong batch, da_hoc, dang_hoc (<60p), phục hồi dang_hoc treo (>=60p),\n//    và nạp checkpoint batch_retry_json khi retry sau ghi một phần.\nconst nowMs = Date.now();\nconst TREO_MS = 60 * 60 * 1000;\nconst execId = (typeof $execution !== 'undefined' && $execution && $execution.id)\n  ? String($execution.id)\n  : 'exec_' + nowMs;\n\nconst docNodeAnToan = function (ten) {\n  try {\n    const arr = $(ten).all();\n    if (!Array.isArray(arr)) return { ok: true, rows: [], loi: '' };\n    const rows = [];\n    for (let i = 0; i < arr.length; i++) {\n      const j = (arr[i] && arr[i].json) || {};\n      if (j.error || j.err || (typeof j.statusCode === 'number' && j.statusCode >= 400)) {\n        return { ok: false, rows: [], loi: ten + ':' + String(j.error || j.message || j.statusCode || 'loi_doc') };\n      }\n      if (Object.keys(j).length > 0) rows.push(j);\n    }\n    return { ok: true, rows: rows, loi: '' };\n  } catch (e) {\n    // Trong test đơn vị không khai báo 1 node tùy chọn: coi là rỗng nếu là lỗi chưa tồn tại node\n    const msg = String((e && e.message) || e || '');\n    if (/not found|khong ton tai|no node|is not defined/i.test(msg)) return { ok: true, rows: [], loi: '' };\n    return { ok: false, rows: [], loi: ten + ':' + msg.slice(0, 120) };\n  }\n};\n\n// 1. Lấy danh sách payload gốc (tuyệt đối không lấy hàng Sheets ở $input sau Doc_Tu_Choi)\nlet dsPayload = [];\ntry { dsPayload = $('Nhan_Payload').all().map(function (x) { return x.json || {}; }); } catch (e) {}\nif (!dsPayload.length) {\n  try { dsPayload = $('Tu_WF_H').all().map(function (x) { return x.json || {}; }); } catch (e) {}\n}\nif (!dsPayload.length) {\n  try { dsPayload = $('Chay_Tay').all().map(function (x) { return x.json || {}; }); } catch (e) {}\n}\nif (!dsPayload.length) {\n  // Fallback chỉ dùng khi test đơn vị gọi trực tiếp Chot_Quyen_Hoc không qua Nhan_Payload\n  dsPayload = $input.all().map(function (x) { return x.json || {}; }).filter(function (j) {\n    return j.dossier_id || j.bo3_key || j._loi_payload;\n  });\n}\nif (!dsPayload.length) {\n  return [{ json: { cho_phep: false, trang_thai: 'loi_hoc', ly_do: 'khong_co_payload', dossier_id: '', bo3_key: '', exec_id: execId } }];\n}\n\n// 2. Đọc 4 tab Sheets và phân biệt sheet rỗng vs lỗi đọc\nconst kqCfg = docNodeAnToan('Doc_Config');\nconst kqLog = docNodeAnToan('Doc_Run_Log');\nconst kqDx = docNodeAnToan('Doc_De_Xuat');\nconst kqTc = docNodeAnToan('Doc_Tu_Choi');\nconst loiDoc = [kqCfg, kqLog, kqDx, kqTc].filter(function (x) { return !x.ok; }).map(function (x) { return x.loi; });\n\nconst cfg = {};\nkqCfg.rows.forEach(function (r) {\n  if (r.key) cfg[String(r.key).trim()] = String(r.value == null ? '' : r.value).trim();\n});\n\nconst luuTruId = cfg.LUU_TRU_FOLDER_ID || '1IrY50WPKC2x3cYfow7ZXozNDCMlgIdHc';\nconst ketQuaId = cfg.XUAT_FOLDER_ID || '18phy64rnB7rqAcXu5umeXv9Q5ctR1FdM';\nconst modelFree = cfg.MODEL_RE || 'models/gemini-2.5-flash';\nconst hocLockUrl = cfg.HOC_LOCK_URL || '';\n\nconst daChonTrongBatch = {};\nconst out = [];\n\nfor (let idx = 0; idx < dsPayload.length; idx++) {\n  const p = dsPayload[idx] || {};\n  const did = String(p.dossier_id || '').trim();\n  const bo3 = String(p.bo3_key || '').trim();\n  const plId = String(p.pl_file_id || '').trim();\n  const bcId = String(p.bc_file_id || '').trim();\n  const qdId = String(p.qd_file_id || '').trim();\n  const plMt = String(p.pl_modified_time || '').trim();\n  const bcMt = String(p.bc_modified_time || '').trim();\n  const qdMt = String(p.qd_modified_time || '').trim();\n  const loaiQd = String(p.loai_qd || 'docx').trim().toLowerCase();\n  const ghiDe = Boolean(p.ghi_de);\n  const nguonGoi = String(p._nguon_goi || 'wf_h');\n\n  const base = {\n    dossier_id: did,\n    pl_file_id: plId,\n    pl_modified_time: plMt,\n    bc_file_id: bcId,\n    bc_modified_time: bcMt,\n    qd_file_id: qdId,\n    qd_modified_time: qdMt,\n    loai_qd: loaiQd,\n    bo3_key: bo3,\n    ghi_de: ghiDe,\n    _nguon_goi: nguonGoi,\n    exec_id: execId,\n    luu_tru_folder_id: luuTruId,\n    ket_qua_folder_id: ketQuaId,\n    model_free: modelFree,\n    hoc_lock_url: hocLockUrl,\n  };\n\n  if (loiDoc.length) {\n    out.push({ json: Object.assign({}, base, { cho_phep: false, trang_thai: 'loi_hoc', ly_do: 'loi_doc_sheets:' + loiDoc.join(';') }) });\n    continue;\n  }\n\n  if (!did || !bo3 || !plId || !bcId || !qdId) {\n    out.push({ json: Object.assign({}, base, { cho_phep: false, trang_thai: 'loi_hoc', ly_do: 'thieu_payload_bo3' }) });\n    continue;\n  }\n\n  if (daChonTrongBatch[bo3]) {\n    out.push({ json: Object.assign({}, base, { cho_phep: false, trang_thai: 'cho_hoc', ly_do: 'trung_bo3_trong_batch' }) });\n    continue;\n  }\n\n  // Kiểm tra trạng thái Run_Log của đúng bo3_key\n  const logCuaBo = kqLog.rows.filter(function (r) {\n    return String(r.ghi_chu || '').indexOf('bo3 ' + bo3) >= 0;\n  }).sort(function (a, b) {\n    return (Date.parse(b.thoi_diem || '') || 0) - (Date.parse(a.thoi_diem || '') || 0);\n  });\n\n  const daHoc = logCuaBo.some(function (r) {\n    return String(r.trang_thai || '').toLowerCase() === 'da_hoc';\n  });\n  if (daHoc) {\n    out.push({ json: Object.assign({}, base, { cho_phep: false, trang_thai: 'da_hoc', ly_do: 'bo3_da_hoc' }) });\n    continue;\n  }\n\n  const dangHocMoiNhat = logCuaBo.find(function (r) {\n    return String(r.trang_thai || '').toLowerCase() === 'dang_hoc';\n  });\n  let phucHoiTreo = false;\n  if (dangHocMoiNhat) {\n    const tMs = Date.parse(dangHocMoiNhat.thoi_diem || '') || 0;\n    const cungLuot = String(dangHocMoiNhat.ghi_chu || '').indexOf('exec=' + execId) >= 0;\n    const sauDoLoi = logCuaBo.some(function (r) {\n      const st = String(r.trang_thai || '').toLowerCase();\n      const rt = Date.parse(r.thoi_diem || '') || 0;\n      return rt >= tMs && (st === 'loi_hoc' || st === 'cho_hoc');\n    });\n    if (!cungLuot && !sauDoLoi) {\n      if (tMs > 0 && (nowMs - tMs) < TREO_MS) {\n        out.push({ json: Object.assign({}, base, { cho_phep: false, trang_thai: 'cho_hoc', ly_do: 'dang_hoc_tu_luot_khac' }) });\n        continue;\n      }\n      phucHoiTreo = true;\n    }\n  }\n\n  // 3. Tuyệt đối KHÔNG tin _khoa_nguyen_tu do payload tự khai và KHÔNG coi appendOrUpdate Sheets là khóa nguyên tử.\n  // Chỉ chuyển sang node HTTP nội bộ Yeu_Cau_Khoa_Hoc (/hoc/claim) khi đã có cấu hình cổng khóa nội bộ xác thực.\n  const hocLockSecret = String(cfg.HOC_LOCK_SECRET || (typeof process !== 'undefined' && process.env && process.env.TTQT_HOC_LOCK_SECRET) || '').trim();\n  if (!hocLockUrl || !hocLockSecret) {\n    out.push({\n      json: Object.assign({}, base, {\n        cho_phep: false,\n        can_claim_khoa: false,\n        trang_thai: 'cho_hoc',\n        ly_do: 'thieu_cong_khoa_nguyen_tu',\n        can_khoa_nguyen_tu: true,\n      }),\n    });\n    continue;\n  }\n\n  // 4. Phát hiện retry sau ghi 1 phần & nạp checkpoint batch_retry_json nếu có\n  const dxCuaBo = kqDx.rows.filter(function (r) {\n    return String(r.bo3_key || '').trim() === bo3;\n  });\n  let batchRetryJson = '';\n  const dongCheckpoint = logCuaBo.find(function (r) {\n    return String(r.trang_thai || '').toLowerCase() === 'cho_ghi_de_xuat' &&\n      String(r.ghi_chu || '').indexOf('batch_json=') >= 0;\n  });\n  if (dongCheckpoint) {\n    const rawGc = String(dongCheckpoint.ghi_chu || '');\n    const viTri = rawGc.indexOf('batch_json=');\n    if (viTri >= 0) {\n      const chuoi = rawGc.slice(viTri + 'batch_json='.length).trim();\n      try {\n        const parsed = JSON.parse(chuoi);\n        if (Array.isArray(parsed) && parsed.length > 0) batchRetryJson = chuoi;\n      } catch (e) {}\n    }\n  }\n\n  daChonTrongBatch[bo3] = true;\n  out.push({\n    json: Object.assign({}, base, {\n      cho_phep: false, // Chỉ bật true sau khi Yeu_Cau_Khoa_Hoc + Xac_Nhan_Khoa_Hoc xác nhận claim thành công\n      can_claim_khoa: true,\n      hoc_lock_secret: hocLockSecret,\n      trang_thai: 'dang_hoc',\n      ly_do: phucHoiTreo ? 'phuc_hoi_dang_hoc_treo' : (batchRetryJson ? 'thu_lai_tu_checkpoint' : (dxCuaBo.length ? 'thu_lai_sau_ghi_1_phan' : 'chot_quyen_moi')),\n      phuc_hoi_treo: phucHoiTreo,\n      so_de_xuat_da_co_bo3: dxCuaBo.length,\n      la_thu_lai_ghi_1_phan: dxCuaBo.length > 0 || Boolean(batchRetryJson),\n      batch_retry_json: batchRetryJson,\n    }),\n  });\n}\n\nreturn out;\n"
+      }
+    },
+    {
+      "id": "chia-tung-bo",
+      "name": "Chia_Tung_Bo",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        1600,
+        340
+      ],
+      "parameters": {
+        "batchSize": 1,
+        "options": {}
+      }
+    },
+    {
+      "id": "co-quyen-hoc",
+      "name": "Co_Quyen_Hoc",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        1820,
+        340
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "co-quyen-hoc-c",
+              "leftValue": "={{ Boolean($json.cho_phep) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "da-co-batch-retry",
+      "name": "Da_Co_Batch_Retry",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        2040,
+        240
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "da-co-batch-retry-c",
+              "leftValue": "={{ Boolean($json.batch_retry_json) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "doc-meta-hc",
+      "name": "Doc_Meta_Hoan_Chinh",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        2260,
+        320
+      ],
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "D0E9YITOxgcG8ySR",
+          "name": "GDrive_TTQT"
+        }
+      },
+      "parameters": {
+        "resource": "fileFolder",
+        "operation": "search",
+        "queryString": "={{ \"trashed = false and (mimeType = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' or mimeType = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' or mimeType = 'application/pdf') and modifiedTime >= '\" + ([String($json.pl_modified_time || \"\"), String($json.bc_modified_time || \"\"), String($json.qd_modified_time || \"\")].filter(Boolean).sort()[0] || \"2026-01-01T00:00:00Z\").slice(0, 10) + \"T00:00:00Z'\" }}",
+        "options": {
+          "fields": [
+            "id",
+            "name",
+            "mimeType",
+            "modifiedTime",
+            "parents",
+            "trashed"
+          ]
+        }
+      }
+    },
+    {
+      "id": "tim-ban-ht",
+      "name": "Tim_Ban_He_Thong",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        2480,
+        320
+      ],
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "D0E9YITOxgcG8ySR",
+          "name": "GDrive_TTQT"
+        }
+      },
+      "parameters": {
+        "resource": "fileFolder",
+        "operation": "search",
+        "queryString": "={{ \"'\" + ($(\"Chia_Tung_Bo\").first().json.ket_qua_folder_id || \"18phy64rnB7rqAcXu5umeXv9Q5ctR1FdM\") + \"' in parents and trashed = false\" }}",
+        "options": {
+          "fields": [
+            "id",
+            "name",
+            "mimeType",
+            "modifiedTime",
+            "trashed"
+          ]
+        }
+      }
+    },
+    {
+      "id": "kiem-phien-ban",
+      "name": "Kiem_Phien_Ban",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2700,
+        320
+      ],
+      "parameters": {
+        "jsCode": "// Kiem_Phien_Ban (WF-Hoc_Tu_Dong B4):\n// Xác minh file PL/BC/QĐ trên Drive có khớp modifiedTime trong payload không;\n// nếu có file đã đổi trả cho_hoc chờ WF-H quét lại; kiểm lỗi đọc Drive;\n// với QĐ PDF (Q3B) chỉ gắn tín hiệu pdf_tin_hieu=true, không tải binary PDF.\nlet ctx = {};\ntry { ctx = $('Chia_Tung_Bo').first().json || {}; } catch (e) {}\nif (!ctx.dossier_id) {\n  try { ctx = $('Chot_Quyen_Hoc').first().json || {}; } catch (e) {}\n}\n\nconst kiemDrive = function (ten) {\n  try {\n    const arr = $(ten).all();\n    const rows = [];\n    for (let i = 0; i < arr.length; i++) {\n      const j = (arr[i] && arr[i].json) || {};\n      if (j.error || j.err || (typeof j.statusCode === 'number' && j.statusCode >= 400)) {\n        return { ok: false, rows: [], loi: ten + ':' + String(j.error || j.message || j.statusCode || 'loi_drive') };\n      }\n      if (Object.keys(j).length > 0) rows.push(j);\n    }\n    return { ok: true, rows: rows, loi: '' };\n  } catch (e) {\n    return { ok: true, rows: [], loi: '' };\n  }\n};\n\nconst kqHc = kiemDrive('Doc_Meta_Hoan_Chinh');\nconst kqHt = kiemDrive('Tim_Ban_He_Thong');\nif (!kqHc.ok || !kqHt.ok) {\n  return [{\n    json: {\n      hop_le: false,\n      trang_thai: 'loi_hoc',\n      ly_do: 'loi_doc_drive:' + [kqHc.loi, kqHt.loi].filter(Boolean).join(';'),\n      dossier_id: ctx.dossier_id,\n      bo3_key: ctx.bo3_key,\n    },\n  }];\n}\n\nconst byId = {};\nkqHc.rows.forEach(function (f) { if (f.id) byId[f.id] = f; });\n\nconst kiem = function (id, mtCu, ten) {\n  const f = byId[id];\n  if (!f) return { ok: false, ly_do: 'khong_thay_' + ten };\n  if (f.trashed) return { ok: false, ly_do: 'da_xoa_' + ten };\n  if (mtCu && f.modifiedTime && String(f.modifiedTime) !== String(mtCu)) {\n    return { ok: false, ly_do: 'doi_phien_ban_' + ten };\n  }\n  return { ok: true, file: f };\n};\n\nconst kPl = kiem(ctx.pl_file_id, ctx.pl_modified_time, 'PL');\nconst kBc = kiem(ctx.bc_file_id, ctx.bc_modified_time, 'BC');\nconst kQd = kiem(ctx.qd_file_id, ctx.qd_modified_time, 'QD');\nconst loi = [kPl, kBc, kQd].filter(function (x) { return !x.ok; });\nif (loi.length) {\n  return [{\n    json: {\n      hop_le: false,\n      trang_thai: 'cho_hoc',\n      ly_do: loi.map(function (x) { return x.ly_do; }).join('; '),\n      dossier_id: ctx.dossier_id,\n      bo3_key: ctx.bo3_key,\n    },\n  }];\n}\n\n// Khớp bản gốc từ Ket_Qua (chỉ lấy mới nhất của từng loại PL/BC/QĐ có chứa dossier_id)\nconst didUp = String(ctx.dossier_id || '').toUpperCase();\nconst dsHt = kqHt.rows.filter(function (f) {\n  return !f.trashed && String(f.name || '').toUpperCase().indexOf(didUp) >= 0;\n}).sort(function (a, b) {\n  return (Date.parse(b.modifiedTime || '') || 0) - (Date.parse(a.modifiedTime || '') || 0);\n});\n\nconst timHt = function (loai) {\n  return dsHt.find(function (f) {\n    const n = String(f.name || '').toLowerCase();\n    if (loai === 'PL') return n.endsWith('.xlsx');\n    if (loai === 'BC') return n.endsWith('.docx') && (n.indexOf('bao_cao') >= 0 || n.indexOf('báo cáo') >= 0 || n.indexOf('bc_') >= 0);\n    if (loai === 'QD') return n.endsWith('.docx') && (n.indexOf('quyet_dinh') >= 0 || n.indexOf('quyết định') >= 0 || n.indexOf('qd_') >= 0);\n    return false;\n  });\n};\n\nconst out = [];\nconst them = function (f, nhom, loai, pdfTinHieu) {\n  if (!f) return;\n  out.push({\n    json: {\n      hop_le: true,\n      dossier_id: ctx.dossier_id,\n      bo3_key: ctx.bo3_key,\n      nhom: nhom,\n      loai: loai,\n      id: f.id,\n      name: f.name || (loai + '_' + f.id),\n      mimeType: f.mimeType || '',\n      modifiedTime: f.modifiedTime || '',\n      pdf_tin_hieu: Boolean(pdfTinHieu),\n    },\n  });\n};\n\nthem(timHt('PL'), 'he_thong', 'PL', false);\nthem(kPl.file, 'hoan_chinh', 'PL', false);\nthem(timHt('BC'), 'he_thong', 'BC', false);\nthem(kBc.file, 'hoan_chinh', 'BC', false);\n\nconst laQdPdf = ctx.loai_qd === 'pdf' || String(kQd.file.mimeType || '').indexOf('pdf') >= 0 || /\\.pdf$/i.test(String(kQd.file.name || ''));\nif (laQdPdf) {\n  // Q3B: QĐ PDF chỉ làm tín hiệu đủ bộ, tuyệt đối không tải binary PDF\n  them(kQd.file, 'hoan_chinh', 'QD', true);\n} else {\n  them(timHt('QD'), 'he_thong', 'QD', false);\n  them(kQd.file, 'hoan_chinh', 'QD', false);\n}\n\nreturn out;\n"
+      }
+    },
+    {
+      "id": "phien-ban-hop-le",
+      "name": "Phien_Ban_Hop_Le",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        2920,
+        320
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "phien-ban-hop-le-c",
+              "leftValue": "={{ Boolean($json.hop_le) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "khong-phai-pdf-tin-hieu",
+      "name": "Khong_Phai_Pdf_Tin_Hieu",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        3140,
+        260
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "khong-phai-pdf-tin-hieu-c",
+              "leftValue": "={{ !$json.pdf_tin_hieu }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "tai-file",
+      "name": "Tai_File",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        3360,
+        200
+      ],
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "D0E9YITOxgcG8ySR",
+          "name": "GDrive_TTQT"
+        }
+      },
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $json.id }}"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "ghep-file-doi-chieu",
+      "name": "Ghep_File_Doi_Chieu",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3,
+      "position": [
+        3580,
+        260
+      ],
+      "parameters": {
+        "mode": "append"
+      }
+    },
+    {
+      "id": "doi-chieu",
+      "name": "Doi_Chieu",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3800,
+        260
+      ],
+      "parameters": {
+        "jsCode": "// WF-Hoc Doi_Chieu (tu_hoc_tu_dong B4, tái dùng nguyên lõi WF-LT/Doi_Chieu.js + hỗ trợ pdf_tin_hieu Q3B): so bản hệ thống tạo (Ket_Qua) với bản chuyên viên chốt (hoàn chỉnh) của\n// phụ lục (.xlsx), báo cáo, quyết định (.docx); mỗi chỗ khác một dòng cho tab Doi_Chieu của file lưu trữ. Không gửi AI, không tính số tiền.\n// <ooxml>\n// Khối hàm đọc/sửa OOXML dùng chung, GIỐNG HỆT ở SW-KT Doc_File và Ap_Sua (test/kiem_cau_truc.js so). Chỉ dùng pizzip.\n// Mã ô/đoạn: Excel \"Tên sheet!B5\"; Word \"P12\" (thứ tự đoạn w:p trong word/document.xml, tính cả đoạn trong bảng, từ 1).\n// Danh sách chỗ AI sửa trong Word bắt đầu bằng đoạn có chữ MOC_AI (đọc file thì dừng ở đó); Excel ở sheet SHEET_AI.\nconst MOC_AI = 'TTQT_AI_SUA', SHEET_AI = 'AI_Sua';\nfunction xun(s) { return String(s).replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '\"').replace(/&apos;/g, \"'\").replace(/&#x([0-9a-fA-F]+);/g, function (a, h) { return String.fromCodePoint(parseInt(h, 16)); }).replace(/&#(\\d+);/g, function (a, d) { return String.fromCodePoint(+d); }).replace(/&amp;/g, '&'); }\nfunction esc(s) { return String(s == null ? '' : s).replace(/[\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F]/g, '').split('&').join('&amp;').split('<').join('&lt;').split('>').join('&gt;').split('\"').join('&quot;'); }\nfunction gon(s) { return String(s == null ? '' : s).replace(/\\s+/g, ' ').trim(); }\n// Các dãy chữ số theo thứ tự: sửa chữ không được làm đổi dãy này (số tiền, ngày, số hiệu văn bản chỉ chuyên viên sửa)\nfunction chuSo(s) { return String(s == null ? '' : s).match(/\\d+/g) || []; }\nfunction laSo(s) { return /\\d/.test(s) && /^[\\s\\d.,%()+\\-–\\/:]*$/.test(s); }\nfunction tt(tag, k) { const m = tag.match(new RegExp('\\\\s' + k + '=\"([^\"]*)\"')); return m ? m[1] : null; }\nfunction datTT(tag, k, v) {\n  const re = new RegExp('\\\\s' + k + '=\"[^\"]*\"');\n  if (re.test(tag)) return tag.replace(re, ' ' + k + '=\"' + v + '\"');\n  return tag.replace(/\\s*(\\/?)>$/, ' ' + k + '=\"' + v + '\"$1>');\n}\nfunction kieuFile(z) { return z.file('word/document.xml') ? 'docx' : z.file('xl/workbook.xml') ? 'xlsx' : ''; }\n// Thẻ XML đóng mở đúng cặp, tiền tố (r:, w:…) đã khai báo xmlns ở thẻ đó hoặc thẻ cha (lỗi thì Word/Excel báo file hỏng)\nfunction canBang(x) {\n  const st = [], re = /<(\\/?)([A-Za-z_][\\w.\\-]*(?::[\\w.\\-]+)?)((?:\\s[^>]*?)?)(\\/?)>/g; let m;\n  const co = function (p) { if (p === 'xml' || p === 'xmlns') return true; for (let i = st.length - 1; i >= 0; i--) if (st[i].ns[p]) return true; return false; };\n  while ((m = re.exec(x))) {\n    if (m[1]) { const o = st.pop(); if (!o || o.ten !== m[2]) return 'thẻ </' + m[2] + '> đóng sai chỗ (vị trí ' + m.index + ')'; continue; }\n    const ns = {}, at = m[3].match(/[\\w.\\-]+(?::[\\w.\\-]+)?(?==)/g) || [];\n    at.forEach(function (a) { if (a.indexOf('xmlns:') === 0) ns[a.slice(6)] = 1; });\n    st.push({ ten: m[2], ns: ns });\n    const ds = [m[2]].concat(at.filter(function (a) { return a.indexOf('xmlns') !== 0; }));\n    for (let i = 0; i < ds.length; i++) { const k = ds[i].indexOf(':'); if (k > 0 && !co(ds[i].slice(0, k))) return 'tiền tố ' + ds[i].slice(0, k) + ' chưa khai báo (thẻ ' + m[2] + ', vị trí ' + m.index + ')'; }\n    if (m[4]) st.pop();\n  }\n  return st.length ? 'thẻ <' + st[st.length - 1].ten + '> chưa đóng' : '';\n}\n// Bảng Word: w:tr chỉ trong w:tbl, w:tc chỉ trong w:tr, w:p không chứa w:tbl, w:tc kết thúc bằng w:p (như test/kiem_ooxml.js kiemWord)\nfunction kiemWord(xml) {\n  const loi = [], st = [], re = /<(\\/?)(w:(?:tbl|tr|tc|p))(?=[\\s>\\/])[^>]*?(\\/?)>/g; let m;\n  const cha = { 'w:tr': ['w:tbl'], 'w:tc': ['w:tr'] };\n  while ((m = re.exec(xml)) && loi.length < 5) {\n    const ten = m[2];\n    if (m[1]) { const o = st.pop(); if (!o || o.ten !== ten) { loi.push('đóng ' + ten + ' sai chỗ'); break; }\n      if (ten === 'w:tr' && !o.tc) loi.push('dòng bảng không có ô');\n      if (ten === 'w:tc' && o.cuoi !== 'w:p') loi.push('ô bảng không kết thúc bằng đoạn');\n      if (st.length) st[st.length - 1].cuoi = ten; continue; }\n    const tren = st.length ? st[st.length - 1].ten : 'body';\n    if (cha[ten] && cha[ten].indexOf(tren) < 0) loi.push(ten + ' nằm trong ' + tren);\n    if (ten === 'w:tbl' && tren === 'w:p') loi.push('w:tbl nằm trong w:p');\n    if (ten === 'w:tc' && tren === 'w:tr') st[st.length - 1].tc = true;\n    if (m[3]) { if (st.length) st[st.length - 1].cuoi = ten; continue; }\n    st.push({ ten: ten });\n  }\n  return loi;\n}\n// ---- Excel ----\nfunction siChu(si) { let s = '', m; const x = si.replace(/<rPh\\b[\\s\\S]*?<\\/rPh>/g, ''), re = /<t(?:\\s[^>]*)?>([\\s\\S]*?)<\\/t>/g; while ((m = re.exec(x))) s += xun(m[1]); return s; }\nfunction docSS(z) { const f = z.file('xl/sharedStrings.xml'); if (!f) return null; const x = f.asText(); return { xml: x, ds: (x.match(/<si>[\\s\\S]*?<\\/si>|<si\\/>/g) || []).map(siChu), them: [] }; }\nfunction duongDan(goc, t) { if (t.charAt(0) === '/') return t.slice(1); const a = (goc + t).split('/'), b = []; a.forEach(function (p) { if (p === '..') b.pop(); else if (p && p !== '.') b.push(p); }); return b.join('/'); }\nfunction dsSheet(z) {\n  const wb = z.file('xl/workbook.xml').asText(), rel = z.file('xl/_rels/workbook.xml.rels').asText(), map = {};\n  (rel.match(/<Relationship\\b[^>]*>/g) || []).forEach(function (r) { map[tt(r, 'Id')] = tt(r, 'Target') || ''; });\n  return (wb.match(/<sheet\\b[^>]*>/g) || []).map(function (s) {\n    const rid = (s.match(/\\s[\\w]+:id=\"([^\"]*)\"/) || [])[1];\n    return { ten: xun(tt(s, 'name') || ''), path: duongDan('xl/', map[rid] || ''), an: /\\sstate=\"(hidden|veryHidden)\"/.test(s) };\n  });\n}\nconst RE_O = /<c\\b[^>]*?(?:\\/>|>[\\s\\S]*?<\\/c>)/g;\nfunction timO(xml, ref) { const m = xml.match(new RegExp('<c\\\\b(?=[^>]*\\\\sr=\"' + ref + '\")[^>]*?(?:/>|>[\\\\s\\\\S]*?</c>)')); return m ? { xml: m[0], a: m.index } : null; }\n// Một ô: chữ hiển thị, khóa (không cho AI sửa) và lý do khóa\nfunction oChu(c, ss) {\n  const mo = c.match(/^<c\\b[^>]*?\\/?>/)[0], t = tt(mo, 't') || 'n', v = (c.match(/<v>([\\s\\S]*?)<\\/v>/) || [])[1];\n  const r = { ref: tt(mo, 'r'), s: +(tt(mo, 's') || 0), t: t, chu: '', khoa: false, ly_do: '' };\n  if (/<f\\b/.test(c)) { r.chu = v == null ? '' : xun(v); r.khoa = true; r.ly_do = 'công thức'; return r; }\n  if (t === 's') r.chu = ss && v != null ? (ss.ds[+v] || '') : '';\n  else if (t === 'inlineStr') r.chu = siChu((c.match(/<is>[\\s\\S]*?<\\/is>/) || [''])[0]);\n  else { r.chu = v == null ? '' : xun(v); r.khoa = true; r.ly_do = t === 'n' ? 'ô số' : 'ô kiểu ' + t; return r; }\n  if (laSo(r.chu)) { r.khoa = true; r.ly_do = 'ô số'; }\n  return r;\n}\nfunction docXlsx(z) {\n  const ss = docSS(z), o = [];\n  dsSheet(z).forEach(function (sh) {\n    if (sh.an || sh.ten === SHEET_AI || !z.file(sh.path)) return;\n    (z.file(sh.path).asText().match(RE_O) || []).forEach(function (c) {\n      const r = oChu(c, ss); if (!gon(r.chu)) return;\n      const e = { ma: sh.ten + '!' + r.ref, chu: r.chu }; if (r.khoa) { e.khoa = true; e.ly_do = r.ly_do; } o.push(e);\n    });\n  });\n  return o;\n}\n// ---- Word ----\n// Chữ của một đoạn/run: w:t, tab thành \\t, ngắt dòng thành \\n (bỏ định dạng đoạn w:pPr: điểm dừng tab không phải chữ)\nfunction chuWord(x) { let s = '', k; const re = /<w:t(?:\\s[^>]*)?>([^<]*)<\\/w:t>|<w:(tab|br|cr)(?=[\\s>\\/])[^>]*\\/>/g, y = x.replace(/<w:pPr\\b[\\s\\S]*?<\\/w:pPr>/g, ''); while ((k = re.exec(y))) s += k[2] ? (k[2] === 'tab' ? '\\t' : '\\n') : xun(k[1]); return s; }\n// Mọi đoạn w:p theo thứ tự; long = nằm trong đoạn khác (khung chữ), con = chứa đoạn khác, bang = trong ô bảng; dừng ở đoạn MOC_AI\nfunction dsDoan(x) {\n  const re = /<(\\/?)(w:p|w:tc)(?=[\\s>\\/])[^>]*?(\\/?)>/g, st = [], ds = []; let m, tc = 0;\n  while ((m = re.exec(x))) {\n    if (m[2] === 'w:tc') { if (!m[3]) tc += m[1] ? -1 : 1; continue; }\n    const het = m.index + m[0].length;\n    if (m[3]) { if (st.length) st[st.length - 1].con = true; ds.push({ a: m.index, b: het, long: st.length > 0, con: false, bang: tc > 0 }); continue; }\n    if (!m[1]) { if (st.length) st[st.length - 1].con = true; st.push({ a: m.index, long: st.length > 0, con: false, bang: tc > 0 }); continue; }\n    const o = st.pop(); if (!o) continue; o.b = het; ds.push(o);\n  }\n  ds.sort(function (p, q) { return p.a - q.a; });\n  const kq = [];\n  for (let i = 0; i < ds.length; i++) {\n    const p = ds[i], px = x.slice(p.a, p.b), s = chuWord(px);\n    if (s.replace(/^\\s+/, '').indexOf(MOC_AI) === 0) break;\n    p.ma = 'P' + (kq.length + 1); p.chu = s;\n    if (p.long || p.con) { p.khoa = true; p.ly_do = 'khung chữ'; }\n    else if (/<w:(instrText|fldSimple|fldChar)\\b/.test(px)) { p.khoa = true; p.ly_do = 'trường tự động'; }\n    else if (laSo(s)) { p.khoa = true; p.ly_do = 'đoạn số'; }\n    kq.push(p);\n  }\n  return kq;\n}\nfunction docDocx(z) {\n  return dsDoan(z.file('word/document.xml').asText()).filter(function (p) { return gon(p.chu); }).map(function (p) {\n    const e = { ma: p.ma, chu: p.chu }; if (p.bang) e.bang = true; if (p.khoa) { e.khoa = true; e.ly_do = p.ly_do; } return e;\n  });\n}\n// </ooxml>\n\n// Vào: mỗi item một file, json { dossier_id, loai: PL | BC | QD, vai: he_thong | hoan_chinh, ten }, binary data.\n// Ra: mỗi chỗ khác một item { dossier_id, loai, file_he_thong, file_hoan_chinh, vi_tri, ban_he_thong, ban_chuyen_vien, kieu }.\n// kieu: sửa số (dãy chữ số đổi: số tiền, ngày, số hiệu), sửa chữ, thêm (chỉ có ở bản chuyên viên), bỏ (chỉ có ở bản hệ thống),\n// không đổi (hai bản giống nhau), thiếu file, lỗi đọc. Word: so đoạn theo thứ tự (dãy con chung dài nhất), đoạn chuyên viên chèn/xóa không làm lệch các đoạn sau.\nconst PizZip = require('pizzip');\nconst TOI_DA_DONG = 3000, TOI_DA_CHU = 2000;\nconst cat = function (s) { s = String(s == null ? '' : s); return s.length > TOI_DA_CHU ? s.slice(0, TOI_DA_CHU - 1) + '…' : s; };\nconst kieuSua = function (a, b) { return chuSo(a).join('|') !== chuSo(b).join('|') ? 'sửa số' : 'sửa chữ'; };\nconst tu = function (s) { return gon(s).toLowerCase().split(' ').filter(Boolean); };\n// Độ giống theo từ (Dice): ghép đoạn bị xóa với đoạn được chèn cùng chỗ thành \"sửa\" khi đủ giống\nconst giong = function (a, b) {\n  const x = tu(a), y = tu(b); if (!x.length || !y.length) return 0;\n  const dem = Object.create(null); x.forEach(function (w) { dem[w] = (dem[w] || 0) + 1; });\n  let c = 0; y.forEach(function (w) { if (dem[w]) { dem[w]--; c++; } });\n  return 2 * c / (x.length + y.length);\n};\nfunction docAI(z, kieu) {\n  const ds = [];\n  if (kieu === 'xlsx') {\n    const sh = dsSheet(z).find(s => s.ten === SHEET_AI);\n    if (!sh || !z.file(sh.path)) return ds;\n    const ss = docSS(z), rows = {};\n    for (const c of z.file(sh.path).asText().match(RE_O) || []) {\n      const { ref, chu } = oChu(c, ss), m = /^([A-G])(\\d+)$/.exec(ref);\n      if (m) (rows[m[2]] ||= {})[m[1]] = chu;\n    }\n    for (const { B, C, D, E, F, G } of Object.values(rows)) {\n      if (gon(B) && Number.isFinite(+B) && G) ds.push({ vong: +B, ma: gon(C), cu: D || '', moi: E || '', ly_do: F || '', ket_qua: gon(G) });\n    }\n  } else {\n    let sauMoc = false;\n    for (const p of z.file('word/document.xml').asText().match(/<w:p\\b[^>]*>[\\s\\S]*?<\\/w:p>/g) || []) {\n      const s = chuWord(p).trim();\n      if (s.startsWith(MOC_AI)) sauMoc = true;\n      if (!sauMoc) continue;\n      // Hai dạng do SW-KT/Ap_Sua ghi: đề xuất sửa và ghi chú.\n      const m = /^Vòng (\\d+), (.*?) \\((.*?)\\): «(.*?)»(?: → «(.*?)»\\. Lý do:|\\. Nội dung:)\\s*(.*)$/s.exec(s);\n      if (m) ds.push({ vong: +m[1], ma: m[2], cu: m[4], moi: m[5] || '', ly_do: m[6], ket_qua: m[3] });\n    }\n  }\n  return ds;\n}\nconst choTrong = s => /\\[CẦN BỔ SUNG|\\[ĐIỀN TAY\\]|\\[CẦN KIỂM TRA\\]|Số:\\s*\\.{2,}|ngày\\s*\\.{2,}\\s*tháng/i.test(s);\nconst daDien = (a, b) => choTrong(a) && gon(b) && !choTrong(b);\n\n// Neo bằng LCS, trong từng khoảng lệch tìm cặp giống nhất theo thứ tự.\n// Bỏ qua đoạn mới chèn phía trước một đoạn sửa, giữ mã bên trái để tra AI.\nfunction ghep(a, b, diem, nguong, ghi) {\n  const n = a.length, m = b.length;\n  const L = Array.from({ length: n + 1 }, () => new Uint32Array(m + 1));\n  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--)\n    L[i][j] = a[i].key === b[j].key ? L[i+1][j+1] + 1 : Math.max(L[i+1][j], L[i][j+1]);\n  let i = 0, j = 0;\n  while (i < n || j < m) {\n    let p = i, q = j;\n    while (p < n && q < m && a[p].key !== b[q].key) {\n      if (L[p+1][q] >= L[p][q+1]) p++; else q++;\n    }\n    if (p === n || q === m) { p = n; q = m; }\n    const thayThe = p > i && q > j;\n    while (i < p) {\n      let best = -1, score = nguong;\n      for (let t = j; t < q; t++) {\n        const d = diem(a[i], b[t]);\n        if (d >= nguong && (best < 0 || d > score)) { best = t; score = d; }\n      }\n      while (j < best) ghi(null, b[j++], thayThe);\n      ghi(a[i++], best < 0 ? null : b[j++], thayThe);\n    }\n    while (j < q) ghi(null, b[j++], thayThe);\n    if (i < n) ghi(a[i++], b[j++]);\n  }\n}\nfunction soDocx(a, b) {\n  const ra = [];\n  for (const e of [...a, ...b]) e.key = gon(e.chu);\n  ghep(a, b, (x, y) => giong(x.chu, y.chu) || (daDien(x.chu, y.chu) ? 0.3 : 0), 0.3, (x, y) => {\n    if (x && y && x.key === y.key) return;\n    ra.push({ vi_tri: x && y ? x.ma + ' / ' + y.ma : (x || y).ma,\n      ban_he_thong: x?.chu || '', ban_chuyen_vien: y?.chu || '',\n      kieu: !x ? 'thêm' : !y ? 'bỏ' : kieuSua(x.chu, y.chu) });\n  });\n  return ra;\n}\nfunction nhomDong(ds) {\n  const sheets = new Map();\n  for (const e of ds) {\n    const [, ten, c, r] = /^(.*)!([A-Z]+)(\\d+)$/.exec(e.ma);\n    if (!sheets.has(ten)) sheets.set(ten, {});\n    const rows = sheets.get(ten);\n    (rows[r] ||= { r, o: {} }).o[c] = e.chu;\n  }\n  for (const [ten, rows] of sheets) {\n    let cha = '';\n    for (const d of Object.values(rows)) {\n      const stt = gon(d.o.A);\n      d.stt = /^\\d+[.)]?$/.test(stt);\n      d.chu = Object.entries(d.o).filter(([c, v]) => !(c === 'A' && d.stt) && !laSo(v))\n        .map(([, v]) => gon(v).toLowerCase()).join(' ');\n      if (/^(?:[IVXLCDM]+|[A-ZĐ])[.)]?$/.test(stt) || /^(?:mục|phần|chương)\\s/i.test(d.o.B || '')) cha = d.chu;\n      d.cha = cha;\n      d.key = ten === 'Thong_Tin_Chung' && gon(d.o.B) ? gon(d.o.B) : cha + '|' + d.chu;\n    }\n  }\n  return sheets;\n}\nfunction soXlsxDong(a, b) {\n  const A = nhomDong(a), B = nhomDong(b), ra = [];\n  for (const ten of new Set([...A.keys(), ...B.keys()])) {\n    const x = Object.values(A.get(ten) || {}), y = Object.values(B.get(ten) || {});\n    const chung = ten === 'Thong_Tin_Chung';\n    function ghi(u, v, thayThe) {\n      if (!u || !v) {\n        const d = u || v, cot = Object.keys(d.o);\n        // Hai ô rời thay thế nhau trong cùng vùng lệch vẫn báo theo tọa độ cũ.\n        const don = cot.length === 1 && !chung && thayThe;\n        const tom = Object.values(d.o).join(' | ');\n        ra.push({ vi_tri: ten + '!' + (don ? cot[0] : '') + d.r,\n          ban_he_thong: u ? tom : '', ban_chuyen_vien: v ? tom : '',\n          kieu: (u ? 'bỏ' : 'thêm') + (don ? '' : ' (dòng)') });\n        return;\n      }\n      for (const c of new Set([...Object.keys(u.o), ...Object.keys(v.o)])) {\n        const cu = u.o[c] || '', moi = v.o[c] || '';\n        if (gon(cu) === gon(moi) || (c === 'A' && u.stt && v.stt && (u.o.B || v.o.B))) continue;\n        ra.push({ vi_tri: ten + '!' + c + u.r + (u.r === v.r ? '' : ' / ' + c + v.r),\n          ban_he_thong: cu, ban_chuyen_vien: moi, kieu: !cu ? 'thêm' : !moi ? 'bỏ' : kieuSua(cu, moi) });\n      }\n    }\n    if (chung) {\n      const con = new Set(y);\n      for (const u of x) {\n        const v = y.find(d => con.has(d) && d.key === u.key);\n        con.delete(v); ghi(u, v);\n      }\n      for (const v of con) ghi(null, v);\n    } else {\n      ghep(x, y, (u, v) => {\n        if (u.cha !== v.cha) return 0;\n        // Nhãn dòng giữ nguyên, chỉ thêm/bỏ ô diễn giải có thể làm Dice cả dòng rất thấp.\n        const nhan = gon(u.o.B);\n        if (nhan && !laSo(nhan) && nhan === gon(v.o.B)) return 1;\n        return Math.max(giong(u.chu, v.chu), daDien(u.chu, v.chu) ? 0.55 : 0);\n      }, 0.55, ghi);\n    }\n  }\n  return ra;\n}\nlet ctxBo = {};\ntry { ctxBo = $('Chia_Tung_Bo').first().json || {}; } catch (e) {}\nif (!ctxBo.dossier_id) {\n  try { ctxBo = $('Chot_Quyen_Hoc').first().json || {}; } catch (e) {}\n}\nconst items = $input.all(), theo = {}, out = [], loiTai = [];\nfor (let i = 0; i < items.length; i++) {\n  const it = items[i], j = it.json || {}, k = String(j.loai || '');\n  const vai = String(j.vai || j.nhom || '');\n  const ten = String(j.ten || j.name || k || ('item_' + i));\n  if (j.error || j.err || (typeof j.statusCode === 'number' && j.statusCode >= 400)) {\n    loiTai.push(ten + ':' + String(j.error || j.message || j.statusCode || 'loi_tai'));\n    continue;\n  }\n  const g = theo[k] = theo[k] || { dossier_id: j.dossier_id || ctxBo.dossier_id || '' };\n  const f = { ten: ten };\n  try {\n    if (j.pdf_tin_hieu) { f.pdf = true; g.hc = f; continue; }\n    if (!it.binary || !it.binary.data) {\n      loiTai.push(ten + ':thieu_binary');\n      throw new Error('khong co file (binary data)');\n    }\n    const buf = await this.helpers.getBinaryDataBuffer(i, 'data');\n    if (vai === 'hoan_chinh' && buf.slice(0, 5).toString() === '%PDF-') {\n      f.pdf = true;\n      g.hc = f;\n      continue;\n    }\n    const z = new PizZip(buf), kieu = kieuFile(z);\n    if (!kieu) throw new Error('khong phai .xlsx/.docx');\n    if (vai !== 'hoan_chinh') f.ai = docAI(z, kieu);\n    f.kieu = kieu; f.o = kieu === 'xlsx' ? docXlsx(z) : docDocx(z);\n  } catch (e) { f.loi = String(e.message || e).slice(0, 200); }\n  g[vai === 'hoan_chinh' ? 'hc' : 'ht'] = f;\n}\nif (loiTai.length) {\n  return [{\n    json: {\n      _loi_tai_file: true,\n      trang_thai: 'loi_hoc',\n      ly_do: 'loi_tai_file:' + loiTai.join('; '),\n      dossier_id: ctxBo.dossier_id || '',\n      bo3_key: ctxBo.bo3_key || '',\n    },\n  }];\n}\n['PL', 'BC', 'QD'].concat(Object.keys(theo).filter(function (k) { return ['PL', 'BC', 'QD'].indexOf(k) < 0; })).forEach(function (k) {\n  const g = theo[k]; if (!g) return;\n  const ht = g.ht || {}, hc = g.hc || {};\n  const ai = ht.ai || [], goc = new Map();\n  for (const d of ai) {\n    if (d.ket_qua === 'Đã sửa' && (!goc.has(d.ma) || d.vong < goc.get(d.ma).vong)) goc.set(d.ma, d);\n  }\n  const boSo = s => gon(String(s || '').replace(/\\d+(?:[.,:/-]\\d+)*/g, ' '));\n  const soOSo = (ht.o || []).filter(e => chuSo(e.chu).length > 0).length;\n  let dau = true;\n  function dong(r) {\n    const json = { dossier_id: g.dossier_id, loai: k, file_he_thong: ht.ten || '', file_hoan_chinh: hc.ten || '',\n      ghi_chu: '', nguon_sai: '', ban_goc_wfc: '', ...r };\n    if (dau) {\n      json._ai_sua = ai.slice(0, 200).map(d => Object.fromEntries(Object.entries(d)\n        .map(([key, v]) => [key, typeof v === 'string' ? v.slice(0, 500) : v])));\n      json._tong_so_o_so = soOSo;\n      dau = false;\n    }\n    if (r.vi_tri) {\n      const sua = goc.get(r.vi_tri.split(' / ')[0]);\n      const aiDoiSo = sua && chuSo(sua.cu).join('|') !== chuSo(sua.moi).join('|');\n      const cvDoiChu = boSo(r.ban_he_thong) !== boSo(r.ban_chuyen_vien);\n      if (daDien(r.ban_he_thong, r.ban_chuyen_vien)) json.kieu = json.nguon_sai = 'dien_cho_trong';\n      else if (sua && r.ban_he_thong && (r.kieu !== 'sửa số' || cvDoiChu || aiDoiSo)) {\n        json.nguon_sai = 'sw_kt_sua_lo';\n        json.ban_goc_wfc = sua.cu.slice(0, TOI_DA_CHU);\n      } else json.nguon_sai = 'wf_c';\n    }\n    json.ban_he_thong = cat(r.ban_he_thong);\n    json.ban_chuyen_vien = cat(r.ban_chuyen_vien);\n    out.push({ json });\n  }\n  if (hc.pdf || /[.]pdf$/i.test(hc.ten || '')) {\n    dong({ vi_tri: '', kieu: 'pdf_da_ky', nguon_sai: 'pdf_da_ky', ghi_chu: 'Bản chốt dạng PDF đã ký (không đối chiếu văn bản)' });\n    return;\n  }\n  if (!g.ht || !g.hc) { dong({ vi_tri: '', ban_he_thong: '', ban_chuyen_vien: '', kieu: 'thiếu file', ghi_chu: !g.ht ? 'khong thay ban he thong tao' : 'khong thay ban hoan chinh' }); return; }\n  if (ht.loi || hc.loi) { dong({ vi_tri: '', ban_he_thong: '', ban_chuyen_vien: '', kieu: 'lỗi đọc', ghi_chu: (ht.loi ? 'ban he thong: ' + ht.loi : '') + (hc.loi ? ' ban hoan chinh: ' + hc.loi : '') }); return; }\n  if (ht.kieu !== hc.kieu) { dong({ vi_tri: '', ban_he_thong: '', ban_chuyen_vien: '', kieu: 'lỗi đọc', ghi_chu: 'hai ban khac loai file: ' + ht.kieu + ' / ' + hc.kieu }); return; }\n  const ra = ht.kieu === 'xlsx' ? soXlsxDong(ht.o, hc.o) : soDocx(ht.o, hc.o);\n  if (!ra.length) { dong({ vi_tri: '', ban_he_thong: '', ban_chuyen_vien: '', kieu: 'không đổi' }); return; }\n  ra.slice(0, TOI_DA_DONG).forEach(dong);\n  if (ra.length > TOI_DA_DONG) dong({ vi_tri: '', ban_he_thong: '', ban_chuyen_vien: '', kieu: 'cắt bớt', ghi_chu: 'con ' + (ra.length - TOI_DA_DONG) + ' cho khac khong ghi' });\n});\nreturn out;"
+      }
+    },
+    {
+      "id": "tai-file-hop-le",
+      "name": "Tai_File_Hop_Le",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        4020,
+        260
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "tai-file-hop-le-c",
+              "leftValue": "={{ !$json._loi_tai_file }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "tim-thu-muc-hoc-tam",
+      "name": "Tim_Thu_Muc_Hoc_Tam",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        4240,
+        120
+      ],
+      "alwaysOutputData": true,
+      "executeOnce": true,
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "D0E9YITOxgcG8ySR",
+          "name": "GDrive_TTQT"
+        }
+      },
+      "parameters": {
+        "resource": "fileFolder",
+        "operation": "search",
+        "queryString": "={{ \"name = '_Hoc_Tam' and '\" + ($(\"Chia_Tung_Bo\").first().json.luu_tru_folder_id || \"\") + \"' in parents and mimeType = 'application/vnd.google-apps.folder' and trashed = false\" }}",
+        "options": {
+          "fields": [
+            "id",
+            "name",
+            "parents"
+          ]
+        }
+      }
+    },
+    {
+      "id": "co-thu-muc-hoc-tam",
+      "name": "Co_Thu_Muc_Hoc_Tam",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        4460,
+        120
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "co-thu-muc-hoc-tam-c",
+              "leftValue": "={{ Boolean($json.id) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "tao-thu-muc-hoc-tam",
+      "name": "Tao_Thu_Muc_Hoc_Tam",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        4680,
+        20
+      ],
+      "executeOnce": true,
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "D0E9YITOxgcG8ySR",
+          "name": "GDrive_TTQT"
+        }
+      },
+      "parameters": {
+        "resource": "folder",
+        "operation": "create",
+        "name": "_Hoc_Tam",
+        "folderId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $(\"Chia_Tung_Bo\").first().json.luu_tru_folder_id }}"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "tao-file-tam",
+      "name": "Tao_File_Tam",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4900,
+        120
+      ],
+      "parameters": {
+        "jsCode": "// Tao_File_Tam (WF-Hoc_Tu_Dong B4): dựng file DoiChieu_Tam_<dossier_id>.xlsx (3 sheet gọn, đã che nhạy cảm)\n// để lưu vào Luu_Tru/_Hoc_Tam; không xóa/ghi TTQT_BoNho.\nconst XLSX = require('xlsx');\nlet ctx = {};\ntry { ctx = $('Chia_Tung_Bo').first().json || {}; } catch (e) {}\nif (!ctx.dossier_id) {\n  try { ctx = $('Chot_Quyen_Hoc').first().json || {}; } catch (e) {}\n}\nconst did = ctx.dossier_id || 'KHONG_RO';\nlet ds = [];\ntry { ds = $('Doi_Chieu').all().map(function (i) { return i.json || {}; }); } catch (e) {}\nif (!ds.length) ds = $input.all().map(function (i) { return i.json || {}; });\nconst inFirst = ($input.first && $input.first() && $input.first().json) || {};\nconst folderId = String(inFirst.id || ctx.luu_tru_hoc_tam_folder_id || ctx.luu_tru_folder_id || '').trim();\n\nconst che = function (s) {\n  return String(s == null ? '' : s)\n    .replace(/AIza[0-9A-Za-z_-]{20,}|ya29\\.[0-9A-Za-z._-]+|sk-[0-9A-Za-z_-]{16,}/g, '[AN_KHOA]')\n    .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}/g, '[AN_EMAIL]')\n    .replace(/https?:\\/\\/\\S+/g, '[AN_LINK]');\n};\n\nconst wb = XLSX.utils.book_new();\nconst ttRows = [\n  ['Mục', 'Giá trị'],\n  ['Mã hồ sơ', did],\n  ['Khóa bộ 3 (bo3_key)', ctx.bo3_key || ''],\n  ['Loại QĐ', ctx.loai_qd || 'docx'],\n  ['Ghi đè bản học cũ', ctx.ghi_de ? 'Có' : 'Không'],\n  ['Thời điểm đối chiếu', new Date().toISOString()],\n  ['Tổng dòng đối chiếu', ds.length],\n];\nXLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(ttRows), 'Thong_Tin');\n\nconst dcRows = [['Loại', 'Vị trí', 'Bản hệ thống', 'Bản chuyên viên', 'Kiểu', 'Nguồn sai', 'Ghi chú']];\nds.slice(0, 3000).forEach(function (r) {\n  dcRows.push([\n    r.loai || '', r.vi_tri || '', che(r.ban_he_thong).slice(0, 1500), che(r.ban_chuyen_vien).slice(0, 1500),\n    r.kieu || '', r.nguon_sai || '', che(r.ghi_chu).slice(0, 300),\n  ]);\n});\nXLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(dcRows), 'Doi_Chieu');\n\nconst buf = XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' });\nconst ten = 'DoiChieu_Tam_' + did + '.xlsx';\nconst bin = await this.helpers.prepareBinaryData(buf, ten, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');\nreturn [{ json: { dossier_id: did, bo3_key: ctx.bo3_key || '', ten_file: ten, folder_id: folderId, so_dong: ds.length }, binary: { data: bin } }];\n"
+      }
+    },
+    {
+      "id": "luu-file-tam",
+      "name": "Luu_File_Tam",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        5120,
+        120
+      ],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "D0E9YITOxgcG8ySR",
+          "name": "GDrive_TTQT"
+        }
+      },
+      "parameters": {
+        "operation": "upload",
+        "name": "={{ $json.ten_file }}",
+        "folderId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $json.folder_id || $(\"Chia_Tung_Bo\").first().json.luu_tru_folder_id }}"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "gom-sai-lech",
+      "name": "Gom_Sai_Lech",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4240,
+        320
+      ],
+      "parameters": {
+        "jsCode": "// Gom_Sai_Lech (WF-Hoc_Tu_Dong B4):\n// Lọc nhiễu (không đổi, dien_cho_trong, pdf_da_ky), che nhạy cảm (email, khóa, link, số tiền thật),\n// nạp bộ quy tắc gốc thực tế từ bundle B1 (hoặc override Config QUY_TAC_GOC_JSON), báo lỗi rõ nếu hỏng/thiếu.\n// <quy_tac_goc_bundle>\nconst QUY_TAC_GOC_BUNDLE = {\"phien_ban\":\"2026-12-29\",\"nguyen_tac_bat_bien\":[{\"ma\":\"NT-01\",\"ten\":\"Code tính, Gemini đọc\",\"tom_tat\":\"Code tính, Gemini đọc. Mọi phép tính tiền làm trong Code node; số tiền là số nguyên đồng. Gemini chỉ phân loại và bóc tách ra JSON.\"},{\"ma\":\"NT-02\",\"ten\":\"Khung pháp lý cố định\",\"tom_tat\":\"Khung pháp lý cố định: NĐ 193/2026/NĐ-CP, TT 73/2026/TT-BTC (đã nạp theo Điều vào Legal_Store). Không so với NĐ 254 (ngoại lệ duy nhất: chuyên viên chọn NĐ 254/2025 hay 193/2026 cho câu thanh toán qua Kho bạc ở mục III.2\"},{\"ma\":\"NT-03\",\"ten\":\"Mỗi lần chạy tính lại toàn bộ từ hồ sơ\",\"tom_tat\":\"Mỗi lần chạy tính lại toàn bộ từ hồ sơ và ghi đè; chuyên viên sửa tay trên file xuất, không sửa các tab hệ thống. Chỉ có hai chỗ nhập vào hệ thống: status/y_kien_cv ở Findings và ô trắng ở Raw_Chi_Phi_CDT (cột I giá trún\"},{\"ma\":\"NT-04\",\"ten\":\"Số lệch giữa các mẫu của CĐT\",\"tom_tat\":\"Số lệch giữa các mẫu của CĐT (Mẫu 07 với 03…): không tự điều chỉnh, chỉ cảnh báo. Không có quy tắc so nguồn vốn với TMĐT.\"},{\"ma\":\"NT-05\",\"ten\":\"Vận hành\",\"tom_tat\":\"Vận hành: chỉ dùng 4 credentials ở mục 2; model và Folder ID đọc từ Config_He_Thong; mọi dòng có dossier_id; chạy thử dùng mã TEST-… và báo lại các dòng đã ghi; không publish workflow khi chưa hỏi; không sửa WF-L nếu khô\"},{\"ma\":\"NT-06\",\"ten\":\"Hồ sơ công khai\",\"tom_tat\":\"Hồ sơ công khai: không thêm bước bảo mật; không xét dự án quan trọng quốc gia; dự án cấp xã ngoài phạm vi.\"},{\"ma\":\"NT-07\",\"ten\":\"Quy tắc chung cho mọi hồ sơ (người dùng chốt 08/12/2026)\",\"tom_tat\":\"Quy tắc chung cho mọi hồ sơ (người dùng chốt 08/12/2026). Mọi yêu cầu, quyết định người dùng đưa ra khi chạy một hồ sơ là quy tắc chung cho mọi hồ sơ thẩm tra quyết toán đưa vào bot, không phải cách xử lý riêng của hồ sơ\"}],\"quy_tac_nghiep_vu\":[{\"ma\":\"QT-01\",\"chu_de\":\"Tính lại\",\"tom_tat\":\"Mỗi lần chạy tính lại toàn bộ từ hồ sơ và ghi đè; chuyên viên sửa trên file xuất\"},{\"ma\":\"QT-02\",\"chu_de\":\"Số lệch giữa các mẫu của CĐT\",\"tom_tat\":\"Không tự điều chỉnh, chỉ cảnh báo\"},{\"ma\":\"QT-03\",\"chu_de\":\"Ý kiến chuyên viên\",\"tom_tat\":\"y_kien_cv ở Findings (thẩm tra trên hồ sơ giấy) là kết luận cuối cùng; AI (WF-R) không tranh luận, chỉ ghi nhận và áp số chuyên viên nêu\"},{\"ma\":\"QT-04\",\"chu_de\":\"Nhóm hồ sơ đầu vào\",\"tom_tat\":\"10 nhóm ở mục 3; thiếu nhóm thì R09\"},{\"ma\":\"QT-05\",\"chu_de\":\"Chứng từ thanh toán, hồ sơ đấu thầu nội bộ\",\"tom_tat\":\"Chỉ liệt kê (ho_so_liet_ke_json), không đọc; PL 03a chỉ đọc bản quyết toán\"},{\"ma\":\"QT-06\",\"chu_de\":\"Dự toán\",\"tom_tat\":\"Có QĐ phê duyệt dự toán riêng đủ khoản mục thì dùng QĐ mới nhất trong số đó; không có thì QĐ phê duyệt/điều chỉnh dự án là QĐ dự toán. QĐ dự toán chỉ có một phần khoản mục (thiếu khoản mục mà bảng chi phí CĐT có số đề ng\"},{\"ma\":\"QT-07\",\"chu_de\":\"Bảng chi phí của CĐT\",\"tom_tat\":\"Hệ thống dùng một bảng; nhiều bảng thì chuyên viên chọn qua R09 bang-chi-phi (Chấp nhận đúng một bảng). Khi số đề nghị quyết toán lệch theo khoản mục dù tổng không đổi, WF-B báo mức Cao và liệt kê tối đa 6 khoản đầu. WF-\"},{\"ma\":\"QT-08\",\"chu_de\":\"Cột Tổng dự toán được duyệt (approved_budget_vnd, cột 3 PL02, R02, R03)\",\"tom_tat\":\"Theo hồ sơ: quyết định phê duyệt (điều chỉnh) dự toán mới nhất, không có thì QĐ phê duyệt dự án có dự toán; WF-0 tự ghi vào Raw_Chi_Phi_CDT, số Mẫu 04/QTDA của CĐT giữ ở cột du_toan_mau04_vnd; Mẫu 04 khác quyết định → R1\"},{\"ma\":\"QT-09\",\"chu_de\":\"Cột Giá trúng thầu (PL02, bảng 3.x báo cáo)\",\"tom_tat\":\"Luôn bằng giá theo QĐ phê duyệt kết quả lựa chọn nhà thầu hoặc chỉ định thầu; không có QĐ thì giá hợp đồng ĐẦU TIÊN của gói. Phụ lục tăng/giảm giá chỉ nêu trong nhận xét; giá sau phụ lục cuối ghi riêng (hdc) để R06 đối c\"},{\"ma\":\"QT-10\",\"chu_de\":\"Cột xám gia_trung_thau_he_thong (Raw_Chi_Phi_CDT, cột R)\",\"tom_tat\":\"WF-0 Dat_Du_Toan_Raw ghi giá trúng thầu hệ thống ghép (phan_bo_json.rows[].gt) cho từng dòng, mỗi lần chạy; chỉ để xem, đối chiếu. Cột I (winning_bid_or_contract_vnd) vẫn là ô chuyên viên nhập, hệ thống không ghi; I trốn\"},{\"ma\":\"QT-11\",\"chu_de\":\"Ghép gói: giai đoạn, tên chỉ gồm từ chỉ việc\",\"tom_tat\":\"\\\"Thiết kế cơ sở\\\" lập trong báo cáo nghiên cứu khả thi nên thuộc giai đoạn khả thi (không phải thiết kế bản vẽ thi công). Tên dòng chi phí hoặc tên gói chỉ gồm từ chỉ việc (\\\"Bảo hiểm\\\", \\\"Giám sát\\\") thì khi so độ giống giữ \"},{\"ma\":\"QT-12\",\"chu_de\":\"Ghép dòng dự toán với dòng chi phí\",\"tom_tat\":\"Mỗi dòng dự toán chỉ vào một dòng chi phí; một dòng chi phí chỉ cộng nhiều dòng dự toán cùng việc, cùng đối tượng, cùng giai đoạn (thẩm tra thiết kế + thẩm tra dự toán được; giám sát khảo sát không gộp vào giám sát thi c\"},{\"ma\":\"QT-13\",\"chu_de\":\"Ghép gói thầu với dòng chi phí theo giá\",\"tom_tat\":\"Khi nhiều dòng chi phí cùng tính chất công việc với gói, chọn dòng có giá trị CĐT đề nghị bằng, xét lần lượt: giá hợp đồng sau phụ lục cuối, giá hợp đồng đầu, giá theo QĐ KQLCNT/chỉ định thầu; dừng ở giá đầu tiên khớp đú\"},{\"ma\":\"QT-14\",\"chu_de\":\"Gói gộp xây dựng và thiết bị\",\"tom_tat\":\"R12 đề xuất: khoản mục thiết bị = phần thiết bị của giá hợp đồng (không quá tổng CĐT đề nghị của gói), khoản mục xây dựng = phần còn lại, cả khi CĐT gộp hết vào xây dựng; Chấp nhận thì số đã thanh toán của gói chia theo \"},{\"ma\":\"QT-15\",\"chu_de\":\"Tổng và đơn giá ở Khoi_Luong, Nghiem_Thu\",\"tom_tat\":\"Mỗi hợp đồng ở Khoi_Luong, mỗi biên bản ở Nghiem_Thu có ba dòng \\\"TỔNG HỆ THỐNG TÍNH\\\" (stt Σ, loai tong_he_thong): phần xây dựng, phần thiết bị, cộng; thiết bị theo mục lớn \\\"thiết bị\\\" như dòng trên (không có mục thì gói t\"},{\"ma\":\"QT-16\",\"chu_de\":\"Ghép gói thầu với dòng chi phí\",\"tom_tat\":\"Xác định tính chất công việc TRƯỚC (gói tư vấn hay thi công), rồi mới xét đối tượng, giai đoạn. Tư vấn: thẩm định giá (là thẩm định giá thiết bị); thẩm tra, lập (chủ trương, BC NC tiền khả thi, NC khả thi, KTKT, thiết kế\"},{\"ma\":\"QT-17\",\"chu_de\":\"PL01 Văn bản pháp lý\",\"tom_tat\":\"Phần I chỉ giữ văn bản là kết quả phê duyệt/kết luận cuối cùng cấp dự án (chủ trương đầu tư, dự án/BCKTKT, thiết kế & dự toán, KHLCNT, nghiệm thu hoàn thành đưa vào sử dụng, kết luận thanh tra/kiểm toán; giữ bản dẫn chiế\"},{\"ma\":\"QT-18\",\"chu_de\":\"Danh mục văn bản (PL01): Mẫu 02 và file gốc\",\"tom_tat\":\"Bản nháp PL01 chỉ mở nguồn khi tên và đuôi mã khớp duy nhất danh sách Drive của hồ sơ. Giữ các nguồn khi gộp, không thêm liên kết vào XLSX. Mẫu 02/QTDA nạp trước làm chuẩn, rồi đến file gốc (bản scan), rồi đến văn bản dẫ\"},{\"ma\":\"QT-19\",\"chu_de\":\"Kiểm chuẩn đầu ra (Schema) và Kiểm tra chéo số liệu (Checksum)\",\"tom_tat\":\"SW-File Phan_Tich_Json tự chuẩn hóa mã loại văn bản (`ket_qua_lua_chon_nha_thau → ket_qua_lcnt`, `dieu_chinh`…), ngày `YYYY-MM-DD`, số nguyên đồng; tự cộng kiểm tra 5 nhóm số liệu (cơ cấu TMĐT, dự toán cấp 1, cơ cấu giá \"},{\"ma\":\"QT-20\",\"chu_de\":\"Biên bản nghiệm thu KLHT\",\"tom_tat\":\"Tìm trong mọi file (kể cả scan lớn); mỗi hợp đồng một biên bản cuối (biên bản quyết toán trước, rồi ngày gần nhất); biên bản cuối phải kèm bảng khối lượng: cùng hợp đồng, cùng thành viên có biên bản kèm trang bảng thì bỏ\"},{\"ma\":\"QT-21\",\"chu_de\":\"Tài sản PL03\",\"tom_tat\":\"Lấy từ biên bản nghiệm thu KLHT (thiết bị từng dòng, xây lắp một dòng Công trình), so Mẫu 05/QTDA, khác thì R09\"},{\"ma\":\"QT-22\",\"chu_de\":\"Bộ mẫu của Phòng\",\"tom_tat\":\"Dùng bộ mẫu Word, Excel Phòng thống nhất ở 03_Mau_bieu (Config MAU_*). Mẫu báo cáo nội bộ của Phòng cho dự án nhóm A, B dùng chung mẫu báo cáo nhóm C (MAU_BC_PHONG). Phụ lục Excel điền số liệu vào chính file mẫu phụ lục \"},{\"ma\":\"QT-23\",\"chu_de\":\"Căn cứ kết luận thanh tra, kiểm toán\",\"tom_tat\":\"Mẫu không có dòng căn cứ kết luận thanh tra, kiểm toán mà hồ sơ có thì thêm dòng căn cứ đó\"},{\"ma\":\"QT-24\",\"chu_de\":\"Mẫu báo cáo, quyết định 12/2026 (bộ Diên Sơn)\",\"tom_tat\":\"Chỗ chờ điền trong ngoặc vuông: viết lại cả đoạn theo lối báo cáo, quyết định đã ban hành, bỏ câu hướng dẫn; mục II giữ một trong ba trường hợp (kiểm toán độc lập / có thanh tra, kiểm tra / không có); bảng ô không có số \"},{\"ma\":\"QT-25\",\"chu_de\":\"Bảng 3.4 Chi phí quản lý dự án\",\"tom_tat\":\"Có hợp đồng thuê tư vấn quản lý dự án thì thêm cột Giá trúng thầu như bảng 3.2; tự quản lý thì giữ 4 cột của mẫu (G2)\"},{\"ma\":\"QT-26\",\"chu_de\":\"Nghị định về thanh toán qua Kho bạc (mục III.2.3)\",\"tom_tat\":\"WF-B ghi một dòng R15 để chuyên viên chọn: ▼ Chấp nhận = NĐ 254/2025/NĐ-CP như mẫu; ghi 193 vào y_kien_cv = NĐ 193/2026/NĐ-CP. Chưa chọn thì giữ 254 kèm [CẦN KIỂM TRA]. Dòng R15 có y_kien_cv mà không ghi \\\"193\\\" hay \\\"254\\\" \"},{\"ma\":\"QT-27\",\"chu_de\":\"Phụ lục theo mẫu 12/2026\",\"tom_tat\":\"PL01 phần I một danh sách kết quả phê duyệt/kết luận cuối cùng xếp theo ngày ban hành, phần II mỗi gói thầu thực sự một mục xếp theo ngày ký hợp đồng đầu tiên (BB thương thảo, QĐ KQLCNT, hợp đồng, liên danh, phụ lục, ngh\"},{\"ma\":\"QT-28\",\"chu_de\":\"Lối viết báo cáo\",\"tom_tat\":\"Tên cơ quan in hoa chép từ văn bản gốc viết lại chữ thường (giữ viết tắt); phát hiện ghi bằng mã kỹ thuật không dấu chỉ vào sheet Phát hiện (nội bộ); mục 8 chỉ nêu nhận xét có căn cứ số liệu; ngày chờ điền ghi sẵn năm hi\"},{\"ma\":\"QT-29\",\"chu_de\":\"Tìm mẫu\",\"tom_tat\":\"WF-C lấy mẫu theo tên file trong 03_Mau_bieu (\\\"Nhóm C - Báo cáo/Quyết định/Phụ lục…\\\", \\\"Nhóm A,B - …\\\"), file mới nhất; không thấy thì dùng ID trong Config MAU_*\"},{\"ma\":\"QT-30\",\"chu_de\":\"WF-R gửi AI ít token\",\"tom_tat\":\"Ý kiến không kèm file gốc dùng MODEL_RE, có file gốc dùng MODEL_MANH (không tìm được file thì về MODEL_RE); danh sách khoản mục gửi AI chỉ gồm khoản mục cùng nhóm với dòng có ý kiến và khoản mục được nêu tên trong phát h\"},{\"ma\":\"QT-31\",\"chu_de\":\"Bộ mẫu biểu QTDA (Điều 4 TT 73/2026), Mẫu 06, Mẫu 08\",\"tom_tat\":\"R09 kiểm đủ bộ mẫu: hồ sơ không có Mẫu 08 phải có Mẫu 01–07 (khoản 1 Điều 4), hồ sơ có Mẫu 08 phải có Mẫu 03, 07, 08 (khoản 2); thiếu mẫu nào ghi một dòng thieu-mau-xx. Mẫu 08 (dự án quy hoạch, chuẩn bị đầu tư, dừng thực\"},{\"ma\":\"QT-32\",\"chu_de\":\"Chủ đầu tư nộp lại tờ trình, mẫu biểu (WF-U)\",\"tom_tat\":\"Chuyên viên bỏ file nộp lại vào Ho_So/Cap_Nhat rồi chạy WF-U. Khối = tờ trình đề nghị quyết toán, từng Mẫu 01–07/QTDA (Mẫu 08 tính như Mẫu 01, Mẫu 04 gồm bảng chi phí trong tờ trình hoặc file Excel), báo cáo kiểm toán độ\"},{\"ma\":\"QT-33\",\"chu_de\":\"Thanh toán một hợp đồng thuộc nhiều khoản mục\",\"tom_tat\":\"Gói thầu gắn nhiều dòng chi phí (gói thi công gộp xây dựng và thiết bị…) mà Mẫu 07 ghi số đã thanh toán của cả hợp đồng ở một dòng: WF-0 chia số đó cho mọi dòng của gói theo tỷ lệ giá trị CĐT đề nghị và đánh dấu gói (tt_\"},{\"ma\":\"QT-34\",\"chu_de\":\"Báo cáo kiểm toán độc lập\",\"tom_tat\":\"Là nguồn độc lập: báo thực tế theo báo cáo kiểm toán, không lấy theo chủ đầu tư (chủ đầu tư lập hồ sơ nộp Sở từ số kiểm toán; trùng số = thống nhất với kiểm toán). Kết quả thẩm tra khác kết quả kiểm toán thì báo cáo nêu \"},{\"ma\":\"QT-35\",\"chu_de\":\"Khóa Gemini\",\"tom_tat\":\"Mọi lần gọi Gemini ở mọi workflow dùng khóa miễn phí (Gemini_TTQT_Free) trước; chỉ khi khóa miễn phí lỗi, không trả nội dung hoặc hết hạn mức mới gọi lại bằng khóa trả phí (Gemini_TTQT) với cùng đầu vào. Hạn mức theo phú\"},{\"ma\":\"QT-36\",\"chu_de\":\"Review_Flags không ghi lặp\",\"tom_tat\":\"Chạy lại WF-0 cùng mã hồ sơ không ghi lại cờ đã có ở Review_Flags: cờ SW-NT trùng file (ref_id), loại cờ, mức độ (WF-0 Lap_Yeu_Cau_NT truyền co_cu từ Doc_Da_Co; SW-NT Ket_Thuc bỏ, Run_Log ghi số cờ bỏ) và cờ MANUAL file \"},{\"ma\":\"QT-37\",\"chu_de\":\"Luồng xuất 3 bước (phụ lục → báo cáo → quyết định)\",\"tom_tat\":\"Phụ lục do hệ thống tạo (WF-C1), chuyên viên tải về sửa; phụ lục ĐÃ HOÀN CHỈNH là căn cứ duy nhất để lập báo cáo (WF-C2); báo cáo đã hoàn chỉnh (cùng các sheet QĐ-… của phụ lục hoàn chỉnh) là căn cứ để lập quyết định (WF\"},{\"ma\":\"QT-38\",\"chu_de\":\"AI sửa file xuất (SW-KT, luồng xuất 3 bước)\",\"tom_tat\":\"AI chỉ được sửa chữ; không được làm đổi bất kỳ chữ số nào (số tiền, ngày tháng, số hiệu văn bản, số thứ tự), không thêm/bớt dòng, cột, đoạn. Đề xuất đổi số bị từ chối, ghi vào sheet AI_Sua (Excel) hoặc danh sách cuối văn\"},{\"ma\":\"QT-39\",\"chu_de\":\"Publish\",\"tom_tat\":\"Publish WF-B, WF-R và hai workflow con WF-R gọi (WF-C1, WF-C; n8n đòi workflow con đã publish) sau khi người dùng đồng ý; sửa workflow nào trong số này xong phải hỏi rồi publish lại. WF-0, WF-U, WF-X, WF-L chạy tay hoặc \"}]};\n// </quy_tac_goc_bundle>\n\nlet ctx = {};\ntry { ctx = $('Chia_Tung_Bo').first().json || {}; } catch (e) {}\nif (!ctx.dossier_id) {\n  try { ctx = $('Chot_Quyen_Hoc').first().json || {}; } catch (e) {}\n}\n\nlet ds = $input.all().map(function (i) { return i.json || {}; });\nif (ds.length === 1 && ds[0]._loi_tai_file) {\n  return [{ json: Object.assign({}, ds[0], { co_sai_lech: false }) }];\n}\n\nconst napQuyTacGoc = function () {\n  // Ưu tiên override từ Config_He_Thong (nếu quản trị cập nhật nóng) -> fallback bundle B1 nhúng\n  let overrideStr = '';\n  try {\n    const cfgRows = $('Doc_Config').all().map(function (x) { return x.json || {}; });\n    const row = cfgRows.find(function (r) { return String(r.key || '').trim() === 'QUY_TAC_GOC_JSON'; });\n    if (row && row.value) overrideStr = String(row.value).trim();\n  } catch (e) {}\n  let data = null;\n  if (overrideStr) {\n    try { data = JSON.parse(overrideStr); } catch (e) {\n      return { ok: false, ly_do: 'loi_nap_quy_tac_goc:override_json_sai' };\n    }\n  } else {\n    data = QUY_TAC_GOC_BUNDLE;\n  }\n  if (!data || !Array.isArray(data.nguyen_tac_bat_bien) || !Array.isArray(data.quy_tac_nghiep_vu) ||\n      data.nguyen_tac_bat_bien.length === 0 || data.quy_tac_nghiep_vu.length === 0) {\n    return { ok: false, ly_do: 'loi_nap_quy_tac_goc:thieu_du_lieu' };\n  }\n  return { ok: true, data: data };\n};\n\nconst kqQt = napQuyTacGoc();\nif (!kqQt.ok) {\n  return [{\n    json: {\n      co_sai_lech: false,\n      _loi_quy_tac: true,\n      trang_thai: 'loi_hoc',\n      ly_do: kqQt.ly_do,\n      dossier_id: ctx.dossier_id || '',\n      bo3_key: ctx.bo3_key || '',\n    },\n  }];\n}\n\nconst qtGoc = kqQt.data;\nconst dsNt = qtGoc.nguyen_tac_bat_bien.map(function (x) {\n  return x.ma + ' (' + x.ten + '): ' + (x.tom_tat || x.noi_dung || '');\n});\nconst dsQt = qtGoc.quy_tac_nghiep_vu.map(function (x) {\n  return x.ma + ' [' + (x.chu_de || '') + ']: ' + (x.tom_tat || x.noi_dung || '');\n});\nconst quyTacRutGon = 'Phiên bản: ' + (qtGoc.phien_ban || '') +\n  '\\nNGUYÊN TẮC BẤT BIẾN (' + dsNt.length + '):\\n- ' + dsNt.join('\\n- ') +\n  '\\nQUY TẮC NGHIỆP VỤ (' + dsQt.length + '):\\n- ' + dsQt.join('\\n- ');\n\nconst che = function (s) {\n  return String(s == null ? '' : s)\n    .replace(/AIza[0-9A-Za-z_-]{20,}|ya29\\.[0-9A-Za-z._-]+|sk-[0-9A-Za-z_-]{16,}/g, '[AN_KHOA]')\n    .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}/g, '[AN_EMAIL]')\n    .replace(/https?:\\/\\/\\S+/g, '[AN_LINK]')\n    .replace(/\\b\\d{1,3}(?:[.,]\\d{3}){2,}(?:[.,]\\d+)?\\b/g, '[SO_TIEN]')\n    .replace(/\\b\\d{7,}\\b/g, '[SO_LON]')\n    .replace(/\\s+/g, ' ')\n    .trim();\n};\n\nconst BO_KIEU = { 'không đổi': 1, 'dien_cho_trong': 1, 'pdf_da_ky': 1, 'đọc lỗi': 1 };\nconst sach = [];\nfor (let i = 0; i < ds.length; i++) {\n  const r = ds[i];\n  const kieu = String(r.kieu || '').trim().toLowerCase();\n  if (!kieu || BO_KIEU[kieu]) continue;\n  const cu = che(r.ban_he_thong).slice(0, 350);\n  const moi = che(r.ban_chuyen_vien).slice(0, 350);\n  if (!cu && !moi) continue;\n  sach.push({\n    loai: String(r.loai || ''),\n    vi_tri: che(r.vi_tri).slice(0, 120),\n    kieu: kieu,\n    nguon_sai: String(r.nguon_sai || ''),\n    ban_he_thong: cu,\n    ban_chuyen_vien: moi,\n  });\n}\n\nif (!sach.length) {\n  return [{\n    json: {\n      co_sai_lech: false,\n      trang_thai: 'da_hoc',\n      ly_do: 'khong_co_sai_lech',\n      dossier_id: ctx.dossier_id || '',\n      bo3_key: ctx.bo3_key || '',\n      so_dong_sach: 0,\n    },\n  }];\n}\n\n// Gom tối đa 40 cụm gọn để gọi Gemini tiết kiệm token\nconst cum = {};\nsach.forEach(function (r) {\n  const k = [r.loai, r.kieu, r.nguon_sai, r.vi_tri.replace(/\\d+/g, '#')].join('|');\n  if (!cum[k]) cum[k] = { loai: r.loai, kieu: r.kieu, nguon_sai: r.nguon_sai, so_dong: 0, mau: [] };\n  cum[k].so_dong++;\n  if (cum[k].mau.length < 2) {\n    cum[k].mau.push({ vi_tri: r.vi_tri, ban_he_thong: r.ban_he_thong, ban_chuyen_vien: r.ban_chuyen_vien });\n  }\n});\nconst dsCum = Object.keys(cum).map(function (k) { return cum[k]; })\n  .sort(function (a, b) { return b.so_dong - a.so_dong; })\n  .slice(0, 40);\n\nlet dsTuChoi = [];\ntry {\n  dsTuChoi = $('Doc_Tu_Choi').all().map(function (x) { return x.json || {}; })\n    .filter(function (x) { return x.dau_van_tay; })\n    .map(function (x) { return String(x.dau_van_tay).trim(); });\n} catch (e) {}\n\nreturn [{\n  json: {\n    co_sai_lech: true,\n    dossier_id: ctx.dossier_id || '',\n    bo3_key: ctx.bo3_key || '',\n    loai_qd: ctx.loai_qd || 'docx',\n    so_dong_sach: sach.length,\n    so_cum: dsCum.length,\n    tom_tat_sai_lech: JSON.stringify(dsCum),\n    quy_tac_goc_rut_gon: quyTacRutGon,\n    phien_ban_quy_tac: qtGoc.phien_ban || '',\n    so_tu_choi: dsTuChoi.length,\n    so_lan_429: 0,\n  },\n}];\n"
+      }
+    },
+    {
+      "id": "co-sai-lech",
+      "name": "Co_Sai_Lech",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        4460,
+        320
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "co-sai-lech-c",
+              "leftValue": "={{ Boolean($json.co_sai_lech) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "phan-tich-free",
+      "name": "Phan_Tich_Quy_Tac_Free",
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1,
+      "position": [
+        4680,
+        280
+      ],
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "UnRKo3IVM9Wka4rQ",
+          "name": "Gemini_TTQT_Free"
+        }
+      },
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $(\"Chia_Tung_Bo\").first().json.model_free || \"models/gemini-2.5-flash\" }}"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=Bạn là chuyên gia thẩm tra quyết toán vốn đầu tư công (khung pháp lý NĐ 193/2026/NĐ-CP và TT 73/2026/TT-BTC).\nNhiệm vụ: từ danh sách cụm sai lệch đã ẩn danh giữa bản hệ thống tạo và bản chuyên viên hoàn chỉnh, đối chiếu với Bộ nguyên tắc gốc (NT-01..NT-07 và QT-01..QT-39) và chỉ trả về JSON mảng các đề xuất tổng quát cho quản trị.\n\nQUY TẮC BẮT BUỘC:\n1. Chỉ trích xuất mẫu có tính quy tắc chung cho mọi hồ sơ (NT-07). Bỏ qua văn phong cá nhân, lỗi gõ nhỏ, đặc thù một dự án.\n2. Tuyệt đối KHÔNG ghi tên dự án, mã hồ sơ, số tiền thật, tên nhà thầu, số văn bản, email hay đường dẫn.\n3. Tách rõ hai nhóm trong \"loai_de_xuat\":\n   - \"quy_tac\": cần thay thế một QT-xx hiện hành (\"de_xuat\": \"Thay thế\") hoặc bổ sung quy tắc mới (\"de_xuat\": \"Cập nhật mới\").\n   - \"loi_thuc_thi\": quy tắc cũ QT-xx vẫn đúng nhưng phần mềm/AI làm sai (\"de_xuat\": \"Khắc phục đúng quy tắc cũ\").\n4. Nếu đề xuất chạm một nguyên tắc bất biến NT-01..NT-07, ghi đúng mã đó vào \"cham_nguyen_tac\", ngược lại để \"\".\n5. Chỉ trả về MỘT mảng JSON hợp lệ (không thêm chữ giải thích ngoài JSON). Nếu không có đề xuất đáng giá, trả [].\n\nĐịnh dạng mỗi phần tử JSON:\n{\n  \"loai_de_xuat\": \"quy_tac | loi_thuc_thi\",\n  \"nhom_quy_tac\": \"Tên nhóm quy tắc (vd: Chi phí thiết bị, Báo cáo thẩm tra, Dự toán...)\",\n  \"ma_quy_tac_cu\": \"QT-xx hoặc chuỗi rỗng\",\n  \"quy_tac_cu\": \"Tóm tắt quy tắc cũ hoặc 'Chưa có quy tắc'\",\n  \"quy_tac_moi\": \"Phát biểu quy tắc mới tổng quát, rõ ràng, dễ hiểu cho quản trị\",\n  \"de_xuat\": \"Thay thế | Cập nhật mới | Khắc phục đúng quy tắc cũ\",\n  \"cham_nguyen_tac\": \"NT-xx hoặc chuỗi rỗng\",\n  \"bang_chung_an_danh\": \"Tóm tắt ẩn danh ngắn gọn lý do đề xuất\"\n}\n\nBỘ NGUYÊN TẮC GỐC:\n{{ $(\"Gom_Sai_Lech\").first().json.quy_tac_goc_rut_gon }}\n\nCỤM SAI LỆCH ĐÃ ẨN DANH:\n{{ $(\"Gom_Sai_Lech\").first().json.tom_tat_sai_lech }}\n"
+            }
+          ]
+        },
+        "options": {
+          "temperature": 0.1
+        }
+      }
+    },
+    {
+      "id": "kiem-ket-qua-ai",
+      "name": "Kiem_Ket_Qua_AI",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4900,
+        280
+      ],
+      "parameters": {
+        "jsCode": "// Kiem_Ket_Qua_AI (WF-Hoc_Tu_Dong B4):\n// Xử lý 429 (chờ 90s thử lại 1 lần), báo lỗi cấu hình 401/403 ngay,\n// và parse + xác thực mảng JSON AI ngay tại đây để lỗi JSON luôn ra loi_hoc (không báo da_hoc giả).\nlet ctx = {};\ntry { ctx = $('Chia_Tung_Bo').first().json || {}; } catch (e) {}\nif (!ctx.dossier_id) {\n  try { ctx = $('Chot_Quyen_Hoc').first().json || {}; } catch (e) {}\n}\n\nconst inp = $input.first() || { json: {} };\nconst j = inp.json || {};\nconst errMsg = String(j.error || (j.message && j.statusCode >= 400 ? j.message : '') || '');\nconst code = Number(j.statusCode || j.httpCode || 0);\nlet lan = Number(j.so_lan_429 || 0);\ntry {\n  const prev = $('Gom_Sai_Lech').first().json || {};\n  if (!lan && prev.so_lan_429) lan = Number(prev.so_lan_429);\n} catch (e) {}\n\nconst la429 = code === 429 || /429|resource_exhausted|quota|rate.?limit/i.test(errMsg);\nconst laCauHinh = code === 401 || code === 403 || code === 400 || /api.?key|permission|unauthorized|invalid_argument|not_found/i.test(errMsg);\n\nif (errMsg || code >= 400) {\n  if (laCauHinh) {\n    return [{ json: { ket_qua: 'loi_hoc', trang_thai: 'loi_hoc', ly_do: 'loi_cau_hinh_ai:' + errMsg.slice(0, 160), dossier_id: ctx.dossier_id, bo3_key: ctx.bo3_key } }];\n  }\n  if (la429 && lan < 1) {\n    return [{ json: { ket_qua: 'cho_429', trang_thai: 'cho_429', so_lan_429: lan + 1, ly_do: 'gemini_free_429_thu_lai', dossier_id: ctx.dossier_id, bo3_key: ctx.bo3_key } }];\n  }\n  return [{ json: { ket_qua: 'loi_hoc', trang_thai: 'loi_hoc', ly_do: (la429 ? 'loi_429:' : 'loi_ai:') + errMsg.slice(0, 160), dossier_id: ctx.dossier_id, bo3_key: ctx.bo3_key } }];\n}\n\n// Trích nội dung text từ Gemini response\nlet text = '';\nif (typeof j.text === 'string') text = j.text;\nelse if (j.content && Array.isArray(j.content.parts) && j.content.parts[0]) text = String(j.content.parts[0].text || '');\nelse if (Array.isArray(j.candidates) && j.candidates[0] && j.candidates[0].content && Array.isArray(j.candidates[0].content.parts)) {\n  text = j.candidates[0].content.parts.map(function (p) { return p.text || ''; }).join('\\n');\n} else if (typeof j.output === 'string') text = j.output;\ntext = text.trim();\n\nif (!text) {\n  return [{ json: { ket_qua: 'loi_hoc', trang_thai: 'loi_hoc', ly_do: 'loi_ai_json:rong', dossier_id: ctx.dossier_id, bo3_key: ctx.bo3_key } }];\n}\n\n// Bóc khối JSON mảng hợp lệ; nếu AI trả sai JSON -> loi_hoc rõ ràng\nconst sach = text.replace(/^```(?:json)?\\s*/i, '').replace(/\\s*```$/i, '').trim();\nlet arr = null;\ntry {\n  const p = JSON.parse(sach);\n  if (Array.isArray(p)) arr = p;\n} catch (e) {\n  const m = sach.match(/\\[[\\s\\S]*\\]/);\n  if (m) {\n    try {\n      const p2 = JSON.parse(m[0]);\n      if (Array.isArray(p2)) arr = p2;\n    } catch (e2) {}\n  }\n}\n\nif (!Array.isArray(arr)) {\n  return [{\n    json: {\n      ket_qua: 'loi_hoc',\n      trang_thai: 'loi_hoc',\n      ly_do: 'loi_ai_json:khong_phai_mang',\n      dossier_id: ctx.dossier_id,\n      bo3_key: ctx.bo3_key,\n    },\n  }];\n}\n\nreturn [{\n  json: {\n    ket_qua: 'ok',\n    trang_thai: 'ok',\n    ai_text: text,\n    ai_items: arr,\n    dossier_id: ctx.dossier_id,\n    bo3_key: ctx.bo3_key,\n  },\n}];\n"
+      }
+    },
+    {
+      "id": "re-ket-qua-ai",
+      "name": "Re_Ket_Qua_AI",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        5120,
+        280
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "re-ket-qua-ai-c",
+              "leftValue": "={{ $json.ket_qua === \"ok\" }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "la-cho-429",
+      "name": "La_Cho_429",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        5340,
+        400
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "la-cho-429-c",
+              "leftValue": "={{ $json.ket_qua === \"cho_429\" }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "cho-429",
+      "name": "Cho_429",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        5560,
+        480
+      ],
+      "parameters": {
+        "amount": 90,
+        "unit": "seconds"
+      }
+    },
+    {
+      "id": "chuan-hoa-de-xuat",
+      "name": "Chuan_Hoa_De_Xuat",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5340,
+        240
+      ],
+      "parameters": {
+        "jsCode": "// Chuan_Hoa_De_Xuat (WF-Hoc_Tu_Dong B4):\n// 1. Nạp quy_tac_goc thật từ bundle B1 (hoặc override Config QUY_TAC_GOC_JSON); báo lỗi rõ nếu hỏng/thiếu.\n// 2. Hỗ trợ đọc lại batch_retry_json checkpoint khi retry sau ghi một phần (không cần gọi lại AI).\n// 3. Lọc Tu_Choi_Quy_Tac bằng dấu vân tay dùng chung với B6:\n//    taoDauVanTay(nhom, maCu, quyTacMoi) = sha256(gon(nhom).toLowerCase() + '|' + gon(maCu).toUpperCase() + '|' + chuanHoaMau(quyTacMoi)).slice(0, 16)\n// 4. Giữ nguyên mọi quyết định quản trị đã có (da_duyet, sua_va_duyet, tu_choi hoặc đã có nguoi_quyet/ngay_quyet),\n//    tuyệt đối không đặt lại thành cho_duyet và không hồi sinh đề xuất đã từ chối.\n// 5. Khi retry sau ghi 1 phần mà AI phải gọi lại với diễn đạt khác: khớp thêm theo khóa ngữ nghĩa\n//    (bo3_key, loai_de_xuat, nhom_quy_tac, ma_quy_tac_cu) để tái dùng de_xuat_id cũ, không tạo dòng trùng.\n// 6. Không bao giờ trả 0 item (khi tất cả bị lọc hoặc giữ quyết định cũ -> trả 1 item _can_ghi: false).\n// <quy_tac_goc_bundle>\nconst QUY_TAC_GOC_BUNDLE = {\"phien_ban\":\"2026-12-29\",\"nguyen_tac_bat_bien\":[{\"ma\":\"NT-01\",\"ten\":\"Code tính, Gemini đọc\",\"tom_tat\":\"Code tính, Gemini đọc. Mọi phép tính tiền làm trong Code node; số tiền là số nguyên đồng. Gemini chỉ phân loại và bóc tách ra JSON.\"},{\"ma\":\"NT-02\",\"ten\":\"Khung pháp lý cố định\",\"tom_tat\":\"Khung pháp lý cố định: NĐ 193/2026/NĐ-CP, TT 73/2026/TT-BTC (đã nạp theo Điều vào Legal_Store). Không so với NĐ 254 (ngoại lệ duy nhất: chuyên viên chọn NĐ 254/2025 hay 193/2026 cho câu thanh toán qua Kho bạc ở mục III.2\"},{\"ma\":\"NT-03\",\"ten\":\"Mỗi lần chạy tính lại toàn bộ từ hồ sơ\",\"tom_tat\":\"Mỗi lần chạy tính lại toàn bộ từ hồ sơ và ghi đè; chuyên viên sửa tay trên file xuất, không sửa các tab hệ thống. Chỉ có hai chỗ nhập vào hệ thống: status/y_kien_cv ở Findings và ô trắng ở Raw_Chi_Phi_CDT (cột I giá trún\"},{\"ma\":\"NT-04\",\"ten\":\"Số lệch giữa các mẫu của CĐT\",\"tom_tat\":\"Số lệch giữa các mẫu của CĐT (Mẫu 07 với 03…): không tự điều chỉnh, chỉ cảnh báo. Không có quy tắc so nguồn vốn với TMĐT.\"},{\"ma\":\"NT-05\",\"ten\":\"Vận hành\",\"tom_tat\":\"Vận hành: chỉ dùng 4 credentials ở mục 2; model và Folder ID đọc từ Config_He_Thong; mọi dòng có dossier_id; chạy thử dùng mã TEST-… và báo lại các dòng đã ghi; không publish workflow khi chưa hỏi; không sửa WF-L nếu khô\"},{\"ma\":\"NT-06\",\"ten\":\"Hồ sơ công khai\",\"tom_tat\":\"Hồ sơ công khai: không thêm bước bảo mật; không xét dự án quan trọng quốc gia; dự án cấp xã ngoài phạm vi.\"},{\"ma\":\"NT-07\",\"ten\":\"Quy tắc chung cho mọi hồ sơ (người dùng chốt 08/12/2026)\",\"tom_tat\":\"Quy tắc chung cho mọi hồ sơ (người dùng chốt 08/12/2026). Mọi yêu cầu, quyết định người dùng đưa ra khi chạy một hồ sơ là quy tắc chung cho mọi hồ sơ thẩm tra quyết toán đưa vào bot, không phải cách xử lý riêng của hồ sơ\"}],\"quy_tac_nghiep_vu\":[{\"ma\":\"QT-01\",\"chu_de\":\"Tính lại\",\"tom_tat\":\"Mỗi lần chạy tính lại toàn bộ từ hồ sơ và ghi đè; chuyên viên sửa trên file xuất\"},{\"ma\":\"QT-02\",\"chu_de\":\"Số lệch giữa các mẫu của CĐT\",\"tom_tat\":\"Không tự điều chỉnh, chỉ cảnh báo\"},{\"ma\":\"QT-03\",\"chu_de\":\"Ý kiến chuyên viên\",\"tom_tat\":\"y_kien_cv ở Findings (thẩm tra trên hồ sơ giấy) là kết luận cuối cùng; AI (WF-R) không tranh luận, chỉ ghi nhận và áp số chuyên viên nêu\"},{\"ma\":\"QT-04\",\"chu_de\":\"Nhóm hồ sơ đầu vào\",\"tom_tat\":\"10 nhóm ở mục 3; thiếu nhóm thì R09\"},{\"ma\":\"QT-05\",\"chu_de\":\"Chứng từ thanh toán, hồ sơ đấu thầu nội bộ\",\"tom_tat\":\"Chỉ liệt kê (ho_so_liet_ke_json), không đọc; PL 03a chỉ đọc bản quyết toán\"},{\"ma\":\"QT-06\",\"chu_de\":\"Dự toán\",\"tom_tat\":\"Có QĐ phê duyệt dự toán riêng đủ khoản mục thì dùng QĐ mới nhất trong số đó; không có thì QĐ phê duyệt/điều chỉnh dự án là QĐ dự toán. QĐ dự toán chỉ có một phần khoản mục (thiếu khoản mục mà bảng chi phí CĐT có số đề ng\"},{\"ma\":\"QT-07\",\"chu_de\":\"Bảng chi phí của CĐT\",\"tom_tat\":\"Hệ thống dùng một bảng; nhiều bảng thì chuyên viên chọn qua R09 bang-chi-phi (Chấp nhận đúng một bảng). Khi số đề nghị quyết toán lệch theo khoản mục dù tổng không đổi, WF-B báo mức Cao và liệt kê tối đa 6 khoản đầu. WF-\"},{\"ma\":\"QT-08\",\"chu_de\":\"Cột Tổng dự toán được duyệt (approved_budget_vnd, cột 3 PL02, R02, R03)\",\"tom_tat\":\"Theo hồ sơ: quyết định phê duyệt (điều chỉnh) dự toán mới nhất, không có thì QĐ phê duyệt dự án có dự toán; WF-0 tự ghi vào Raw_Chi_Phi_CDT, số Mẫu 04/QTDA của CĐT giữ ở cột du_toan_mau04_vnd; Mẫu 04 khác quyết định → R1\"},{\"ma\":\"QT-09\",\"chu_de\":\"Cột Giá trúng thầu (PL02, bảng 3.x báo cáo)\",\"tom_tat\":\"Luôn bằng giá theo QĐ phê duyệt kết quả lựa chọn nhà thầu hoặc chỉ định thầu; không có QĐ thì giá hợp đồng ĐẦU TIÊN của gói. Phụ lục tăng/giảm giá chỉ nêu trong nhận xét; giá sau phụ lục cuối ghi riêng (hdc) để R06 đối c\"},{\"ma\":\"QT-10\",\"chu_de\":\"Cột xám gia_trung_thau_he_thong (Raw_Chi_Phi_CDT, cột R)\",\"tom_tat\":\"WF-0 Dat_Du_Toan_Raw ghi giá trúng thầu hệ thống ghép (phan_bo_json.rows[].gt) cho từng dòng, mỗi lần chạy; chỉ để xem, đối chiếu. Cột I (winning_bid_or_contract_vnd) vẫn là ô chuyên viên nhập, hệ thống không ghi; I trốn\"},{\"ma\":\"QT-11\",\"chu_de\":\"Ghép gói: giai đoạn, tên chỉ gồm từ chỉ việc\",\"tom_tat\":\"\\\"Thiết kế cơ sở\\\" lập trong báo cáo nghiên cứu khả thi nên thuộc giai đoạn khả thi (không phải thiết kế bản vẽ thi công). Tên dòng chi phí hoặc tên gói chỉ gồm từ chỉ việc (\\\"Bảo hiểm\\\", \\\"Giám sát\\\") thì khi so độ giống giữ \"},{\"ma\":\"QT-12\",\"chu_de\":\"Ghép dòng dự toán với dòng chi phí\",\"tom_tat\":\"Mỗi dòng dự toán chỉ vào một dòng chi phí; một dòng chi phí chỉ cộng nhiều dòng dự toán cùng việc, cùng đối tượng, cùng giai đoạn (thẩm tra thiết kế + thẩm tra dự toán được; giám sát khảo sát không gộp vào giám sát thi c\"},{\"ma\":\"QT-13\",\"chu_de\":\"Ghép gói thầu với dòng chi phí theo giá\",\"tom_tat\":\"Khi nhiều dòng chi phí cùng tính chất công việc với gói, chọn dòng có giá trị CĐT đề nghị bằng, xét lần lượt: giá hợp đồng sau phụ lục cuối, giá hợp đồng đầu, giá theo QĐ KQLCNT/chỉ định thầu; dừng ở giá đầu tiên khớp đú\"},{\"ma\":\"QT-14\",\"chu_de\":\"Gói gộp xây dựng và thiết bị\",\"tom_tat\":\"R12 đề xuất: khoản mục thiết bị = phần thiết bị của giá hợp đồng (không quá tổng CĐT đề nghị của gói), khoản mục xây dựng = phần còn lại, cả khi CĐT gộp hết vào xây dựng; Chấp nhận thì số đã thanh toán của gói chia theo \"},{\"ma\":\"QT-15\",\"chu_de\":\"Tổng và đơn giá ở Khoi_Luong, Nghiem_Thu\",\"tom_tat\":\"Mỗi hợp đồng ở Khoi_Luong, mỗi biên bản ở Nghiem_Thu có ba dòng \\\"TỔNG HỆ THỐNG TÍNH\\\" (stt Σ, loai tong_he_thong): phần xây dựng, phần thiết bị, cộng; thiết bị theo mục lớn \\\"thiết bị\\\" như dòng trên (không có mục thì gói t\"},{\"ma\":\"QT-16\",\"chu_de\":\"Ghép gói thầu với dòng chi phí\",\"tom_tat\":\"Xác định tính chất công việc TRƯỚC (gói tư vấn hay thi công), rồi mới xét đối tượng, giai đoạn. Tư vấn: thẩm định giá (là thẩm định giá thiết bị); thẩm tra, lập (chủ trương, BC NC tiền khả thi, NC khả thi, KTKT, thiết kế\"},{\"ma\":\"QT-17\",\"chu_de\":\"PL01 Văn bản pháp lý\",\"tom_tat\":\"Phần I chỉ giữ văn bản là kết quả phê duyệt/kết luận cuối cùng cấp dự án (chủ trương đầu tư, dự án/BCKTKT, thiết kế & dự toán, KHLCNT, nghiệm thu hoàn thành đưa vào sử dụng, kết luận thanh tra/kiểm toán; giữ bản dẫn chiế\"},{\"ma\":\"QT-18\",\"chu_de\":\"Danh mục văn bản (PL01): Mẫu 02 và file gốc\",\"tom_tat\":\"Bản nháp PL01 chỉ mở nguồn khi tên và đuôi mã khớp duy nhất danh sách Drive của hồ sơ. Giữ các nguồn khi gộp, không thêm liên kết vào XLSX. Mẫu 02/QTDA nạp trước làm chuẩn, rồi đến file gốc (bản scan), rồi đến văn bản dẫ\"},{\"ma\":\"QT-19\",\"chu_de\":\"Kiểm chuẩn đầu ra (Schema) và Kiểm tra chéo số liệu (Checksum)\",\"tom_tat\":\"SW-File Phan_Tich_Json tự chuẩn hóa mã loại văn bản (`ket_qua_lua_chon_nha_thau → ket_qua_lcnt`, `dieu_chinh`…), ngày `YYYY-MM-DD`, số nguyên đồng; tự cộng kiểm tra 5 nhóm số liệu (cơ cấu TMĐT, dự toán cấp 1, cơ cấu giá \"},{\"ma\":\"QT-20\",\"chu_de\":\"Biên bản nghiệm thu KLHT\",\"tom_tat\":\"Tìm trong mọi file (kể cả scan lớn); mỗi hợp đồng một biên bản cuối (biên bản quyết toán trước, rồi ngày gần nhất); biên bản cuối phải kèm bảng khối lượng: cùng hợp đồng, cùng thành viên có biên bản kèm trang bảng thì bỏ\"},{\"ma\":\"QT-21\",\"chu_de\":\"Tài sản PL03\",\"tom_tat\":\"Lấy từ biên bản nghiệm thu KLHT (thiết bị từng dòng, xây lắp một dòng Công trình), so Mẫu 05/QTDA, khác thì R09\"},{\"ma\":\"QT-22\",\"chu_de\":\"Bộ mẫu của Phòng\",\"tom_tat\":\"Dùng bộ mẫu Word, Excel Phòng thống nhất ở 03_Mau_bieu (Config MAU_*). Mẫu báo cáo nội bộ của Phòng cho dự án nhóm A, B dùng chung mẫu báo cáo nhóm C (MAU_BC_PHONG). Phụ lục Excel điền số liệu vào chính file mẫu phụ lục \"},{\"ma\":\"QT-23\",\"chu_de\":\"Căn cứ kết luận thanh tra, kiểm toán\",\"tom_tat\":\"Mẫu không có dòng căn cứ kết luận thanh tra, kiểm toán mà hồ sơ có thì thêm dòng căn cứ đó\"},{\"ma\":\"QT-24\",\"chu_de\":\"Mẫu báo cáo, quyết định 12/2026 (bộ Diên Sơn)\",\"tom_tat\":\"Chỗ chờ điền trong ngoặc vuông: viết lại cả đoạn theo lối báo cáo, quyết định đã ban hành, bỏ câu hướng dẫn; mục II giữ một trong ba trường hợp (kiểm toán độc lập / có thanh tra, kiểm tra / không có); bảng ô không có số \"},{\"ma\":\"QT-25\",\"chu_de\":\"Bảng 3.4 Chi phí quản lý dự án\",\"tom_tat\":\"Có hợp đồng thuê tư vấn quản lý dự án thì thêm cột Giá trúng thầu như bảng 3.2; tự quản lý thì giữ 4 cột của mẫu (G2)\"},{\"ma\":\"QT-26\",\"chu_de\":\"Nghị định về thanh toán qua Kho bạc (mục III.2.3)\",\"tom_tat\":\"WF-B ghi một dòng R15 để chuyên viên chọn: ▼ Chấp nhận = NĐ 254/2025/NĐ-CP như mẫu; ghi 193 vào y_kien_cv = NĐ 193/2026/NĐ-CP. Chưa chọn thì giữ 254 kèm [CẦN KIỂM TRA]. Dòng R15 có y_kien_cv mà không ghi \\\"193\\\" hay \\\"254\\\" \"},{\"ma\":\"QT-27\",\"chu_de\":\"Phụ lục theo mẫu 12/2026\",\"tom_tat\":\"PL01 phần I một danh sách kết quả phê duyệt/kết luận cuối cùng xếp theo ngày ban hành, phần II mỗi gói thầu thực sự một mục xếp theo ngày ký hợp đồng đầu tiên (BB thương thảo, QĐ KQLCNT, hợp đồng, liên danh, phụ lục, ngh\"},{\"ma\":\"QT-28\",\"chu_de\":\"Lối viết báo cáo\",\"tom_tat\":\"Tên cơ quan in hoa chép từ văn bản gốc viết lại chữ thường (giữ viết tắt); phát hiện ghi bằng mã kỹ thuật không dấu chỉ vào sheet Phát hiện (nội bộ); mục 8 chỉ nêu nhận xét có căn cứ số liệu; ngày chờ điền ghi sẵn năm hi\"},{\"ma\":\"QT-29\",\"chu_de\":\"Tìm mẫu\",\"tom_tat\":\"WF-C lấy mẫu theo tên file trong 03_Mau_bieu (\\\"Nhóm C - Báo cáo/Quyết định/Phụ lục…\\\", \\\"Nhóm A,B - …\\\"), file mới nhất; không thấy thì dùng ID trong Config MAU_*\"},{\"ma\":\"QT-30\",\"chu_de\":\"WF-R gửi AI ít token\",\"tom_tat\":\"Ý kiến không kèm file gốc dùng MODEL_RE, có file gốc dùng MODEL_MANH (không tìm được file thì về MODEL_RE); danh sách khoản mục gửi AI chỉ gồm khoản mục cùng nhóm với dòng có ý kiến và khoản mục được nêu tên trong phát h\"},{\"ma\":\"QT-31\",\"chu_de\":\"Bộ mẫu biểu QTDA (Điều 4 TT 73/2026), Mẫu 06, Mẫu 08\",\"tom_tat\":\"R09 kiểm đủ bộ mẫu: hồ sơ không có Mẫu 08 phải có Mẫu 01–07 (khoản 1 Điều 4), hồ sơ có Mẫu 08 phải có Mẫu 03, 07, 08 (khoản 2); thiếu mẫu nào ghi một dòng thieu-mau-xx. Mẫu 08 (dự án quy hoạch, chuẩn bị đầu tư, dừng thực\"},{\"ma\":\"QT-32\",\"chu_de\":\"Chủ đầu tư nộp lại tờ trình, mẫu biểu (WF-U)\",\"tom_tat\":\"Chuyên viên bỏ file nộp lại vào Ho_So/Cap_Nhat rồi chạy WF-U. Khối = tờ trình đề nghị quyết toán, từng Mẫu 01–07/QTDA (Mẫu 08 tính như Mẫu 01, Mẫu 04 gồm bảng chi phí trong tờ trình hoặc file Excel), báo cáo kiểm toán độ\"},{\"ma\":\"QT-33\",\"chu_de\":\"Thanh toán một hợp đồng thuộc nhiều khoản mục\",\"tom_tat\":\"Gói thầu gắn nhiều dòng chi phí (gói thi công gộp xây dựng và thiết bị…) mà Mẫu 07 ghi số đã thanh toán của cả hợp đồng ở một dòng: WF-0 chia số đó cho mọi dòng của gói theo tỷ lệ giá trị CĐT đề nghị và đánh dấu gói (tt_\"},{\"ma\":\"QT-34\",\"chu_de\":\"Báo cáo kiểm toán độc lập\",\"tom_tat\":\"Là nguồn độc lập: báo thực tế theo báo cáo kiểm toán, không lấy theo chủ đầu tư (chủ đầu tư lập hồ sơ nộp Sở từ số kiểm toán; trùng số = thống nhất với kiểm toán). Kết quả thẩm tra khác kết quả kiểm toán thì báo cáo nêu \"},{\"ma\":\"QT-35\",\"chu_de\":\"Khóa Gemini\",\"tom_tat\":\"Mọi lần gọi Gemini ở mọi workflow dùng khóa miễn phí (Gemini_TTQT_Free) trước; chỉ khi khóa miễn phí lỗi, không trả nội dung hoặc hết hạn mức mới gọi lại bằng khóa trả phí (Gemini_TTQT) với cùng đầu vào. Hạn mức theo phú\"},{\"ma\":\"QT-36\",\"chu_de\":\"Review_Flags không ghi lặp\",\"tom_tat\":\"Chạy lại WF-0 cùng mã hồ sơ không ghi lại cờ đã có ở Review_Flags: cờ SW-NT trùng file (ref_id), loại cờ, mức độ (WF-0 Lap_Yeu_Cau_NT truyền co_cu từ Doc_Da_Co; SW-NT Ket_Thuc bỏ, Run_Log ghi số cờ bỏ) và cờ MANUAL file \"},{\"ma\":\"QT-37\",\"chu_de\":\"Luồng xuất 3 bước (phụ lục → báo cáo → quyết định)\",\"tom_tat\":\"Phụ lục do hệ thống tạo (WF-C1), chuyên viên tải về sửa; phụ lục ĐÃ HOÀN CHỈNH là căn cứ duy nhất để lập báo cáo (WF-C2); báo cáo đã hoàn chỉnh (cùng các sheet QĐ-… của phụ lục hoàn chỉnh) là căn cứ để lập quyết định (WF\"},{\"ma\":\"QT-38\",\"chu_de\":\"AI sửa file xuất (SW-KT, luồng xuất 3 bước)\",\"tom_tat\":\"AI chỉ được sửa chữ; không được làm đổi bất kỳ chữ số nào (số tiền, ngày tháng, số hiệu văn bản, số thứ tự), không thêm/bớt dòng, cột, đoạn. Đề xuất đổi số bị từ chối, ghi vào sheet AI_Sua (Excel) hoặc danh sách cuối văn\"},{\"ma\":\"QT-39\",\"chu_de\":\"Publish\",\"tom_tat\":\"Publish WF-B, WF-R và hai workflow con WF-R gọi (WF-C1, WF-C; n8n đòi workflow con đã publish) sau khi người dùng đồng ý; sửa workflow nào trong số này xong phải hỏi rồi publish lại. WF-0, WF-U, WF-X, WF-L chạy tay hoặc \"}]};\n// </quy_tac_goc_bundle>\n\nconst crypto = require('crypto');\n\nlet ctx = {};\ntry { ctx = $('Chia_Tung_Bo').first().json || {}; } catch (e) {}\nif (!ctx.dossier_id) {\n  try { ctx = $('Chot_Quyen_Hoc').first().json || {}; } catch (e) {}\n}\n\nconst nowIso = new Date().toISOString();\nconst gon = function (s) { return String(s == null ? '' : s).replace(/\\s+/g, ' ').trim(); };\nconst che = function (s) {\n  return gon(s)\n    .replace(/AIza[0-9A-Za-z_-]{20,}|ya29\\.[0-9A-Za-z._-]+|sk-[0-9A-Za-z_-]{16,}/g, '[AN_KHOA]')\n    .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}/g, '[AN_EMAIL]')\n    .replace(/https?:\\/\\/\\S+/g, '[AN_LINK]')\n    .replace(/\\b\\d{1,3}(?:[.,]\\d{3}){2,}(?:[.,]\\d+)?\\b/g, '[SO_TIEN]')\n    .replace(/\\b\\d{7,}\\b/g, '[SO_LON]');\n};\nconst chuanHoaMau = function (s) {\n  return che(s).toLowerCase()\n    .replace(/[^a-z0-9àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ\\s]/g, ' ')\n    .replace(/\\s+/g, ' ')\n    .trim();\n};\nconst taoDauVanTay = function (nhom, maCu, quyTacMoi) {\n  const khoa = gon(nhom).toLowerCase() + '|' + gon(maCu).toUpperCase() + '|' + chuanHoaMau(quyTacMoi);\n  return crypto.createHash('sha256').update(khoa).digest('hex').slice(0, 16);\n};\n\n// 1. Nạp quy_tac_goc thực tế từ override Config hoặc bundle B1\nlet overrideStr = '';\ntry {\n  const cfgRows = $('Doc_Config').all().map(function (x) { return x.json || {}; });\n  const row = cfgRows.find(function (r) { return String(r.key || '').trim() === 'QUY_TAC_GOC_JSON'; });\n  if (row && row.value) overrideStr = String(row.value).trim();\n} catch (e) {}\nlet qtGoc = null;\nif (overrideStr) {\n  try { qtGoc = JSON.parse(overrideStr); } catch (e) { qtGoc = null; }\n} else {\n  qtGoc = QUY_TAC_GOC_BUNDLE;\n}\nif (!qtGoc || !Array.isArray(qtGoc.nguyen_tac_bat_bien) || !Array.isArray(qtGoc.quy_tac_nghiep_vu) ||\n    qtGoc.nguyen_tac_bat_bien.length === 0 || qtGoc.quy_tac_nghiep_vu.length === 0) {\n  return [{\n    json: {\n      _can_ghi: false,\n      _loi_quy_tac: true,\n      _tong_can_ghi: 0,\n      trang_thai: 'loi_hoc',\n      ly_do: 'loi_nap_quy_tac_goc',\n      dossier_id: ctx.dossier_id || '',\n      bo3_key: ctx.bo3_key || '',\n    },\n  }];\n}\n\nconst mapNt = {};\nconst mapQt = {};\nqtGoc.nguyen_tac_bat_bien.forEach(function (x) { mapNt[String(x.ma).toUpperCase()] = x; });\nqtGoc.quy_tac_nghiep_vu.forEach(function (x) { mapQt[String(x.ma).toUpperCase()] = x; });\n\n// 2. Đọc bảng Tu_Choi_Quy_Tac và De_Xuat_Quy_Tac hiện có\nconst tapTuChoi = {};\ntry {\n  $('Doc_Tu_Choi').all().forEach(function (x) {\n    const r = x.json || {};\n    if (r.dau_van_tay) tapTuChoi[gon(r.dau_van_tay).toLowerCase()] = true;\n    else if (r.nhom_quy_tac || r.quy_tac_de_xuat_cu) {\n      tapTuChoi[taoDauVanTay(r.nhom_quy_tac || '', r.ma_quy_tac_cu || '', r.quy_tac_de_xuat_cu || '')] = true;\n    }\n  });\n} catch (e) {}\n\nconst dxCuTheoId = {};\nconst dxCuTheoBo3VaDvt = {};\nconst dxCuTheoBo3VaNguNghia = {};\nconst dxCuTheoDvt = {};\ntry {\n  $('Doc_De_Xuat').all().forEach(function (x) {\n    const raw = x.json || {};\n    const r = Object.assign({}, raw);\n    let evidence = {};\n    try { evidence = JSON.parse(gon(r.tom_tat_bang_chung) || '{}') || {}; } catch (e) {}\n    r.nhom_quy_tac = r.nhom_quy_tac || evidence.nhom_quy_tac;\n    if (r.nhom_de_xuat) r.loai_de_xuat = r.nhom_de_xuat;\n    const id = gon(r.de_xuat_id);\n    if (!id) return;\n    dxCuTheoId[id] = r;\n    const dvt = evidence.dau_van_tay || taoDauVanTay(r.nhom_quy_tac || '', r.ma_quy_tac_cu || '', r.quy_tac_moi || '');\n    const bo3Cu = gon(r.bo3_key);\n    if (bo3Cu) {\n      dxCuTheoBo3VaDvt[bo3Cu + '|' + dvt] = r;\n      const maCu = gon(r.ma_quy_tac_cu).toUpperCase();\n      if (maCu) {\n        const khoaNn = [bo3Cu, gon(r.loai_de_xuat).toLowerCase(), gon(r.nhom_quy_tac).toLowerCase(), maCu].join('|');\n        if (!dxCuTheoBo3VaNguNghia[khoaNn]) dxCuTheoBo3VaNguNghia[khoaNn] = r;\n      }\n    }\n    if (!dxCuTheoDvt[dvt]) dxCuTheoDvt[dvt] = r;\n  });\n} catch (e) {}\n\n// 3. Lấy danh sách đề xuất từ checkpoint batch_retry_json (nếu retry) hoặc từ Kiem_Ket_Qua_AI\nlet dsNguon = [];\nlet tuCheckpoint = false;\nif (ctx.batch_retry_json) {\n  try {\n    const parsed = JSON.parse(ctx.batch_retry_json);\n    if (Array.isArray(parsed) && parsed.length > 0) {\n      dsNguon = parsed;\n      tuCheckpoint = true;\n    }\n  } catch (e) {}\n}\nif (!tuCheckpoint) {\n  const inp = ($input.first() && $input.first().json) || {};\n  if (Array.isArray(inp.ai_items)) {\n    dsNguon = inp.ai_items;\n  } else if (typeof inp.ai_text === 'string' && inp.ai_text.trim()) {\n    try {\n      const s = inp.ai_text.trim().replace(/^```(?:json)?\\s*/i, '').replace(/\\s*```$/i, '').trim();\n      const p = JSON.parse(s);\n      if (Array.isArray(p)) dsNguon = p;\n    } catch (e) {}\n  }\n}\n\nconst bo3Key = gon(ctx.bo3_key);\nconst daCoQuyetDinh = function (r) {\n  if (!r) return false;\n  const st = gon(r.trang_thai).toLowerCase();\n  if (st && st !== 'cho_duyet') return true;\n  if (gon(r.nguoi_quyet) || gon(r.ghi_chu_quyet) || gon(r.ngay_quyet)) return true;\n  return false;\n};\n\nconst canGhi = [];\nconst daThayDvt = {};\nlet soBiLoc = 0;\nlet soGiuQuyetDinh = 0;\nlet soDaCoTruoc = 0;\n\nfor (let i = 0; i < dsNguon.length; i++) {\n  const it = dsNguon[i] || {};\n  const loaiRaw = gon(it.loai_de_xuat).toLowerCase();\n  const loai = loaiRaw === 'loi_thuc_thi' ? 'loi_thuc_thi' : 'quy_tac';\n  const nhom = che(it.nhom_quy_tac || 'Khác').slice(0, 80);\n\n  let maCu = gon(it.ma_quy_tac_cu).toUpperCase();\n  if (maCu && !mapQt[maCu] && !mapNt[maCu]) maCu = '';\n\n  const quyTacCuGoc = maCu && mapQt[maCu]\n    ? (maCu + ': ' + (mapQt[maCu].tom_tat || mapQt[maCu].noi_dung || ''))\n    : (maCu && mapNt[maCu] ? (maCu + ': ' + (mapNt[maCu].tom_tat || mapNt[maCu].noi_dung || '')) : '');\n  const quyTacCu = che(it.quy_tac_cu || quyTacCuGoc || 'Chưa có quy tắc').slice(0, 600);\n  const quyTacMoi = che(it.quy_tac_moi || '').slice(0, 600);\n  if (!quyTacMoi) continue;\n\n  let deXuat = gon(it.de_xuat);\n  if (loai === 'loi_thuc_thi') {\n    deXuat = 'Khắc phục đúng quy tắc cũ';\n  } else if (deXuat !== 'Thay thế' && deXuat !== 'Cập nhật mới') {\n    deXuat = maCu ? 'Thay thế' : 'Cập nhật mới';\n  }\n\n  let chamNt = gon(it.cham_nguyen_tac).toUpperCase();\n  if (chamNt && !mapNt[chamNt]) chamNt = '';\n  if (!chamNt && mapNt[maCu]) chamNt = maCu;\n\n  const dvt = taoDauVanTay(nhom, maCu, quyTacMoi);\n  if (daThayDvt[dvt]) continue;\n  daThayDvt[dvt] = true;\n\n  // Lọc đề xuất đã bị từ chối trong Tu_Choi_Quy_Tac (không hồi sinh)\n  if (tapTuChoi[dvt]) {\n    soBiLoc++;\n    continue;\n  }\n\n  // Sinh de_xuat_id tất định hoặc tái dùng từ checkpoint / dòng đã ghi của cùng bo3_key\n  let dxId = tuCheckpoint && gon(it.de_xuat_id)\n    ? gon(it.de_xuat_id)\n    : 'DX-' + crypto.createHash('sha256').update(bo3Key + '|' + dvt).digest('hex').slice(0, 12).toUpperCase();\n\n  let dongCu = dxCuTheoId[dxId] || dxCuTheoBo3VaDvt[bo3Key + '|' + dvt] || null;\n  // Khi retry sau ghi 1 phần mà AI phải gọi lại và diễn đạt khác câu chữ:\n  // đối chiếu thêm theo khóa ngữ nghĩa (bo3_key, loai_de_xuat, nhom_quy_tac, ma_quy_tac_cu)\n  if (!dongCu && ctx.la_thu_lai_ghi_1_phan && maCu) {\n    const khoaNn = [bo3Key, loai, nhom.toLowerCase(), maCu].join('|');\n    if (dxCuTheoBo3VaNguNghia[khoaNn]) {\n      dongCu = dxCuTheoBo3VaNguNghia[khoaNn];\n      dxId = gon(dongCu.de_xuat_id);\n    }\n  }\n\n  // Kiểm tra dòng đã có quyết định quản trị (cùng bo3_key hoặc cùng dấu vân tay ở hồ sơ khác)\n  const dongQuyet = (dongCu && daCoQuyetDinh(dongCu))\n    ? dongCu\n    : (dxCuTheoDvt[dvt] && daCoQuyetDinh(dxCuTheoDvt[dvt]) ? dxCuTheoDvt[dvt] : null);\n\n  if (dongQuyet) {\n    const stQuyet = gon(dongQuyet.trang_thai).toLowerCase();\n    if (stQuyet === 'tu_choi' || stQuyet === 'da_tu_choi') {\n      soBiLoc++;\n    } else {\n      // Giữ nguyên quyết định da_duyet / sua_va_duyet + nguoi_quyet + ngay_quyet, KHÔNG ghi đè thành cho_duyet\n      soGiuQuyetDinh++;\n    }\n    continue;\n  }\n\n  // Gộp một mẫu đang chờ duyệt và đếm hồ sơ duy nhất, kể cả khi retry.\n  const dongCho = dongCu || dxCuTheoDvt[dvt] || null;\n  if (dongCho) {\n    dxId = gon(dongCho.de_xuat_id);\n    soDaCoTruoc++;\n  }\n  const dsHoSo = new Set(String((dongCho || {}).danh_sach_ho_so || '').split(',').map(gon).filter(Boolean));\n  const didCu = gon((dongCho || {}).bo3_key).split('|')[0];\n  if (!dsHoSo.size && didCu) dsHoSo.add(didCu);\n  if (ctx.dossier_id) dsHoSo.add(gon(ctx.dossier_id));\n\n  const bangChung = che(it.bang_chung_an_danh || it.bang_chung || 'Đối chiếu ẩn danh bộ 3 hoàn chỉnh').slice(0, 500);\n  canGhi.push({\n    de_xuat_id: dxId,\n    ngay_tao: (dongCu && gon(dongCu.ngay_tao)) || nowIso,\n    trang_thai: 'cho_duyet',\n    loai_de_xuat: loai,\n    nhom_quy_tac: nhom,\n    ma_quy_tac_cu: maCu,\n    quy_tac_cu: quyTacCu,\n    quy_tac_moi: quyTacMoi,\n    de_xuat: deXuat,\n    cham_nguyen_tac: chamNt,\n    so_ho_so: dsHoSo.size || 1,\n    danh_sach_ho_so: Array.from(dsHoSo).join(', '),\n    _dau_van_tay: dvt,\n    bang_chung_an_danh: bangChung,\n    bo3_key: bo3Key,\n    nguoi_quyet: '',\n    ngay_quyet: '',\n  });\n}\n\nif (!canGhi.length) {\n  return [{\n    json: {\n      _can_ghi: false,\n      _tong_can_ghi: 0,\n      trang_thai: 'da_hoc',\n      ly_do: 'tat_ca_da_loc_hoac_giu_nguyen',\n      so_bi_loc: soBiLoc,\n      so_giu_quyet_dinh: soGiuQuyetDinh,\n      dossier_id: ctx.dossier_id || '',\n      bo3_key: bo3Key,\n    },\n  }];\n}\n\n// Tạo checkpoint batch_json gọn để nếu Ghi_De_Xuat lỗi giữa chừng thì lần retry đọc lại nguyên batch không gọi lại AI\nconst checkpointJson = JSON.stringify(canGhi);\nif (checkpointJson.length > 42000) throw new Error('Batch đề xuất vượt giới hạn lưu checkpoint.');\nreturn canGhi.map(function (r) {\n  return {\n    json: Object.assign({}, r, {\n      _can_ghi: true,\n      _tong_can_ghi: canGhi.length,\n      _so_bi_loc: soBiLoc,\n      _so_giu_quyet_dinh: soGiuQuyetDinh,\n      _so_da_co_truoc: soDaCoTruoc,\n      _tu_checkpoint: tuCheckpoint,\n      _batch_checkpoint_json: checkpointJson,\n    }),\n  };\n});\n"
+      }
+    },
+    {
+      "id": "co-dong-can-ghi",
+      "name": "Co_Dong_Can_Ghi",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        5560,
+        240
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "co-dong-can-ghi-c",
+              "leftValue": "={{ Boolean($json._can_ghi) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "ghi-checkpoint-batch",
+      "name": "Ghi_Checkpoint_Batch",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        5780,
+        180
+      ],
+      "executeOnce": true,
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "sr7OwZdBJDmop91t",
+          "name": "GSheets_TTQT"
+        }
+      },
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1Htk_KZfZyaXvKmpX4T9lSmkW3WW-eih47nNRcv_KA6Q"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Run_Log"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "thoi_diem": "={{ new Date().toISOString() }}",
+            "workflow": "WF-Hoc_Tu_Dong",
+            "node": "Ghi_Checkpoint_Batch",
+            "dossier_id": "={{ $(\"Chia_Tung_Bo\").first().json.dossier_id }}",
+            "trang_thai": "cho_ghi_de_xuat",
+            "token_vao": 0,
+            "token_ra": 0,
+            "ghi_chu": "={{ \"bo3 \" + $(\"Chia_Tung_Bo\").first().json.bo3_key + \" | batch_json=\" + ($json._batch_checkpoint_json || \"[]\") }}"
+          }
+        },
+        "options": {}
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "id": "chuan-bi-ghi-de-xuat",
+      "name": "Chuan_Bi_Ghi_De_Xuat",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        6000,
+        180
+      ],
+      "parameters": {
+        "jsCode": "// Chuan_Bi_Ghi_De_Xuat (WF-Hoc_Tu_Dong B4):\n// Chạy sau Ghi_Checkpoint_Batch, trích đúng 15 cột Hợp đồng 4 từ Chuan_Hoa_De_Xuat\n// để Ghi_De_Xuat (appendOrUpdate theo de_xuat_id) ghi sạch vào tab De_Xuat_Quy_Tac.\n// Chỉ ghi đề xuất sau khi checkpoint được lưu thành công.\nconst checkpoint = $input.all();\nif (!checkpoint.length || checkpoint.some(function (i) {\n  const j = i.json || {};\n  return j.error || j.err || Number(j.statusCode) >= 400 || j.trang_thai !== 'cho_ghi_de_xuat';\n})) throw new Error('Không ghi được checkpoint đề xuất. Thử lại trước khi ghi vào Sheets.');\n\nconst ds = $('Chuan_Hoa_De_Xuat').all().map(function (x) { return x.json || {}; });\nreturn ds.filter(function (r) { return r._can_ghi === true && r.de_xuat_id; }).map(function (r) {\n  return { json: {\n    de_xuat_id: r.de_xuat_id,\n    ngay_tao: r.ngay_tao,\n    bo3_key: r.bo3_key,\n    nhom_de_xuat: r.loai_de_xuat,\n    ma_quy_tac_cu: r.ma_quy_tac_cu,\n    quy_tac_cu: r.quy_tac_cu,\n    quy_tac_moi: r.quy_tac_moi,\n    loai_de_xuat: r.de_xuat,\n    cham_nguyen_tac: r.cham_nguyen_tac,\n    so_ho_so: r.so_ho_so,\n    danh_sach_ho_so: r.danh_sach_ho_so,\n    tom_tat_bang_chung: JSON.stringify({\n      dau_van_tay: r._dau_van_tay,\n      nhom_quy_tac: r.nhom_quy_tac,\n      tom_tat: r.bang_chung_an_danh,\n    }),\n    trang_thai: r.trang_thai,\n    nguoi_quyet: r.nguoi_quyet,\n    ghi_chu_quyet: '',\n  } };\n});\n"
+      }
+    },
+    {
+      "id": "ghi-de-xuat",
+      "name": "Ghi_De_Xuat",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        6220,
+        180
+      ],
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "sr7OwZdBJDmop91t",
+          "name": "GSheets_TTQT"
+        }
+      },
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1SI8I2CA7y3YfHY2L1vKllBZuF7vXPfQXnNIamwJ13qU"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "De_Xuat_Quy_Tac"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "matchingColumns": [
+            "de_xuat_id"
+          ],
+          "value": {},
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "ket-thuc-hoc",
+      "name": "Ket_Thuc_Hoc",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        6460,
+        340
+      ],
+      "parameters": {
+        "jsCode": "// Ket_Thuc_Hoc (WF-Hoc_Tu_Dong B4):\n// Tổng hợp trạng thái kết thúc chính xác (da_hoc / cho_hoc / loi_hoc) cho Run_Log.\n// Quy tắc cứng: chỉ trả da_hoc khi mọi dòng cần ghi đều ghi thành công (không có item lỗi,\n// đủ số dòng) HOẶC quá trình hợp lệ nhưng không có sai lệch / tất cả đề xuất đã được lọc\n// hoặc giữ nguyên quyết định quản trị. Ghi một phần bị lỗi (ví dụ 429) BẮT BUỘC trả loi_hoc.\nlet ctx = {};\ntry { ctx = $('Chia_Tung_Bo').first().json || {}; } catch (e) {}\nif (!ctx.dossier_id) {\n  try { ctx = $('Chot_Quyen_Hoc').first().json || {}; } catch (e) {}\n}\n\nconst dsIn = $input.all().map(function (x) { return (x && x.json) || {}; });\nconst dau = dsIn[0] || {};\nconst bo3 = String(ctx.bo3_key || dau.bo3_key || '').trim();\nconst did = String(ctx.dossier_id || dau.dossier_id || '').trim();\nconst execId = String(ctx.exec_id || dau.exec_id || 'exec');\n\nlet trangThai = 'da_hoc';\nlet lyDo = '';\nlet soDeXuat = 0;\n\n// 1. Nhánh dừng sớm từ Chot_Quyen_Hoc / Kiem_Phien_Ban / Doi_Chieu / Gom_Sai_Lech / Kiem_Ket_Qua_AI / Chuan_Hoa_De_Xuat (0 dòng ghi)\nif (dau.cho_phep === false || dau.hop_le === false || dau._loi_tai_file || dau._loi_quy_tac ||\n    dau.co_sai_lech === false || dau.ket_qua === 'loi_hoc' || dau._can_ghi === false) {\n  trangThai = String(dau.trang_thai || (dau.ket_qua === 'loi_hoc' ? 'loi_hoc' : 'cho_hoc'));\n  lyDo = String(dau.ly_do || '');\n} else {\n  // 2. Nhánh sau Ghi_De_Xuat: kiểm tra từng item trả về vs tổng dòng cần ghi từ Chuan_Hoa_De_Xuat\n  let tongCanGhi = 0;\n  try {\n    const chuan = $('Chuan_Hoa_De_Xuat').all().map(function (x) { return x.json || {}; });\n    const dongGhi = chuan.filter(function (r) { return r._can_ghi === true; });\n    tongCanGhi = dongGhi.length;\n  } catch (e) {}\n\n  const loiGhi = [];\n  let soThanhCong = 0;\n  for (let i = 0; i < dsIn.length; i++) {\n    const r = dsIn[i];\n    const coLoi = Boolean(r.error || r.err || (typeof r.statusCode === 'number' && r.statusCode >= 400));\n    if (coLoi) {\n      loiGhi.push(String(r.error || r.message || r.statusCode || 'loi_ghi'));\n    } else if (r.de_xuat_id) {\n      soThanhCong++;\n    }\n  }\n\n  if (loiGhi.length > 0 || (tongCanGhi > 0 && soThanhCong < tongCanGhi)) {\n    trangThai = 'loi_hoc';\n    lyDo = 'loi_ghi_de_xuat_mot_phan:ok=' + soThanhCong + '/' + (tongCanGhi || dsIn.length) +\n      (loiGhi.length ? ';err=' + loiGhi[0].slice(0, 120) : '');\n    soDeXuat = soThanhCong;\n  } else {\n    trangThai = 'da_hoc';\n    soDeXuat = soThanhCong;\n    lyDo = soDeXuat > 0 ? ('ghi_' + soDeXuat + '_de_xuat') : 'khong_co_de_xuat_moi';\n  }\n}\n\nconst ghiChu = ['bo3 ' + bo3, 'exec=' + execId, lyDo ? 'ly_do=' + lyDo : '', 'so_de_xuat=' + soDeXuat]\n  .filter(Boolean).join(' | ').slice(0, 450);\n\nreturn [{\n  json: {\n    thoi_diem: new Date().toISOString(),\n    workflow: 'WF-Hoc_Tu_Dong',\n    node: 'Ket_Thuc_Hoc',\n    dossier_id: did,\n    trang_thai: trangThai,\n    token_vao: 0,\n    token_ra: 0,\n    ghi_chu: ghiChu,\n    bo3_key: bo3,\n    ly_do: lyDo,\n    so_de_xuat: soDeXuat,\n  },\n}];\n"
+      }
+    },
+    {
+      "id": "ghi-run-log",
+      "name": "Ghi_Run_Log",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        6680,
+        340
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "sr7OwZdBJDmop91t",
+          "name": "GSheets_TTQT"
+        }
+      },
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1Htk_KZfZyaXvKmpX4T9lSmkW3WW-eih47nNRcv_KA6Q"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Run_Log"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {}
+        },
+        "options": {}
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "id": "co-cong-khoa-noi-bo",
+      "name": "Co_Cong_Khoa_Noi_Bo",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        1720,
+        340
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "co-cong-khoa-noi-bo-c",
+              "leftValue": "={{ Boolean($json.can_claim_khoa && $json.hoc_lock_url && $json.hoc_lock_secret) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "yeu-cau-khoa-hoc",
+      "name": "Yeu_Cau_Khoa_Hoc",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1920,
+        260
+      ],
+      "onError": "continueRegularOutput",
+      "alwaysOutputData": true,
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.hoc_lock_url.replace(/\\/+$/, \"\") + \"/hoc/claim\" }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "content-type",
+              "value": "application/json"
+            },
+            {
+              "name": "x-ttqt-khoa-noi-bo",
+              "value": "={{ $json.hoc_lock_secret }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ bo3_key: $json.bo3_key, owner_id: $json.exec_id, ttl_giay: 900 }) }}",
+        "options": {
+          "timeout": 10000
+        }
+      }
+    },
+    {
+      "id": "xac-nhan-khoa-hoc",
+      "name": "Xac_Nhan_Khoa_Hoc",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2120,
+        260
+      ],
+      "parameters": {
+        "jsCode": "// Xac_Nhan_Khoa_Hoc (WF-Hoc_Tu_Dong B6):\n// Chỉ công nhận quyền xử lý độc quyền bo3_key khi nhận phản hồi hợp lệ từ cổng nội bộ\n// Yeu_Cau_Khoa_Hoc (POST /hoc/claim có xác thực x-ttqt-khoa-noi-bo):\n// claimed === true, lock_token khác rỗng, owner_id khớp exec_id, và expires_at chưa hết hạn.\nlet ctx = {};\ntry { ctx = $('Chia_Tung_Bo').first().json || {}; } catch (e) {}\nif (!ctx.dossier_id) {\n  try { ctx = $('Chot_Quyen_Hoc').first().json || {}; } catch (e) {}\n}\n\nconst res = ($input.first() && $input.first().json) || {};\nconst nowMs = Date.now();\nconst coLoiHttp = Boolean(res.error || res.err || (typeof res.statusCode === 'number' && res.statusCode >= 400));\n\nif (coLoiHttp) {\n  return [{\n    json: Object.assign({}, ctx, {\n      cho_phep: false,\n      lock_token: '',\n      trang_thai: 'cho_hoc',\n      ly_do: 'loi_cong_khoa_noi_bo:' + String(res.loi || res.error || res.statusCode || 'khong_ket_noi').slice(0, 120),\n    }),\n  }];\n}\n\nif (res.da_hoc) {\n  return [{\n    json: Object.assign({}, ctx, {\n      cho_phep: false,\n      lock_token: '',\n      trang_thai: 'da_hoc',\n      ly_do: 'bo3_da_hoc_tai_cong_khoa',\n    }),\n  }];\n}\n\nconst expMs = Date.parse(res.expires_at || '') || 0;\nconst hopLe = Boolean(res.claimed) && Boolean(res.lock_token) &&\n  String(res.owner_id || '') === String(ctx.exec_id || '') &&\n  expMs > nowMs;\n\nif (!hopLe) {\n  return [{\n    json: Object.assign({}, ctx, {\n      cho_phep: false,\n      lock_token: '',\n      trang_thai: 'cho_hoc',\n      ly_do: res.claimed ? 'khoa_nguyen_tu_khong_hop_le' : 'khong_gianh_duoc_khoa_nguyen_tu',\n      lock_owner_id: String(res.owner_id || ''),\n    }),\n  }];\n}\n\nreturn [{\n  json: Object.assign({}, ctx, {\n    cho_phep: true,\n    lock_token: String(res.lock_token),\n    lock_owner_id: String(res.owner_id),\n    lock_expires_at: String(res.expires_at),\n  }),\n}];\n"
+      }
+    },
+    {
+      "id": "co-tra-khoa-hoc",
+      "name": "Co_Tra_Khoa_Hoc",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        6880,
+        340
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "co-tra-khoa-hoc-c",
+              "leftValue": "={{ Boolean($(\"Xac_Nhan_Khoa_Hoc\").first().json.lock_token) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "tra-khoa-hoc",
+      "name": "Tra_Khoa_Hoc",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        7100,
+        260
+      ],
+      "onError": "continueRegularOutput",
+      "alwaysOutputData": true,
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $(\"Chia_Tung_Bo\").first().json.hoc_lock_url.replace(/\\/+$/, \"\") + \"/hoc/xong\" }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "content-type",
+              "value": "application/json"
+            },
+            {
+              "name": "x-ttqt-khoa-noi-bo",
+              "value": "={{ $(\"Chia_Tung_Bo\").first().json.hoc_lock_secret }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ bo3_key: $(\"Chia_Tung_Bo\").first().json.bo3_key, owner_id: $(\"Chia_Tung_Bo\").first().json.exec_id, lock_token: $(\"Xac_Nhan_Khoa_Hoc\").first().json.lock_token, trang_thai: $(\"Ket_Thuc_Hoc\").first().json.trang_thai }) }}",
+        "options": {
+          "timeout": 10000
+        }
+      }
+    },
+    {
+      "id": "hoc-gia-han-khoa",
+      "name": "Gia_Han_Khoa_Hoc",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        5440,
+        240
+      ],
+      "executeOnce": true,
+      "onError": "continueRegularOutput",
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $(\"Chia_Tung_Bo\").first().json.hoc_lock_url.replace(/\\/+$/, \"\") + \"/hoc/gia-han\" }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "content-type",
+              "value": "application/json"
+            },
+            {
+              "name": "x-ttqt-khoa-noi-bo",
+              "value": "={{ $(\"Chia_Tung_Bo\").first().json.hoc_lock_secret }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ bo3_key: $(\"Chia_Tung_Bo\").first().json.bo3_key, owner_id: $(\"Chia_Tung_Bo\").first().json.exec_id, lock_token: $(\"Xac_Nhan_Khoa_Hoc\").first().json.lock_token, ttl_giay: 900 }) }}",
+        "options": {
+          "timeout": 10000
+        }
+      }
+    },
+    {
+      "id": "hoc-kiem-gia-han",
+      "name": "Kiem_Gia_Han_Khoa",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5540,
+        240
+      ],
+      "parameters": {
+        "jsCode": "// Kiem_Gia_Han_Khoa (WF-Hoc_Tu_Dong B9):\n// Cổng chặn (fencing) ngay trước khi ghi Sheets (Ghi_Checkpoint_Batch / Ghi_De_Xuat / Ghi_Run_Log):\n// Bắt buộc nhận phản hồi gia hạn hợp lệ (ok === true, expires_at chưa hết hạn) từ Gia_Han_Khoa_Hoc\n// (POST /hoc/gia-han). Nếu khóa đã hết hạn (409), bị lượt khác giành hoặc cổng khóa lỗi,\n// dừng ngay và KHÔNG ghi bất kỳ dòng nào vào Sheets.\nlet ctx = {};\ntry { ctx = $('Chia_Tung_Bo').first().json || {}; } catch (e) {}\nif (!ctx.dossier_id) {\n  try { ctx = $('Chot_Quyen_Hoc').first().json || {}; } catch (e) {}\n}\n\nlet dsChuanHoa = [];\ntry { dsChuanHoa = $('Chuan_Hoa_De_Xuat').all(); } catch (e) {}\n\nconst res = ($input.first() && $input.first().json) || {};\nconst nowMs = Date.now();\nconst coLoiHttp = Boolean(res.error || res.err || (typeof res.statusCode === 'number' && res.statusCode >= 400));\nconst expMs = Date.parse(res.expires_at || '') || 0;\nconst giaHanHopLe = !coLoiHttp && Boolean(res.ok) &&\n  String(res.owner_id || '') === String(ctx.exec_id || '') &&\n  expMs > nowMs;\n\nif (!giaHanHopLe) {\n  const lyDo = coLoiHttp\n    ? 'mat_quyen_khoa_truoc_khi_ghi:' + String(res.loi || res.error || res.statusCode || '409').slice(0, 120)\n    : 'khoa_hoc_het_han_hoac_khong_hop_le';\n  return [{\n    json: {\n      dossier_id: String(ctx.dossier_id || ''),\n      bo3_key: String(ctx.bo3_key || ''),\n      exec_id: String(ctx.exec_id || ''),\n      _mat_quyen_khoa: true,\n      _can_ghi: false,\n      trang_thai: 'mat_quyen_khoa_hoc',\n      ly_do: lyDo,\n    },\n  }];\n}\n\nif (!dsChuanHoa.length) {\n  return [{\n    json: {\n      dossier_id: String(ctx.dossier_id || ''),\n      bo3_key: String(ctx.bo3_key || ''),\n      _mat_quyen_khoa: false,\n      _can_ghi: false,\n      _lock_expires_at: String(res.expires_at),\n    },\n  }];\n}\n\nreturn dsChuanHoa.map(function (item) {\n  return {\n    json: Object.assign({}, item.json || {}, {\n      _mat_quyen_khoa: false,\n      _lock_expires_at: String(res.expires_at),\n    }),\n  };\n});\n"
+      }
+    },
+    {
+      "id": "hoc-co-quyen-ghi",
+      "name": "Co_Quyen_Ghi_Hoc",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        5640,
+        240
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "co-quyen-ghi-hoc-c",
+              "leftValue": "={{ Boolean($json._mat_quyen_khoa) }}",
+              "rightValue": false,
+              "operator": {
+                "type": "boolean",
+                "operation": "false",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Tu_WF_H": {
+      "main": [
+        [
+          {
+            "node": "Nhan_Payload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Chay_Tay": {
+      "main": [
+        [
+          {
+            "node": "Nhan_Payload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Nhan_Payload": {
+      "main": [
+        [
+          {
+            "node": "Doc_Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Doc_Config": {
+      "main": [
+        [
+          {
+            "node": "Doc_Run_Log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Doc_Run_Log": {
+      "main": [
+        [
+          {
+            "node": "Doc_De_Xuat",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Doc_De_Xuat": {
+      "main": [
+        [
+          {
+            "node": "Doc_Tu_Choi",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Doc_Tu_Choi": {
+      "main": [
+        [
+          {
+            "node": "Chot_Quyen_Hoc",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Chot_Quyen_Hoc": {
+      "main": [
+        [
+          {
+            "node": "Chia_Tung_Bo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Chia_Tung_Bo": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Co_Cong_Khoa_Noi_Bo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Co_Quyen_Hoc": {
+      "main": [
+        [
+          {
+            "node": "Da_Co_Batch_Retry",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Ket_Thuc_Hoc",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Da_Co_Batch_Retry": {
+      "main": [
+        [
+          {
+            "node": "Chuan_Hoa_De_Xuat",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Doc_Meta_Hoan_Chinh",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Doc_Meta_Hoan_Chinh": {
+      "main": [
+        [
+          {
+            "node": "Tim_Ban_He_Thong",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tim_Ban_He_Thong": {
+      "main": [
+        [
+          {
+            "node": "Kiem_Phien_Ban",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Kiem_Phien_Ban": {
+      "main": [
+        [
+          {
+            "node": "Phien_Ban_Hop_Le",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Phien_Ban_Hop_Le": {
+      "main": [
+        [
+          {
+            "node": "Khong_Phai_Pdf_Tin_Hieu",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Ket_Thuc_Hoc",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Khong_Phai_Pdf_Tin_Hieu": {
+      "main": [
+        [
+          {
+            "node": "Tai_File",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Ghep_File_Doi_Chieu",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Tai_File": {
+      "main": [
+        [
+          {
+            "node": "Ghep_File_Doi_Chieu",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ghep_File_Doi_Chieu": {
+      "main": [
+        [
+          {
+            "node": "Doi_Chieu",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Doi_Chieu": {
+      "main": [
+        [
+          {
+            "node": "Tai_File_Hop_Le",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tai_File_Hop_Le": {
+      "main": [
+        [
+          {
+            "node": "Tim_Thu_Muc_Hoc_Tam",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Gom_Sai_Lech",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Ket_Thuc_Hoc",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tim_Thu_Muc_Hoc_Tam": {
+      "main": [
+        [
+          {
+            "node": "Co_Thu_Muc_Hoc_Tam",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Co_Thu_Muc_Hoc_Tam": {
+      "main": [
+        [
+          {
+            "node": "Tao_File_Tam",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Tao_Thu_Muc_Hoc_Tam",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tao_Thu_Muc_Hoc_Tam": {
+      "main": [
+        [
+          {
+            "node": "Tao_File_Tam",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tao_File_Tam": {
+      "main": [
+        [
+          {
+            "node": "Luu_File_Tam",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gom_Sai_Lech": {
+      "main": [
+        [
+          {
+            "node": "Co_Sai_Lech",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Co_Sai_Lech": {
+      "main": [
+        [
+          {
+            "node": "Phan_Tich_Quy_Tac_Free",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Ket_Thuc_Hoc",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Phan_Tich_Quy_Tac_Free": {
+      "main": [
+        [
+          {
+            "node": "Kiem_Ket_Qua_AI",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Kiem_Ket_Qua_AI": {
+      "main": [
+        [
+          {
+            "node": "Re_Ket_Qua_AI",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Re_Ket_Qua_AI": {
+      "main": [
+        [
+          {
+            "node": "Chuan_Hoa_De_Xuat",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "La_Cho_429",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "La_Cho_429": {
+      "main": [
+        [
+          {
+            "node": "Cho_429",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Ket_Thuc_Hoc",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cho_429": {
+      "main": [
+        [
+          {
+            "node": "Phan_Tich_Quy_Tac_Free",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Chuan_Hoa_De_Xuat": {
+      "main": [
+        [
+          {
+            "node": "Gia_Han_Khoa_Hoc",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Co_Dong_Can_Ghi": {
+      "main": [
+        [
+          {
+            "node": "Ghi_Checkpoint_Batch",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Ket_Thuc_Hoc",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ghi_Checkpoint_Batch": {
+      "main": [
+        [
+          {
+            "node": "Chuan_Bi_Ghi_De_Xuat",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Chuan_Bi_Ghi_De_Xuat": {
+      "main": [
+        [
+          {
+            "node": "Ghi_De_Xuat",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ghi_De_Xuat": {
+      "main": [
+        [
+          {
+            "node": "Ket_Thuc_Hoc",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ket_Thuc_Hoc": {
+      "main": [
+        [
+          {
+            "node": "Ghi_Run_Log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ghi_Run_Log": {
+      "main": [
+        [
+          {
+            "node": "Co_Tra_Khoa_Hoc",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Co_Cong_Khoa_Noi_Bo": {
+      "main": [
+        [
+          {
+            "node": "Yeu_Cau_Khoa_Hoc",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Ket_Thuc_Hoc",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Yeu_Cau_Khoa_Hoc": {
+      "main": [
+        [
+          {
+            "node": "Xac_Nhan_Khoa_Hoc",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Xac_Nhan_Khoa_Hoc": {
+      "main": [
+        [
+          {
+            "node": "Co_Quyen_Hoc",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Co_Tra_Khoa_Hoc": {
+      "main": [
+        [
+          {
+            "node": "Tra_Khoa_Hoc",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Chia_Tung_Bo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tra_Khoa_Hoc": {
+      "main": [
+        [
+          {
+            "node": "Chia_Tung_Bo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gia_Han_Khoa_Hoc": {
+      "main": [
+        [
+          {
+            "node": "Kiem_Gia_Han_Khoa",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Kiem_Gia_Han_Khoa": {
+      "main": [
+        [
+          {
+            "node": "Co_Quyen_Ghi_Hoc",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Co_Quyen_Ghi_Hoc": {
+      "main": [
+        [
+          {
+            "node": "Co_Dong_Can_Ghi",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Chia_Tung_Bo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}
