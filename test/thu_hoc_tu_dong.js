@@ -553,7 +553,15 @@ async function run() {
     const rawErr = { error: { config: { headers: { Authorization: 'FIXTURE-KHONG-GHI' } } } };
     const anToan = await chayNode('Kiem_Gia_Han_Khoa', [rawErr], { Chia_Tung_Bo: [ctx] });
     assert.ok(!anToan[0].json.ly_do.includes('FIXTURE-KHONG-GHI'));
-    ok('Hậu kiểm bản nối B9: gom đúng từng run, trả trạng thái mất khóa và giữ lỗi an toàn');
+
+    const nCp = WF.nodes.find((n) => n.name === 'Ghi_Checkpoint_Batch');
+    const cpCols = nCp && nCp.parameters && nCp.parameters.columns;
+    assert.ok(cpCols && Array.isArray(cpCols.schema) && cpCols.schema.length === Object.keys(cpCols.value || {}).length,
+      'Ghi_Checkpoint_Batch (defineBelow) phải khai báo đủ columns.schema trên n8n 3.7.4');
+    const nLog = WF.nodes.find((n) => n.name === 'Ghi_Run_Log');
+    assert.ok(nLog && nLog.parameters && nLog.parameters.columns && Array.isArray(nLog.parameters.columns.schema),
+      'Ghi_Run_Log phải có columns.schema dạng mảng');
+    ok('Hậu kiểm bản nối B9: gom đúng từng run, trả trạng thái mất khóa, đủ columns.schema và giữ lỗi an toàn');
   }
 
   console.log('Thử WF-Hoc_Tu_Dong (B4 vòng 2): không lỗi');
