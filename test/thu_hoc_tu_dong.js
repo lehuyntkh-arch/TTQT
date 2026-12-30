@@ -218,7 +218,9 @@ async function run() {
       assert.strictEqual(n.parameters.genericAuthType, 'httpHeaderAuth');
       assert.strictEqual(n.credentials.httpHeaderAuth.name, 'TTQT_HOC_LOCK');
       assert.strictEqual(n.parameters.options.redirect.redirect.followRedirects, false);
-      assert.strictEqual(n.parameters.headerParameters, undefined);
+      assert.deepStrictEqual(n.parameters.headerParameters.parameters, [
+        { name: 'content-type', value: 'application/json' },
+      ]);
     }
 
     // 4b. Hai lượt đồng thời cùng bo3_key qua Yeu_Cau_Khoa_Hoc -> Xac_Nhan_Khoa_Hoc: chỉ 1 lượt thắng quyền sở hữu
