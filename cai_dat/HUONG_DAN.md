@@ -51,6 +51,14 @@ quyền trên repo đích đã duyệt và đặt `GITHUB_DISPATCH_URL` trong
 kiểm tra mapping credential trên n8n đích trước khi publish. Giữ nguyên
 credential và khóa `Kiem_Khoa` đang sử dụng. Xem [sổ nghiệm thu TEST](../docs/ke_hoach/tu_hoc_tu_dong.md).
 
+Bộ cài cũng tạo vỏ `TTQT_HOC_LOCK` cho WF-Hoc. Trên n8n hiện có, tạo
+hoặc chọn credential HTTP Header Auth tương ứng rồi gắn vào
+`Yeu_Cau_Khoa_Hoc`, `Gia_Han_Khoa_Hoc`, `Tra_Khoa_Hoc`. Dùng tên header
+`x-ttqt-khoa-noi-bo` và giá trị `TTQT_HOC_LOCK_SECRET` của đúng dịch vụ web.
+Giữ khóa riêng cho mỗi môi trường. `HOC_LOCK_URL` trong `Config_He_Thong`
+chỉ chứa địa chỉ nội bộ `http://web:8091` (VM) hoặc `http://web-test:8091`
+(TEST). Giữ WF-Hoc tắt đến khi có kết quả kiểm trên môi trường đích.
+
 **Không để hai n8n cùng publish.** Cả hai sẽ cùng đọc một bảng TTQT_BoNho theo lịch, tốn hai lần khóa Gemini và ghi trùng.
 
 ## 4. Chuyển nguyên n8n đang chạy về máy chủ riêng

@@ -40,7 +40,10 @@ fs.readdirSync(path.join(GOC, 'workflows')).filter(function (f) { return /\.json
       const github = wf === 'WF-W' && n.type === 'n8n-nodes-base.httpRequest' &&
         ['Goi_GitHub_Dispatch', 'Goi_GitHub_Dispatch_Thu_Lai', 'Tra_Cuu_PR_GitHub'].includes(n.name) &&
         k === 'httpHeaderAuth' && c.name === 'GitHub_TTQT_PR';
-      if (CRED.indexOf(c.name) < 0 && !github) loi.push(wf + ' / ' + n.name + ': credential lạ "' + c.name + '"');
+      const khoaHoc = wf === 'WF-Hoc' && n.type === 'n8n-nodes-base.httpRequest' &&
+        ['Yeu_Cau_Khoa_Hoc', 'Gia_Han_Khoa_Hoc', 'Tra_Khoa_Hoc'].includes(n.name) &&
+        k === 'httpHeaderAuth' && c.name === 'TTQT_HOC_LOCK';
+      if (CRED.indexOf(c.name) < 0 && !github && !khoaHoc) loi.push(wf + ' / ' + n.name + ': credential lạ "' + c.name + '"');
     });
     if (n.disabled) loi.push(wf + ' / ' + n.name + ': node đang tắt');
     // 16. Code node bật Execute Once chỉ nhận dòng đầu vào đầu tiên: $input.all() khi đó mất các dòng sau (lỗi WF-E Gom_Loi, phát hiện 21/12/2026)

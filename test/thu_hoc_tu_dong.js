@@ -162,7 +162,7 @@ async function run() {
       Doc_Config: [
         { key: 'MODEL_RE', value: 'models/gemini-2.5-flash' },
         { key: 'HOC_LOCK_URL', value: 'http://web:8091' },
-        { key: 'HOC_LOCK_SECRET', value: 'test_secret_noi_bo' },
+        { key: 'HOC_LOCK_SECRET', value: 'thu_khoa_cu_khong_duoc_truyen' },
       ],
       Doc_Run_Log: [{}], // sheet rỗng hợp lệ (alwaysOutputData)
       Doc_De_Xuat: [{}], // sheet rỗng hợp lệ
@@ -174,6 +174,7 @@ async function run() {
     assert.strictEqual(chot[0].json.can_claim_khoa, true);
     assert.strictEqual(chot[1].json.dossier_id, 'TEST-B4-2');
     assert.strictEqual(chot[1].json.can_claim_khoa, true);
+    assert.ok(!JSON.stringify(chot).includes('thu_khoa_cu_khong_duoc_truyen'));
     ok('Luồng payload qua Sheets: bảo toàn đủ 2 bộ dù $input sau Doc_Tu_Choi là hàng Sheets, sheet rỗng vẫn chạy tiếp');
   }
 
@@ -200,25 +201,38 @@ async function run() {
     const pTay = makePayload('TEST-TAY', 'T1', { claimed: true, owner_id: 'exec_tay', expires_at: new Date(nowMs + 60000).toISOString() });
     const nhanTay = await chayNode('Nhan_Payload', [pTay], { Chay_Tay: [pTay] });
     assert.strictEqual(nhanTay[0].json._khoa_nguyen_tu, undefined, 'Nhan_Payload không được giữ _khoa_nguyen_tu tự khai');
-    const chotTay = await chayNode('Chot_Quyen_Hoc', [{}], {
-      Nhan_Payload: nhanTay,
-      Doc_Config: [{}], Doc_Run_Log: [{}], Doc_De_Xuat: [{}], Doc_Tu_Choi: [{}],
-    }, 'exec_tay');
-    assert.strictEqual(chotTay[0].json.cho_phep, false);
-    assert.strictEqual(chotTay[0].json.trang_thai, 'cho_hoc');
-    assert.strictEqual(chotTay[0].json.ly_do, 'thieu_cong_khoa_nguyen_tu');
+    for (const url of ['', 'https://example.invalid', 'http://web:8091@outside.invalid']) {
+      const chotTay = await chayNode('Chot_Quyen_Hoc', [{}], {
+        Nhan_Payload: nhanTay,
+        Doc_Config: [{ key: 'HOC_LOCK_URL', value: url }], Doc_Run_Log: [{}], Doc_De_Xuat: [{}], Doc_Tu_Choi: [{}],
+      }, 'exec_tay');
+      assert.strictEqual(chotTay[0].json.cho_phep, false);
+      assert.strictEqual(chotTay[0].json.can_claim_khoa, false);
+      assert.strictEqual(chotTay[0].json.trang_thai, 'cho_hoc');
+      assert.strictEqual(chotTay[0].json.ly_do, 'thieu_cong_khoa_nguyen_tu');
+    }
+
+    for (const ten of ['Yeu_Cau_Khoa_Hoc', 'Gia_Han_Khoa_Hoc', 'Tra_Khoa_Hoc']) {
+      const n = nodeByName(ten);
+      assert.strictEqual(n.parameters.authentication, 'genericCredentialType');
+      assert.strictEqual(n.parameters.genericAuthType, 'httpHeaderAuth');
+      assert.strictEqual(n.credentials.httpHeaderAuth.name, 'TTQT_HOC_LOCK');
+      assert.strictEqual(n.parameters.options.redirect.redirect.followRedirects, false);
+      assert.strictEqual(n.parameters.headerParameters, undefined);
+    }
 
     // 4b. Hai lượt đồng thời cùng bo3_key qua Yeu_Cau_Khoa_Hoc -> Xac_Nhan_Khoa_Hoc: chỉ 1 lượt thắng quyền sở hữu
     const lock2 = new AtomicLockMock();
     const pA = makePayload('TEST-RACE', 'R1', null);
     const cfgKhoa = [
-      { key: 'HOC_LOCK_URL', value: 'http://web:8091' },
-      { key: 'HOC_LOCK_SECRET', value: 'test_secret_noi_bo' },
+      { key: 'HOC_LOCK_URL', value: 'http://web-test:8091/' },
     ];
     const cA0 = await chayNode('Chot_Quyen_Hoc', [{}], {
       Nhan_Payload: await chayNode('Nhan_Payload', [pA], { Tu_WF_H: [pA] }),
       Doc_Config: cfgKhoa, Doc_Run_Log: [{}], Doc_De_Xuat: [{}], Doc_Tu_Choi: [{}],
     }, 'exec_A');
+    assert.strictEqual(cA0[0].json.hoc_lock_url, 'http://web-test:8091');
+    assert.strictEqual(cA0[0].json.can_claim_khoa, true);
     const cB0 = await chayNode('Chot_Quyen_Hoc', [{}], {
       Nhan_Payload: await chayNode('Nhan_Payload', [pA], { Tu_WF_H: [pA] }),
       Doc_Config: cfgKhoa, Doc_Run_Log: [{}], Doc_De_Xuat: [{}], Doc_Tu_Choi: [{}],
@@ -226,6 +240,9 @@ async function run() {
 
     const claimA = Object.assign({ lock_token: 'tok_A' }, lock2.claim(pA.bo3_key, 'exec_A', 60000, nowMs));
     const claimB = lock2.claim(pA.bo3_key, 'exec_B', 60000, nowMs + 100);
+    const tuChoiKhoa = await chayNode('Xac_Nhan_Khoa_Hoc', [{ statusCode: 401 }], { Chia_Tung_Bo: cA0 });
+    assert.strictEqual(tuChoiKhoa[0].json.cho_phep, false);
+    assert.strictEqual(tuChoiKhoa[0].json.trang_thai, 'cho_hoc');
     const xnA = await chayNode('Xac_Nhan_Khoa_Hoc', [claimA], { Chia_Tung_Bo: cA0 });
     const xnB = await chayNode('Xac_Nhan_Khoa_Hoc', [claimB], { Chia_Tung_Bo: cB0 });
     assert.strictEqual(xnA[0].json.cho_phep, true);
@@ -381,7 +398,6 @@ async function run() {
       Nhan_Payload: await chayNode('Nhan_Payload', [pRetry], { Tu_WF_H: [pRetry] }),
       Doc_Config: [
         { key: 'HOC_LOCK_URL', value: 'http://web:8091' },
-        { key: 'HOC_LOCK_SECRET', value: 'test_secret_noi_bo' },
       ],
       Doc_Run_Log: runLogRetry,
       Doc_De_Xuat: [dongGhi[0].json], // dòng 1 đã ghi từ trước

@@ -572,7 +572,7 @@ TTQT (tu_hoc_tu_dong B3): theo dõi thư mục Hoàn chỉnh, phân biệt Đi�
 | Chia_Tung_Bo | splitInBatches |  | 0: – · 1: Co_Cong_Khoa_Noi_Bo |
 | Co_Cong_Khoa_Noi_Bo | if |  | 0: Yeu_Cau_Khoa_Hoc · 1: Ket_Thuc_Hoc |
 | Co_Quyen_Hoc | if |  | 0: Da_Co_Batch_Retry · 1: Ket_Thuc_Hoc |
-| Yeu_Cau_Khoa_Hoc | httpRequest | POST ={{ $json.hoc_lock_url.replace(/\/+$/, "") + "/hoc/claim" }}; onError continueRegularOutput | Xac_Nhan_Khoa_Hoc |
+| Yeu_Cau_Khoa_Hoc | httpRequest | POST ={{ $json.hoc_lock_url.replace(/\/+$/, "") + "/hoc/claim" }}; TTQT_HOC_LOCK; onError continueRegularOutput | Xac_Nhan_Khoa_Hoc |
 | Da_Co_Batch_Retry | if |  | 0: Chuan_Hoa_De_Xuat · 1: Doc_Meta_Hoan_Chinh |
 | Xac_Nhan_Khoa_Hoc | code | `nodes/WF-Hoc/Xac_Nhan_Khoa_Hoc.js` (62 dòng); đọc `Chia_Tung_Bo`, `Chot_Quyen_Hoc` | Co_Quyen_Hoc |
 | Doc_Meta_Hoan_Chinh | googleDrive | fileFolder.search; GDrive_TTQT; onError continueRegularOutput | Tim_Ban_He_Thong |
@@ -596,7 +596,7 @@ TTQT (tu_hoc_tu_dong B3): theo dõi thư mục Hoàn chỉnh, phân biệt Đi�
 | Re_Ket_Qua_AI | if |  | 0: Chuan_Hoa_De_Xuat · 1: La_Cho_429 |
 | Chuan_Hoa_De_Xuat | code | `nodes/WF-Hoc/Chuan_Hoa_De_Xuat.js` (291 dòng); đọc `Chia_Tung_Bo`, `Chot_Quyen_Hoc`, `Doc_Config`, `Doc_Tu_Choi`, `Doc_De_Xuat` | Gia_Han_Khoa_Hoc |
 | La_Cho_429 | if |  | 0: Cho_429 · 1: Ket_Thuc_Hoc |
-| Gia_Han_Khoa_Hoc | httpRequest | POST ={{ $("Chia_Tung_Bo").first().json.hoc_lock_url.replace(/\/…; đọc `Chia_Tung_Bo`, `Xac_Nhan_Khoa_Hoc`; onError continueRegularOutput | Kiem_Gia_Han_Khoa |
+| Gia_Han_Khoa_Hoc | httpRequest | POST ={{ $("Chia_Tung_Bo").first().json.hoc_lock_url.replace(/\/…; đọc `Chia_Tung_Bo`, `Xac_Nhan_Khoa_Hoc`; TTQT_HOC_LOCK; onError continueRegularOutput | Kiem_Gia_Han_Khoa |
 | Kiem_Gia_Han_Khoa | code | `nodes/WF-Hoc/Kiem_Gia_Han_Khoa.js` (60 dòng); đọc `Chia_Tung_Bo`, `Chot_Quyen_Hoc`, `Chuan_Hoa_De_Xuat` | Co_Quyen_Ghi_Hoc |
 | Co_Dong_Can_Ghi | if |  | 0: Ghi_Checkpoint_Batch · 1: Ket_Thuc_Hoc |
 | Cho_429 | wait | chờ 90 | Phan_Tich_Quy_Tac_Free |
@@ -607,7 +607,7 @@ TTQT (tu_hoc_tu_dong B3): theo dõi thư mục Hoàn chỉnh, phân biệt Đi�
 | Ket_Thuc_Hoc | code | `nodes/WF-Hoc/Ket_Thuc_Hoc.js` (78 dòng); đọc `Chia_Tung_Bo`, `Chot_Quyen_Hoc`, `Chuan_Hoa_De_Xuat` | Ghi_Run_Log |
 | Ghi_Run_Log | googleSheets | append Run_Log; GSheets_TTQT; thử lại 3 | Co_Tra_Khoa_Hoc |
 | Co_Tra_Khoa_Hoc | if | đọc `Xac_Nhan_Khoa_Hoc` | 0: Tra_Khoa_Hoc · 1: Chia_Tung_Bo |
-| Tra_Khoa_Hoc | httpRequest | POST ={{ $("Chia_Tung_Bo").first().json.hoc_lock_url.replace(/\/…; đọc `Chia_Tung_Bo`, `Xac_Nhan_Khoa_Hoc`, `Ket_Thuc_Hoc`; onError continueRegularOutput | Chia_Tung_Bo |
+| Tra_Khoa_Hoc | httpRequest | POST ={{ $("Chia_Tung_Bo").first().json.hoc_lock_url.replace(/\/…; đọc `Chia_Tung_Bo`, `Xac_Nhan_Khoa_Hoc`, `Ket_Thuc_Hoc`; TTQT_HOC_LOCK; onError continueRegularOutput | Chia_Tung_Bo |
 
 ## WF-LT_Luu_Tru (`viVwayrH5AaEVMsJ`, 75 node)
 
