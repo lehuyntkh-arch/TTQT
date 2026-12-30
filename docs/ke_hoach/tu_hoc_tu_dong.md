@@ -576,6 +576,49 @@ Cập nhật sổ, push bằng chứng đã ẩn danh lên ag/tu-hoc-b9 và tr�
 Giữ WF-H stub, không merge main, cập nhật VM hoặc publish n8n.
 ```
 
+## Bàn giao triển khai 2.3.0 sau PR #15
+
+Người dùng đã duyệt gộp PR #15, cập nhật VM 2.3.0 và publish workflow
+cho đợt này. PR #15 đã gộp vào main tại `59f2bf2`. Kiểm sau triển khai
+chỉ dùng bộ TEST. Không suy ra quyền chạy hồ sơ thật hoặc dọn dữ liệu.
+
+```text
+Bạn là Antigravity Worker của lehuyntkh-arch/TTQT. Triển khai bản
+2.3.0 đã gộp qua PR #15, main 59f2bf2. Người dùng đã duyệt cập nhật
+VM và publish workflow của đợt này. Đọc AGENTS.md, sổ và
+cai_dat/HUONG_DAN.md. Phần TEST chỉ dùng fixture và tài nguyên TEST.
+Không cần hỏi lại việc đã duyệt. Dừng nhánh bị chặn nếu có sai lệch
+live chưa giải thích, mất quyền hoặc lỗi số liệu. Báo phần đã làm.
+
+1. Trước khi cập nhật, xác nhận commit nguồn, build hiện hành, quyền
+   truy cập và dịch vụ đang chạy. Sao lưu web và dữ liệu/SQLite, n8n
+   và các workflow liên quan, kèm updatedAt/version ID và cách khôi phục.
+   Giữ bản khóa riêng Kiem_Khoa của WF-W, cấu hình thư mục, Sheets và
+   binding credential hiện hành. Tránh ghi đè thay đổi live khác repo.
+2. Cập nhật web 2.3.0 bằng bộ cài/cơ chế VM hiện hành. Trước khi nhập
+   WF-W, xác nhận mapping GitHub_TTQT_PR đúng repo được phép. Bộ cài cũ
+   có thể thiếu vỏ credential ID GitHubTTQTPR0001. Gắn credential hợp lệ
+   từ kho bí mật trên môi trường đích. Không sao chép PAT TEST vào live.
+   Xác nhận /suc-khoe, phiên bản, đăng nhập và luồng API quản trị.
+3. Đồng bộ và publish WF-C, WF-H, WF-W và WF-LT theo nhánh đã duyệt.
+   Giữ stub WF-H trong lượt triển khai nền. Nhập WF-Hoc với ID thật,
+   so binding n8n và kiểm /hoc/claim, /hoc/gia-han, /hoc/xong từ n8n
+   với web 2.3.0. Không đưa khóa vào Sheets, item JSON, Git hay log.
+   Dùng credential riêng và giữ chính sách chặn env. Nếu workflow
+   hiện hành chưa hỗ trợ binding khóa nội bộ an toàn hoặc chưa có
+   credential prod hợp lệ, giữ stub và báo blocker cụ thể. Không dùng
+   secret TEST hoặc thay các chốt quyền hiện hành để mở luồng.
+4. Nếu các cổng đã đạt, bàn giao bản nối ID WF-Hoc thực tế để đồng bộ
+   Git. Kiểm bằng TEST trên đúng topology: PL → BC → QĐ, cùng bo3_key
+   chỉ một lượt ghi, khóa hết hạn 409 không ghi, Sheets giữ nguyên
+   quyết định, và PR chỉ thử ở TTQT-TEST. Khi bật nhánh lịch, kiểm lại
+   liên kết, trạng thái publish, Run_Log và điều kiện quay lui.
+5. Nếu kiểm lỗi, khôi phục từ bản sao và giữ stub. Ghi chính xác phần
+   đã cập nhật/publish và phần giữ nguyên. Push bằng chứng ẩn danh
+   vào ag/tu-hoc-b9-release kèm SHA, phiên bản VM, workflow ID, mốc
+   updatedAt và exec TEST để Codex đối chiếu và khép sổ.
+```
+
 ## Các bước
 
 Trạng thái: chưa làm, đang làm, xong, lỗi, chờ người dùng, bỏ. Bước "xong" phải có Commit (mã commit, hoặc "cùng commit" khi ghi trong chính commit làm bước đó; "không cần" nếu bước không sửa kho). Bước "lỗi" phải ghi ở Ghi chú "đã khắc phục …" hoặc "chưa khắc phục …".
@@ -591,7 +634,7 @@ Trạng thái: chưa làm, đang làm, xong, lỗi, chờ người dùng, bỏ. 
 | B6 | ○ **[AG tự kiểm → bàn giao Codex]** Mở rộng `WF-W_Giao_Dien` (`ds_de_xuat`, `quyet_de_xuat`) và backend `giao_dien/may_chu/` (`GET /api/quan-tri/de-xuat`, `POST /api/quan-tri/de-xuat/quyet`, bộ đệm 60s chống `429`, quyền `quan_tri`, ghi `Tu_Choi_Quy_Tac` khi từ chối); giữ nguyên khóa `Kiem_Khoa` trên n8n live | B2 | chưa làm | xong | — | — | 68ac4b7 | Đã tích hợp API và cổng khóa; cần nghiệm thu topology và TTL ở B9 trước khi nối WF-H. |
 | B7 | ○ **[AG tự kiểm → bàn giao Codex]** Dựng Hộp duyệt "Đề xuất cải tiến" ngay trên tab Quản trị web (`giao_dien/nguon/src/features/admin/`, Q1A): bảng 3 cột `Quy tắc cũ · Quy tắc mới · Đề xuất`, cờ cảnh báo đỏ khi chạm `NT-xx`, số hồ sơ gặp (Q2B), nút xem bằng chứng thu gọn, nhóm phụ `Lỗi thực thi`, 3 nút thao tác (`Duyệt`, `Sửa & Duyệt`, `Từ chối`); kiểm thử build + Playwright 4 viewport (`1440`, `1280`, `1000`, `390`) | B6 | đang làm | xong | Antigravity → Codex | 29/12/2026 | d214f7c | Đã tích hợp theo bàn giao Worker, Codex chạy lại TypeScript, Vite, worker và hồi quy. |
 | B8 | ★ **[Review chéo]** Xây đường ống tự động hóa sau nút **Duyệt** theo **Q4A + Q5A**: `WF-W` gọi GitHub `repository_dispatch` → GitHub Actions tự tạo nhánh + PR khung (cập nhật sẵn `docs/quy_tac_goc.json` & mục 1 `docs/thiet_ke_quy_trinh.md`, gắn nhãn `duyet-quy-tac`); đồng bộ lệnh `/trien-khai-de-xuat` ở `lenh/`, `.claude/commands/`, `.agents/workflows/`, `.agents/skills/` để Codex/Antigravity viết code + ca thử hồi quy đẩy tiếp vào chính PR đó | B1, B6 | chưa làm | xong | Antigravity → Codex | 29/12/2026 | cùng commit | Review vòng 2 đạt cục bộ. GitHub dispatch thật chờ nghiệm thu B9. |
-| B9 | ★ **[Codex chủ trì chốt + Cổng duyệt]** Codex tổng hợp toàn bộ nhánh vào `feat/tu-hoc-tu-dong`, chạy toàn bộ bộ kiểm thử (`npm run kiem`, `node test/chay.js`, build `giao_dien` `2.3.0`), đồng bộ bản nháp `WF-C`/`WF-H`/`WF-Hoc`/`WF-W`/`WF-LT` lên n8n (chưa publish), cập nhật `docs/thiet_ke_quy_trinh.md` mục 8 + `CHANGELOG.md` + `docs/huong_dan_van_hanh.md`, mở PR về `main` chờ người dùng duyệt gộp, publish live & cập nhật VM | B1–B8 | chưa làm | chờ người dùng | — | 29/12/2026 | 13362fc | Nghiệm thu các cổng TEST đạt. PR #15 giữ nháp, WF-H giữ stub. Chờ duyệt gộp, VM và publish riêng. |
+| B9 | ★ **[Codex chủ trì chốt + Cổng duyệt]** Codex tổng hợp toàn bộ nhánh vào `feat/tu-hoc-tu-dong`, chạy toàn bộ bộ kiểm thử (`npm run kiem`, `node test/chay.js`, build `giao_dien` `2.3.0`), đồng bộ bản nháp `WF-C`/`WF-H`/`WF-Hoc`/`WF-W`/`WF-LT` lên n8n (chưa publish), cập nhật `docs/thiet_ke_quy_trinh.md` mục 8 + `CHANGELOG.md` + `docs/huong_dan_van_hanh.md`, mở PR về `main` chờ người dùng duyệt gộp, publish live & cập nhật VM | B1–B8 | chưa làm | đang làm | — | 29/12/2026 | 13362fc | Nghiệm thu TEST đạt. Người dùng đã duyệt triển khai. PR #15 đã gộp main 59f2bf2, chờ bằng chứng cập nhật VM/publish và bật WF-Hoc. |
 
 ## Phiên làm việc
 
@@ -599,6 +642,7 @@ Mới nhất trên. Ghi cuối mỗi phiên, kể cả khi dừng giữa chừng
 
 | Ngày giờ | Agent | Bước | Đã làm | Kết quả kiểm | Lỗi gặp | Đã khắc phục | Giao lại |
 | --- | --- | --- | --- | --- | --- | --- | --- |
+| 30/12/2026 01:56 UTC | Codex | B9 triển khai | Người dùng duyệt toàn đợt, PR #15 đã gộp vào main 59f2bf2 | HEAD PR 19657ae sạch, bốn CI mới đạt, bộ CI mã 757a0fe đạt 9/9. Đối chiếu main trên origin sau merge | Cloud n8n GET workflow trả 401, chưa có quyền quản trị VM trong phiên | Đã gộp và lưu brief triển khai theo phạm vi duyệt. Chưa cập nhật/publish/đổi stub | Antigravity dùng kết nối quản trị bên VM, chạy brief và trả SHA bằng chứng. |
 | 30/12/2026 01:51 UTC | Codex | B9 chốt nghiệm thu TEST | Tích hợp bàn giao 13362fc vào PR #15, đối chiếu hai ca khóa với yêu cầu nghiệm thu | Theo exec 24156 một owner thắng, gia hạn/chốt đúng. Exec 24162 hết hạn trả 409, Ghi_De_Xuat không chạy, Sheets 0→0. CI 757a0fe đạt 9/9 | Phần tích hợp trên VM đang vận hành và publish chưa thực hiện | Các cổng TEST đã đạt. Bằng chứng runtime do Worker chạy trên nháp cô lập | Chờ người dùng duyệt riêng gộp main, cập nhật VM và publish. Giữ WF-H stub tới khi triển khai được duyệt. |
 | 30/12/2026 01:49 UTC | Antigravity (Worker) | B9 (chốt ca khóa thật `web-test:8091`) | Nhánh `ag/tu-hoc-b9` (trên `757a0fe`, PR #15): dùng credential Header Auth `TTQT_HOC_LOCK_TEST` (`id=NCouXXDIlkis9VnV`, `x-ttqt-khoa-noi-bo`, không đưa secret ra output/Git/log/chat) chạy 2 nháp tạm cô lập từ n8n 3.7.4 sang `http://web-test:8091` (`2.3.0`) và bảng Google Sheets TEST cô lập (đã xóa cả 2 nháp và dọn bảng sau kiểm): (1) **Vòng đời khóa & tranh chấp cùng `bo3_key` (exec `24156`):** `POST /hoc/claim` (`owner-A1`, TTL 60s) → `HTTP 200 claimed=true`; `POST /hoc/claim` (`owner-A2`, cùng `bo3_key`) → `HTTP 200 claimed=false` (`owner_id=owner-A1`, đúng 1 owner thắng); `POST /hoc/gia-han` (`owner-A1`, TTL 120s) → `HTTP 200 ok=true` (đẩy `expires_at`); `POST /hoc/xong` (`da_hoc`) → `HTTP 200 ok=true, trang_thai=da_hoc`; `POST /hoc/claim` (`owner-A3` sau `da_hoc`) → `HTTP 200 claimed=false, da_hoc=true`. (2) **Ca hết hạn TTL `409` không ghi Sheets (exec `24162`):** đọc `De_Xuat_Quy_Tac` TEST trước = **`0` dòng** → `POST /hoc/claim` (`owner-EXP1`, TTL 30s) → `HTTP 200 claimed=true` → chờ thật **33 giây** → `Gia_Han_Khoa_Hoc` (`POST /hoc/gia-han`) trả **`HTTP 409`** → `Kiem_Gia_Han_Khoa` trả `_mat_quyen_khoa=true, _can_ghi=false, ly_do=mat_quyen_khoa_truoc_khi_ghi:409` → `Co_Quyen_Ghi_Hoc` bỏ qua `Ghi_De_Xuat` (`ran=false`) → `POST /hoc/xong` (`da_hoc`) trên khóa hết hạn cũng trả **`HTTP 409`** → đọc lại `De_Xuat_Quy_Tac` TEST sau = **`0` dòng**. Giữ nguyên `WF-H` stub, PR #15 nháp, hệ thống vận hành, PR `TTQT-TEST#1` & `#2`. | **Chạy thật n8n 3.7.4 + `web-test:8091` + Sheets TEST:** exec `24156` (claim `200`, tranh chấp cùng `bo3_key` `claimed=false`, gia hạn `200`, chốt `da_hoc` `200`, claim lại `da_hoc=true`); exec `24162` (TTL 30s chờ 33s → `/hoc/gia-han` `409`, `/hoc/xong` `409`, `Ghi_De_Xuat ran=false`, Sheets TEST trước = `0` dòng / sau = `0` dòng). `node test/kiem_so.js` đạt 16/16. | — | Hoàn tất 100% các cổng nghiệm thu runtime B9 (GitHub `TTQT-TEST`, Sheets TEST đọc lại, `web-test:8091` có xác thực & fencing `409`). | Bàn giao `ag/tu-hoc-b9` cho Codex tổng hợp vào PR #15 (giữ ở dạng nháp, giữ `WF-H` stub) và trình người dùng duyệt riêng trước khi gộp `main`, cập nhật VM `2.3.0` và publish n8n. |
 | 30/12/2026 01:38 UTC | Codex | B9 Sheets TEST | Tích hợp 6428ef0. Thêm kiểm hồi quy columns.schema trên bốn node Google Sheets appendOrUpdate | Bằng chứng Worker 24143/24144: 1 dòng chuyển da_duyet → da_mo_pr, giữ người duyệt và link TTQT-TEST#2; lần 2 không ghi. Codex chạy 37/37 bộ, TEST-DS06 khớp 26 dòng | Chưa có Header Auth khóa cho web-test; Cloud đọc API n8n trả 401 | Sheets đạt, giữ stub trong khi chờ ca khóa xác thực | Tạo credential Header Auth TEST tên TTQT_HOC_LOCK_TEST với header x-ttqt-khoa-noi-bo và secret của riêng web-test. Chỉ gắn trong workflow nháp TEST; gửi lại bằng chứng theo brief cổng khóa. |

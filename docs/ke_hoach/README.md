@@ -11,7 +11,7 @@ Vai trò, để không chép trùng:
 
 | Mã việc | Tên | Trạng thái | Bước kế tiếp | Cần người dùng quyết | File |
 | --- | --- | --- | --- | --- | --- |
-| tu_hoc_tu_dong | Tự động hóa vòng tự học bộ 3 file hoàn chỉnh (PL+BC+QĐ), đối chiếu Bộ nguyên tắc gốc và Hộp duyệt quy tắc 3 cột trên tab Quản trị web (Codex điều phối, Antigravity worker) | đang mở | B9 (các cổng TEST đạt, PR #15 giữ nháp; chờ duyệt triển khai) | Cần duyệt riêng gộp main, cập nhật VM và publish | [tu_hoc_tu_dong.md](tu_hoc_tu_dong.md) |
+| tu_hoc_tu_dong | Tự động hóa vòng tự học bộ 3 file hoàn chỉnh (PL+BC+QĐ), đối chiếu Bộ nguyên tắc gốc và Hộp duyệt quy tắc 3 cột trên tab Quản trị web (Codex điều phối, Antigravity worker) | đang mở | B9 (PR #15 đã gộp main 59f2bf2; chờ kết quả VM/publish) | Đã duyệt triển khai; xem brief và bước kiểm trên VM | [tu_hoc_tu_dong.md](tu_hoc_tu_dong.md) |
 | luu_tru_du_lieu | Lưu trữ kết quả hồ sơ đã xong (thư mục theo dự án trong Luu_Tru, sheet đối chiếu), dọn dữ liệu khỏi TTQT_BoNho, giới hạn Run_Log 90 ngày | đang mở | Chỉ còn B3 (chạy thật `TEST-…` qua form `WF-LT` đã publish) | Chọn 1 hồ sơ `TEST-…` chạy thử qua form `WF-LT` để đóng việc | [luu_tru_du_lieu.md](luu_tru_du_lieu.md) |
 | audit_prompt | Audit lời nhắc Gemini (WF-R, SW-KT, SW-File), sổ lỗi hay gặp docs/audit_prompt.md | đang mở | B6 | Hồ sơ `TEST-…` để chạy thử (B6) | [audit_prompt.md](audit_prompt.md) |
 | san_pham_hoa | Tinh chỉnh kho theo chuẩn sản phẩm (tổng quan hồ sơ, phân công, trao đổi, phiếu in, vận hành an toàn, bảo mật) | đang mở | B6 | Chọn hướng N1 đến N9 ở docs/lo_trinh.md (N10 đã xong ở 2.1.11) | [san_pham_hoa.md](san_pham_hoa.md) |
