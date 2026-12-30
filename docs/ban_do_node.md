@@ -553,7 +553,7 @@ TTQT (tu_hoc_tu_dong B3): theo dõi thư mục Hoàn chỉnh, phân biệt Đi�
 | Viec_Hoc | code | `nodes/WF-H/Viec_Hoc.js` (19 dòng); đọc `Chia_Viec` | Goi_WF_Hoc |
 | Goi_WF_C2 | executeWorkflow | gọi WF-C2_Xuat_Bao_Cao; onError continueRegularOutput | Tao_Run_Log |
 | Goi_WF_C3 | executeWorkflow | gọi WF-C3_Xuat_Quyet_Dinh; onError continueRegularOutput | Tao_Run_Log |
-| Goi_WF_Hoc | code | `nodes/WF-H/Goi_WF_Hoc.js` (17 dòng); onError continueRegularOutput | Tao_Run_Log |
+| Goi_WF_Hoc | executeWorkflow | gọi WFHocTuDongTTQT1; onError continueRegularOutput | Tao_Run_Log |
 | Tao_Run_Log | code | `nodes/WF-H/Tao_Run_Log.js` (28 dòng) | Ghi_Run_Log |
 | Ghi_Run_Log | googleSheets | append Run_Log; GSheets_TTQT; onError continueRegularOutput; thử lại 3 |  |
 

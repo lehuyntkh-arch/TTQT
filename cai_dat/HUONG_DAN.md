@@ -57,7 +57,8 @@ hoặc chọn credential HTTP Header Auth tương ứng rồi gắn vào
 `x-ttqt-khoa-noi-bo` và giá trị `TTQT_HOC_LOCK_SECRET` của đúng dịch vụ web.
 Giữ khóa riêng cho mỗi môi trường. `HOC_LOCK_URL` trong `Config_He_Thong`
 chỉ chứa địa chỉ nội bộ `http://web:8091` (VM) hoặc `http://web-test:8091`
-(TEST). Giữ WF-Hoc tắt đến khi có kết quả kiểm trên môi trường đích.
+(TEST). Sau khi kiểm trên môi trường đích, publish WF-Hoc trước WF-H.
+Đối chiếu ID thực tế ở node `Goi_WF_Hoc` khi dùng n8n đã cài.
 
 **Không để hai n8n cùng publish.** Cả hai sẽ cùng đọc một bảng TTQT_BoNho theo lịch, tốn hai lần khóa Gemini và ghi trùng.
 

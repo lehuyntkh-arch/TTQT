@@ -8,7 +8,7 @@ Số phiên bản nằm ở `giao_dien/package.json`. Trang Hệ thống báo kh
 - Thêm dấu loại file PL/BC/QĐ, bộ nguyên tắc NT/QT và nhận diện bộ ba hoàn chỉnh. WF-LT đối chiếu phiên bản học.
 - WF-W dùng credential HTTP Header Auth riêng cho GitHub và đọc URL đích từ Config_He_Thong.
 - WF-C, WF-H, WF-LT và WF-W đã publish. Khi nhập lại WF-W, giữ `Kiem_Khoa` thật.
-- WF-Hoc dùng credential HTTP Header Auth riêng cho ba thao tác khóa. Web VM đã chạy 2.3.0. WF-H giữ nhánh tạm trong khi chờ nghiệm thu bản nối. WF-Hoc trả kết quả từng bộ về WF-H và bỏ qua ghi Sheets khi mất khóa.
+- WF-Hoc dùng credential HTTP Header Auth riêng cho ba thao tác khóa. Web VM đã chạy 2.3.0. WF-H đã nối WF-Hoc theo lịch 30 phút. Tạo PR tự động trên live chờ credential GitHub production. WF-Hoc trả kết quả từng bộ về WF-H và bỏ qua ghi Sheets khi mất khóa.
 
 ## 2.2.4 - 25/12/2026
 

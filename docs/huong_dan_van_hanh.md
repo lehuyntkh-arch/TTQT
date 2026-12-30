@@ -6,7 +6,7 @@ Mỗi hồ sơ đi qua các bước sau, cùng một mã hồ sơ: WF-0 bóc tá
 
 Người mới: đọc [Bắt đầu ở đây](bat_dau.md) (một trang, hồ sơ đầu tiên) trước; gặp từ lạ (Findings, Run_Log, mã cờ, chữ hoa không dấu) tra [Thuật ngữ](thuat_ngu.md).
 
-## Tự học từ bộ hoàn chỉnh (2.3.0, chờ nghiệm thu)
+## Tự học từ bộ hoàn chỉnh (2.3.0)
 
 Chuyên viên có thể tải bản xuất về Excel hoặc Word, rà soát rồi tải bản
 hoàn chỉnh lên Drive. Giữ định dạng OOXML và hai thuộc tính TTQT, nếu
@@ -25,10 +25,10 @@ có. Đưa bản đã rà vào thư mục `Hoàn chỉnh` của hồ sơ. Bản 
    đúng. Agent triển khai tiếp trên chính nhánh của PR. Người quản trị
    duyệt riêng việc gộp và publish.
 
-Checklist triển khai, điều kiện nối luồng học và cách khôi phục được
-ghi trong [sổ tự học tự động](ke_hoach/tu_hoc_tu_dong.md). Bản ứng viên
-còn giữ nhánh tạm WF-H. Chỉ bật tự học sau nghiệm thu bộ TEST và cổng
-khóa trên n8n cùng mạng Docker với máy chủ giao diện.
+WF-H kiểm bộ đủ điều kiện mỗi 30 phút. Xem trạng thái theo mã bộ ở
+Run_Log. Tạo PR tự động trên hệ thống vận hành cần cấu hình GitHub
+production riêng. Các mốc nghiệm thu và cách quay lui nằm trong
+[sổ tự học tự động](ke_hoach/tu_hoc_tu_dong.md).
 
 ## Chuẩn bị
 
