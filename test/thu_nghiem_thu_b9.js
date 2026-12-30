@@ -388,6 +388,19 @@ function httpJson(url, method, headers, body) {
     assert.strictEqual(kqKhop[0].json.trang_thai, 'da_mo_pr');
     console.log('✓ Nhóm 4: Thử lại dispatch & Đối soát PR đạt (không lộ token, chặn PR lệch ID)');
 
+    for (const [file, names] of [
+      ['WF-W_Giao_Dien', ['DX_Ghi_Quyet', 'DX_Ghi_Tu_Choi', 'DX_Ghi_Da_Mo_PR']],
+      ['WF-Hoc_Tu_Dong', ['Ghi_De_Xuat']],
+    ]) {
+      const wf = JSON.parse(fs.readFileSync(path.join(ROOT, 'workflows', file + '.json'), 'utf8'));
+      for (const name of names) {
+        const node = wf.nodes.find(n => n.name === name);
+        assert.strictEqual(node?.parameters.operation, 'appendOrUpdate', name);
+        assert.ok(Array.isArray(node.parameters.columns.schema), name + ' thiếu columns.schema cho n8n 3.7.4');
+      }
+    }
+    console.log('✓ Kiểm schema trên 4 node ghi Sheets đạt');
+
     console.log('TẤT CẢ 4 NHÓM NGHIỆM THU B9 ĐẠT');
   } finally {
     if (server) await new Promise((r) => server.close(r));
