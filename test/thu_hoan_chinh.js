@@ -216,11 +216,11 @@ const TXT_QD_UBND = 'QUYẾT ĐỊNH Số 34/QĐ-UBND của Chủ tịch Ủy ba
   const snapB = await chay('Chia_Viec.js', { Chon_File: cFiles, Doc_Run_Log: rlMocC, Doc_Xuat_Tu_Dong: xtdC }, cTai);
   kiem(snapA.length === 1 && snapB.length === 1 && snapA[0].bo3_key === snapB[0].bo3_key, 'Hai lượt đọc cùng snapshot trước ghi: phát cùng bo3_key (xác nhận cần khóa idempotent ở B4)');
 
-  const stubRa = await chay('Goi_WF_Hoc.js', {}, vhC);
-  kiem(stubRa.length === 1 && stubRa[0].trang_thai === 'cho_hoc' && stubRa[0].bo3_key === bo3C, 'Stub Goi_WF_Hoc trả cho_hoc, không ghi da_hoc giả');
-  const logSauStub = await chay('Tao_Run_Log.js', { Viec_Hoc: vhC }, stubRa, 'Goi_WF_Hoc');
-  kiem(logSauStub[0].trang_thai === 'cho_hoc' && logSauStub[0].ghi_chu.indexOf('bo3 ' + bo3C) === 0, 'Tao_Run_Log ghi cho_hoc kèm bo3_key');
-  kiem((await chay('Chia_Viec.js', { Chon_File: cFiles, Doc_Run_Log: rlMocC.concat(logTruocHoc, logSauStub), Doc_Xuat_Tu_Dong: xtdC }, cTai)).length === 1, 'Sau cho_hoc (stub B3), lượt sau vẫn giữ bộ 3 đang chờ xử lý');
+  const logChoHoc = await chay('Tao_Run_Log.js', { Viec_Hoc: vhC }, [
+    { dossier_id: 'TEST-C', bo3_key: bo3C, trang_thai: 'cho_hoc', ghi_chu: 'chờ khóa' },
+  ], 'Goi_WF_Hoc');
+  kiem(logChoHoc[0].trang_thai === 'cho_hoc' && logChoHoc[0].ghi_chu.indexOf('bo3 ' + bo3C) === 0, 'Tao_Run_Log ghi cho_hoc kèm bo3_key');
+  kiem((await chay('Chia_Viec.js', { Chon_File: cFiles, Doc_Run_Log: rlMocC.concat(logTruocHoc, logChoHoc), Doc_Xuat_Tu_Dong: xtdC }, cTai)).length === 1, 'Sau cho_hoc, lượt sau vẫn giữ bộ 3 đang chờ xử lý');
 
   const logLoiHoc = await chay('Tao_Run_Log.js', { Viec_Hoc: vhC }, [{ error: { message: 'timeout B4' } }], 'Goi_WF_Hoc');
   kiem(logLoiHoc[0].trang_thai === 'loi_hoc' && /timeout B4/.test(logLoiHoc[0].ghi_chu), 'Lỗi Goi_WF_Hoc ghi loi_hoc');

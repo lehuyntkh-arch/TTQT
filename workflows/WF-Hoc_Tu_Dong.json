@@ -1,11 +1,7 @@
 {
   "id": "WFHocTuDongTTQT1",
   "name": "WF-Hoc_Tu_Dong",
-  "active": false,
-  "settings": {
-    "executionOrder": "v1",
-    "errorWorkflow": "baHEAAKuonVj3SNA"
-  },
+  "description": null,
   "nodes": [
     {
       "id": "tu-wf-h",
@@ -1967,5 +1963,11 @@
         ]
       ]
     }
-  }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "baHEAAKuonVj3SNA"
+  },
+  "versionId": "be2de6f7-a0aa-4f87-8887-7080bf751f8b",
+  "updatedAt": "2026-12-30T04:39:58.966Z"
 }

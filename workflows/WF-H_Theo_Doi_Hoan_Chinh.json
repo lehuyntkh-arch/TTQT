@@ -568,16 +568,24 @@
     {
       "id": "6bfd261d-5fcc-4489-864a-340224217cf6",
       "name": "Goi_WF_Hoc",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "onError": "continueRegularOutput",
       "position": [
         2860,
         440
       ],
       "parameters": {
-        "jsCode": "// Nhánh gọi tạm (stub B3) trước khi B4 triển khai WF-Hoc_Tu_Dong:\n// - KHÔNG ghi da_hoc giả, trả trang_thai 'cho_hoc' kèm đúng bo3_key để lượt sau tự chạy lại khi B4 gắn vào.\n// - Khi B4 hoàn tất, thay node này thành executeWorkflow gọi WF-Hoc_Tu_Dong nhận nguyên payload từ Viec_Hoc.\nreturn $input.all().map(function (i) {\n  const v = i.json || {};\n  return {\n    json: {\n      dossier_id: v.dossier_id || '',\n      bo3_key: v.bo3_key || '',\n      loai_qd: v.loai_qd || 'docx',\n      ghi_de: !!v.ghi_de,\n      trang_thai: 'cho_hoc',\n      ghi_chu: 'chờ B4 (WF-Hoc_Tu_Dong chưa gắn); giữ nguyên bộ 3 để lượt sau chạy lại',\n    },\n  };\n});\n"
-      },
-      "onError": "continueRegularOutput"
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "WFHocTuDongTTQT1"
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
     }
   ],
   "connections": {
@@ -829,6 +837,6 @@
     "errorWorkflow": "baHEAAKuonVj3SNA",
     "saveDataSuccessExecution": "none"
   },
-  "versionId": "19af6080-a235-4f40-827e-659842269369",
-  "updatedAt": "2026-12-25T02:40:06.640Z"
+  "versionId": "74ac5dc4-123d-40ce-a67d-3a8f06396a7c",
+  "updatedAt": "2026-12-30T04:40:20.933Z"
 }

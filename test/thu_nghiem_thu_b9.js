@@ -121,9 +121,14 @@ function httpJson(url, method, headers, body) {
   try {
     // ── NHÓM 1: Luồng PL → BC → QĐ (B2 + B3) ──────────────────────────────────
     const chiaViecCode = docNode('nodes/WF-H/Chia_Viec.js');
-    const goiStubCode = docNode('nodes/WF-H/Goi_WF_Hoc.js');
-
-    assert.ok(goiStubCode.includes("trang_thai: 'cho_hoc'") && goiStubCode.includes('stub B3'), 'WF-H/Goi_WF_Hoc.js phải giữ stub an toàn');
+    const wfH = require('../workflows/WF-H_Theo_Doi_Hoan_Chinh.json');
+    const wfHoc = require('../workflows/WF-Hoc_Tu_Dong.json');
+    const goiHoc = wfH.nodes.find((node) => node.name === 'Goi_WF_Hoc');
+    assert.strictEqual(goiHoc.type, 'n8n-nodes-base.executeWorkflow');
+    assert.strictEqual(goiHoc.parameters.workflowId.value, wfHoc.id, 'ID bản cài WF-H phải trỏ tới WF-Hoc trong kho');
+    assert.strictEqual(goiHoc.parameters.options.waitForSubWorkflow, true);
+    assert.strictEqual(wfHoc.nodes.find((node) => node.name === 'Tu_WF_H').parameters.inputSource, 'passthrough');
+    assert.strictEqual(wfH.connections.Goi_WF_Hoc.main[0][0].node, 'Tao_Run_Log');
 
     const plBuf = taoXlsxB2('TEST-B9-01', 'PL', 'STC');
     const bcBuf = taoDocxB2('TEST-B9-01', 'BC', 'BÁO CÁO THẨM TRA QUYẾT TOÁN - Kính trình: Giám đốc Sở Tài chính');
