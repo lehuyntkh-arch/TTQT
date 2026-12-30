@@ -704,9 +704,30 @@ Ghi_Run_Log của WF-Hoc hay Tra_Khoa_Hoc. Gom_Ket_Qua_Hoc phải trả
 mat_quyen_khoa_hoc đúng bộ. Đọc lại Run_Log của WF-H trong Sheets
 TEST sau khi hạn mức 429 phục hồi để xác nhận nhật ký của cả hai bộ.
 
-Push bằng chứng và exec ID lên ag/tu-hoc-b9-release. Chờ duyệt riêng
-trước khi gộp PR #16 hoặc publish luồng có thể chạy hồ sơ thật.
+Push bằng chứng, exec ID và commit đã kiểm lên ag/tu-hoc-b9-release.
+Người dùng đã duyệt gộp PR #16 khi Sheets TEST đạt. Codex đối chiếu
+commit, đọc bằng chứng và gộp khi CI đạt. Cổng duyệt publish và chạy
+hồ sơ thật vẫn cần được xác nhận riêng.
 ```
+
+### Trình tự triển khai sau hậu kiểm
+
+- Nghiệm thu Sheets TEST bằng một lượt ghi và đọc lại theo mã bộ,
+  không chạy dồn vượt quota. Giữ bằng chứng đủ mã bộ, trạng thái,
+  số dòng đề xuất của bộ mất khóa và exec ID. Khi đọc lại gặp 429,
+  đọc lại dữ liệu của lượt đã chạy sau khi hạn mức hồi phục để tránh
+  nhân đôi bản ghi TEST.
+- Sau khi gộp PR #16 và được duyệt publish, đối chiếu workflow live
+  và sao lưu phiên bản hiện hành. Cập nhật WF-Hoc từ commit đã gộp.
+  Gắn credential n8n đang dùng vào ba node khóa, kiểm URL nội bộ và
+  giữ cấu hình tách biệt của VM. Publish WF-Hoc trước.
+- Áp bản nối đã thử vào WF-H rồi publish. Kiểm phiên bản active,
+  liên kết workflow và lịch chạy, giữ cách khôi phục ở mục trên.
+  Chỉ chạy dữ liệu TEST có phạm vi cô lập trong lượt xác minh.
+- Cấu hình GitHub dispatch live cần credential riêng đúng repo
+  được duyệt. Dùng branch/repo TEST cho thử luồng tạo PR. Nếu PAT
+  hợp lệ chưa có, để trống GITHUB_DISPATCH_URL và ghi rõ luồng
+  duyệt đề xuất còn chờ mở chức năng tạo PR tự động.
 
 ## Các bước
 
@@ -731,6 +752,7 @@ Mới nhất trên. Ghi cuối mỗi phiên, kể cả khi dừng giữa chừng
 
 | Ngày giờ | Agent | Bước | Đã làm | Kết quả kiểm | Lỗi gặp | Đã khắc phục | Giao lại |
 | --- | --- | --- | --- | --- | --- | --- | --- |
+| 30/12/2026 | Codex | B9 chuẩn bị gộp và triển khai | Người dùng duyệt gộp PR #16 sau khi Sheets TEST đạt. Giữ cổng publish riêng. Hậu kiểm thật bản nối executeWorkflow 1.2 trên n8n 3.7.4 cô lập: publish con trước, publish cha, chạy qua webhook của dịch vụ | Ba bộ TEST giữ đúng dossier_id, bo3_key và trạng thái tới Tao_Run_Log, kể cả một bộ mất khóa. Google Sheets được mô phỏng trong phép thử này. CI Linux/Windows của f8ec9db đạt 4/4 | n8n live trả 401 từ Cloud. Lượt CLI cô lập đầu tiên báo workflow chưa active ngay sau publish | Khởi động dịch vụ n8n cô lập rồi gọi webhook, xác nhận kết quả đủ ba bộ. Ghi trình tự và điều kiện đọc lại Sheets TEST | Antigravity chạy ca cuối và push bằng chứng đọc lại Sheets thật. Codex gộp PR #16 khi bằng chứng và CI đạt. |
 | 30/12/2026 | Codex | B9 review 52f9ee4 | Xác nhận Worker đọc URL live đúng và tái hiện lỗi rơi trường. Giữ Gom_Ket_Qua_Hoc, đọc từng run riêng, đưa nhánh mất khóa quay thẳng về vòng lặp. Bỏ ghi JSON lỗi HTTP thô. Cập nhật PR #16 | npm run kiem 37/37 và TEST-DS06 khớp 26 dòng. n8n 3.7.4 cô lập chạy 3 bộ, mock ghi Sheets 429, bộ mất khóa trả đúng trạng thái và không gọi node ghi. Exec 24317/24318 là bằng chứng Worker trước bản chỉnh | Bản Worker đưa ca 409 qua Ghi_Run_Log của WF-Hoc. Đọc lại bảng TEST gặp quota 429 | Bản chỉnh trả trạng thái mất khóa cho WF-H mà không ghi Sheets từ WF-Hoc | Chạy brief hậu kiểm bản nối trên nháp n8n. Giữ live tắt và chờ duyệt gộp PR #16. |
 | 30/12/2026 03:45 UTC | Antigravity (Worker) | B9 hậu kiểm bản nối (`bc65a52`) | Nhánh `ag/tu-hoc-b9-release` (PR #16): (1) **Chỉ đọc `Config_He_Thong` live** (`1Htk_KZfZyaXvKmpX4T9lSmkW3WW-eih47nNRcv_KA6Q`, 23 khóa): `HOC_LOCK_URL = http://web:8091` (**`khớp http://web:8091`**), `GITHUB_DISPATCH_URL` chưa đặt (trống), `HOC_LOCK_SECRET` không có trên Sheets; (2) **Chạy 2 bộ TEST xuyên nháp `WF-H → WF-Hoc`** trên n8n 3.7.4 (đã xóa sạch 0 nháp còn sót, giữ nguyên `WF-H` stub & `WF-Hoc` tắt): bản chưa vá xác nhận đúng nghi vấn của Codex — **exec `24300`/`24301`** (`Goi_WF_Hoc` nhận raw `/hoc/xong` `{ ok: true, bo3_key, trang_thai }`, **rơi `dossier_id`, `ghi_chu`, `ly_do`**) và **exec `24297`/`24298` + `24302`/`24303`** (khi `Ghi_Run_Log` gặp Sheets 429, `Goi_WF_Hoc` chỉ nhận `{ error }` làm mất `dossier_id`, `bo3_key`, `trang_thai`, biến `cho_hoc` thành `loi_hoc`); ngoài ra bắt thêm `[object Object]` ở `Xac_Nhan_Khoa_Hoc.js` (**exec `24295`/`24296`**) và thứ tự publish bắt buộc của n8n 3.7.4 (phải publish `WF-Hoc` trước khi publish `WF-H` có `executeWorkflow`, nếu không trả `HTTP 400`); (3) **Vá gọn `WF-Hoc_Tu_Dong.json` (47 → 48 node):** thêm `nodes/WF-Hoc/Gom_Ket_Qua_Hoc.js` nối vào `Chia_Tung_Bo[0]` (`done`) giữ đúng thứ tự `Chot_Quyen_Hoc` & trả đủ 1 item/`bo3_key` khớp `Ket_Thuc_Hoc`, nối `Co_Quyen_Ghi_Hoc[1]` (mất khóa) về `Ket_Thuc_Hoc`, cho `Co_Tra_Khoa_Hoc` bỏ qua `/hoc/xong` khi `mat_quyen_khoa_hoc`, sửa `[object Object]` ở `Xac_Nhan_Khoa_Hoc.js`/`Kiem_Gia_Han_Khoa.js`/`Ket_Thuc_Hoc.js`, cập nhật `npm run ban-do` và ca hồi quy #14 trong `test/thu_hoc_tu_dong.js`; (4) **Chạy lại bản đã vá trên n8n 3.7.4:** **exec `24317`/`24318`** xác nhận `Gom_Ket_Qua_Hoc` trả đúng thứ tự `[OK2, MATKHOA]` và bảo toàn đủ `dossier_id`, `bo3_key`, `trang_thai`, `ly_do`, `ghi_chu` khớp `Ket_Thuc_Hoc` ngay cả khi `Ghi_Run_Log` gặp Sheets 429. Giữ nguyên live `WF-H` stub (`pJY9TK6OO25FYA9I`, `active=true`) và `WF-Hoc` (`NcrMlVEJcW1X4pTf`, `active=false`). | `HOC_LOCK_URL` live: **`khớp http://web:8091`**. Live n8n: exec `24300`/`24301` (rơi trường trước vá), exec `24297`/`24298` (429 mất metadata trước vá), exec `24317`/`24318` (đúng thứ tự & đủ trường sau vá). Hồi quy cục bộ: `node test/thu_hoan_chinh.js` đạt (nhánh C2/C3 giữ nguyên), `node test/thu_hoc_tu_dong.js` đạt, **`npm run kiem` 37/37 bộ (18.8s)**, `node test/kiem_so.js` đạt. | Shared CLI/OAuth Google Sheets đạt hạn mức `300 read/min` khi chạy dồn 3 lượt nên `gsheets readonly read` lại bảng TEST `18qBdeJqNpmiRPpEXYvNEelSseAZSAcKOHjWit3YTLAs` và `run2` bị `429` tạm thời. `TTQT_HOC_LOCK_TEST` trả `401` trên `web-test` nên đã chạy nhánh khóa bằng `http://web:8091` chỉ với khóa giả lập `TEST-HK-*` (0 hồ sơ thật, 0 ghi Sheets live). | Đã vá đủ 3 điểm (`Gom_Ket_Qua_Hoc`, `Co_Quyen_Ghi_Hoc → Ket_Thuc_Hoc`, định dạng `AxiosError`) và xác nhận bằng exec `24317`/`24318` + 37/37 bộ kiểm. Đã xóa sạch toàn bộ workflow nháp `WF-TEST_HK_*` (0 còn sót). | Bàn giao SHA cho Codex rà diff bản vá `WF-Hoc_Tu_Dong.json` (48 node), gộp PR #16 khi duyệt, và lưu ý **thứ tự publish khi bật thật**: cập nhật & publish `WF-Hoc_Tu_Dong` (`NcrMlVEJcW1X4pTf`) **trước** rồi mới áp diff & publish `WF-H_Theo_Doi_Hoan_Chinh` (`pJY9TK6OO25FYA9I`). |
 | 30/12/2026 | Codex | B9 rà bàn giao live | Đối chiếu e31670b, PR #16 và diff nối workflow. Cập nhật sổ, thứ tự quay lui WF-H trước WF-Hoc và tiêu chí kiểm đầu ra bản nối trên cùng nhánh | CI Linux/Windows của e31670b 4/4. Bằng chứng khóa VM do Worker cung cấp, exec 24267/24272 | Cloud GET n8n trả 401. Chưa có bằng chứng HOC_LOCK_URL live hoặc hai bộ chạy xuyên bản nối. Nhánh done của Chia_Tung_Bo chưa có node trả kết quả rõ ràng | Làm rõ ca hai bộ và đối chiếu Run_Log trên nháp TEST | Chờ hậu kiểm và duyệt riêng gộp PR #16, publish bản nối có thể chạy hồ sơ thật. |
