@@ -66,7 +66,9 @@ kqCfg.rows.forEach(function (r) {
 const luuTruId = cfg.LUU_TRU_FOLDER_ID || '1IrY50WPKC2x3cYfow7ZXozNDCMlgIdHc';
 const ketQuaId = cfg.XUAT_FOLDER_ID || '18phy64rnB7rqAcXu5umeXv9Q5ctR1FdM';
 const modelFree = cfg.MODEL_RE || 'models/gemini-2.5-flash';
-const hocLockUrl = cfg.HOC_LOCK_URL || '';
+// Chỉ gửi credential n8n tới dịch vụ khóa trên mạng Docker nội bộ.
+const hocLockUrl = (cfg.HOC_LOCK_URL || '').replace(/\/+$/, '');
+const coCongKhoa = ['http://web:8091', 'http://web-test:8091'].includes(hocLockUrl);
 
 const daChonTrongBatch = {};
 const out = [];
@@ -156,9 +158,8 @@ for (let idx = 0; idx < dsPayload.length; idx++) {
   }
 
   // 3. Tuyệt đối KHÔNG tin _khoa_nguyen_tu do payload tự khai và KHÔNG coi appendOrUpdate Sheets là khóa nguyên tử.
-  // Chỉ chuyển sang node HTTP nội bộ Yeu_Cau_Khoa_Hoc (/hoc/claim) khi đã có cấu hình cổng khóa nội bộ xác thực.
-  const hocLockSecret = String(cfg.HOC_LOCK_SECRET || (typeof process !== 'undefined' && process.env && process.env.TTQT_HOC_LOCK_SECRET) || '').trim();
-  if (!hocLockUrl || !hocLockSecret) {
+  // Node HTTP tự xác thực bằng credential. Quyền học vẫn cần phản hồi claim hợp lệ.
+  if (!coCongKhoa) {
     out.push({
       json: Object.assign({}, base, {
         cho_phep: false,
@@ -197,7 +198,6 @@ for (let idx = 0; idx < dsPayload.length; idx++) {
     json: Object.assign({}, base, {
       cho_phep: false, // Chỉ bật true sau khi Yeu_Cau_Khoa_Hoc + Xac_Nhan_Khoa_Hoc xác nhận claim thành công
       can_claim_khoa: true,
-      hoc_lock_secret: hocLockSecret,
       trang_thai: 'dang_hoc',
       ly_do: phucHoiTreo ? 'phuc_hoi_dang_hoc_treo' : (batchRetryJson ? 'thu_lai_tu_checkpoint' : (dxCuaBo.length ? 'thu_lai_sau_ghi_1_phan' : 'chot_quyen_moi')),
       phuc_hoi_treo: phucHoiTreo,

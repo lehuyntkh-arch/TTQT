@@ -2,12 +2,13 @@
 
 Số phiên bản nằm ở `giao_dien/package.json`. Trang Hệ thống báo khi có bản mới. Cập nhật bằng cách chạy lại lệnh cài.
 
-## 2.3.0 (bản ứng viên, chưa triển khai)
+## 2.3.0
 
 - Thêm Hộp duyệt đề xuất trên tab Quản trị, API duyệt và thử lại/đối soát PR, luồng PR khung theo Q5A.
 - Thêm dấu loại file PL/BC/QĐ, bộ nguyên tắc NT/QT và nhận diện bộ ba hoàn chỉnh. WF-LT đối chiếu phiên bản học.
 - WF-W dùng credential HTTP Header Auth riêng cho GitHub và đọc URL đích từ Config_He_Thong.
-- Khi triển khai cần nhập lại WF-W và giữ `Kiem_Khoa` thật. Luồng WF-H vẫn giữ nhánh tạm chờ kiểm thử khóa nội bộ với n8n ở B9.
+- WF-C, WF-H, WF-LT và WF-W đã publish. Khi nhập lại WF-W, giữ `Kiem_Khoa` thật.
+- WF-Hoc dùng credential HTTP Header Auth riêng cho ba thao tác khóa. Web VM đã chạy 2.3.0. WF-H giữ nhánh tạm trong khi chờ nghiệm thu bản nối. WF-Hoc trả kết quả từng bộ về WF-H và bỏ qua ghi Sheets khi mất khóa.
 
 ## 2.2.4 - 25/12/2026
 

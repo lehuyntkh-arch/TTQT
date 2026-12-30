@@ -198,7 +198,7 @@
         340
       ],
       "parameters": {
-        "jsCode": "// Chot_Quyen_Hoc (WF-Hoc_Tu_Dong B4):\n// 1. Đọc đủ toàn bộ payload từ Nhan_Payload (không bị đè bởi hàng Sheets Doc_Tu_Choi).\n// 2. Phân biệt sheet rỗng hợp lệ với lỗi đọc Sheets (Doc_Config/Doc_Run_Log/Doc_De_Xuat/Doc_Tu_Choi).\n// 3. Kiểm tra cổng khóa nguyên tử bo3_key trước khi cho phép gọi Gemini / ghi đề xuất\n//    (chặn cả Tu_WF_H lẫn Chay_Tay nếu thiếu cổng khóa runtime đã kiểm chứng).\n// 4. Kiểm chống trùng trong batch, da_hoc, dang_hoc (<60p), phục hồi dang_hoc treo (>=60p),\n//    và nạp checkpoint batch_retry_json khi retry sau ghi một phần.\nconst nowMs = Date.now();\nconst TREO_MS = 60 * 60 * 1000;\nconst execId = (typeof $execution !== 'undefined' && $execution && $execution.id)\n  ? String($execution.id)\n  : 'exec_' + nowMs;\n\nconst docNodeAnToan = function (ten) {\n  try {\n    const arr = $(ten).all();\n    if (!Array.isArray(arr)) return { ok: true, rows: [], loi: '' };\n    const rows = [];\n    for (let i = 0; i < arr.length; i++) {\n      const j = (arr[i] && arr[i].json) || {};\n      if (j.error || j.err || (typeof j.statusCode === 'number' && j.statusCode >= 400)) {\n        return { ok: false, rows: [], loi: ten + ':' + String(j.error || j.message || j.statusCode || 'loi_doc') };\n      }\n      if (Object.keys(j).length > 0) rows.push(j);\n    }\n    return { ok: true, rows: rows, loi: '' };\n  } catch (e) {\n    // Trong test đơn vị không khai báo 1 node tùy chọn: coi là rỗng nếu là lỗi chưa tồn tại node\n    const msg = String((e && e.message) || e || '');\n    if (/not found|khong ton tai|no node|is not defined/i.test(msg)) return { ok: true, rows: [], loi: '' };\n    return { ok: false, rows: [], loi: ten + ':' + msg.slice(0, 120) };\n  }\n};\n\n// 1. Lấy danh sách payload gốc (tuyệt đối không lấy hàng Sheets ở $input sau Doc_Tu_Choi)\nlet dsPayload = [];\ntry { dsPayload = $('Nhan_Payload').all().map(function (x) { return x.json || {}; }); } catch (e) {}\nif (!dsPayload.length) {\n  try { dsPayload = $('Tu_WF_H').all().map(function (x) { return x.json || {}; }); } catch (e) {}\n}\nif (!dsPayload.length) {\n  try { dsPayload = $('Chay_Tay').all().map(function (x) { return x.json || {}; }); } catch (e) {}\n}\nif (!dsPayload.length) {\n  // Fallback chỉ dùng khi test đơn vị gọi trực tiếp Chot_Quyen_Hoc không qua Nhan_Payload\n  dsPayload = $input.all().map(function (x) { return x.json || {}; }).filter(function (j) {\n    return j.dossier_id || j.bo3_key || j._loi_payload;\n  });\n}\nif (!dsPayload.length) {\n  return [{ json: { cho_phep: false, trang_thai: 'loi_hoc', ly_do: 'khong_co_payload', dossier_id: '', bo3_key: '', exec_id: execId } }];\n}\n\n// 2. Đọc 4 tab Sheets và phân biệt sheet rỗng vs lỗi đọc\nconst kqCfg = docNodeAnToan('Doc_Config');\nconst kqLog = docNodeAnToan('Doc_Run_Log');\nconst kqDx = docNodeAnToan('Doc_De_Xuat');\nconst kqTc = docNodeAnToan('Doc_Tu_Choi');\nconst loiDoc = [kqCfg, kqLog, kqDx, kqTc].filter(function (x) { return !x.ok; }).map(function (x) { return x.loi; });\n\nconst cfg = {};\nkqCfg.rows.forEach(function (r) {\n  if (r.key) cfg[String(r.key).trim()] = String(r.value == null ? '' : r.value).trim();\n});\n\nconst luuTruId = cfg.LUU_TRU_FOLDER_ID || '1IrY50WPKC2x3cYfow7ZXozNDCMlgIdHc';\nconst ketQuaId = cfg.XUAT_FOLDER_ID || '18phy64rnB7rqAcXu5umeXv9Q5ctR1FdM';\nconst modelFree = cfg.MODEL_RE || 'models/gemini-2.5-flash';\nconst hocLockUrl = cfg.HOC_LOCK_URL || '';\n\nconst daChonTrongBatch = {};\nconst out = [];\n\nfor (let idx = 0; idx < dsPayload.length; idx++) {\n  const p = dsPayload[idx] || {};\n  const did = String(p.dossier_id || '').trim();\n  const bo3 = String(p.bo3_key || '').trim();\n  const plId = String(p.pl_file_id || '').trim();\n  const bcId = String(p.bc_file_id || '').trim();\n  const qdId = String(p.qd_file_id || '').trim();\n  const plMt = String(p.pl_modified_time || '').trim();\n  const bcMt = String(p.bc_modified_time || '').trim();\n  const qdMt = String(p.qd_modified_time || '').trim();\n  const loaiQd = String(p.loai_qd || 'docx').trim().toLowerCase();\n  const ghiDe = Boolean(p.ghi_de);\n  const nguonGoi = String(p._nguon_goi || 'wf_h');\n\n  const base = {\n    dossier_id: did,\n    pl_file_id: plId,\n    pl_modified_time: plMt,\n    bc_file_id: bcId,\n    bc_modified_time: bcMt,\n    qd_file_id: qdId,\n    qd_modified_time: qdMt,\n    loai_qd: loaiQd,\n    bo3_key: bo3,\n    ghi_de: ghiDe,\n    _nguon_goi: nguonGoi,\n    exec_id: execId,\n    luu_tru_folder_id: luuTruId,\n    ket_qua_folder_id: ketQuaId,\n    model_free: modelFree,\n    hoc_lock_url: hocLockUrl,\n  };\n\n  if (loiDoc.length) {\n    out.push({ json: Object.assign({}, base, { cho_phep: false, trang_thai: 'loi_hoc', ly_do: 'loi_doc_sheets:' + loiDoc.join(';') }) });\n    continue;\n  }\n\n  if (!did || !bo3 || !plId || !bcId || !qdId) {\n    out.push({ json: Object.assign({}, base, { cho_phep: false, trang_thai: 'loi_hoc', ly_do: 'thieu_payload_bo3' }) });\n    continue;\n  }\n\n  if (daChonTrongBatch[bo3]) {\n    out.push({ json: Object.assign({}, base, { cho_phep: false, trang_thai: 'cho_hoc', ly_do: 'trung_bo3_trong_batch' }) });\n    continue;\n  }\n\n  // Kiểm tra trạng thái Run_Log của đúng bo3_key\n  const logCuaBo = kqLog.rows.filter(function (r) {\n    return String(r.ghi_chu || '').indexOf('bo3 ' + bo3) >= 0;\n  }).sort(function (a, b) {\n    return (Date.parse(b.thoi_diem || '') || 0) - (Date.parse(a.thoi_diem || '') || 0);\n  });\n\n  const daHoc = logCuaBo.some(function (r) {\n    return String(r.trang_thai || '').toLowerCase() === 'da_hoc';\n  });\n  if (daHoc) {\n    out.push({ json: Object.assign({}, base, { cho_phep: false, trang_thai: 'da_hoc', ly_do: 'bo3_da_hoc' }) });\n    continue;\n  }\n\n  const dangHocMoiNhat = logCuaBo.find(function (r) {\n    return String(r.trang_thai || '').toLowerCase() === 'dang_hoc';\n  });\n  let phucHoiTreo = false;\n  if (dangHocMoiNhat) {\n    const tMs = Date.parse(dangHocMoiNhat.thoi_diem || '') || 0;\n    const cungLuot = String(dangHocMoiNhat.ghi_chu || '').indexOf('exec=' + execId) >= 0;\n    const sauDoLoi = logCuaBo.some(function (r) {\n      const st = String(r.trang_thai || '').toLowerCase();\n      const rt = Date.parse(r.thoi_diem || '') || 0;\n      return rt >= tMs && (st === 'loi_hoc' || st === 'cho_hoc');\n    });\n    if (!cungLuot && !sauDoLoi) {\n      if (tMs > 0 && (nowMs - tMs) < TREO_MS) {\n        out.push({ json: Object.assign({}, base, { cho_phep: false, trang_thai: 'cho_hoc', ly_do: 'dang_hoc_tu_luot_khac' }) });\n        continue;\n      }\n      phucHoiTreo = true;\n    }\n  }\n\n  // 3. Tuyệt đối KHÔNG tin _khoa_nguyen_tu do payload tự khai và KHÔNG coi appendOrUpdate Sheets là khóa nguyên tử.\n  // Chỉ chuyển sang node HTTP nội bộ Yeu_Cau_Khoa_Hoc (/hoc/claim) khi đã có cấu hình cổng khóa nội bộ xác thực.\n  const hocLockSecret = String(cfg.HOC_LOCK_SECRET || (typeof process !== 'undefined' && process.env && process.env.TTQT_HOC_LOCK_SECRET) || '').trim();\n  if (!hocLockUrl || !hocLockSecret) {\n    out.push({\n      json: Object.assign({}, base, {\n        cho_phep: false,\n        can_claim_khoa: false,\n        trang_thai: 'cho_hoc',\n        ly_do: 'thieu_cong_khoa_nguyen_tu',\n        can_khoa_nguyen_tu: true,\n      }),\n    });\n    continue;\n  }\n\n  // 4. Phát hiện retry sau ghi 1 phần & nạp checkpoint batch_retry_json nếu có\n  const dxCuaBo = kqDx.rows.filter(function (r) {\n    return String(r.bo3_key || '').trim() === bo3;\n  });\n  let batchRetryJson = '';\n  const dongCheckpoint = logCuaBo.find(function (r) {\n    return String(r.trang_thai || '').toLowerCase() === 'cho_ghi_de_xuat' &&\n      String(r.ghi_chu || '').indexOf('batch_json=') >= 0;\n  });\n  if (dongCheckpoint) {\n    const rawGc = String(dongCheckpoint.ghi_chu || '');\n    const viTri = rawGc.indexOf('batch_json=');\n    if (viTri >= 0) {\n      const chuoi = rawGc.slice(viTri + 'batch_json='.length).trim();\n      try {\n        const parsed = JSON.parse(chuoi);\n        if (Array.isArray(parsed) && parsed.length > 0) batchRetryJson = chuoi;\n      } catch (e) {}\n    }\n  }\n\n  daChonTrongBatch[bo3] = true;\n  out.push({\n    json: Object.assign({}, base, {\n      cho_phep: false, // Chỉ bật true sau khi Yeu_Cau_Khoa_Hoc + Xac_Nhan_Khoa_Hoc xác nhận claim thành công\n      can_claim_khoa: true,\n      hoc_lock_secret: hocLockSecret,\n      trang_thai: 'dang_hoc',\n      ly_do: phucHoiTreo ? 'phuc_hoi_dang_hoc_treo' : (batchRetryJson ? 'thu_lai_tu_checkpoint' : (dxCuaBo.length ? 'thu_lai_sau_ghi_1_phan' : 'chot_quyen_moi')),\n      phuc_hoi_treo: phucHoiTreo,\n      so_de_xuat_da_co_bo3: dxCuaBo.length,\n      la_thu_lai_ghi_1_phan: dxCuaBo.length > 0 || Boolean(batchRetryJson),\n      batch_retry_json: batchRetryJson,\n    }),\n  });\n}\n\nreturn out;\n"
+        "jsCode": "// Chot_Quyen_Hoc (WF-Hoc_Tu_Dong B4):\n// 1. Đọc đủ toàn bộ payload từ Nhan_Payload (không bị đè bởi hàng Sheets Doc_Tu_Choi).\n// 2. Phân biệt sheet rỗng hợp lệ với lỗi đọc Sheets (Doc_Config/Doc_Run_Log/Doc_De_Xuat/Doc_Tu_Choi).\n// 3. Kiểm tra cổng khóa nguyên tử bo3_key trước khi cho phép gọi Gemini / ghi đề xuất\n//    (chặn cả Tu_WF_H lẫn Chay_Tay nếu thiếu cổng khóa runtime đã kiểm chứng).\n// 4. Kiểm chống trùng trong batch, da_hoc, dang_hoc (<60p), phục hồi dang_hoc treo (>=60p),\n//    và nạp checkpoint batch_retry_json khi retry sau ghi một phần.\nconst nowMs = Date.now();\nconst TREO_MS = 60 * 60 * 1000;\nconst execId = (typeof $execution !== 'undefined' && $execution && $execution.id)\n  ? String($execution.id)\n  : 'exec_' + nowMs;\n\nconst docNodeAnToan = function (ten) {\n  try {\n    const arr = $(ten).all();\n    if (!Array.isArray(arr)) return { ok: true, rows: [], loi: '' };\n    const rows = [];\n    for (let i = 0; i < arr.length; i++) {\n      const j = (arr[i] && arr[i].json) || {};\n      if (j.error || j.err || (typeof j.statusCode === 'number' && j.statusCode >= 400)) {\n        return { ok: false, rows: [], loi: ten + ':' + String(j.error || j.message || j.statusCode || 'loi_doc') };\n      }\n      if (Object.keys(j).length > 0) rows.push(j);\n    }\n    return { ok: true, rows: rows, loi: '' };\n  } catch (e) {\n    // Trong test đơn vị không khai báo 1 node tùy chọn: coi là rỗng nếu là lỗi chưa tồn tại node\n    const msg = String((e && e.message) || e || '');\n    if (/not found|khong ton tai|no node|is not defined/i.test(msg)) return { ok: true, rows: [], loi: '' };\n    return { ok: false, rows: [], loi: ten + ':' + msg.slice(0, 120) };\n  }\n};\n\n// 1. Lấy danh sách payload gốc (tuyệt đối không lấy hàng Sheets ở $input sau Doc_Tu_Choi)\nlet dsPayload = [];\ntry { dsPayload = $('Nhan_Payload').all().map(function (x) { return x.json || {}; }); } catch (e) {}\nif (!dsPayload.length) {\n  try { dsPayload = $('Tu_WF_H').all().map(function (x) { return x.json || {}; }); } catch (e) {}\n}\nif (!dsPayload.length) {\n  try { dsPayload = $('Chay_Tay').all().map(function (x) { return x.json || {}; }); } catch (e) {}\n}\nif (!dsPayload.length) {\n  // Fallback chỉ dùng khi test đơn vị gọi trực tiếp Chot_Quyen_Hoc không qua Nhan_Payload\n  dsPayload = $input.all().map(function (x) { return x.json || {}; }).filter(function (j) {\n    return j.dossier_id || j.bo3_key || j._loi_payload;\n  });\n}\nif (!dsPayload.length) {\n  return [{ json: { cho_phep: false, trang_thai: 'loi_hoc', ly_do: 'khong_co_payload', dossier_id: '', bo3_key: '', exec_id: execId } }];\n}\n\n// 2. Đọc 4 tab Sheets và phân biệt sheet rỗng vs lỗi đọc\nconst kqCfg = docNodeAnToan('Doc_Config');\nconst kqLog = docNodeAnToan('Doc_Run_Log');\nconst kqDx = docNodeAnToan('Doc_De_Xuat');\nconst kqTc = docNodeAnToan('Doc_Tu_Choi');\nconst loiDoc = [kqCfg, kqLog, kqDx, kqTc].filter(function (x) { return !x.ok; }).map(function (x) { return x.loi; });\n\nconst cfg = {};\nkqCfg.rows.forEach(function (r) {\n  if (r.key) cfg[String(r.key).trim()] = String(r.value == null ? '' : r.value).trim();\n});\n\nconst luuTruId = cfg.LUU_TRU_FOLDER_ID || '1IrY50WPKC2x3cYfow7ZXozNDCMlgIdHc';\nconst ketQuaId = cfg.XUAT_FOLDER_ID || '18phy64rnB7rqAcXu5umeXv9Q5ctR1FdM';\nconst modelFree = cfg.MODEL_RE || 'models/gemini-2.5-flash';\n// Chỉ gửi credential n8n tới dịch vụ khóa trên mạng Docker nội bộ.\nconst hocLockUrl = (cfg.HOC_LOCK_URL || '').replace(/\\/+$/, '');\nconst coCongKhoa = ['http://web:8091', 'http://web-test:8091'].includes(hocLockUrl);\n\nconst daChonTrongBatch = {};\nconst out = [];\n\nfor (let idx = 0; idx < dsPayload.length; idx++) {\n  const p = dsPayload[idx] || {};\n  const did = String(p.dossier_id || '').trim();\n  const bo3 = String(p.bo3_key || '').trim();\n  const plId = String(p.pl_file_id || '').trim();\n  const bcId = String(p.bc_file_id || '').trim();\n  const qdId = String(p.qd_file_id || '').trim();\n  const plMt = String(p.pl_modified_time || '').trim();\n  const bcMt = String(p.bc_modified_time || '').trim();\n  const qdMt = String(p.qd_modified_time || '').trim();\n  const loaiQd = String(p.loai_qd || 'docx').trim().toLowerCase();\n  const ghiDe = Boolean(p.ghi_de);\n  const nguonGoi = String(p._nguon_goi || 'wf_h');\n\n  const base = {\n    dossier_id: did,\n    pl_file_id: plId,\n    pl_modified_time: plMt,\n    bc_file_id: bcId,\n    bc_modified_time: bcMt,\n    qd_file_id: qdId,\n    qd_modified_time: qdMt,\n    loai_qd: loaiQd,\n    bo3_key: bo3,\n    ghi_de: ghiDe,\n    _nguon_goi: nguonGoi,\n    exec_id: execId,\n    luu_tru_folder_id: luuTruId,\n    ket_qua_folder_id: ketQuaId,\n    model_free: modelFree,\n    hoc_lock_url: hocLockUrl,\n  };\n\n  if (loiDoc.length) {\n    out.push({ json: Object.assign({}, base, { cho_phep: false, trang_thai: 'loi_hoc', ly_do: 'loi_doc_sheets:' + loiDoc.join(';') }) });\n    continue;\n  }\n\n  if (!did || !bo3 || !plId || !bcId || !qdId) {\n    out.push({ json: Object.assign({}, base, { cho_phep: false, trang_thai: 'loi_hoc', ly_do: 'thieu_payload_bo3' }) });\n    continue;\n  }\n\n  if (daChonTrongBatch[bo3]) {\n    out.push({ json: Object.assign({}, base, { cho_phep: false, trang_thai: 'cho_hoc', ly_do: 'trung_bo3_trong_batch' }) });\n    continue;\n  }\n\n  // Kiểm tra trạng thái Run_Log của đúng bo3_key\n  const logCuaBo = kqLog.rows.filter(function (r) {\n    return String(r.ghi_chu || '').indexOf('bo3 ' + bo3) >= 0;\n  }).sort(function (a, b) {\n    return (Date.parse(b.thoi_diem || '') || 0) - (Date.parse(a.thoi_diem || '') || 0);\n  });\n\n  const daHoc = logCuaBo.some(function (r) {\n    return String(r.trang_thai || '').toLowerCase() === 'da_hoc';\n  });\n  if (daHoc) {\n    out.push({ json: Object.assign({}, base, { cho_phep: false, trang_thai: 'da_hoc', ly_do: 'bo3_da_hoc' }) });\n    continue;\n  }\n\n  const dangHocMoiNhat = logCuaBo.find(function (r) {\n    return String(r.trang_thai || '').toLowerCase() === 'dang_hoc';\n  });\n  let phucHoiTreo = false;\n  if (dangHocMoiNhat) {\n    const tMs = Date.parse(dangHocMoiNhat.thoi_diem || '') || 0;\n    const cungLuot = String(dangHocMoiNhat.ghi_chu || '').indexOf('exec=' + execId) >= 0;\n    const sauDoLoi = logCuaBo.some(function (r) {\n      const st = String(r.trang_thai || '').toLowerCase();\n      const rt = Date.parse(r.thoi_diem || '') || 0;\n      return rt >= tMs && (st === 'loi_hoc' || st === 'cho_hoc');\n    });\n    if (!cungLuot && !sauDoLoi) {\n      if (tMs > 0 && (nowMs - tMs) < TREO_MS) {\n        out.push({ json: Object.assign({}, base, { cho_phep: false, trang_thai: 'cho_hoc', ly_do: 'dang_hoc_tu_luot_khac' }) });\n        continue;\n      }\n      phucHoiTreo = true;\n    }\n  }\n\n  // 3. Tuyệt đối KHÔNG tin _khoa_nguyen_tu do payload tự khai và KHÔNG coi appendOrUpdate Sheets là khóa nguyên tử.\n  // Node HTTP tự xác thực bằng credential. Quyền học vẫn cần phản hồi claim hợp lệ.\n  if (!coCongKhoa) {\n    out.push({\n      json: Object.assign({}, base, {\n        cho_phep: false,\n        can_claim_khoa: false,\n        trang_thai: 'cho_hoc',\n        ly_do: 'thieu_cong_khoa_nguyen_tu',\n        can_khoa_nguyen_tu: true,\n      }),\n    });\n    continue;\n  }\n\n  // 4. Phát hiện retry sau ghi 1 phần & nạp checkpoint batch_retry_json nếu có\n  const dxCuaBo = kqDx.rows.filter(function (r) {\n    return String(r.bo3_key || '').trim() === bo3;\n  });\n  let batchRetryJson = '';\n  const dongCheckpoint = logCuaBo.find(function (r) {\n    return String(r.trang_thai || '').toLowerCase() === 'cho_ghi_de_xuat' &&\n      String(r.ghi_chu || '').indexOf('batch_json=') >= 0;\n  });\n  if (dongCheckpoint) {\n    const rawGc = String(dongCheckpoint.ghi_chu || '');\n    const viTri = rawGc.indexOf('batch_json=');\n    if (viTri >= 0) {\n      const chuoi = rawGc.slice(viTri + 'batch_json='.length).trim();\n      try {\n        const parsed = JSON.parse(chuoi);\n        if (Array.isArray(parsed) && parsed.length > 0) batchRetryJson = chuoi;\n      } catch (e) {}\n    }\n  }\n\n  daChonTrongBatch[bo3] = true;\n  out.push({\n    json: Object.assign({}, base, {\n      cho_phep: false, // Chỉ bật true sau khi Yeu_Cau_Khoa_Hoc + Xac_Nhan_Khoa_Hoc xác nhận claim thành công\n      can_claim_khoa: true,\n      trang_thai: 'dang_hoc',\n      ly_do: phucHoiTreo ? 'phuc_hoi_dang_hoc_treo' : (batchRetryJson ? 'thu_lai_tu_checkpoint' : (dxCuaBo.length ? 'thu_lai_sau_ghi_1_phan' : 'chot_quyen_moi')),\n      phuc_hoi_treo: phucHoiTreo,\n      so_de_xuat_da_co_bo3: dxCuaBo.length,\n      la_thu_lai_ghi_1_phan: dxCuaBo.length > 0 || Boolean(batchRetryJson),\n      batch_retry_json: batchRetryJson,\n    }),\n  });\n}\n\nreturn out;\n"
       }
     },
     {
@@ -892,7 +892,84 @@
             "token_vao": 0,
             "token_ra": 0,
             "ghi_chu": "={{ \"bo3 \" + $(\"Chia_Tung_Bo\").first().json.bo3_key + \" | batch_json=\" + ($json._batch_checkpoint_json || \"[]\") }}"
-          }
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "thoi_diem",
+              "displayName": "thoi_diem",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "workflow",
+              "displayName": "workflow",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "node",
+              "displayName": "node",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "dossier_id",
+              "displayName": "dossier_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "trang_thai",
+              "displayName": "trang_thai",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "token_vao",
+              "displayName": "token_vao",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "token_ra",
+              "displayName": "token_ra",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "ghi_chu",
+              "displayName": "ghi_chu",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
         },
         "options": {}
       },
@@ -968,7 +1045,7 @@
         340
       ],
       "parameters": {
-        "jsCode": "// Ket_Thuc_Hoc (WF-Hoc_Tu_Dong B4):\n// Tổng hợp trạng thái kết thúc chính xác (da_hoc / cho_hoc / loi_hoc) cho Run_Log.\n// Quy tắc cứng: chỉ trả da_hoc khi mọi dòng cần ghi đều ghi thành công (không có item lỗi,\n// đủ số dòng) HOẶC quá trình hợp lệ nhưng không có sai lệch / tất cả đề xuất đã được lọc\n// hoặc giữ nguyên quyết định quản trị. Ghi một phần bị lỗi (ví dụ 429) BẮT BUỘC trả loi_hoc.\nlet ctx = {};\ntry { ctx = $('Chia_Tung_Bo').first().json || {}; } catch (e) {}\nif (!ctx.dossier_id) {\n  try { ctx = $('Chot_Quyen_Hoc').first().json || {}; } catch (e) {}\n}\n\nconst dsIn = $input.all().map(function (x) { return (x && x.json) || {}; });\nconst dau = dsIn[0] || {};\nconst bo3 = String(ctx.bo3_key || dau.bo3_key || '').trim();\nconst did = String(ctx.dossier_id || dau.dossier_id || '').trim();\nconst execId = String(ctx.exec_id || dau.exec_id || 'exec');\n\nlet trangThai = 'da_hoc';\nlet lyDo = '';\nlet soDeXuat = 0;\n\n// 1. Nhánh dừng sớm từ Chot_Quyen_Hoc / Kiem_Phien_Ban / Doi_Chieu / Gom_Sai_Lech / Kiem_Ket_Qua_AI / Chuan_Hoa_De_Xuat (0 dòng ghi)\nif (dau.cho_phep === false || dau.hop_le === false || dau._loi_tai_file || dau._loi_quy_tac ||\n    dau.co_sai_lech === false || dau.ket_qua === 'loi_hoc' || dau._can_ghi === false) {\n  trangThai = String(dau.trang_thai || (dau.ket_qua === 'loi_hoc' ? 'loi_hoc' : 'cho_hoc'));\n  lyDo = String(dau.ly_do || '');\n} else {\n  // 2. Nhánh sau Ghi_De_Xuat: kiểm tra từng item trả về vs tổng dòng cần ghi từ Chuan_Hoa_De_Xuat\n  let tongCanGhi = 0;\n  try {\n    const chuan = $('Chuan_Hoa_De_Xuat').all().map(function (x) { return x.json || {}; });\n    const dongGhi = chuan.filter(function (r) { return r._can_ghi === true; });\n    tongCanGhi = dongGhi.length;\n  } catch (e) {}\n\n  const loiGhi = [];\n  let soThanhCong = 0;\n  for (let i = 0; i < dsIn.length; i++) {\n    const r = dsIn[i];\n    const coLoi = Boolean(r.error || r.err || (typeof r.statusCode === 'number' && r.statusCode >= 400));\n    if (coLoi) {\n      loiGhi.push(String(r.error || r.message || r.statusCode || 'loi_ghi'));\n    } else if (r.de_xuat_id) {\n      soThanhCong++;\n    }\n  }\n\n  if (loiGhi.length > 0 || (tongCanGhi > 0 && soThanhCong < tongCanGhi)) {\n    trangThai = 'loi_hoc';\n    lyDo = 'loi_ghi_de_xuat_mot_phan:ok=' + soThanhCong + '/' + (tongCanGhi || dsIn.length) +\n      (loiGhi.length ? ';err=' + loiGhi[0].slice(0, 120) : '');\n    soDeXuat = soThanhCong;\n  } else {\n    trangThai = 'da_hoc';\n    soDeXuat = soThanhCong;\n    lyDo = soDeXuat > 0 ? ('ghi_' + soDeXuat + '_de_xuat') : 'khong_co_de_xuat_moi';\n  }\n}\n\nconst ghiChu = ['bo3 ' + bo3, 'exec=' + execId, lyDo ? 'ly_do=' + lyDo : '', 'so_de_xuat=' + soDeXuat]\n  .filter(Boolean).join(' | ').slice(0, 450);\n\nreturn [{\n  json: {\n    thoi_diem: new Date().toISOString(),\n    workflow: 'WF-Hoc_Tu_Dong',\n    node: 'Ket_Thuc_Hoc',\n    dossier_id: did,\n    trang_thai: trangThai,\n    token_vao: 0,\n    token_ra: 0,\n    ghi_chu: ghiChu,\n    bo3_key: bo3,\n    ly_do: lyDo,\n    so_de_xuat: soDeXuat,\n  },\n}];\n"
+        "jsCode": "// Ket_Thuc_Hoc (WF-Hoc_Tu_Dong B4):\n// Tổng hợp trạng thái kết thúc chính xác (da_hoc / cho_hoc / loi_hoc) cho Run_Log.\n// Quy tắc cứng: chỉ trả da_hoc khi mọi dòng cần ghi đều ghi thành công (không có item lỗi,\n// đủ số dòng) HOẶC quá trình hợp lệ nhưng không có sai lệch / tất cả đề xuất đã được lọc\n// hoặc giữ nguyên quyết định quản trị. Ghi một phần bị lỗi (ví dụ 429) BẮT BUỘC trả loi_hoc.\nlet ctx = {};\ntry { ctx = $('Chia_Tung_Bo').first().json || {}; } catch (e) {}\nif (!ctx.dossier_id) {\n  try { ctx = $('Chot_Quyen_Hoc').first().json || {}; } catch (e) {}\n}\n\nconst dsIn = $input.all().map(function (x) { return (x && x.json) || {}; });\nconst dau = dsIn[0] || {};\nconst bo3 = String(ctx.bo3_key || dau.bo3_key || '').trim();\nconst did = String(ctx.dossier_id || dau.dossier_id || '').trim();\nconst execId = String(ctx.exec_id || dau.exec_id || 'exec');\n\nlet trangThai = 'da_hoc';\nlet lyDo = '';\nlet soDeXuat = 0;\n\n// 1. Nhánh dừng sớm từ Chot_Quyen_Hoc / Kiem_Phien_Ban / Doi_Chieu / Gom_Sai_Lech / Kiem_Ket_Qua_AI / Chuan_Hoa_De_Xuat (0 dòng ghi)\nif (dau.cho_phep === false || dau.hop_le === false || dau._loi_tai_file || dau._loi_quy_tac ||\n    dau.co_sai_lech === false || dau.ket_qua === 'loi_hoc' || dau._can_ghi === false) {\n  trangThai = String(dau.trang_thai || (dau.ket_qua === 'loi_hoc' ? 'loi_hoc' : 'cho_hoc'));\n  lyDo = String(dau.ly_do || '');\n} else {\n  // 2. Nhánh sau Ghi_De_Xuat: kiểm tra từng item trả về vs tổng dòng cần ghi từ Chuan_Hoa_De_Xuat\n  let tongCanGhi = 0;\n  try {\n    const chuan = $('Chuan_Hoa_De_Xuat').all().map(function (x) { return x.json || {}; });\n    const dongGhi = chuan.filter(function (r) { return r._can_ghi === true; });\n    tongCanGhi = dongGhi.length;\n  } catch (e) {}\n\n  const loiGhi = [];\n  let soThanhCong = 0;\n  for (let i = 0; i < dsIn.length; i++) {\n    const r = dsIn[i];\n    const coLoi = Boolean(r.error || r.err || (typeof r.statusCode === 'number' && r.statusCode >= 400));\n    if (coLoi) {\n      const errRaw = r.error || r.message || r.statusCode || 'loi_ghi';\n      const errTxt = (errRaw && typeof errRaw === 'object')\n        ? String(errRaw.message || errRaw.code || errRaw.status || 'loi_khong_ro')\n        : String(errRaw);\n      loiGhi.push(errTxt);\n    } else if (r.de_xuat_id) {\n      soThanhCong++;\n    }\n  }\n\n  if (loiGhi.length > 0 || (tongCanGhi > 0 && soThanhCong < tongCanGhi)) {\n    trangThai = 'loi_hoc';\n    lyDo = 'loi_ghi_de_xuat_mot_phan:ok=' + soThanhCong + '/' + (tongCanGhi || dsIn.length) +\n      (loiGhi.length ? ';err=' + loiGhi[0].slice(0, 120) : '');\n    soDeXuat = soThanhCong;\n  } else {\n    trangThai = 'da_hoc';\n    soDeXuat = soThanhCong;\n    lyDo = soDeXuat > 0 ? ('ghi_' + soDeXuat + '_de_xuat') : 'khong_co_de_xuat_moi';\n  }\n}\n\nconst ghiChu = ['bo3 ' + bo3, 'exec=' + execId, lyDo ? 'ly_do=' + lyDo : '', 'so_de_xuat=' + soDeXuat]\n  .filter(Boolean).join(' | ').slice(0, 450);\n\nreturn [{\n  json: {\n    thoi_diem: new Date().toISOString(),\n    workflow: 'WF-Hoc_Tu_Dong',\n    node: 'Ket_Thuc_Hoc',\n    dossier_id: did,\n    trang_thai: trangThai,\n    token_vao: 0,\n    token_ra: 0,\n    ghi_chu: ghiChu,\n    bo3_key: bo3,\n    ly_do: lyDo,\n    so_de_xuat: soDeXuat,\n  },\n}];\n"
       }
     },
     {
@@ -1000,7 +1077,11 @@
         },
         "columns": {
           "mappingMode": "autoMapInputData",
-          "value": {}
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
         },
         "options": {}
       },
@@ -1027,7 +1108,7 @@
           "conditions": [
             {
               "id": "co-cong-khoa-noi-bo-c",
-              "leftValue": "={{ Boolean($json.can_claim_khoa && $json.hoc_lock_url && $json.hoc_lock_secret) }}",
+              "leftValue": "={{ $json.can_claim_khoa }}",
               "rightValue": true,
               "operator": {
                 "type": "boolean",
@@ -1054,24 +1135,33 @@
       "parameters": {
         "method": "POST",
         "url": "={{ $json.hoc_lock_url.replace(/\\/+$/, \"\") + \"/hoc/claim\" }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ bo3_key: $json.bo3_key, owner_id: $json.exec_id, ttl_giay: 900 }) }}",
+        "options": {
+          "timeout": 10000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          }
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
             {
               "name": "content-type",
               "value": "application/json"
-            },
-            {
-              "name": "x-ttqt-khoa-noi-bo",
-              "value": "={{ $json.hoc_lock_secret }}"
             }
           ]
-        },
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ bo3_key: $json.bo3_key, owner_id: $json.exec_id, ttl_giay: 900 }) }}",
-        "options": {
-          "timeout": 10000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "TTQTHocLock00001",
+          "name": "TTQT_HOC_LOCK"
         }
       }
     },
@@ -1085,7 +1175,7 @@
         260
       ],
       "parameters": {
-        "jsCode": "// Xac_Nhan_Khoa_Hoc (WF-Hoc_Tu_Dong B6):\n// Chỉ công nhận quyền xử lý độc quyền bo3_key khi nhận phản hồi hợp lệ từ cổng nội bộ\n// Yeu_Cau_Khoa_Hoc (POST /hoc/claim có xác thực x-ttqt-khoa-noi-bo):\n// claimed === true, lock_token khác rỗng, owner_id khớp exec_id, và expires_at chưa hết hạn.\nlet ctx = {};\ntry { ctx = $('Chia_Tung_Bo').first().json || {}; } catch (e) {}\nif (!ctx.dossier_id) {\n  try { ctx = $('Chot_Quyen_Hoc').first().json || {}; } catch (e) {}\n}\n\nconst res = ($input.first() && $input.first().json) || {};\nconst nowMs = Date.now();\nconst coLoiHttp = Boolean(res.error || res.err || (typeof res.statusCode === 'number' && res.statusCode >= 400));\n\nif (coLoiHttp) {\n  return [{\n    json: Object.assign({}, ctx, {\n      cho_phep: false,\n      lock_token: '',\n      trang_thai: 'cho_hoc',\n      ly_do: 'loi_cong_khoa_noi_bo:' + String(res.loi || res.error || res.statusCode || 'khong_ket_noi').slice(0, 120),\n    }),\n  }];\n}\n\nif (res.da_hoc) {\n  return [{\n    json: Object.assign({}, ctx, {\n      cho_phep: false,\n      lock_token: '',\n      trang_thai: 'da_hoc',\n      ly_do: 'bo3_da_hoc_tai_cong_khoa',\n    }),\n  }];\n}\n\nconst expMs = Date.parse(res.expires_at || '') || 0;\nconst hopLe = Boolean(res.claimed) && Boolean(res.lock_token) &&\n  String(res.owner_id || '') === String(ctx.exec_id || '') &&\n  expMs > nowMs;\n\nif (!hopLe) {\n  return [{\n    json: Object.assign({}, ctx, {\n      cho_phep: false,\n      lock_token: '',\n      trang_thai: 'cho_hoc',\n      ly_do: res.claimed ? 'khoa_nguyen_tu_khong_hop_le' : 'khong_gianh_duoc_khoa_nguyen_tu',\n      lock_owner_id: String(res.owner_id || ''),\n    }),\n  }];\n}\n\nreturn [{\n  json: Object.assign({}, ctx, {\n    cho_phep: true,\n    lock_token: String(res.lock_token),\n    lock_owner_id: String(res.owner_id),\n    lock_expires_at: String(res.expires_at),\n  }),\n}];\n"
+        "jsCode": "// Xac_Nhan_Khoa_Hoc (WF-Hoc_Tu_Dong B6):\n// Chỉ công nhận quyền xử lý độc quyền bo3_key khi nhận phản hồi hợp lệ từ cổng nội bộ\n// Yeu_Cau_Khoa_Hoc (POST /hoc/claim có xác thực x-ttqt-khoa-noi-bo):\n// claimed === true, lock_token khác rỗng, owner_id khớp exec_id, và expires_at chưa hết hạn.\nlet ctx = {};\ntry { ctx = $('Chia_Tung_Bo').first().json || {}; } catch (e) {}\nif (!ctx.dossier_id) {\n  try { ctx = $('Chot_Quyen_Hoc').first().json || {}; } catch (e) {}\n}\n\nconst res = ($input.first() && $input.first().json) || {};\nconst nowMs = Date.now();\nconst coLoiHttp = Boolean(res.error || res.err || (typeof res.statusCode === 'number' && res.statusCode >= 400));\n\nif (coLoiHttp) {\n  const errRaw = res.loi || res.error || res.statusCode || 'khong_ket_noi';\n  const errTxt = (errRaw && typeof errRaw === 'object')\n    ? String(errRaw.message || errRaw.code || errRaw.status || 'loi_khong_ro')\n    : String(errRaw);\n  return [{\n    json: Object.assign({}, ctx, {\n      cho_phep: false,\n      lock_token: '',\n      trang_thai: 'cho_hoc',\n      ly_do: 'loi_cong_khoa_noi_bo:' + errTxt.slice(0, 120),\n    }),\n  }];\n}\n\nif (res.da_hoc) {\n  return [{\n    json: Object.assign({}, ctx, {\n      cho_phep: false,\n      lock_token: '',\n      trang_thai: 'da_hoc',\n      ly_do: 'bo3_da_hoc_tai_cong_khoa',\n    }),\n  }];\n}\n\nconst expMs = Date.parse(res.expires_at || '') || 0;\nconst hopLe = Boolean(res.claimed) && Boolean(res.lock_token) &&\n  String(res.owner_id || '') === String(ctx.exec_id || '') &&\n  expMs > nowMs;\n\nif (!hopLe) {\n  return [{\n    json: Object.assign({}, ctx, {\n      cho_phep: false,\n      lock_token: '',\n      trang_thai: 'cho_hoc',\n      ly_do: res.claimed ? 'khoa_nguyen_tu_khong_hop_le' : 'khong_gianh_duoc_khoa_nguyen_tu',\n      lock_owner_id: String(res.owner_id || ''),\n    }),\n  }];\n}\n\nreturn [{\n  json: Object.assign({}, ctx, {\n    cho_phep: true,\n    lock_token: String(res.lock_token),\n    lock_owner_id: String(res.owner_id),\n    lock_expires_at: String(res.expires_at),\n  }),\n}];\n"
       }
     },
     {
@@ -1134,24 +1224,33 @@
       "parameters": {
         "method": "POST",
         "url": "={{ $(\"Chia_Tung_Bo\").first().json.hoc_lock_url.replace(/\\/+$/, \"\") + \"/hoc/xong\" }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ bo3_key: $(\"Chia_Tung_Bo\").first().json.bo3_key, owner_id: $(\"Chia_Tung_Bo\").first().json.exec_id, lock_token: $(\"Xac_Nhan_Khoa_Hoc\").first().json.lock_token, trang_thai: $(\"Ket_Thuc_Hoc\").first().json.trang_thai }) }}",
+        "options": {
+          "timeout": 10000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          }
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
             {
               "name": "content-type",
               "value": "application/json"
-            },
-            {
-              "name": "x-ttqt-khoa-noi-bo",
-              "value": "={{ $(\"Chia_Tung_Bo\").first().json.hoc_lock_secret }}"
             }
           ]
-        },
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ bo3_key: $(\"Chia_Tung_Bo\").first().json.bo3_key, owner_id: $(\"Chia_Tung_Bo\").first().json.exec_id, lock_token: $(\"Xac_Nhan_Khoa_Hoc\").first().json.lock_token, trang_thai: $(\"Ket_Thuc_Hoc\").first().json.trang_thai }) }}",
-        "options": {
-          "timeout": 10000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "TTQTHocLock00001",
+          "name": "TTQT_HOC_LOCK"
         }
       }
     },
@@ -1169,24 +1268,33 @@
       "parameters": {
         "method": "POST",
         "url": "={{ $(\"Chia_Tung_Bo\").first().json.hoc_lock_url.replace(/\\/+$/, \"\") + \"/hoc/gia-han\" }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ bo3_key: $(\"Chia_Tung_Bo\").first().json.bo3_key, owner_id: $(\"Chia_Tung_Bo\").first().json.exec_id, lock_token: $(\"Xac_Nhan_Khoa_Hoc\").first().json.lock_token, ttl_giay: 900 }) }}",
+        "options": {
+          "timeout": 10000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          }
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
             {
               "name": "content-type",
               "value": "application/json"
-            },
-            {
-              "name": "x-ttqt-khoa-noi-bo",
-              "value": "={{ $(\"Chia_Tung_Bo\").first().json.hoc_lock_secret }}"
             }
           ]
-        },
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ bo3_key: $(\"Chia_Tung_Bo\").first().json.bo3_key, owner_id: $(\"Chia_Tung_Bo\").first().json.exec_id, lock_token: $(\"Xac_Nhan_Khoa_Hoc\").first().json.lock_token, ttl_giay: 900 }) }}",
-        "options": {
-          "timeout": 10000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "TTQTHocLock00001",
+          "name": "TTQT_HOC_LOCK"
         }
       }
     },
@@ -1200,7 +1308,7 @@
         240
       ],
       "parameters": {
-        "jsCode": "// Kiem_Gia_Han_Khoa (WF-Hoc_Tu_Dong B9):\n// Cổng chặn (fencing) ngay trước khi ghi Sheets (Ghi_Checkpoint_Batch / Ghi_De_Xuat / Ghi_Run_Log):\n// Bắt buộc nhận phản hồi gia hạn hợp lệ (ok === true, expires_at chưa hết hạn) từ Gia_Han_Khoa_Hoc\n// (POST /hoc/gia-han). Nếu khóa đã hết hạn (409), bị lượt khác giành hoặc cổng khóa lỗi,\n// dừng ngay và KHÔNG ghi bất kỳ dòng nào vào Sheets.\nlet ctx = {};\ntry { ctx = $('Chia_Tung_Bo').first().json || {}; } catch (e) {}\nif (!ctx.dossier_id) {\n  try { ctx = $('Chot_Quyen_Hoc').first().json || {}; } catch (e) {}\n}\n\nlet dsChuanHoa = [];\ntry { dsChuanHoa = $('Chuan_Hoa_De_Xuat').all(); } catch (e) {}\n\nconst res = ($input.first() && $input.first().json) || {};\nconst nowMs = Date.now();\nconst coLoiHttp = Boolean(res.error || res.err || (typeof res.statusCode === 'number' && res.statusCode >= 400));\nconst expMs = Date.parse(res.expires_at || '') || 0;\nconst giaHanHopLe = !coLoiHttp && Boolean(res.ok) &&\n  String(res.owner_id || '') === String(ctx.exec_id || '') &&\n  expMs > nowMs;\n\nif (!giaHanHopLe) {\n  const lyDo = coLoiHttp\n    ? 'mat_quyen_khoa_truoc_khi_ghi:' + String(res.loi || res.error || res.statusCode || '409').slice(0, 120)\n    : 'khoa_hoc_het_han_hoac_khong_hop_le';\n  return [{\n    json: {\n      dossier_id: String(ctx.dossier_id || ''),\n      bo3_key: String(ctx.bo3_key || ''),\n      exec_id: String(ctx.exec_id || ''),\n      _mat_quyen_khoa: true,\n      _can_ghi: false,\n      trang_thai: 'mat_quyen_khoa_hoc',\n      ly_do: lyDo,\n    },\n  }];\n}\n\nif (!dsChuanHoa.length) {\n  return [{\n    json: {\n      dossier_id: String(ctx.dossier_id || ''),\n      bo3_key: String(ctx.bo3_key || ''),\n      _mat_quyen_khoa: false,\n      _can_ghi: false,\n      _lock_expires_at: String(res.expires_at),\n    },\n  }];\n}\n\nreturn dsChuanHoa.map(function (item) {\n  return {\n    json: Object.assign({}, item.json || {}, {\n      _mat_quyen_khoa: false,\n      _lock_expires_at: String(res.expires_at),\n    }),\n  };\n});\n"
+        "jsCode": "// Kiem_Gia_Han_Khoa (WF-Hoc_Tu_Dong B9):\n// Cổng chặn (fencing) ngay trước khi ghi Sheets (Ghi_Checkpoint_Batch / Ghi_De_Xuat / Ghi_Run_Log):\n// Bắt buộc nhận phản hồi gia hạn hợp lệ (ok === true, expires_at chưa hết hạn) từ Gia_Han_Khoa_Hoc\n// (POST /hoc/gia-han). Nếu khóa đã hết hạn (409), bị lượt khác giành hoặc cổng khóa lỗi,\n// dừng ngay và KHÔNG ghi bất kỳ dòng nào vào Sheets.\nlet ctx = {};\ntry { ctx = $('Chia_Tung_Bo').first().json || {}; } catch (e) {}\nif (!ctx.dossier_id) {\n  try { ctx = $('Chot_Quyen_Hoc').first().json || {}; } catch (e) {}\n}\n\nlet dsChuanHoa = [];\ntry { dsChuanHoa = $('Chuan_Hoa_De_Xuat').all(); } catch (e) {}\n\nconst res = ($input.first() && $input.first().json) || {};\nconst nowMs = Date.now();\nconst coLoiHttp = Boolean(res.error || res.err || (typeof res.statusCode === 'number' && res.statusCode >= 400));\nconst expMs = Date.parse(res.expires_at || '') || 0;\nconst giaHanHopLe = !coLoiHttp && Boolean(res.ok) &&\n  String(res.owner_id || '') === String(ctx.exec_id || '') &&\n  expMs > nowMs;\n\nif (!giaHanHopLe) {\n  const errRaw = res.loi || res.error || res.statusCode || '409';\n  const errTxt = (errRaw && typeof errRaw === 'object')\n    ? String(errRaw.message || errRaw.code || errRaw.status || 'loi_khong_ro')\n    : String(errRaw);\n  const lyDo = coLoiHttp\n    ? 'mat_quyen_khoa_truoc_khi_ghi:' + errTxt.slice(0, 120)\n    : 'khoa_hoc_het_han_hoac_khong_hop_le';\n  return [{\n    json: {\n      dossier_id: String(ctx.dossier_id || ''),\n      bo3_key: String(ctx.bo3_key || ''),\n      exec_id: String(ctx.exec_id || ''),\n      _mat_quyen_khoa: true,\n      _can_ghi: false,\n      trang_thai: 'mat_quyen_khoa_hoc',\n      ly_do: lyDo,\n    },\n  }];\n}\n\nif (!dsChuanHoa.length) {\n  return [{\n    json: {\n      dossier_id: String(ctx.dossier_id || ''),\n      bo3_key: String(ctx.bo3_key || ''),\n      _mat_quyen_khoa: false,\n      _can_ghi: false,\n      _lock_expires_at: String(res.expires_at),\n    },\n  }];\n}\n\nreturn dsChuanHoa.map(function (item) {\n  return {\n    json: Object.assign({}, item.json || {}, {\n      _mat_quyen_khoa: false,\n      _lock_expires_at: String(res.expires_at),\n    }),\n  };\n});\n"
       }
     },
     {
@@ -1233,6 +1341,19 @@
           ],
           "combinator": "and"
         }
+      }
+    },
+    {
+      "id": "gom-ket-qua-hoc",
+      "name": "Gom_Ket_Qua_Hoc",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2120,
+        60
+      ],
+      "parameters": {
+        "jsCode": "// Gom_Ket_Qua_Hoc (WF-Hoc_Tu_Dong — hậu kiểm bản nối B9):\n// Chạy ở nhánh `done` (main[0]) của Chia_Tung_Bo để Execute Workflow luôn trả về\n// đúng 1 item cho mỗi bo3_key, đúng thứ tự đầu vào của Chot_Quyen_Hoc, với đầy đủ\n// dossier_id, bo3_key, trang_thai, ghi_chu khớp với Ket_Thuc_Hoc — không bị ghi đè bởi\n// phản hồi HTTP của Tra_Khoa_Hoc hay lỗi Sheets 429 của Ghi_Run_Log.\nconst theoBo3 = Object.create(null);\nconst thuTuKetThuc = [];\n\nconst khoaItem = function (r) {\n  const bo3 = String((r && r.bo3_key) || '').trim();\n  const did = String((r && r.dossier_id) || '').trim();\n  return bo3 || (did ? 'did:' + did : '');\n};\n\nconst ghiNhan = function (r) {\n  if (!r || typeof r !== 'object') return;\n  const khoa = khoaItem(r);\n  if (!khoa) return;\n  if (!Object.prototype.hasOwnProperty.call(theoBo3, khoa)) {\n    thuTuKetThuc.push(khoa);\n  }\n  theoBo3[khoa] = r;\n};\n\nlet chot = [];\ntry { chot = $('Chot_Quyen_Hoc').all(); } catch (e) {}\n\n// Ket_Thuc_Hoc chạy riêng ở từng vòng; mỗi lần đọc chỉ lấy một run.\nfor (let run = 0; run < chot.length; run++) {\n  try {\n    for (const item of $('Ket_Thuc_Hoc').all(0, run)) ghiNhan(item.json);\n  } catch (e) {\n    break;\n  }\n}\n\n// Khi mất khóa, item quay thẳng về vòng lặp để WF-Hoc không ghi Sheets.\nfor (const item of $input.all()) {\n  const r = item.json || {};\n  if (r._mat_quyen_khoa !== true) continue;\n  ghiNhan({\n    dossier_id: r.dossier_id,\n    bo3_key: r.bo3_key,\n    trang_thai: 'mat_quyen_khoa_hoc',\n    ly_do: r.ly_do,\n    ghi_chu: ['bo3 ' + r.bo3_key, 'exec=' + r.exec_id, 'ly_do=' + r.ly_do]\n      .join(' | ').slice(0, 450),\n    node: 'Gom_Ket_Qua_Hoc',\n  });\n}\n\n// Dựng thứ tự theo Chot_Quyen_Hoc, khớp thứ tự Viec_Hoc ở WF-H.\nconst thuTu = [];\nconst daThem = Object.create(null);\nfor (let i = 0; i < chot.length; i++) {\n  const c = (chot[i] && chot[i].json) || {};\n  const khoa = khoaItem(c);\n  if (!khoa || daThem[khoa]) continue;\n  daThem[khoa] = true;\n  if (!Object.prototype.hasOwnProperty.call(theoBo3, khoa)) {\n    const bo3 = String(c.bo3_key || '').trim();\n    const did = String(c.dossier_id || '').trim();\n    theoBo3[khoa] = {\n      thoi_diem: new Date().toISOString(),\n      workflow: 'WF-Hoc_Tu_Dong',\n      node: 'Gom_Ket_Qua_Hoc',\n      dossier_id: did,\n      trang_thai: c.can_claim_khoa ? 'loi_hoc' : String(c.trang_thai || 'loi_hoc'),\n      token_vao: 0,\n      token_ra: 0,\n      ghi_chu: ['bo3 ' + bo3, c.ly_do ? 'ly_do=' + c.ly_do : 'chua_qua_ket_thuc_hoc'].filter(Boolean).join(' | '),\n      bo3_key: bo3,\n      ly_do: String(c.ly_do || 'chua_qua_ket_thuc_hoc'),\n      so_de_xuat: 0,\n    };\n  }\n  thuTu.push(khoa);\n}\nfor (let i = 0; i < thuTuKetThuc.length; i++) {\n  const khoa = thuTuKetThuc[i];\n  if (!daThem[khoa]) {\n    daThem[khoa] = true;\n    thuTu.push(khoa);\n  }\n}\n\nif (!thuTu.length) {\n  return $input.all();\n}\n\nreturn thuTu.map(function (k) {\n  const r = theoBo3[k] || {};\n  return {\n    json: {\n      thoi_diem: r.thoi_diem || new Date().toISOString(),\n      workflow: r.workflow || 'WF-Hoc_Tu_Dong',\n      node: r.node || 'Ket_Thuc_Hoc',\n      dossier_id: String(r.dossier_id || ''),\n      trang_thai: String(r.trang_thai || 'loi_hoc'),\n      token_vao: Number(r.token_vao || 0),\n      token_ra: Number(r.token_ra || 0),\n      ghi_chu: String(r.ghi_chu || ''),\n      bo3_key: String(r.bo3_key || ''),\n      ly_do: String(r.ly_do || ''),\n      so_de_xuat: Number(r.so_de_xuat || 0),\n    },\n  };\n});\n"
       }
     }
   ],
@@ -1327,7 +1448,13 @@
     },
     "Chia_Tung_Bo": {
       "main": [
-        [],
+        [
+          {
+            "node": "Gom_Ket_Qua_Hoc",
+            "type": "main",
+            "index": 0
+          }
+        ],
         [
           {
             "node": "Co_Cong_Khoa_Noi_Bo",

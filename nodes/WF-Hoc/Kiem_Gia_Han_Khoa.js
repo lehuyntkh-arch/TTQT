@@ -21,8 +21,12 @@ const giaHanHopLe = !coLoiHttp && Boolean(res.ok) &&
   expMs > nowMs;
 
 if (!giaHanHopLe) {
+  const errRaw = res.loi || res.error || res.statusCode || '409';
+  const errTxt = (errRaw && typeof errRaw === 'object')
+    ? String(errRaw.message || errRaw.code || errRaw.status || 'loi_khong_ro')
+    : String(errRaw);
   const lyDo = coLoiHttp
-    ? 'mat_quyen_khoa_truoc_khi_ghi:' + String(res.loi || res.error || res.statusCode || '409').slice(0, 120)
+    ? 'mat_quyen_khoa_truoc_khi_ghi:' + errTxt.slice(0, 120)
     : 'khoa_hoc_het_han_hoac_khong_hop_le';
   return [{
     json: {
