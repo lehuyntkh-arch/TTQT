@@ -574,7 +574,7 @@ TTQT (tu_hoc_tu_dong B3): theo dõi thư mục Hoàn chỉnh, phân biệt Đi�
 | Co_Quyen_Hoc | if |  | 0: Da_Co_Batch_Retry · 1: Ket_Thuc_Hoc |
 | Yeu_Cau_Khoa_Hoc | httpRequest | POST ={{ $json.hoc_lock_url.replace(/\/+$/, "") + "/hoc/claim" }}; TTQT_HOC_LOCK; onError continueRegularOutput | Xac_Nhan_Khoa_Hoc |
 | Da_Co_Batch_Retry | if |  | 0: Chuan_Hoa_De_Xuat · 1: Doc_Meta_Hoan_Chinh |
-| Gom_Ket_Qua_Hoc | code | `nodes/WF-Hoc/Gom_Ket_Qua_Hoc.js` (91 dòng); đọc `Ket_Thuc_Hoc`, `Chot_Quyen_Hoc` |  |
+| Gom_Ket_Qua_Hoc | code | `nodes/WF-Hoc/Gom_Ket_Qua_Hoc.js` (109 dòng); đọc `Chot_Quyen_Hoc`, `Ket_Thuc_Hoc` |  |
 | Xac_Nhan_Khoa_Hoc | code | `nodes/WF-Hoc/Xac_Nhan_Khoa_Hoc.js` (66 dòng); đọc `Chia_Tung_Bo`, `Chot_Quyen_Hoc` | Co_Quyen_Hoc |
 | Doc_Meta_Hoan_Chinh | googleDrive | fileFolder.search; GDrive_TTQT; onError continueRegularOutput | Tim_Ban_He_Thong |
 | Tim_Ban_He_Thong | googleDrive | fileFolder.search; đọc `Chia_Tung_Bo`; GDrive_TTQT; onError continueRegularOutput | Kiem_Phien_Ban |
@@ -601,13 +601,13 @@ TTQT (tu_hoc_tu_dong B3): theo dõi thư mục Hoàn chỉnh, phân biệt Đi�
 | Kiem_Gia_Han_Khoa | code | `nodes/WF-Hoc/Kiem_Gia_Han_Khoa.js` (64 dòng); đọc `Chia_Tung_Bo`, `Chot_Quyen_Hoc`, `Chuan_Hoa_De_Xuat` | Co_Quyen_Ghi_Hoc |
 | Co_Dong_Can_Ghi | if |  | 0: Ghi_Checkpoint_Batch · 1: Ket_Thuc_Hoc |
 | Cho_429 | wait | chờ 90 | Phan_Tich_Quy_Tac_Free |
-| Co_Quyen_Ghi_Hoc | if |  | 0: Co_Dong_Can_Ghi · 1: Ket_Thuc_Hoc |
+| Co_Quyen_Ghi_Hoc | if |  | 0: Co_Dong_Can_Ghi · 1: Chia_Tung_Bo |
 | Ghi_Checkpoint_Batch | googleSheets | append Run_Log; đọc `Chia_Tung_Bo`; GSheets_TTQT; onError continueRegularOutput; thử lại 3 | Chuan_Bi_Ghi_De_Xuat |
 | Chuan_Bi_Ghi_De_Xuat | code | `nodes/WF-Hoc/Chuan_Bi_Ghi_De_Xuat.js` (35 dòng); đọc `Chuan_Hoa_De_Xuat` | Ghi_De_Xuat |
 | Ghi_De_Xuat | googleSheets | appendOrUpdate De_Xuat_Quy_Tac; GSheets_TTQT; onError continueRegularOutput; thử lại 3 | Ket_Thuc_Hoc |
 | Ket_Thuc_Hoc | code | `nodes/WF-Hoc/Ket_Thuc_Hoc.js` (82 dòng); đọc `Chia_Tung_Bo`, `Chot_Quyen_Hoc`, `Chuan_Hoa_De_Xuat` | Ghi_Run_Log |
 | Ghi_Run_Log | googleSheets | append Run_Log; GSheets_TTQT; thử lại 3 | Co_Tra_Khoa_Hoc |
-| Co_Tra_Khoa_Hoc | if | đọc `Xac_Nhan_Khoa_Hoc`, `Ket_Thuc_Hoc` | 0: Tra_Khoa_Hoc · 1: Chia_Tung_Bo |
+| Co_Tra_Khoa_Hoc | if | đọc `Xac_Nhan_Khoa_Hoc` | 0: Tra_Khoa_Hoc · 1: Chia_Tung_Bo |
 | Tra_Khoa_Hoc | httpRequest | POST ={{ $("Chia_Tung_Bo").first().json.hoc_lock_url.replace(/\/…; đọc `Chia_Tung_Bo`, `Xac_Nhan_Khoa_Hoc`, `Ket_Thuc_Hoc`; TTQT_HOC_LOCK; onError continueRegularOutput | Chia_Tung_Bo |
 
 ## WF-LT_Luu_Tru (`viVwayrH5AaEVMsJ`, 75 node)

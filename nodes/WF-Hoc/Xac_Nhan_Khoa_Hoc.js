@@ -15,7 +15,7 @@ const coLoiHttp = Boolean(res.error || res.err || (typeof res.statusCode === 'nu
 if (coLoiHttp) {
   const errRaw = res.loi || res.error || res.statusCode || 'khong_ket_noi';
   const errTxt = (errRaw && typeof errRaw === 'object')
-    ? String(errRaw.message || errRaw.code || errRaw.status || JSON.stringify(errRaw))
+    ? String(errRaw.message || errRaw.code || errRaw.status || 'loi_khong_ro')
     : String(errRaw);
   return [{
     json: Object.assign({}, ctx, {

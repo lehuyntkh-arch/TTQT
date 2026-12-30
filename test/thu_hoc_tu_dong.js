@@ -26,13 +26,17 @@ async function chayNode(ten, inputItems, nodesMap, execId) {
   const norm = (arr) => (arr || []).map((x) => (x && typeof x === 'object' && ('json' in x || 'binary' in x) ? x : { json: x || {} }));
   const inArr = norm(inputItems);
   const map = {};
-  Object.keys(nodesMap || {}).forEach((k) => { map[k] = norm(nodesMap[k]); });
+  Object.keys(nodesMap || {}).forEach((k) => {
+    const rows = nodesMap[k];
+    map[k] = Array.isArray(rows[0]) ? rows.map(norm) : [norm(rows)];
+  });
 
   const $ = (name) => {
     if (!(name in map)) throw new Error('Node not found: ' + name);
-    const arr = map[name];
+    const runs = map[name];
+    const arr = runs[runs.length - 1];
     return {
-      all: () => arr,
+      all: (_branch, run) => run === undefined ? arr : (runs[run] || []),
       first: () => arr[0] || { json: {} },
       item: arr[0] || { json: {} },
     };
@@ -503,29 +507,37 @@ async function run() {
   }
 
   // 14. Hậu kiểm bản nối B9: Gom_Ket_Qua_Hoc giữ đúng thứ tự & đủ trường dù Tra_Khoa_Hoc/Ghi_Run_Log trả lỗi;
-  //     Co_Quyen_Ghi_Hoc nhánh sai đi qua Ket_Thuc_Hoc; lỗi AxiosError không in [object Object].
+  //     Bộ mất khóa quay lại vòng lặp và không qua Ghi_Run_Log của WF-Hoc.
   {
-    const wfJson = JSON.parse(fs.readFileSync(path.join(__dirname, '../workflows/WF-Hoc_Tu_Dong.json'), 'utf8'));
-    assert.strictEqual(wfJson.connections.Chia_Tung_Bo.main[0][0].node, 'Gom_Ket_Qua_Hoc');
-    assert.strictEqual(wfJson.connections.Co_Quyen_Ghi_Hoc.main[1][0].node, 'Ket_Thuc_Hoc');
+    assert.strictEqual(WF.connections.Chia_Tung_Bo.main[0][0].node, 'Gom_Ket_Qua_Hoc');
+    assert.deepStrictEqual(WF.connections.Co_Quyen_Ghi_Hoc.main[1].map((n) => n.node), ['Chia_Tung_Bo']);
 
-    const gomOut = await chayNode('Gom_Ket_Qua_Hoc', [{ error: '429 Too Many Requests' }], {
+    const matKhoa = {
+      dossier_id: 'TEST-HK-3', bo3_key: 'K3', exec_id: 'exec_3',
+      _mat_quyen_khoa: true, trang_thai: 'mat_quyen_khoa_hoc', ly_do: 'khoa_hoc_het_han',
+    };
+    const gomOut = await chayNode('Gom_Ket_Qua_Hoc', [{ error: '429 Too Many Requests' }, matKhoa], {
       Chot_Quyen_Hoc: [
         { dossier_id: 'TEST-HK-1', bo3_key: 'K1', trang_thai: 'dang_hoc' },
         { dossier_id: 'TEST-HK-2', bo3_key: 'K2', trang_thai: 'cho_hoc', ly_do: 'dang_hoc_tu_luot_khac' },
+        { dossier_id: 'TEST-HK-3', bo3_key: 'K3', trang_thai: 'dang_hoc', can_claim_khoa: true },
       ],
       Ket_Thuc_Hoc: [
-        { dossier_id: 'TEST-HK-2', bo3_key: 'K2', trang_thai: 'cho_hoc', ly_do: 'khong_gianh_duoc_khoa_nguyen_tu', ghi_chu: 'bo3 K2 | ly_do=cho' },
-        { dossier_id: 'TEST-HK-1', bo3_key: 'K1', trang_thai: 'da_hoc', ly_do: 'ghi_1_de_xuat', ghi_chu: 'bo3 K1 | ly_do=ok', so_de_xuat: 1 },
+        [{ dossier_id: 'TEST-HK-2', bo3_key: 'K2', trang_thai: 'cho_hoc', ly_do: 'khong_gianh_duoc_khoa_nguyen_tu', ghi_chu: 'bo3 K2 | ly_do=cho' }],
+        [{ dossier_id: 'TEST-HK-1', bo3_key: 'K1', trang_thai: 'da_hoc', ly_do: 'ghi_1_de_xuat', ghi_chu: 'bo3 K1 | ly_do=ok', so_de_xuat: 1 }],
       ],
     });
-    assert.strictEqual(gomOut.length, 2);
+    assert.strictEqual(gomOut.length, 3);
     assert.strictEqual(gomOut[0].json.bo3_key, 'K1');
     assert.strictEqual(gomOut[0].json.dossier_id, 'TEST-HK-1');
     assert.strictEqual(gomOut[0].json.trang_thai, 'da_hoc');
     assert.strictEqual(gomOut[1].json.bo3_key, 'K2');
     assert.strictEqual(gomOut[1].json.dossier_id, 'TEST-HK-2');
     assert.strictEqual(gomOut[1].json.trang_thai, 'cho_hoc');
+    assert.strictEqual(gomOut[2].json.bo3_key, 'K3');
+    assert.strictEqual(gomOut[2].json.dossier_id, 'TEST-HK-3');
+    assert.strictEqual(gomOut[2].json.trang_thai, 'mat_quyen_khoa_hoc');
+    assert.strictEqual(gomOut[2].json.so_de_xuat, 0);
 
     const axErr = { error: { message: '401 - sai_khoa_noi_bo', name: 'AxiosError', status: 401 } };
     const ctx = { dossier_id: 'TEST-AX', bo3_key: 'K_AX', exec_id: 'exec_ax' };
@@ -538,7 +550,10 @@ async function run() {
     const ktMat = await chayNode('Ket_Thuc_Hoc', kgh, { Chia_Tung_Bo: [ctx] });
     assert.strictEqual(ktMat[0].json.trang_thai, 'mat_quyen_khoa_hoc');
     assert.strictEqual(ktMat[0].json.so_de_xuat, 0);
-    ok('Hậu kiểm bản nối B9: Gom_Ket_Qua_Hoc giữ đúng thứ tự & đủ trường, mất khóa qua Ket_Thuc_Hoc, không lộ [object Object]');
+    const rawErr = { error: { config: { headers: { Authorization: 'FIXTURE-KHONG-GHI' } } } };
+    const anToan = await chayNode('Kiem_Gia_Han_Khoa', [rawErr], { Chia_Tung_Bo: [ctx] });
+    assert.ok(!anToan[0].json.ly_do.includes('FIXTURE-KHONG-GHI'));
+    ok('Hậu kiểm bản nối B9: gom đúng từng run, trả trạng thái mất khóa và giữ lỗi an toàn');
   }
 
   console.log('Thử WF-Hoc_Tu_Dong (B4 vòng 2): không lỗi');

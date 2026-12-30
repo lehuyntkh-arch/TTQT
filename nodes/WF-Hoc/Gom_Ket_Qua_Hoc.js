@@ -3,7 +3,7 @@
 // đúng 1 item cho mỗi bo3_key, đúng thứ tự đầu vào của Chot_Quyen_Hoc, với đầy đủ
 // dossier_id, bo3_key, trang_thai, ghi_chu khớp với Ket_Thuc_Hoc — không bị ghi đè bởi
 // phản hồi HTTP của Tra_Khoa_Hoc hay lỗi Sheets 429 của Ghi_Run_Log.
-const theoBo3 = {};
+const theoBo3 = Object.create(null);
 const thuTuKetThuc = [];
 
 const khoaItem = function (r) {
@@ -22,18 +22,36 @@ const ghiNhan = function (r) {
   theoBo3[khoa] = r;
 };
 
-let kqNodes = [];
-try { kqNodes = $('Ket_Thuc_Hoc').all(); } catch (e) {}
-for (let i = 0; i < kqNodes.length; i++) {
-  ghiNhan((kqNodes[i] && kqNodes[i].json) || {});
-}
-
-// Dựng thứ tự chuẩn theo Chot_Quyen_Hoc (khớp với thứ tự Viec_Hoc ở WF-H).
-// Phòng thủ: nếu lượt nào chưa qua Ket_Thuc_Hoc thì bổ sung từ Chot_Quyen_Hoc.
 let chot = [];
 try { chot = $('Chot_Quyen_Hoc').all(); } catch (e) {}
+
+// Ket_Thuc_Hoc chạy riêng ở từng vòng; mỗi lần đọc chỉ lấy một run.
+for (let run = 0; run < chot.length; run++) {
+  try {
+    for (const item of $('Ket_Thuc_Hoc').all(0, run)) ghiNhan(item.json);
+  } catch (e) {
+    break;
+  }
+}
+
+// Khi mất khóa, item quay thẳng về vòng lặp để WF-Hoc không ghi Sheets.
+for (const item of $input.all()) {
+  const r = item.json || {};
+  if (r._mat_quyen_khoa !== true) continue;
+  ghiNhan({
+    dossier_id: r.dossier_id,
+    bo3_key: r.bo3_key,
+    trang_thai: 'mat_quyen_khoa_hoc',
+    ly_do: r.ly_do,
+    ghi_chu: ['bo3 ' + r.bo3_key, 'exec=' + r.exec_id, 'ly_do=' + r.ly_do]
+      .join(' | ').slice(0, 450),
+    node: 'Gom_Ket_Qua_Hoc',
+  });
+}
+
+// Dựng thứ tự theo Chot_Quyen_Hoc, khớp thứ tự Viec_Hoc ở WF-H.
 const thuTu = [];
-const daThem = {};
+const daThem = Object.create(null);
 for (let i = 0; i < chot.length; i++) {
   const c = (chot[i] && chot[i].json) || {};
   const khoa = khoaItem(c);
@@ -47,7 +65,7 @@ for (let i = 0; i < chot.length; i++) {
       workflow: 'WF-Hoc_Tu_Dong',
       node: 'Gom_Ket_Qua_Hoc',
       dossier_id: did,
-      trang_thai: String(c.trang_thai || 'loi_hoc'),
+      trang_thai: c.can_claim_khoa ? 'loi_hoc' : String(c.trang_thai || 'loi_hoc'),
       token_vao: 0,
       token_ra: 0,
       ghi_chu: ['bo3 ' + bo3, c.ly_do ? 'ly_do=' + c.ly_do : 'chua_qua_ket_thuc_hoc'].filter(Boolean).join(' | '),

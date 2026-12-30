@@ -41,7 +41,7 @@ if (dau.cho_phep === false || dau.hop_le === false || dau._loi_tai_file || dau._
     if (coLoi) {
       const errRaw = r.error || r.message || r.statusCode || 'loi_ghi';
       const errTxt = (errRaw && typeof errRaw === 'object')
-        ? String(errRaw.message || errRaw.code || errRaw.status || JSON.stringify(errRaw))
+        ? String(errRaw.message || errRaw.code || errRaw.status || 'loi_khong_ro')
         : String(errRaw);
       loiGhi.push(errTxt);
     } else if (r.de_xuat_id) {
