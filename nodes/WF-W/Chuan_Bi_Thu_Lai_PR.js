@@ -55,10 +55,6 @@ try {
   tomTatBc = che(cu.tom_tat_bang_chung, 500);
 }
 
-const d = new Date();
-const ngayDuyet = String(d.getUTCDate()).padStart(2, '0') + '/' +
-  String(d.getUTCMonth() + 1).padStart(2, '0') + '/' + d.getUTCFullYear();
-
 return [{
   json: {
     co_dispatch: true,

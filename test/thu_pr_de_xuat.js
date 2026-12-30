@@ -241,16 +241,24 @@ function run() {
     };
     const cbDisp = chayWfwNode('Chuan_Bi_Dispatch_B8', [{}], { Kiem_Quyet_De_Xuat: [rowDaDuyet], DX_Config_Dispatch: cfgUrl })[0].json;
     assert.strictEqual(cbDisp.co_dispatch, true);
+    assert.strictEqual(Object.keys(cbDisp.dispatch_body.client_payload).length, 10, "Giữ giới hạn 10 thuộc tính dispatch");
     assert.ok(!JSON.stringify(cbDisp).includes(SECRET_TEST), 'Token KHÔNG được xuất hiện trong output Chuan_Bi_Dispatch_B8');
     assert.strictEqual(cbDisp.dispatch_body.client_payload.bo3_key, undefined);
 
     // Thử lại từ da_duyet -> hợp lệ, không lộ token
     const cbThuLai = chayWfwNode('Chuan_Bi_Thu_Lai_PR', [rowDaDuyet], { Webhook_Giao_Dien: [{ body: { de_xuat_id: 'TEST-DX-01' } }], DX_Config_Thu_Lai: cfgUrl, DX_Doc_Thu_Lai: [rowDaDuyet] })[0].json;
     assert.strictEqual(cbThuLai.co_dispatch, true);
+    assert.strictEqual(Object.keys(cbThuLai.dispatch_body.client_payload).length, 10, "Giữ giới hạn 10 thuộc tính dispatch");
     assert.ok(!JSON.stringify(cbThuLai).includes(SECRET_TEST), 'Token KHÔNG được xuất hiện trong output Chuan_Bi_Thu_Lai_PR');
     const ketThuLai204 = chayWfwNode('Ket_Thu_Lai_PR', [{ statusCode: 204 }], { Chuan_Bi_Thu_Lai_PR: [cbThuLai] })[0].json;
     assert.strictEqual(ketThuLai204.da_gui_dispatch, true);
     assert.strictEqual(ketThuLai204.de_xuat.trang_thai, 'da_duyet', 'Dispatch 204 vẫn giữ da_duyet cho tới khi đối soát PR');
+    const loiLong = chayWfwNode('Ket_Thu_Lai_PR',
+      [{ error: { message: 'GitHub trả 422', httpCode: '422' } }],
+      { Chuan_Bi_Thu_Lai_PR: [cbThuLai] })[0].json;
+    assert.strictEqual(loiLong.da_gui_dispatch, false);
+    assert.strictEqual(loiLong.ly_do_dispatch, 'loi_dispatch:GitHub trả 422');
+
 
     // Đối soát PR: không lộ token
     const cbDs = chayWfwNode('Chuan_Bi_Doi_Soat_PR', [rowDaDuyet], { Webhook_Giao_Dien: [{ body: { de_xuat_id: 'TEST-DX-01' } }], DX_Config_Doi_Soat: cfgUrl, DX_Doc_Doi_Soat: [rowDaDuyet] })[0].json;

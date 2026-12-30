@@ -870,7 +870,7 @@ Cổng cho giao diện xử lý phát hiện (giao_dien/): đọc hồ sơ từ 
 | Gop_Tinh_Trang | code | `nodes/WF-W/Gop_Tinh_Trang.js` (7 dòng); đọc `TT_Loi` | Tra_Tinh_Trang |
 | Gop_De_Xuat | code | `nodes/WF-W/Gop_De_Xuat.js` (39 dòng); đọc `Webhook_Giao_Dien` | Tra_Loi |
 | Kiem_Quyet_De_Xuat | code | `nodes/WF-W/Kiem_Quyet_De_Xuat.js` (93 dòng); đọc `Webhook_Giao_Dien` | Co_Ghi_Quyet_DX |
-| Chuan_Bi_Thu_Lai_PR | code | `nodes/WF-W/Chuan_Bi_Thu_Lai_PR.js` (84 dòng); đọc `Webhook_Giao_Dien`, `DX_Doc_Thu_Lai`, `DX_Config_Thu_Lai` | Co_Thu_Lai_PR |
+| Chuan_Bi_Thu_Lai_PR | code | `nodes/WF-W/Chuan_Bi_Thu_Lai_PR.js` (80 dòng); đọc `Webhook_Giao_Dien`, `DX_Doc_Thu_Lai`, `DX_Config_Thu_Lai` | Co_Thu_Lai_PR |
 | Chuan_Bi_Doi_Soat_PR | code | `nodes/WF-W/Chuan_Bi_Doi_Soat_PR.js` (54 dòng); đọc `Webhook_Giao_Dien`, `DX_Doc_Doi_Soat`, `DX_Config_Doi_Soat` | Co_Doi_Soat_PR |
 | DS_Locked | googleSheets | read Locked_Numbers; GSheets_TTQT; thử lại 3 | DS_Xuat |
 | HS_Raw_CP | googleSheets | read Raw_Chi_Phi_CDT; GSheets_TTQT; thử lại 3 | HS_Nguon_Von |
@@ -897,7 +897,7 @@ Cổng cho giao diện xử lý phát hiện (giao_dien/): đọc hồ sơ từ 
 | HS_Raw_Phap_Ly | googleSheets | read Raw_Phap_Ly; GSheets_TTQT; thử lại 3 | HS_Raw_Hop_Dong |
 | Ket_Ghi | code | `nodes/WF-W/Ket_Ghi.js` (4 dòng); đọc `So_Truoc_Ghi` | Tra_Ket_Ghi |
 | Tach_Tu_Choi_De_Xuat | code | `nodes/WF-W/Tach_Tu_Choi_De_Xuat.js` (14 dòng); đọc `Kiem_Quyet_De_Xuat` | DX_Ghi_Tu_Choi |
-| Chuan_Bi_Dispatch_B8 | code | `nodes/WF-W/Chuan_Bi_Dispatch_B8.js` (75 dòng); đọc `Kiem_Quyet_De_Xuat`, `DX_Config_Dispatch` | Co_Dispatch_B8 |
+| Chuan_Bi_Dispatch_B8 | code | `nodes/WF-W/Chuan_Bi_Dispatch_B8.js` (71 dòng); đọc `Kiem_Quyet_De_Xuat`, `DX_Config_Dispatch` | Co_Dispatch_B8 |
 | Co_Cap_Nhat_Da_Mo_PR | if |  | 0: DX_Ghi_Da_Mo_PR · 1: Tra_Loi |
 | HS_Raw_Hop_Dong | googleSheets | read Raw_Hop_Dong; GSheets_TTQT; thử lại 3 | HS_Nghiem_Thu |
 | Tra_Ket_Ghi | respondToWebhook |  | Can_Tinh_Lai |
