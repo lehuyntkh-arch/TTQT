@@ -76,7 +76,6 @@ return [{
         cham_nguyen_tac: T(cu.cham_nguyen_tac).toUpperCase(),
         nhom_quy_tac: nhomQt || 'Quy tắc bổ sung',
         nguoi_quyet: che(cu.nguoi_quyet || 'Quản trị', 80),
-        ngay_duyet: ngayDuyet,
         tom_tat_bang_chung: tomTatBc || 'Đối chiếu ẩn danh bộ 3 hoàn chỉnh',
       },
     },
