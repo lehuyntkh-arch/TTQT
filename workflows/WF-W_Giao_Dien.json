@@ -1329,7 +1329,10 @@
           "matchingColumns": [
             "de_xuat_id"
           ],
-          "value": {}
+          "value": {},
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
         },
         "options": {
           "handlingExtraData": "ignoreIt"
@@ -1416,7 +1419,10 @@
           "matchingColumns": [
             "dau_van_tay"
           ],
-          "value": {}
+          "value": {},
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
         },
         "options": {
           "handlingExtraData": "ignoreIt"
@@ -1896,7 +1902,10 @@
           "matchingColumns": [
             "de_xuat_id"
           ],
-          "value": {}
+          "value": {},
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
         },
         "options": {
           "handlingExtraData": "ignoreIt"

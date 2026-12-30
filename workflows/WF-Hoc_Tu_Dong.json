@@ -950,7 +950,10 @@
           "matchingColumns": [
             "de_xuat_id"
           ],
-          "value": {}
+          "value": {},
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
         },
         "options": {}
       }
